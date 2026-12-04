@@ -218,8 +218,26 @@ def shadow(t, y=14, r=36):
     return {"type": "dropShadow", "color": t["shadow"], "offset": [0, y], "radius": r, "spread": 0}
 
 
+FLAT = {
+    # The video client is flat and bold: solid surfaces, no blur, no rims.
+    "dark": {"bg": "#0A0A0B", "surface": "#1C1C1F", "surface2": "#2C2C30"},
+    "light": {"bg": "#FFFFFF", "surface": "#F0F0F2", "surface2": "#E2E2E5"},
+}
+
+
+def flat(t):
+    """A theme variant where glass() draws solid surfaces and screen() a plain page."""
+    key = "dark" if t["label"] == "Темний" else "light"
+    c = FLAT[key]
+    return {**t, "flat": True, "glass": [c["surface"], c["surface"]], "glass_stroke": "#00000000",
+            "sky": [c["bg"]] * 3, "surface2": c["surface2"]}
+
+
 def glass(d, t, parent, x, y, w, h, r, name, blur=26, depth=True) -> int:
     """A frosted panel: blurred backdrop, a lighter top edge, a hairline rim, a soft drop."""
+    if t.get("flat"):
+        return d.rect(parent, x, y, w, h, name=name, fill=t["glass"][0], cornerRadius=r,
+                      cornerSmoothing=0.6)
     effects = [{"type": "backgroundBlur", "radius": blur}]
     if depth:
         effects.append(shadow(t))
@@ -305,6 +323,8 @@ def status(d, t, f) -> None:
 def screen(d, t, x, y, name, depth_scrim=None):
     """A frame with the atmospheric backdrop and, optionally, a frosted scrim over it."""
     f = d.frame(x, y, W, H, f"{t['label']} · {name}", fill=t["sky"][-1])
+    if t.get("flat"):
+        return f
     backdrop(d, t, f)
     if depth_scrim:
         scrim(d, t, f, *depth_scrim)
@@ -802,7 +822,10 @@ def badge(d, f, x, y, label):
 
 
 def title_bar(d, t, f, title, right=None):
-    d.text(f, 40, 34, title, 28, t["fg"], "SemiBold", tracking=-0.8)
+    if t.get("flat"):
+        d.text(f, 40, 30, title, 32, t["fg"], "Bold", tracking=-1.2)
+    else:
+        d.text(f, 40, 34, title, 28, t["fg"], "SemiBold", tracking=-0.8)
     if right:
         right()
 
@@ -1005,6 +1028,7 @@ def dur(vid):
 
 
 def thumb(d, t, f, x, y, w, h, r, vid, depth=True, show_badge=True, progress=None) -> int:
+    depth = depth and not t.get("flat")
     node = d.rect(f, x, y, w, h, name=f"thumb/{vid}", fill="#111111", cornerRadius=r,
                   cornerSmoothing=0.6, effects=[shadow(t, max(3, h * 0.05), max(8, h * 0.14))] if depth else [])
     d.image_fill(node, VDIR / f"img/thumb-{vid}.jpg")
@@ -1033,11 +1057,11 @@ def vcard(d, t, f, x, y, w, vid, show_meta=True):
     thumb(d, t, f, x, y, w, h, 16, vid)
     if show_meta:
         cid = V[vid]["channel_id"]
-        avatar(d, f, x, y + h + 12, 30, cid)
-        d.text(f, x + 40, y + h + 10, vtitle(vid), 15, t["fg"], "SemiBold", width=w - 40,
-               line_height="125%", maxLines=2)
-        d.text(f, x + 40, y + h + 50, V[vid]["channel"], 15,
-               t["muted"], "Medium", width=w - 40, maxLines=1, textAutoResize="truncate")
+        avatar(d, f, x, y + h + 12, 36, cid)
+        d.text(f, x + 48, y + h + 10, vtitle(vid), 17, t["fg"], "Bold", width=w - 48,
+               line_height="125%", maxLines=2, tracking=-0.2)
+        d.text(f, x + 48, y + h + 56, f"{V[vid]['channel']} · {count_uk(V[vid]['views'])}", 15,
+               t["muted"], "Medium", width=w - 48, maxLines=1, textAutoResize="truncate")
     return h
 
 
@@ -1050,18 +1074,21 @@ PLAYING = "t5-NlTpmOhw"
 
 
 def video_home(d, t, x, y) -> None:
+    t = flat(t)
     f = screen(d, t, x, y, "Відео", (0.55, 34))
     title_bar(d, t, f, "Відео")
     search_pill(d, t, f, 360, 26, 340, 52, "Пошук або скажи вголос", placeholder=True)
     initial_avatar(d, f, 712, 28, 48, "Я", ("#9A9A98", "#4A4A4C"))
-    chips(d, t, f, 40, 92, ["Усе", "Підписки", "Наука", "Природа", "Код", "Музика"])
-    for i in range(3):
-        vcard(d, t, f, 40 + i * 248, 148, 224, FEED[i])
-    for i in range(3):
-        vcard(d, t, f, 40 + i * 248, 384, 224, FEED[i + 3], show_meta=False)
+    chips(d, t, f, 40, 90, ["Усе", "Підписки", "Наука", "Природа", "Код", "Музика"], h=44)
+    # Two big cards per row: on a 4" screen a bigger picture beats a denser grid.
+    for i in range(2):
+        vcard(d, t, f, 40 + i * 368, 152, 352, FEED[i])
+        # The next row peeks in at the bottom edge, so the feed reads as scrollable.
+        vcard(d, t, f, 40 + i * 368, 444, 352, FEED[i + 2], show_meta=False)
 
 
 def video_search(d, t, x, y) -> None:
+    t = flat(t)
     f = screen(d, t, x, y, "Пошук відео", (0.55, 34))
     search_pill(d, t, f, 40, 28, 720, 60, "прогулянка львовом")
     chips(d, t, f, 40, 104, ["Відео", "Канали", "Плейлисти", "Понад 20 хв", "4K"])
@@ -1077,6 +1104,12 @@ def video_search(d, t, x, y) -> None:
             glass(d, t, f, 520, ry + 50, 240, 32, 16, "bot-note", depth=False)
             d.icon(f, "sparkle", 532, ry + 54, t["fg"], 1.6)
             d.text(f, 562, ry + 57, "Найдовша: 57 хв, 4K", 15, t["fg"], "Medium")
+
+
+def overlay_icon(d, f, x, y, icon, size=48, weight=2.2):
+    """A control drawn straight on video: a dark disc, no blur, white icon."""
+    d.ellipse(f, x, y, size, size, name=f"overlay/{icon}", fill="#00000073")
+    d.icon(f, icon, x + (size - 24) / 2, y + (size - 24) / 2, "#FFFFFF", weight)
 
 
 def player_frame(d, f, vid, dim=0.0):
@@ -1103,22 +1136,22 @@ def video_player(d, t, x, y) -> None:
     """Video is always on black with white controls, in both modes."""
     f = d.frame(x, y, W, H, f"{t['label']} · Відеоплеєр", fill="#000000")
     player_frame(d, f, PLAYING)
-    glass_button(d, WHITE_T, f, 32, 24, 48, 48, "", "back")
-    d.text(f, 96, 26, vtitle(PLAYING), 18, "#FFFFFF", "SemiBold", width=520, maxLines=1,
+    overlay_icon(d, f, 32, 24, "back")
+    d.text(f, 96, 26, vtitle(PLAYING), 18, "#FFFFFF", "Bold", width=520, maxLines=1,
            textAutoResize="truncate")
-    d.text(f, 96, 52, V[PLAYING]["channel"], 15, "#FFFFFFA8", "Medium")
-    glass_button(d, WHITE_T, f, 652, 24, 48, 48, "", "captions")
-    glass_button(d, WHITE_T, f, 712, 24, 48, 48, "", "sliders")
-    glass_button(d, WHITE_T, f, 268, 196, 72, 72, "", "rewind")
-    d.ellipse(f, 360, 188, 88, 88, name="player/pause", fill="#FFFFFF", effects=[shadow(WHITE_T, 8, 24)])
-    d.icon(f, "pause", 392, 220, "#000000", 3.0)
-    glass_button(d, WHITE_T, f, 468, 196, 72, 72, "", "forward")
+    d.text(f, 96, 52, V[PLAYING]["channel"], 15, "#FFFFFFB3", "Medium")
+    overlay_icon(d, f, 652, 24, "captions")
+    overlay_icon(d, f, 712, 24, "sliders")
+    overlay_icon(d, f, 264, 196, "rewind", 72, 2.6)
+    d.ellipse(f, 356, 184, 96, 96, name="player/pause", fill="#FFFFFF")
+    d.icon(f, "pause", 392, 220, "#000000", 3.2)
+    overlay_icon(d, f, 464, 196, "forward", 72, 2.6)
     player_progress(d, f)
     total = V[PLAYING]["duration"]
     now = int(total * 0.38)
     d.text(f, 40, 424, f"{now // 60}:{now % 60:02d} / {dur(PLAYING)}", 15, "#FFFFFFD9", "Medium",
            tnum=True)
-    glass(d, WHITE_T, f, 536, 418, 224, 36, 18, "skipped", depth=False)
+    d.rect(f, 536, 418, 224, 36, name="skipped", fill="#000000A6", cornerRadius=18)
     d.icon(f, "shield", 548, 424, "#FFFFFF", 1.6)
     d.text(f, 580, 426, "Пропущено 2 вставки", 15, "#FFFFFF", "Medium")
 
@@ -1127,8 +1160,9 @@ def video_settings(d, t, x, y) -> None:
     f = d.frame(x, y, W, H, f"{t['label']} · Налаштування відео", fill="#000000")
     player_frame(d, f, PLAYING, dim=0.35)
     player_progress(d, f)
-    glass(d, WHITE_T, f, 392, 32, 368, 352, 32, "sheet", blur=40)
-    d.text(f, 416, 52, "Налаштування відео", 19, "#FFFFFF", "SemiBold")
+    d.rect(f, 392, 32, 368, 352, name="sheet", fill="#1C1C1F", cornerRadius=28, cornerSmoothing=0.6,
+           effects=[shadow(WHITE_T, 16, 40)])
+    d.text(f, 416, 52, "Налаштування відео", 19, "#FFFFFF", "Bold")
     rows = [("Якість", "1080p", "chevron"), ("Швидкість", "1,0×", "chevron"),
             ("Субтитри", "Українська, автопереклад", "chevron"),
             ("Пропускати вставки", "SponsorBlock", "on"), ("Лише звук", "Екран гасне", "off")]
@@ -1145,6 +1179,7 @@ def video_settings(d, t, x, y) -> None:
 
 
 def video_watch(d, t, x, y) -> None:
+    t = flat(t)
     f = screen(d, t, x, y, "Про відео", (0.55, 34))
     thumb(d, t, f, 40, 32, 400, 225, 24, WATCH)
     d.ellipse(f, 204, 108, 72, 72, name="play", fill="#FFFFFFE6", effects=[shadow(t, 6, 18)])
@@ -1171,6 +1206,7 @@ def video_watch(d, t, x, y) -> None:
 
 
 def video_comments(d, t, x, y) -> None:
+    t = flat(t)
     f = screen(d, t, x, y, "Коментарі", (0.55, 34))
     thumb(d, t, f, 40, 32, 300, 169, 20, WATCH)
     d.text(f, 40, 214, vtitle(WATCH), 16, t["fg"], "SemiBold", width=300, line_height="125%",
@@ -1199,13 +1235,14 @@ def video_comments(d, t, x, y) -> None:
 
 
 def video_channel(d, t, x, y) -> None:
+    t = flat(t)
     f = screen(d, t, x, y, "Канал", (0.55, 34))
     cid = V[WATCH]["channel_id"]
     ban = d.rect(f, 0, 0, W, 132, name="banner", fill="#222222")
     if CH[cid].get("banner"):
         d.image_fill(ban, VDIR / CH[cid]["banner"])
     d.rect(f, 0, 60, W, 72, name="banner/fade", fills=vgrad(t["sky"][-1] + "00", t["sky"][-1] + "CC"))
-    glass_button(d, WHITE_T, f, 24, 20, 44, 44, "", "back")
+    overlay_icon(d, f, 24, 20, "back", 44)
     a = avatar(d, f, 40, 96, 88, cid)
     del a
     d.text(f, 144, 140, CH[cid]["name"], 26, t["fg"], "SemiBold", tracking=-0.6)
@@ -1230,6 +1267,7 @@ def video_channel(d, t, x, y) -> None:
 
 
 def video_subs(d, t, x, y) -> None:
+    t = flat(t)
     f = screen(d, t, x, y, "Підписки", (0.55, 34))
     title_bar(d, t, f, "Підписки")
     glass_button(d, t, f, 680, 30, 80, 44, "Усі", size=15)
@@ -1268,17 +1306,18 @@ def video_shorts(d, t, x, y) -> None:
     d.text(f, 282, 412, vtitle(vid), 15, "#FFFFFF", "Medium", width=224, line_height="125%",
            maxLines=2)
     eyebrow(d, WHITE_T, f, 40, 34, "Shorts")
-    glass_button(d, WHITE_T, f, 40, 172, 56, 56, "", "chevron_up")
-    glass_button(d, WHITE_T, f, 40, 240, 56, 56, "", "chevron_down")
+    overlay_icon(d, f, 40, 172, "chevron_up", 64, 2.6)
+    overlay_icon(d, f, 40, 248, "chevron_down", 64, 2.6)
     actions = [("thumbsup", "Подобається"), ("thumbsdown", "Не моє"), ("comment", "Коментарі"),
                ("share", "Поділитися")]
     for i, (ic, label) in enumerate(actions):
         ay = 120 + i * 84
-        glass_button(d, WHITE_T, f, 548, ay, 56, 56, "", ic)
+        overlay_icon(d, f, 548, ay, ic, 56)
         d.text(f, 612, ay + 18, label, 15, "#FFFFFF", "Medium")
 
 
 def video_library(d, t, x, y) -> None:
+    t = flat(t)
     f = screen(d, t, x, y, "Бібліотека", (0.55, 34))
     title_bar(d, t, f, "Бібліотека")
     eyebrow(d, t, f, 40, 88, "Продовжити перегляд")
@@ -1303,6 +1342,7 @@ def video_library(d, t, x, y) -> None:
 
 
 def video_summary(d, t, x, y) -> None:
+    t = flat(t)
     f = screen(d, t, x, y, "Переказ відео", (0.4, 24))
     glass(d, t, f, 40, 40, 104, 60, 30, "face/capsule")
     eyes(d, t, f, 92, 70, 13, 22, 16, glow=True, name="face/speaking")

@@ -102,10 +102,16 @@ real (credits in `assets/video/CREDITS.md`). YouTube's search listing has no
 likes, subscriber counts or reliable dates, so the screens leave them out
 rather than invent them. Comments on screen 25 are sample text.
 
+The video client is deliberately **flat and bold**, unlike the rest of the
+UI: solid surfaces instead of glass, no backdrop, bold titles, two large
+cards per row on the feed, and 44-96 px controls. Thumbnails are busy and
+colourful, and glass over them only adds noise. Controls drawn on top of
+video are dark discs without blur.
+
 Find:
-16. **Feed**: a search pill you can speak into, category chips, and a
-    3-column grid with channel avatars and two-line titles. The cut-off
-    second row signals scrolling.
+16. **Feed**: a search pill you can speak into, category chips, and two
+    large cards per row with channel avatars and bold two-line titles. The
+    next row peeks in at the bottom, so the feed reads as scrollable.
 17. **Search**: the spoken query, filters ("over 20 min", "4K") and result
     rows. The bot adds a short note to the best match, taken from facts it
     has (length, quality), which is where it beats a plain client.
