@@ -25,7 +25,7 @@ const SCREENSHOT_DELAY: Duration = Duration::from_millis(600);
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ScreenshotTarget {
     Home,
-    Face,
+    Face(FaceState),
     Route(Route),
 }
 
@@ -33,7 +33,14 @@ impl ScreenshotTarget {
     fn parse(s: &str) -> Result<Self, String> {
         match s {
             "home" => Ok(Self::Home),
-            "face" => Ok(Self::Face),
+            "face" | "face-listening" => Ok(Self::Face(FaceState::Listening)),
+            "face-idle" => Ok(Self::Face(FaceState::Idle)),
+            "face-thinking" => Ok(Self::Face(FaceState::Thinking)),
+            "face-speaking" | "face-answer" => Ok(Self::Face(FaceState::Speaking)),
+            "face-happy" => Ok(Self::Face(FaceState::Happy)),
+            "face-confused" => Ok(Self::Face(FaceState::Confused)),
+            "face-muted" => Ok(Self::Face(FaceState::Muted)),
+            "face-asleep" => Ok(Self::Face(FaceState::Asleep)),
             "music" => Ok(Self::Route(Route::Music)),
             "timers" => Ok(Self::Route(Route::Timers)),
             "weather" => Ok(Self::Route(Route::Weather)),
@@ -392,10 +399,10 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
         if let Some((target, _)) = &opt.screenshot {
             match *target {
                 ScreenshotTarget::Home => {}
-                ScreenshotTarget::Face => {
+                ScreenshotTarget::Face(face) => {
                     st.nav.go_to_page(1);
                     st.nav.pager.pos = st.nav.pager.target;
-                    st.face_state = FaceState::Listening;
+                    st.face_state = face;
                 }
                 ScreenshotTarget::Route(route) => {
                     st.route = route;

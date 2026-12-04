@@ -1,0 +1,50 @@
+import { Theme } from "../../theme.slint";
+import { Motion } from "../../motion.slint";
+import { GlassPanel } from "../../glass.slint";
+
+// Thinking progress pill (360x64 at x: 220, y: 384, r: 32) matching
+// build_prototypes.py thinking() and dark-03-thinking.webp.
+export component FaceThinkingPill inherits GlassPanel {
+    in property <string> status-text: @tr("face" => "Checking forecast for Lviv");
+    in property <bool> active: false;
+
+    width: 360px;
+    height: 64px;
+    radius: 32px;
+
+    // 1400 ms linear glint sweep; only reads animation-tick() while thinking.
+    property <float> sweep-t: root.active ? animation-tick() / Motion.glint : 0.0;
+    property <float> sweep-frac: sweep-t - floor(sweep-t);
+
+    Text {
+        x: 16px;
+        y: 12px;
+        width: 328px;
+        text: root.status-text;
+        horizontal-alignment: center;
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 500;
+        color: Theme.fg;
+        overflow: elide;
+    }
+
+    Rectangle {
+        x: 80px;
+        y: 44px;
+        width: 200px;
+        height: 3px;
+        border-radius: 2px;
+        background: Theme.fg-faint;
+        clip: true;
+
+        if root.active: Rectangle {
+            x: -90px + 290px * root.sweep-frac;
+            y: 0px;
+            width: 90px;
+            height: 3px;
+            border-radius: 2px;
+            background: @linear-gradient(90deg, Theme.fg.with-alpha(0.0) 0%, Theme.fg 50%, Theme.fg.with-alpha(0.0) 100%);
+        }
+    }
+}

@@ -3,19 +3,30 @@ import { Motion } from "motion.slint";
 
 // The bot's face. Geometry comes from build_prototypes.py face(): base pill
 // eyes at scale 1 are idle 22x48 gap 22, listen 26x60 gap 26, think 20x40
-// offset (+8, -10), speak 24x34. Motion from MOTION.md §4 "Face & eye":
-//  - state morphs animate w/h/gap/offset (snappy 160 ms; think 200 ms);
-//  - blink: Rust writes eye-open 1 -> 0 -> 1; each half is 60 ms here;
+// offset (+8, -10), speak 24x34, happy arched paths, confused asymmetric
+// 48/30 (bottom-aligned, gap 24), muted 18x18 circles with mute badge,
+// asleep 26x6 dashes (gap 20). Motion from MOTION.md §4 "Face & eye":
+//  - state morphs animate w/h/gap/offset (snappy 160 ms; think/confused 200 ms;
+//    asleep 280 ms ease-in-out);
+//  - blink: Rust writes eye-open 1 -> 0 -> 1; each half is 60 ms here,
+//    suppressed during happy and asleep;
 //  - listen: height follows the (already IIR-smoothed) level, 44..72 px;
-//  - think: gaze drifts +/-6 x, +/-3 y on the 1800 ms drift half-cycle;
+//  - think: gaze drifts +/-6 x, +/-3 y on the 1800 ms drift cycle + saccades;
+//  - speak: height 28..44 px and +/-4 px syllable bounce from level;
 //  - smear: velocity stretch from vel-x / vel-y (px/s, from Rust).
-// Reduced motion switches off drift, bounce and smear (blink-half is 0 ms).
-//
-// Only the states Home and the listening placeholder need are here. Happy,
-// confused, muted and asleep belong to the face screen work (see
-// CONTRIBUTING-SCREENS.md); add them as more branches of the same tables.
+// Reduced motion switches off drift, saccades, bounce, pulse and smear
+// (blink-half is 0 ms).
 
-export enum FaceState { idle, listening, thinking, speaking }
+export enum FaceState {
+    idle,
+    listening,
+    thinking,
+    speaking,
+    happy,
+    confused,
+    muted,
+    asleep,
+}
 
 component Eye inherits Rectangle {
     in property <length> radius;
@@ -41,86 +52,244 @@ export component Face inherits Rectangle {
     in property <float> vel-x: 0;       // px/s of the whole face (pager)
     in property <float> vel-y: 0;       // px/s of the eyes (bounce)
     in property <bool> halo: false;     // the radial glow behind the eyes
+    in property <float> gaze-x: 0.0;    // optional external gaze offset (scale 1 px)
+    in property <float> gaze-y: 0.0;
+    in property <bool> show-badge: true;
+    in property <bool> pulse: false;    // optional 600 ms happy alarm pulse
 
     // --- state table (scale 1) -------------------------------------------
     property <bool> listen: root.state == FaceState.listening;
     property <bool> think: root.state == FaceState.thinking;
     property <bool> speak: root.state == FaceState.speaking;
+    property <bool> happy: root.state == FaceState.happy;
+    property <bool> confused: root.state == FaceState.confused;
+    property <bool> muted: root.state == FaceState.muted;
+    property <bool> asleep: root.state == FaceState.asleep;
 
-    property <float> base-w: listen ? 26 : think ? 20 : speak ? 24 : 22;
-    property <float> base-h: listen ? 44 : think ? 40 : speak ? 28 : 48;
-    property <float> base-gap: listen ? 26 : 22;
+    property <float> base-w: listen ? 26 : think ? 20 : speak ? 24 : muted ? 18 : asleep ? 26 : 22;
+    property <float> base-h-l: listen ? 44 : think ? 40 : speak ? 28 : muted ? 18 : asleep ? 6 : 48;
+    property <float> base-h-r: listen ? 44 : think ? 40 : speak ? 28 : confused ? 30 : muted ? 18 : asleep ? 6 : 48;
+    property <float> base-gap: listen ? 26 : confused ? 24 : asleep ? 20 : 22;
     property <float> base-dx: think ? 8 : 0;
-    property <float> base-dy: think ? -10 : 0;
+    property <float> base-dy-l: think ? -10 : muted ? 2 : 0;
+    property <float> base-dy-r: think ? -10 : confused ? 9 : muted ? 2 : 0;
     // How much of the live level is added to the height (listen 44..72,
     // speak 28..44). Animated with the morph so entering a state is smooth.
     property <float> live-amp: listen ? 28 : speak ? 16 : 0;
     property <float> glow-in: listen || root.halo ? 1 : 0;
+    property <float> eye-opacity: happy ? 0.0 : asleep ? 0.8 : 1.0;
+    property <float> happy-opacity: happy ? 1.0 : 0.0;
+    property <float> badge-opacity: muted ? 1.0 : 0.0;
+    property <float> badge-scale: muted ? 1.0 : 0.6;
 
-    animate base-w, base-h, base-gap, base-dx, base-dy, live-amp {
-        duration: root.think ? 200ms : Motion.snappy;
-        easing: Motion.ease-snappy;
+    animate base-w, base-h-l, base-h-r, base-gap, base-dx, base-dy-l, base-dy-r, live-amp {
+        duration: root.asleep
+            ? (Motion.reduced-motion ? 120ms : 280ms)
+            : (root.think || root.confused ? (Motion.reduced-motion ? 90ms : 200ms) : Motion.snappy);
+        easing: root.asleep ? Motion.ease-drift : Motion.ease-snappy;
     }
     animate glow-in { duration: Motion.standard; easing: Motion.ease-standard; }
+    animate eye-opacity, happy-opacity, badge-opacity, badge-scale {
+        duration: Motion.snappy;
+        easing: Motion.ease-snappy;
+    }
 
     // Blink: 60 ms close with the "in" curve, 60 ms open with the "out" one.
-    property <float> open: root.eye-open;
+    // Suppressed while happy or asleep (MOTION.md §4).
+    property <bool> blink-allowed: !root.happy && !root.asleep;
+    property <float> open: blink-allowed ? root.eye-open : 1.0;
     animate open {
         duration: Motion.blink-half;
         easing: root.eye-open < 0.5 ? Motion.ease-blink-in : Motion.ease-blink-out;
     }
 
-    // --- live modulation (not animated: it is already continuous) ----------
+    // --- live modulation & saccades --------------------------------------
     property <bool> calm: Motion.reduced-motion;
-    // animation-tick() is only read while thinking, so other states do not
-    // keep the renderer awake.
+    property <int> saccade-step: 0;
+    saccade-timer := Timer {
+        interval: Motion.drift;
+        running: root.think && !calm;
+        triggered => {
+            root.saccade-step = root.saccade-step >= 3 ? 0 : root.saccade-step + 1;
+        }
+    }
+
+    property <float> saccade-dx: root.think && !calm
+        ? (saccade-step == 1 ? 3.5 : saccade-step == 2 ? -4.0 : saccade-step == 3 ? 2.0 : 0.0)
+        : 0.0;
+    property <float> saccade-dy: root.think && !calm
+        ? (saccade-step == 1 ? -1.5 : saccade-step == 2 ? 1.5 : saccade-step == 3 ? -2.0 : 0.0)
+        : 0.0;
+    property <float> ext-gaze-x: !calm ? root.gaze-x : 0.0;
+    property <float> ext-gaze-y: !calm ? root.gaze-y : 0.0;
+    animate saccade-dx, saccade-dy, ext-gaze-x, ext-gaze-y {
+        duration: Motion.snappy;
+        easing: Motion.ease-snappy;
+    }
+
+    // animation-tick() is only read while thinking (or pulsing happy), so
+    // idle and other states do not keep the renderer awake.
     property <float> phase: root.think && !calm ? animation-tick() / Motion.drift : 0;
-    property <float> drift-x: root.think && !calm ? 6 * sin(phase * 180deg) : 0;
-    property <float> drift-y: root.think && !calm ? 3 * sin(phase * 360deg) : 0;
+    property <float> drift-x: root.think && !calm ? 2.5 * sin(phase * 180deg) : 0;
+    property <float> drift-y: root.think && !calm ? 1.5 * sin(phase * 360deg) : 0;
     property <float> bounce-y: root.speak && !calm ? (root.level - 0.5) * 8 : 0;
 
-    // Smear (MOTION §5 b): stretch along the motion axis, thin across it.
-    property <float> sx: calm ? 0 : min(abs(root.vel-x) * 0.012, 14);
-    property <float> sy: calm ? 0 : min(abs(root.vel-y) * 0.012, 14);
-    property <float> thin-x: calm ? 0 : min(abs(root.vel-x) * 0.004, 4);
-    property <float> thin-y: calm ? 0 : min(abs(root.vel-y) * 0.004, 4);
+    property <float> pulse-phase: root.happy && root.pulse && !calm ? animation-tick() / 600ms : 0;
+    property <float> eff-scale: root.scale * (root.happy && root.pulse && !calm ? (1.0 + 0.03 * (1.0 - cos(pulse-phase * 360deg))) : 1.0);
 
-    property <float> h1: base-h + live-amp * root.level;
+    // Smear (MOTION §5 b): stretch along the motion axis, thin across it.
+    property <float> sx: calm ? 0 : min(abs(root.vel-x) * 0.012, 14) * open;
+    property <float> sy: calm ? 0 : min(abs(root.vel-y) * 0.012, 14) * open;
+    property <float> thin-x: calm ? 0 : min(abs(root.vel-x) * 0.004, 4) * open;
+    property <float> thin-y: calm ? 0 : min(abs(root.vel-y) * 0.004, 4) * open;
+
+    property <float> h1-l: base-h-l + live-amp * root.level;
+    property <float> h1-r: base-h-r + live-amp * root.level;
     // Closed eye: 4 px tall and 2 px wider (MOTION blink squash).
-    property <float> w: (base-w + 2 * (1 - open) + sx - thin-y) * root.scale;
-    property <float> h: ((h1 - (h1 - 4) * (1 - open)) + sy - thin-x) * root.scale;
-    property <float> gap: base-gap * root.scale;
-    property <length> cx: root.width / 2 + (base-dx + drift-x) * root.scale * 1px;
-    property <length> cy: root.height / 2 + (base-dy + drift-y + bounce-y) * root.scale * 1px;
+    property <float> w: (base-w + 2 * (1 - open) + sx - thin-y) * eff-scale;
+    property <float> h-l: ((h1-l - (h1-l - 4) * (1 - open)) + sy - thin-x) * eff-scale;
+    property <float> h-r: ((h1-r - (h1-r - 4) * (1 - open)) + sy - thin-x) * eff-scale;
+    property <float> h-max: max(h-l, h-r);
+    property <float> gap: base-gap * eff-scale;
+
+    property <length> cx: root.width / 2 + (base-dx + drift-x + saccade-dx + ext-gaze-x) * eff-scale * 1px;
+    property <length> cy-l: root.height / 2 + (base-dy-l + drift-y + saccade-dy + ext-gaze-y + bounce-y) * eff-scale * 1px;
+    property <length> cy-r: root.height / 2 + (base-dy-r + drift-y + saccade-dy + ext-gaze-y + bounce-y) * eff-scale * 1px;
+    property <length> cy: (cy-l + cy-r) / 2;
+
+    property <length> badge-max: clamp(32px * min(root.scale, 1.35), 22px, 44px);
+    property <length> badge-cx: min(root.width - badge-max / 2 - 6px, cx + 42 * eff-scale * 1px);
+    property <length> badge-cy: max(badge-max / 2 + 6px, cy - 44 * eff-scale * 1px);
 
     property <image> metal: Theme.dark ? @image-url("assets/metal/chrome-r-62x144-r31.png") : @image-url("assets/metal/gunmetal-r-62x144-r31.png");
 
     // Halo: the prototype's radial ellipse (gap + 2w) * 2.8 by h * 2.5.
+    // 70% stop avoids hard box clipping on the fade edge.
     if glow-in > 0.01: Rectangle {
         width: (gap + 2 * w) * 2.8 * 1px;
-        height: h * 2.5 * 1px;
+        height: h-max * 2.5 * 1px;
         x: cx - self.width / 2;
         y: cy - self.height / 2;
         opacity: glow-in;
-        background: @radial-gradient(ellipse, Theme.eye-glow.with-alpha(0.367) 0%, Theme.eye-glow.with-alpha(0) 100%);
+        background: @radial-gradient(ellipse, Theme.eye-glow.with-alpha(0.367) 0%, Theme.eye-glow.with-alpha(0) 70%);
     }
 
     Eye {
+        visible: eye-opacity > 0.01;
+        opacity: eye-opacity;
         width: w * 1px;
-        height: h * 1px;
+        height: h-l * 1px;
         x: cx - gap / 2 * 1px - self.width;
-        y: cy - self.height / 2;
+        y: cy-l - self.height / 2;
         radius: min(self.width, self.height) / 2;
-        glow: 1;
+        glow: asleep ? 0.0 : 1.0;
         metal: root.metal;
     }
     Eye {
+        visible: eye-opacity > 0.01;
+        opacity: eye-opacity;
         width: w * 1px;
-        height: h * 1px;
+        height: h-r * 1px;
         x: cx + gap / 2 * 1px;
-        y: cy - self.height / 2;
+        y: cy-r - self.height / 2;
         radius: min(self.width, self.height) / 2;
-        glow: 1;
+        glow: asleep ? 0.0 : 1.0;
         metal: root.metal;
+    }
+
+    // Happy arched eyes (build_prototypes.py face() "happy").
+    if happy-opacity > 0.01: Rectangle {
+        width: 100%;
+        height: 100%;
+        opacity: happy-opacity;
+
+        for side in [-1, 1]: Rectangle {
+            x: cx + side * 23 * eff-scale * 1px - self.width / 2;
+            y: cy - self.height / 2;
+            width: 64 * eff-scale * 1px;
+            height: 56 * eff-scale * 1px;
+            border-radius: self.height / 2;
+            background: @radial-gradient(ellipse, Theme.eye-glow.with-alpha(0.38) 0%, Theme.eye-glow.with-alpha(0) 70%);
+        }
+        for side in [-1, 1]: Path {
+            x: cx + side * 23 * eff-scale * 1px - self.width / 2;
+            y: cy - 20 * eff-scale * 1px;
+            width: 36 * eff-scale * 1px;
+            height: 32 * eff-scale * 1px;
+            viewbox-x: -6;
+            viewbox-y: -6;
+            viewbox-width: 36;
+            viewbox-height: 32;
+            fill: transparent;
+            stroke: Theme.eye-top;
+            stroke-width: 9 * eff-scale * 1px;
+            stroke-line-cap: round;
+            commands: "M 0 20 Q 12 0 24 20";
+        }
+    }
+
+    // Asleep floating "z" marks (shown at non-mini scales so 84px widgets stay clean).
+    if asleep && root.scale >= 0.8: Rectangle {
+        width: 100%;
+        height: 100%;
+        opacity: eye-opacity;
+
+        Text {
+            x: cx + 40 * eff-scale * 1px;
+            y: cy - 40 * eff-scale * 1px;
+            text: @tr("face" => "z");
+            font-family: "Inter";
+            font-size: max(15px, 18 * eff-scale * 1px);
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+        Text {
+            x: cx + 54 * eff-scale * 1px;
+            y: cy - 56 * eff-scale * 1px;
+            text: @tr("face" => "z");
+            font-family: "Inter";
+            font-size: max(15px, 13 * eff-scale * 1px);
+            font-weight: 500;
+            color: Theme.fg-faint;
+        }
+    }
+
+    // Mic-muted metal badge (popping 0.6 -> 1.0 in 160 ms snappy).
+    if root.show-badge && badge-opacity > 0.01: Rectangle {
+        width: badge-max * badge-scale;
+        height: badge-max * badge-scale;
+        x: badge-cx - self.width / 2;
+        y: badge-cy - self.height / 2;
+        border-radius: self.width / 2;
+        opacity: badge-opacity;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: 10px;
+        drop-shadow-offset-y: 3px;
+
+        Image {
+            width: 100%;
+            height: 100%;
+            source: Theme.dark
+                ? @image-url("assets/metal/chrome-e-32x32-r0.png")
+                : @image-url("assets/metal/gunmetal-e-32x32-r0.png");
+            image-fit: fill;
+        }
+
+        Path {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: parent.width * 0.56;
+            height: parent.height * 0.56;
+            viewbox-x: 0;
+            viewbox-y: 0;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            fill: transparent;
+            stroke: Theme.on-solid;
+            stroke-width: 2px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            commands: "M11 5L6 9H2v6h4l5 4V5z M22 9l-6 6 M16 9l6 6";
+        }
     }
 }

@@ -1,32 +1,96 @@
 import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
 import { Shell } from "../shell.slint";
-import { Face } from "../face.slint";
-import { GlassPanel, FrostPlate } from "../glass.slint";
+import { Face, FaceState } from "../face.slint";
+import { GlassPanel } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
+import { FaceLevelPill } from "../widgets/face/level-pill.slint";
+import { FaceThinkingPill } from "../widgets/face/thinking-pill.slint";
+import { FaceAnswerCard } from "../widgets/face/answer-card.slint";
 
-// Screen 2, Listening: screens/dark-02-listening.webp. MINIMAL PLACEHOLDER
-// for this step: the big eyes, the eyebrow and the cancel button. The level
-// pill, transcript and the other face states are open work (see
-// CONTRIBUTING-SCREENS.md, "face screen").
+// Voice / face page: Listening (dark-02), Thinking (dark-03), Answer (dark-04),
+// plus all remaining FaceState previews (dark-35). Sits over AppWindow's
+// FrostPlate (tier B glass, plate = glass-face-<mode>).
 export component FaceScreen inherits Rectangle {
     in property <image> plate;   // glass-face-<mode>: blur of the frost (tier B)
     callback cancel();
 
-    // build_prototypes.listening(): face("listen", s=2.4) centred on (400, 160).
+    property <bool> is-listening: Shell.face-state == FaceState.listening;
+    property <bool> is-thinking: Shell.face-state == FaceState.thinking;
+    property <bool> is-answer: Shell.face-state == FaceState.speaking;
+    property <bool> is-other: !root.is-listening && !root.is-thinking && !root.is-answer;
+
+    property <bool> weekly-mode: false;
+    property <int> flash-chip: -1;
+    property <bool> cancel-pressed: false;
+
+    flash-timer := Timer {
+        interval: Motion.micro;
+        running: root.flash-chip >= 0 || root.cancel-pressed;
+        triggered => {
+            root.flash-chip = -1;
+            root.cancel-pressed = false;
+        }
+    }
+
+    // Answer mode top-left face capsule (40, 44, 104x60, r=30).
+    // Drawn before Face so Face sits cleanly inside the capsule after shrinking.
+    answer-capsule := GlassPanel {
+        x: 40px;
+        y: 44px;
+        width: 104px;
+        height: 60px;
+        radius: 30px;
+        plate: root.plate;
+        opacity: root.is-answer ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate opacity {
+            duration: Motion.standard;
+            easing: Motion.ease-standard;
+        }
+    }
+
+    // Main face: centred on (400, 160) at scale 2.4 in Listening/Thinking/other
+    // states, morphing into the top-left 104x60 capsule (scale 0.58) in Answer.
     Face {
-        x: 200px; y: 40px; width: 400px; height: 240px;
+        x: root.is-answer ? 40px : 200px;
+        y: root.is-answer ? 44px : 40px;
+        width: root.is-answer ? 104px : 400px;
+        height: root.is-answer ? 60px : 240px;
         state: Shell.face-state;
         level: Shell.level;
         eye-open: Shell.eye-open;
         vel-x: Shell.page-vel;
-        scale: 2.4;
+        scale: root.is-answer ? 0.58 : 2.4;
+        halo: root.is-answer;
+
+        animate x, y, width, height, scale {
+            duration: Motion.deliberate;
+            easing: Motion.ease-deliberate;
+        }
     }
+
+    // Listening eyebrow (glowing dot + LISTENING at y: 266).
     HorizontalLayout {
-        x: 0; y: 266px; width: Theme.design-w; height: 20px;
+        x: 0;
+        y: 266px;
+        width: Theme.design-w;
+        height: 22px;
         alignment: center;
         spacing: 8px;
+        opacity: root.is-listening ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate opacity {
+            duration: Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+
         Rectangle {
-            width: 8px; height: 8px; y: 6px;
+            width: 8px;
+            height: 8px;
+            y: 6px;
             border-radius: 4px;
             background: Theme.fg;
             drop-shadow-color: Theme.eye-glow;
@@ -34,23 +98,338 @@ export component FaceScreen inherits Rectangle {
         }
         Text {
             text: @tr("face" => "LISTENING");
-            font-family: "Inter"; font-size: 15px; font-weight: 600;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
             letter-spacing: 1.4px;
             color: Theme.fg-muted;
         }
     }
-    cancel-btn := GlassPanel {
-        x: 212px; y: 384px; width: 64px; height: 64px;
+
+    // Thinking eyebrow (THINKING centred at y: 268).
+    Text {
+        x: 0;
+        y: 268px;
+        width: Theme.design-w;
+        text: @tr("face" => "THINKING");
+        horizontal-alignment: center;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.4px;
+        color: Theme.fg-muted;
+        opacity: root.is-thinking ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate opacity {
+            duration: Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+    }
+
+    // Eyebrow for idle / happy / confused / muted / asleep states.
+    Text {
+        x: 0;
+        y: 268px;
+        width: Theme.design-w;
+        text: Shell.face-state == FaceState.happy ? @tr("face" => "HAPPY")
+            : Shell.face-state == FaceState.confused ? @tr("face" => "CONFUSED")
+            : Shell.face-state == FaceState.muted ? @tr("face" => "MIC MUTED")
+            : Shell.face-state == FaceState.asleep ? @tr("face" => "ASLEEP")
+            : @tr("face" => "READY");
+        horizontal-alignment: center;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.4px;
+        color: Theme.fg-muted;
+        opacity: root.is-other ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate opacity {
+            duration: Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+    }
+
+    // Live transcript (bright while listening, dimmed while thinking).
+    Text {
+        x: 60px;
+        y: 298px;
+        width: 680px;
+        text: @tr("face" => "What's the weather in Lviv tomorrow?");
+        horizontal-alignment: center;
+        font-family: "Inter";
+        font-size: 34px;
+        font-weight: 400;
+        letter-spacing: -0.9px;
+        wrap: word-wrap;
+        color: root.is-thinking ? Theme.fg-muted : Theme.fg;
+        opacity: (root.is-listening || root.is-thinking) ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate color, opacity {
+            duration: Motion.standard;
+            easing: Motion.ease-standard;
+        }
+    }
+
+    // Listening bottom row: cancel button (212, 384) + 300x64 level pill (288, 384).
+    Rectangle {
+        x: 0;
+        y: root.is-listening ? 384px : (Motion.reduced-motion ? 384px : 408px);
+        width: Theme.design-w;
+        height: 64px;
+        opacity: root.is-listening ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate y, opacity {
+            duration: Motion.standard;
+            easing: Motion.ease-standard;
+        }
+
+        cancel-btn := GlassPanel {
+            x: 212px;
+            y: 0px;
+            width: 64px;
+            height: 64px;
+            radius: 32px;
+            depth: false;
+            plate: root.plate;
+
+            Rectangle {
+                width: 100%;
+                height: 100%;
+                border-radius: 32px;
+                background: Theme.fg;
+                opacity: root.cancel-pressed ? 0.14 : 0.0;
+
+                animate opacity {
+                    duration: Motion.micro;
+                    easing: Motion.ease-snappy;
+                }
+            }
+
+            Icon {
+                x: 20px;
+                y: 20px;
+                kind: IconKind.close;
+                weight: 1.9px;
+            }
+        }
+
+        FaceLevelPill {
+            x: 288px;
+            y: 0px;
+            plate: root.plate;
+            level: Shell.level;
+            active: root.is-listening;
+        }
+    }
+
+    // Thinking bottom progress pill (220, 384, 360x64).
+    FaceThinkingPill {
+        x: 220px;
+        y: root.is-thinking ? 384px : (Motion.reduced-motion ? 384px : 408px);
+        plate: root.plate;
+        active: root.is-thinking;
+        opacity: root.is-thinking ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate y, opacity {
+            duration: Motion.standard;
+            easing: Motion.ease-standard;
+        }
+    }
+
+    // Cancel button for non-listening standalone face states.
+    other-cancel-btn := GlassPanel {
+        x: 368px;
+        y: 384px;
+        width: 64px;
+        height: 64px;
         radius: 32px;
         depth: false;
         plate: root.plate;
-        Icon { x: 20px; y: 20px; kind: IconKind.close; weight: 1.9px; }
+        opacity: root.is-other ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate opacity {
+            duration: Motion.standard;
+            easing: Motion.ease-standard;
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            border-radius: 32px;
+            background: Theme.fg;
+            opacity: root.cancel-pressed ? 0.14 : 0.0;
+
+            animate opacity {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        Icon {
+            x: 20px;
+            y: 20px;
+            kind: IconKind.close;
+            weight: 1.9px;
+        }
+    }
+
+    // Answer spoken reply text (left, 40, 132, w=344). Fades in at +60 ms.
+    Text {
+        x: 40px;
+        y: 132px;
+        width: 344px;
+        text: @tr("face" => "Tomorrow in Lviv up to +4°, cloudy. Evening rain — take an umbrella.");
+        font-family: "Inter";
+        font-size: 27px;
+        font-weight: 400;
+        letter-spacing: -0.6px;
+        color: Theme.fg;
+        wrap: word-wrap;
+        opacity: root.is-answer ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate opacity {
+            duration: Motion.standard;
+            delay: (root.is-answer && !Motion.reduced-motion) ? 60ms : 0ms;
+            easing: Motion.ease-standard;
+        }
+    }
+
+    // Answer follow-up chips at y: 380, staggered by 30 ms.
+    chip-hourly := GlassPanel {
+        x: 40px;
+        y: 380px;
+        width: 130px;
+        height: 48px;
+        radius: 24px;
+        depth: false;
+        plate: root.plate;
+        opacity: root.is-answer ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate opacity {
+            duration: Motion.standard;
+            delay: (root.is-answer && !Motion.reduced-motion) ? 60ms : 0ms;
+            easing: Motion.ease-standard;
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            border-radius: 24px;
+            background: Theme.fg;
+            opacity: root.flash-chip == 0 ? 0.16 : 0.0;
+
+            animate opacity {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        Text {
+            x: 0;
+            y: 14px;
+            width: 130px;
+            text: @tr("face" => "Hourly");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 500;
+            color: Theme.fg;
+        }
+    }
+
+    chip-weekly := GlassPanel {
+        x: 180px;
+        y: 380px;
+        width: 136px;
+        height: 48px;
+        radius: 24px;
+        depth: false;
+        plate: root.plate;
+        opacity: root.is-answer ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate opacity {
+            duration: Motion.standard;
+            delay: (root.is-answer && !Motion.reduced-motion) ? 90ms : 0ms;
+            easing: Motion.ease-standard;
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            border-radius: 24px;
+            background: Theme.fg;
+            opacity: (root.flash-chip == 1 || root.weekly-mode) ? 0.14 : 0.0;
+
+            animate opacity {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        Text {
+            x: 0;
+            y: 14px;
+            width: 136px;
+            text: @tr("face" => "This week");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 500;
+            color: Theme.fg;
+        }
+    }
+
+    // Answer rich weather card (right, 416, 44, 344x400), slides x: +20 px -> 0.
+    FaceAnswerCard {
+        x: root.is-answer ? 416px : (Motion.reduced-motion ? 416px : 436px);
+        y: 44px;
+        plate: root.plate;
+        weekly: root.weekly-mode;
+        opacity: root.is-answer ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate x, opacity {
+            duration: Motion.standard;
+            easing: Motion.ease-standard;
+        }
     }
 
     public function tapped(x: length, y: length) {
-        if x >= cancel-btn.x && x < cancel-btn.x + cancel-btn.width
-            && y >= cancel-btn.y && y < cancel-btn.y + cancel-btn.height {
-            root.cancel();
+        if root.is-listening {
+            if x >= cancel-btn.x && x < cancel-btn.x + cancel-btn.width
+                && y >= 384px && y < 384px + cancel-btn.height {
+                root.cancel-pressed = true;
+                root.cancel();
+            }
+        } else if root.is-other {
+            if x >= other-cancel-btn.x && x < other-cancel-btn.x + other-cancel-btn.width
+                && y >= other-cancel-btn.y && y < other-cancel-btn.y + other-cancel-btn.height {
+                root.cancel-pressed = true;
+                root.cancel();
+            }
+        } else if root.is-answer {
+            if x >= answer-capsule.x && x < answer-capsule.x + answer-capsule.width
+                && y >= answer-capsule.y && y < answer-capsule.y + answer-capsule.height {
+                root.cancel();
+            } else if x >= chip-hourly.x && x < chip-hourly.x + chip-hourly.width
+                && y >= chip-hourly.y && y < chip-hourly.y + chip-hourly.height {
+                root.weekly-mode = false;
+                root.flash-chip = 0;
+            } else if x >= chip-weekly.x && x < chip-weekly.x + chip-weekly.width
+                && y >= chip-weekly.y && y < chip-weekly.y + chip-weekly.height {
+                root.weekly-mode = true;
+                root.flash-chip = 1;
+            }
         }
     }
 }

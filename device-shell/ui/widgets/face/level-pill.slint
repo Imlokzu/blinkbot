@@ -1,0 +1,60 @@
+import { Theme } from "../../theme.slint";
+import { Motion } from "../../motion.slint";
+import { GlassPanel } from "../../glass.slint";
+import { Icon, IconKind } from "../../icon.slint";
+
+// Listening audio level pill (300x64 at x: 288, y: 384, r: 32) driven by
+// Shell.level. 16 vertical bars match build_prototypes.py listening() and
+// dark-02-listening.webp.
+export component FaceLevelPill inherits GlassPanel {
+    in property <float> level: 0.0;
+    in property <bool> active: true;
+
+    width: 300px;
+    height: 64px;
+    radius: 32px;
+
+    Icon {
+        x: 24px;
+        y: 20px;
+        kind: IconKind.mic;
+        color: Theme.fg;
+        weight: 1.8px;
+    }
+
+    for bar[i] in [
+        { w: 0.20, phase: 15 },
+        { w: 0.35, phase: 55 },
+        { w: 0.60, phase: 105 },
+        { w: 0.85, phase: 160 },
+        { w: 0.50, phase: 210 },
+        { w: 1.00, phase: 260 },
+        { w: 0.70, phase: 315 },
+        { w: 0.45, phase: 35 },
+        { w: 0.90, phase: 95 },
+        { w: 0.60, phase: 145 },
+        { w: 0.30, phase: 195 },
+        { w: 0.75, phase: 245 },
+        { w: 0.50, phase: 295 },
+        { w: 0.25, phase: 345 },
+        { w: 0.40, phase: 75 },
+        { w: 0.20, phase: 130 },
+    ]: Rectangle {
+        property <float> lvl: root.active ? clamp(root.level, 0.0, 1.0) : 0.0;
+        property <float> mod: 0.10 * lvl * sin((lvl * 360 + bar.phase) * 1deg);
+        property <float> amp: clamp(bar.w * (0.15 + 0.85 * lvl) + mod, 0.0, 1.0);
+
+        x: 68px + i * 13px;
+        width: 4px;
+        height: (6 + 34 * amp) * 1px;
+        y: (64px - self.height) / 2;
+        border-radius: 2px;
+        background: Theme.fg;
+        opacity: 0.45 + 0.55 * amp;
+
+        animate height {
+            duration: 90ms;
+            easing: Motion.ease-snappy;
+        }
+    }
+}

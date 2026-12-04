@@ -1,0 +1,147 @@
+import { Theme } from "../../theme.slint";
+import { GlassPanel } from "../../glass.slint";
+
+// Rich weather reply card (344x400 at x: 416, y: 44, r: 34) matching
+// build_prototypes.py answer() and dark-04-answer.webp / light-04-answer.webp.
+export component FaceAnswerCard inherits GlassPanel {
+    in property <bool> weekly: false;
+
+    width: 344px;
+    height: 400px;
+    radius: 34px;
+
+    Text {
+        x: 24px;
+        y: 24px;
+        width: 296px;
+        text: root.weekly
+            ? @tr("face" => "Lviv · this week")
+            : @tr("face" => "Lviv · tomorrow");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+
+    Text {
+        x: 18px;
+        y: 48px;
+        text: "+4°";
+        font-family: "Inter";
+        font-size: 104px;
+        font-weight: 300;
+        letter-spacing: -5px;
+        color: Theme.fg;
+    }
+
+    // Large rain icon (ICONS["rain"] at 68x68).
+    Path {
+        x: 248px;
+        y: 64px;
+        width: 68px;
+        height: 68px;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: transparent;
+        stroke: Theme.fg;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        commands: "M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24 M16 14v6 M8 14v6 M12 16v6";
+    }
+
+    Text {
+        x: 24px;
+        y: 182px;
+        width: 296px;
+        text: root.weekly
+            ? @tr("face" => "Cool week, showers Friday")
+            : @tr("face" => "Cloudy, evening rain");
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 500;
+        color: Theme.fg;
+        overflow: elide;
+    }
+
+    Text {
+        x: 24px;
+        y: 208px;
+        width: 296px;
+        text: root.weekly
+            ? @tr("face" => "High +5° · Low −2°")
+            : @tr("face" => "Wind 4 m/s · Humidity 81%");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+
+    Rectangle {
+        x: 24px;
+        y: 246px;
+        width: 296px;
+        height: 1px;
+        background: Theme.fg-faint;
+    }
+
+    for col[i] in [
+        { label: root.weekly ? @tr("face" => "Fri") : "09", rain: root.weekly, temp: root.weekly ? "+4°" : "+1°" },
+        { label: root.weekly ? @tr("face" => "Sat") : "12", rain: false, temp: root.weekly ? "+2°" : "+3°" },
+        { label: root.weekly ? @tr("face" => "Sun") : "15", rain: false, temp: root.weekly ? "+3°" : "+4°" },
+        { label: root.weekly ? @tr("face" => "Mon") : "18", rain: true, temp: root.weekly ? "+1°" : "+2°" },
+        { label: root.weekly ? @tr("face" => "Tue") : "21", rain: !root.weekly, temp: root.weekly ? "+5°" : "0°" },
+    ]: Rectangle {
+        x: 24px + i * 61px;
+        y: 264px;
+        width: 50px;
+        height: 112px;
+
+        Text {
+            x: 0;
+            y: 0;
+            width: 50px;
+            text: col.label;
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+
+        Path {
+            x: 13px;
+            y: 32px;
+            width: 24px;
+            height: 24px;
+            viewbox-x: 0;
+            viewbox-y: 0;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            fill: transparent;
+            stroke: Theme.fg;
+            stroke-width: 1.6px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            commands: col.rain
+                ? "M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24 M16 14v6 M8 14v6 M12 16v6"
+                : "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z";
+        }
+
+        Text {
+            x: 0;
+            y: 72px;
+            width: 50px;
+            text: col.temp;
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 18px;
+            font-weight: 500;
+            color: Theme.fg;
+        }
+    }
+}
