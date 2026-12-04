@@ -323,7 +323,7 @@ export component VideoSettingsScreen inherits Rectangle {
                 width: 368px;
                 height: 280px;
 
-                for opt[i] in ["0.75×", "1.0×", "1.25×", "1.5×", "2.0×"]: Rectangle {
+                for opt[i] in [@tr("video-speed" => "0.75×"), @tr("video-speed" => "1.0×"), @tr("video-speed" => "1.25×"), @tr("video-speed" => "1.5×"), @tr("video-speed" => "2.0×")]: Rectangle {
                     x: 0;
                     y: i * 54px;
                     width: 368px;

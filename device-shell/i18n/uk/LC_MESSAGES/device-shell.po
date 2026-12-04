@@ -1994,3 +1994,28 @@ msgstr "М"
 msgctxt "video-comments"
 msgid "Marta"
 msgstr "Марта"
+
+# --- video speed, home location ---
+msgctxt "home"
+msgid "Lviv"
+msgstr "Львів"
+
+msgctxt "video-speed"
+msgid "0.75×"
+msgstr "0,75×"
+
+msgctxt "video-speed"
+msgid "1.0×"
+msgstr "1,0×"
+
+msgctxt "video-speed"
+msgid "1.25×"
+msgstr "1,25×"
+
+msgctxt "video-speed"
+msgid "1.5×"
+msgstr "1,5×"
+
+msgctxt "video-speed"
+msgid "2.0×"
+msgstr "2,0×"

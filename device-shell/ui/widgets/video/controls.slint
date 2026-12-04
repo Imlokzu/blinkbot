@@ -625,7 +625,7 @@ export component VideoPlayerBar inherits Rectangle {
     in property <bool> sponsorblock-on: true;
     in property <bool> captions-on: true;
     in property <bool> muted: false;
-    in property <string> speed-label: "1.0×";
+    in property <string> speed-label: @tr("video-speed" => "1.0×");
     in property <bool> scrub-active: false;
 
     property <float> p: clamp(root.progress, 0.0, 1.0);

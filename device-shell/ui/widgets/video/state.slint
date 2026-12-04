@@ -42,11 +42,11 @@ export global VideoState {
     }
 
     public pure function speed-label() -> string {
-        if (speed-idx == 0) { return "0.75×"; }
-        if (speed-idx == 1) { return "1.0×"; }
-        if (speed-idx == 2) { return "1.25×"; }
-        if (speed-idx == 3) { return "1.5×"; }
-        return "2.0×";
+        if (speed-idx == 0) { return @tr("video-speed" => "0.75×"); }
+        if (speed-idx == 1) { return @tr("video-speed" => "1.0×"); }
+        if (speed-idx == 2) { return @tr("video-speed" => "1.25×"); }
+        if (speed-idx == 3) { return @tr("video-speed" => "1.5×"); }
+        return @tr("video-speed" => "2.0×");
     }
 
     public pure function format-time(total-secs: int) -> string {
