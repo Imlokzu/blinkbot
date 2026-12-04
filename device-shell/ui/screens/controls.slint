@@ -1,0 +1,16 @@
+import { PlaceholderScreen } from "placeholder.slint";
+
+// Stub for Route.controls. The assigned worker replaces the body with the real
+// screen (see CONTRIBUTING-SCREENS.md); keep the interface unchanged.
+export component ControlsScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+    public function tapped(x: length, y: length) { }
+
+    PlaceholderScreen {
+        width: 100%; height: 100%;
+        plate: root.plate;
+        title: @tr("route" => "Controls");
+        back => { root.back(); }
+    }
+}
