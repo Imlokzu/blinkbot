@@ -900,6 +900,7 @@ name = "device-shell"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "i-slint-backend-testing",
  "png",
  "slint",
  "slint-build",
@@ -1707,6 +1708,18 @@ dependencies = [
  "i-slint-core",
  "i-slint-core-macros",
  "i-slint-renderer-femtovg",
+]
+
+[[package]]
+name = "i-slint-backend-testing"
+version = "1.19.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "930e2c0fc1722c5e14b5dca9ac3e1f11e7cf60f5f8ba50bc208b0671cebcdbe2"
+dependencies = [
+ "cfg_aliases",
+ "i-slint-common",
+ "i-slint-core",
+ "vtable",
 ]
 
 [[package]]

@@ -23,6 +23,9 @@ slint = { version = "=1.19.1", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 png = "0.18"
 
+[dev-dependencies]
+i-slint-backend-testing = "=1.19.1"
+
 [features]
 # Mac:  cargo run                                   (default = mac)
 # Pi:   cargo build --release --no-default-features --features pi
