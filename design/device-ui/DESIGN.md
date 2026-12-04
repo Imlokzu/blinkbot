@@ -1,0 +1,122 @@
+# Device UI: design decisions
+
+The touch screen on the bot itself: a 4" 800x480 panel driven by Slint on a
+Pi 4 (test) or Orange Pi 5 (target). This is separate from the 320x240
+`/screen` web stage described in the root `DESIGN.md`.
+
+- Source: `build_prototypes.py` generates `device-ui-prototypes.figcraft`
+  headless. Edit the script, not the file, and rebuild.
+- Previews: `device-ui-prototypes.png` (all screens, half scale) and
+  `screens/<mode>-<nn>-<name>.webp` (one per screen, 1:1).
+- Status: prototypes, approved direction on 2026-12-04. Not built yet.
+
+## Context that drives everything
+
+- **The screen is glanced at, not held.** It sits on a desk 0.5-1.5 m away.
+  At ~233 ppi, 15 px is the smallest text we allow; primary content is 20 px
+  or more; the clock is 150-176 px.
+- **The bot is a character first.** Its face (two pill eyes) is on every
+  screen, so you always know whether it is idle, listening, thinking or
+  asleep. The face replaces status icons for anything about the bot itself.
+- **Voice comes first, touch confirms.** Every screen must make sense without
+  touching it; touch is for corrections, controls and things voice is bad at
+  (scrubbing, sliders, choosing from a list).
+
+## Visual system
+
+- **Depth comes from layers, not colour.** There are three planes:
+  1. *Backdrop*: a monochrome atmospheric scene (night sky with ridges in
+     dark mode, morning fog in light mode). It never carries information.
+  2. *Glass*: content panels. The backdrop behind them is blurred, with a
+     lighter top edge, a hairline rim and a soft drop shadow.
+  3. *Solid*: the one primary action or active state on a screen (white in
+     dark mode, near-black in light mode).
+- **No colour by default.** Two colour passes were tried and rejected.
+  Colour may only be added to mark a state that needs it, and the reason
+  must be written here first. Candidates: microphone live, alarm ringing,
+  error. None are approved yet.
+- **Urgency comes from scale and contrast.** The alarm uses a huge clock,
+  a solid knob and a full-width control instead of a red screen.
+- **Type: Inter** (OFL, bundled with the app). ExtraLight for large
+  numerals, Regular/Medium for body, SemiBold for titles. Use tabular
+  figures for anything that ticks. Eyebrow labels are upper case only when
+  they contain no single-letter words: "Крок 1 з 3" in capitals reads as
+  "1 3 3".
+- **Grid:** 40 px outer margin and 12 px gaps. Corner radii: 30 for widgets
+  and tiles, 34-36 for cards and sheets, height/2 for pills. Corner
+  smoothing 0.6. Touch targets are at least 56 px; primary buttons are
+  64-88 px.
+- **Two modes, chosen by time of day.** Light from sunrise to sunset, dark
+  otherwise. The night clock is always dark.
+
+## Screens
+
+Core loop:
+1. **Home**: date, a very large clock, then four glass widgets (now
+   playing, weather, the next timer, and the face). Tapping the face starts
+   a conversation.
+2. **Listening**: the backdrop frosts over, the eyes grow and glow, the
+   live transcript is centred, and a level meter sits next to a cancel
+   button.
+3. **Thinking**: the eyes look up and to the side, the transcript dims, and
+   a progress pill names what the bot is doing ("Шукаю прогноз…"), so a
+   slow answer doesn't look like a hang.
+4. **Answer**: the spoken text on the left, a rich card on the right, and
+   follow-up chips. The face shrinks into a capsule because the content
+   matters now.
+5. **Controls** (swipe down): 2x2 toggles plus two tall sliders for
+   brightness and volume, which work by touch.
+
+Time and media:
+6. **Alarm ringing**: the only screen that demands an action. Swipe to stop
+   (hard to hit by accident) or a large snooze button.
+7. **Timers**: a ring for the main timer, other timers listed, and pause,
+   +1 min and stop.
+8. **Music**: large artwork, scrubbable progress, transport controls and
+   volume.
+9. **Night clock**: no glass, no blur, about 35% white on black, the eyes
+   closed, and the next alarm. It is for sleeping beside, not looking at.
+10. **The day**: a morning briefing. A one-paragraph summary on the left
+    and a timeline on the right, with the next event marked.
+
+System:
+11. **Message**: a glass banner over whatever is on screen, with a single
+    "Відповісти" action that replies by voice.
+12. **Apps** (swipe up): a 6x2 grid of glass icons, with the store in the
+    corner and paging dots below.
+13. **Offline**: says plainly what does not work and lists what still does
+    (clock, alarms, timers, cached music), with a retry and Wi-Fi settings.
+14. **First start**: the face says hello, and a QR code pairs a phone. The
+    QR card is paper-white in both modes because scanners need the quiet
+    zone.
+15. **Face states**: idle, listening, thinking, speaking, happy, confused,
+    mic muted, asleep. This is the reference for the eye animation.
+
+## Navigation
+
+- Tap the face, or say the wake word, to talk.
+- Swipe down from the top for controls; swipe up from the bottom for apps.
+- Swipe from the left edge to go back. After 30 s idle, the screen returns
+  home. After 3 min idle, or from 22:00 to 07:00, it switches to the night
+  clock.
+- Long-press a widget to edit the home screen. Not drawn yet.
+
+## Motion (spec for the build)
+
+- Eyes blink at random every 3-7 s (120 ms). While listening, their height
+  follows the audio level. While thinking, they drift slowly. While
+  speaking, they bounce with syllables.
+- Sheets and banners slide from their edge in 240 ms ease-out and fade the
+  scrim in.
+- The night clock has no motion other than the minute change; blinks stop.
+
+## Engineering notes for Slint
+
+- **Glass needs a plan.** No live background blur was found in the Slint docs.
+  The backdrop is static per mode, so we can ship a pre-blurred copy of it
+  and clip that copy to each panel's shape. This costs nothing per frame.
+  Verify this before building the real panels.
+- All strings are i18n keys (uk and en). The Ukrainian text in the
+  prototypes is sample copy, not source strings.
+- Ship Inter's static weights (Thin to Bold) with the app; don't rely on
+  system fonts.
