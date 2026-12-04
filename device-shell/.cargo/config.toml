@@ -1,0 +1,6 @@
+# Build artefacts live on the external SSD: the internal disk is nearly full
+# and a Slint release build is ~1.5 GB. On another machine delete this file or
+# override it with CARGO_TARGET_DIR. CARGO_HOME cannot be set here; use
+# scripts/env.sh (it points CARGO_HOME at the SSD too).
+[build]
+target-dir = "/Volumes/Builds/claude-bot/shell/target"

@@ -1,0 +1,141 @@
+// Inter is embedded in the binary (OFL, assets/fonts/OFL.txt): the Pi needs
+// no fontconfig setup and the Mac does not depend on ~/Library/Fonts.
+import "assets/fonts/Inter-Light.ttf";
+import "assets/fonts/Inter-Regular.ttf";
+import "assets/fonts/Inter-Medium.ttf";
+import "assets/fonts/Inter-SemiBold.ttf";
+import { Theme } from "theme.slint";
+import { Motion } from "motion.slint";
+import { Shell } from "shell.slint";
+import { Route } from "routes.slint";
+import { BackdropLayer } from "backdrop.slint";
+import { FrostPlate } from "glass.slint";
+import { StatusBar } from "status-bar.slint";
+import { Router } from "router.slint";
+import { HomeScreen, HomeData } from "screens/home.slint";
+import { FaceScreen } from "screens/face-screen.slint";
+
+// Globals Rust writes. One re-export per screen data global.
+export { Theme, Shell, HomeData, Route }
+export { FaceState } from "face.slint";
+
+// The window: a fixed 800x480 design canvas, the static backdrop, the
+// Home <-> Face pager and the pushed-screen layer.
+//
+// page-x and push-x are written ONLY by Rust (src/nav.rs): the finger
+// follows 1:1 while dragging and a Spring1D settles it on release. There is
+// deliberately no `animate` on them here; two sources of truth would fight.
+export component AppWindow inherits Window {
+    in property <length> page-x: 0px;          // 0 = Home, -800 = Face
+    in property <length> push-x: 800px;        // 0 = pushed screen fully in
+    in property <bool> reduced-motion: false;
+
+    // Raw pointer samples -> Rust gesture recogniser. kind: 0 down, 1 move,
+    // 2 up, 3 cancel. Coordinates are design-canvas pixels.
+    callback pointer(kind: int, x: length, y: length);
+    // Taps recognised by Rust come back here and go to the visible screen.
+    callback tapped(x: length, y: length);
+    callback open-face();
+    callback navigate(Route);
+    callback cancel();
+    callback back();
+
+    title: "device-shell";
+    width: 800px;
+    height: 480px;
+    background: black;
+
+    // 0..1: how far the pager is towards the face page.
+    property <float> progress: clamp(-root.page-x / Theme.design-w, 0, 1);
+
+    tapped(x, y) => {
+        if Shell.route != Route.none {
+            router.tapped(x - root.push-x, y);
+        } else if root.progress < 0.5 {
+            home.tapped(x - root.page-x, y);
+        } else {
+            face-page.tapped(x - root.page-x - Theme.design-w, y);
+        }
+    }
+
+    canvas := Rectangle {
+        width: Theme.design-w;
+        height: Theme.design-h;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        clip: true;
+
+        // One backdrop for the whole canvas: the scene never slides.
+        BackdropLayer { }
+
+        home := HomeScreen {
+            x: root.page-x;
+            width: Theme.design-w;
+            height: Theme.design-h;
+            // Off-screen pages are not painted (MOTION §7 overdraw).
+            visible: root.page-x > -Theme.design-w + 1px;
+            plate: Theme.dark ? @image-url("assets/glass-dark-800x480.png") : @image-url("assets/glass-light-800x480.png");
+            open-face => { root.open-face(); }
+            navigate(r) => { root.navigate(r); }
+        }
+
+        // The listening scrim fades in with the swipe progress instead of
+        // sliding in with a hard edge (MOTION: scrim 0 -> 1 with the
+        // transition). It is window-anchored, like every plate.
+        if root.progress > 0.001: FrostPlate {
+            width: Theme.design-w;
+            height: Theme.design-h;
+            opacity: root.progress;
+            plate: Theme.dark ? @image-url("assets/frost-dark-800x480.png") : @image-url("assets/frost-light-800x480.png");
+        }
+
+        face-page := FaceScreen {
+            x: root.page-x + Theme.design-w;
+            width: Theme.design-w;
+            height: Theme.design-h;
+            visible: root.progress > 0.001;
+            plate: Theme.dark ? @image-url("assets/glass-face-dark-800x480.png") : @image-url("assets/glass-face-light-800x480.png");
+            cancel => { root.cancel(); }
+        }
+
+        // Pushed screens: an opaque sheet of backdrop + content sliding in
+        // from the right (finger-tracked back swipe from the left edge).
+        Rectangle {
+            visible: root.push-x < Theme.design-w - 1px;
+            x: root.push-x;
+            background: black;
+            width: Theme.design-w;
+            height: Theme.design-h;
+            clip: true;
+            drop-shadow-color: #00000080;
+            drop-shadow-blur: 30px;
+            BackdropLayer { x: -parent.x; }
+            router := Router {
+                width: Theme.design-w;
+                height: Theme.design-h;
+                plate: Theme.dark ? @image-url("assets/glass-dark-800x480.png") : @image-url("assets/glass-light-800x480.png");
+                back => { root.back(); }
+            }
+        }
+
+        // Pinned across core screens (MOTION §1): never slides.
+        StatusBar { }
+
+        // Full-canvas gesture surface, above everything. Rust decides what a
+        // gesture means (src/gesture.rs) and hands taps back via tapped().
+        TouchArea {
+            width: 100%;
+            height: 100%;
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down {
+                    root.pointer(0, self.mouse-x, self.mouse-y);
+                } else if e.kind == PointerEventKind.up {
+                    root.pointer(2, self.mouse-x, self.mouse-y);
+                } else if e.kind == PointerEventKind.cancel {
+                    root.pointer(3, self.mouse-x, self.mouse-y);
+                }
+            }
+            moved => { root.pointer(1, self.mouse-x, self.mouse-y); }
+        }
+    }
+}

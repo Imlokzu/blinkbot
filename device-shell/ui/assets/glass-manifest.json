@@ -1,0 +1,53 @@
+{
+  "files": {
+    "frost-dark-800x480.png": {
+      "bytes": 41611,
+      "crc32": "d40b8a36",
+      "h": 480,
+      "w": 800
+    },
+    "frost-light-800x480.png": {
+      "bytes": 31504,
+      "crc32": "39abc99e",
+      "h": 480,
+      "w": 800
+    },
+    "glass-dark-800x480.png": {
+      "bytes": 40454,
+      "crc32": "047cb8fa",
+      "h": 480,
+      "w": 800
+    },
+    "glass-face-dark-800x480.png": {
+      "bytes": 42585,
+      "crc32": "eedf490f",
+      "h": 480,
+      "w": 800
+    },
+    "glass-face-light-800x480.png": {
+      "bytes": 33830,
+      "crc32": "bef37873",
+      "h": 480,
+      "w": 800
+    },
+    "glass-light-800x480.png": {
+      "bytes": 28405,
+      "crc32": "29b0e1fb",
+      "h": 480,
+      "w": 800
+    }
+  },
+  "generator": "scripts/gen_assets.py",
+  "params": {
+    "face_plate_sigma": 13.0,
+    "frost_scrim": 0.5,
+    "frost_sigma": 11.0,
+    "glow_alpha": 0.367,
+    "plate_sigma": 13.0
+  },
+  "source_crc32": {
+    "backdrop-dark-800x480.png": "eb93b1d3",
+    "backdrop-light-800x480.png": "4f3a7c73"
+  },
+  "version": 2
+}

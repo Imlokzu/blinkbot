@@ -1,0 +1,56 @@
+import { Theme } from "../theme.slint";
+import { Shell } from "../shell.slint";
+import { Face } from "../face.slint";
+import { GlassPanel, FrostPlate } from "../glass.slint";
+import { Icon, IconKind } from "../icon.slint";
+
+// Screen 2, Listening: screens/dark-02-listening.webp. MINIMAL PLACEHOLDER
+// for this step: the big eyes, the eyebrow and the cancel button. The level
+// pill, transcript and the other face states are open work (see
+// CONTRIBUTING-SCREENS.md, "face screen").
+export component FaceScreen inherits Rectangle {
+    in property <image> plate;   // glass-face-<mode>: blur of the frost (tier B)
+    callback cancel();
+
+    // build_prototypes.listening(): face("listen", s=2.4) centred on (400, 160).
+    Face {
+        x: 200px; y: 40px; width: 400px; height: 240px;
+        state: Shell.face-state;
+        level: Shell.level;
+        eye-open: Shell.eye-open;
+        vel-x: Shell.page-vel;
+        scale: 2.4;
+    }
+    HorizontalLayout {
+        x: 0; y: 266px; width: Theme.design-w; height: 20px;
+        alignment: center;
+        spacing: 8px;
+        Rectangle {
+            width: 8px; height: 8px; y: 6px;
+            border-radius: 4px;
+            background: Theme.fg;
+            drop-shadow-color: Theme.eye-glow;
+            drop-shadow-blur: 10px;
+        }
+        Text {
+            text: @tr("face" => "LISTENING");
+            font-family: "Inter"; font-size: 15px; font-weight: 600;
+            letter-spacing: 1.4px;
+            color: Theme.fg-muted;
+        }
+    }
+    cancel-btn := GlassPanel {
+        x: 212px; y: 384px; width: 64px; height: 64px;
+        radius: 32px;
+        depth: false;
+        plate: root.plate;
+        Icon { x: 20px; y: 20px; kind: IconKind.close; weight: 1.9px; }
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= cancel-btn.x && x < cancel-btn.x + cancel-btn.width
+            && y >= cancel-btn.y && y < cancel-btn.y + cancel-btn.height {
+            root.cancel();
+        }
+    }
+}

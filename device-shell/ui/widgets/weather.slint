@@ -1,0 +1,34 @@
+import { Theme } from "../theme.slint";
+import { GlassPanel } from "../glass.slint";
+import { Icon, IconKind } from "../icon.slint";
+
+// Home widget: weather (panel 156x114 at x 340).
+export component WeatherWidget inherits GlassPanel {
+    in property <string> temp;        // "3°"
+    in property <string> condition;   // "Cloudy"
+    in property <string> range;       // "+4°/−1°"
+    width: 156px;
+    height: 114px;
+    Icon { x: 18px; y: 18px; kind: IconKind.cloud; }
+    Text {
+        x: 16px; y: 50px;
+        text: root.temp;
+        font-family: "Inter"; font-size: 40px; font-weight: 300;
+        letter-spacing: -1.5px;
+        color: Theme.fg;
+    }
+    Text {
+        x: 50px; y: 21px; width: 90px;
+        text: root.condition;
+        horizontal-alignment: right;
+        font-family: "Inter"; font-size: 15px; font-weight: 500;
+        color: Theme.fg-muted;
+    }
+    Text {
+        x: 60px; y: 72px; width: 80px;
+        text: root.range;
+        horizontal-alignment: right;
+        font-family: "Inter"; font-size: 15px; font-weight: 500;
+        color: Theme.fg-muted;
+    }
+}

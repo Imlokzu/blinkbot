@@ -1,0 +1,39 @@
+# Ukrainian strings for device-shell. Provisional copy (DESIGN: prototype
+# Ukrainian is sample copy). msgctxt = the screen that owns the string;
+# keep each screen's entries together so parallel edits merge cleanly.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: uk\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+# --- home ---
+msgctxt "home"
+msgid "Cloudy"
+msgstr "Хмарно"
+
+msgctxt "home"
+msgid "Pasta"
+msgstr "Паста"
+
+# --- face ---
+msgctxt "face"
+msgid "LISTENING"
+msgstr "СЛУХАЮ"
+
+# --- routes ---
+msgctxt "route"
+msgid "Music"
+msgstr "Музика"
+
+msgctxt "route"
+msgid "Timers"
+msgstr "Таймери"
+
+msgctxt "route"
+msgid "Weather"
+msgstr "Погода"
+
+msgctxt "placeholder"
+msgid "Not built yet. Swipe right from the left edge to go back."
+msgstr "Ще не зроблено. Проведіть вправо від лівого краю, щоб повернутись."

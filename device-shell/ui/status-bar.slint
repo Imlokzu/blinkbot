@@ -1,0 +1,21 @@
+import { Theme } from "theme.slint";
+import { Icon, IconKind } from "icon.slint";
+
+// Top status strip shared by core screens. It never moves (MOTION §1), so
+// it is drawn by the window above the pager, not inside each page.
+// TODO: real battery / Wi-Fi state; the prototype values stand in.
+export component StatusBar inherits Rectangle {
+    in property <int> battery: 87;
+    in property <bool> wifi: true;
+    width: Theme.design-w;
+    height: 60px;
+    Text {
+        x: 600px; y: 21px; width: 86px;
+        text: root.battery + "%";
+        horizontal-alignment: right;
+        font-family: "Inter"; font-size: 15px; font-weight: 500;
+        color: Theme.fg-muted;
+    }
+    if root.wifi: Icon { x: 694px; y: 18px; kind: IconKind.wifi; }
+    Icon { x: 730px; y: 18px; kind: IconKind.battery; }
+}

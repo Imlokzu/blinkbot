@@ -1,0 +1,66 @@
+import { Theme } from "theme.slint";
+
+// A glass panel. It draws the window-anchored pre-blurred backdrop clipped to
+// its own rounded shape, then the veil gradient and the rim. It is opaque:
+// whatever is drawn *behind* it is hidden, not blurred, which is why it is
+// cheap and why nothing live may sit behind glass (tier A only; PLAN §7.4).
+//
+// Two constraints keep the absolute-position binding below safe:
+//  1. The panel's size never depends on its children: callers set width and
+//     height (or fixed x/y), so there is no layout cycle through the plate.
+//  2. `plate` is one 800x480 image for the whole window, never a crop.
+export component GlassPanel inherits Rectangle {
+    in property <image> plate;
+    in property <length> radius: Theme.r-widget;
+    in property <bool> depth: true;
+
+    border-radius: root.radius;
+    drop-shadow-color: root.depth ? Theme.shadow : transparent;
+    drop-shadow-blur: root.depth ? 36px : 0px;
+    drop-shadow-offset-y: root.depth ? 14px : 0px;
+    background: Theme.dark ? #1b1c1f : #e8e8e6;
+
+    inner := Rectangle {
+        border-radius: root.radius;
+        clip: true;
+
+        // The trick: offset the window-sized plate by our own absolute
+        // position, so the blur stays welded to the scene while the panel (or
+        // any ancestor, e.g. the pager) moves.
+        Image {
+            x: -root.absolute-position.x;
+            y: -root.absolute-position.y;
+            width: Theme.design-w;
+            height: Theme.design-h;
+            source: root.plate;
+            image-fit: fill;
+        }
+
+        Rectangle {
+            background: @linear-gradient(180deg, Theme.glass-top 0%, Theme.glass-bottom 100%);
+        }
+    }
+
+    Rectangle {
+        border-radius: root.radius;
+        border-width: 1px;
+        border-color: Theme.glass-rim;
+    }
+
+    @children
+}
+
+// Full-window frost: the listening screen's scrim. Same anchoring trick, no
+// rounding, no shadow.
+export component FrostPlate inherits Rectangle {
+    in property <image> plate;
+    clip: true;
+    Image {
+        x: -root.absolute-position.x;
+        y: -root.absolute-position.y;
+        width: Theme.design-w;
+        height: Theme.design-h;
+        source: root.plate;
+        image-fit: fill;
+    }
+}

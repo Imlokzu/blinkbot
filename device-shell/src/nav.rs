@@ -1,0 +1,425 @@
+//! Navigation physics: the Home <-> Face pager and the pushed-screen sheet.
+//!
+//! Gestures in, positions out. While a finger is down the position follows
+//! it 1:1 (rubber-banded past the ends); on release a `Spring1D` takes over
+//! with the finger's velocity. A press on a moving spring catches it where
+//! it is. Pure: no Slint, no clock; `app.rs` feeds events and `tick`s it.
+
+use crate::gesture::{Axis, Ev, Out, Recognizer};
+use crate::spring::{PAGER, Spring1D};
+
+pub const PAGE_W: f32 = 800.0;
+pub const PAGES: i32 = 2; // 0 Home, 1 Face
+/// Back swipe must start this close to the left edge (MOTION §3).
+pub const EDGE_BACK: f32 = 28.0;
+/// Rubber band asymptote for horizontal pages (MOTION §3: 48 px).
+pub const BAND_LIMIT: f32 = 48.0;
+/// Commit if travelled more than this share of a page...
+pub const COMMIT_SHARE: f32 = 0.35;
+/// ...or more than this far while moving towards the target this fast.
+pub const FLING_MIN_DIST: f32 = 24.0;
+pub const FLING_MIN_VEL: f32 = 450.0;
+
+/// Hyperbolic rubber band (MOTION §3): never passes `limit`.
+pub fn band(raw: f32, min: f32, max: f32) -> f32 {
+    let over = |d: f32| (d * 0.55 * BAND_LIMIT) / (BAND_LIMIT + 0.55 * d);
+    if raw > max {
+        max + over(raw - max)
+    } else if raw < min {
+        min - over(min - raw)
+    } else {
+        raw
+    }
+}
+
+/// Should a release that moved `travelled` px (signed, + = towards the
+/// target) at `vel` px/s (same sign convention) commit?
+pub fn commits(travelled: f32, vel: f32) -> bool {
+    travelled > COMMIT_SHARE * PAGE_W || (travelled > FLING_MIN_DIST && vel > FLING_MIN_VEL)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Drag {
+    Pager { origin: f32, start_page: i32 },
+    Back { origin: f32 },
+    Swallow,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Effect {
+    None,
+    Tap { x: f32, y: f32 },
+    /// The pager is now heading for (or resting on) this page.
+    Page(i32),
+    /// The pushed screen has fully left; clear the route.
+    RouteClosed,
+}
+
+pub struct Nav {
+    rec: Recognizer,
+    drag: Option<Drag>,
+    pub pager: Spring1D,
+    pub page: i32,
+    /// 0 = pushed screen fully in, PAGE_W = fully out.
+    pub push: Spring1D,
+    pub route_open: bool,
+    closing: bool,
+}
+
+impl Default for Nav {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Nav {
+    pub fn new() -> Self {
+        Self {
+            rec: Recognizer::new(),
+            drag: None,
+            pager: Spring1D::new(0.0, PAGER),
+            page: 0,
+            push: Spring1D::new(PAGE_W, PAGER),
+            route_open: false,
+            closing: false,
+        }
+    }
+
+    pub fn page_x(&self) -> f32 {
+        self.pager.pos
+    }
+
+    pub fn push_x(&self) -> f32 {
+        self.push.pos
+    }
+
+    pub fn dragging(&self) -> bool {
+        matches!(self.drag, Some(Drag::Pager { .. } | Drag::Back { .. }))
+    }
+
+    /// True while a spring still has to be stepped.
+    pub fn animating(&self) -> bool {
+        !self.dragging() && (!self.pager.is_settled() || !self.push.is_settled())
+    }
+
+    fn page_target(p: i32) -> f32 {
+        -(p as f32) * PAGE_W
+    }
+
+    pub fn go_to_page(&mut self, p: i32) -> Effect {
+        self.page = p.clamp(0, PAGES - 1);
+        self.pager.target = Self::page_target(self.page);
+        Effect::Page(self.page)
+    }
+
+    pub fn open_route(&mut self) {
+        self.route_open = true;
+        self.closing = false;
+        self.push.target = 0.0;
+    }
+
+    pub fn close_route(&mut self) {
+        self.closing = true;
+        self.push.target = PAGE_W;
+    }
+
+    /// Advance the springs by dt seconds. Returns effects that completed.
+    pub fn tick(&mut self, dt: f32) -> Effect {
+        if self.dragging() {
+            return Effect::None;
+        }
+        self.pager.step(dt);
+        self.push.step(dt);
+        if self.closing && self.push.is_settled() && self.push.pos >= PAGE_W {
+            self.closing = false;
+            self.route_open = false;
+            return Effect::RouteClosed;
+        }
+        Effect::None
+    }
+
+    pub fn pointer(&mut self, ev: Ev) -> Effect {
+        if let Ev::Down(..) = ev {
+            if !self.rec.is_active() {
+                // Catch: freeze both springs where they are, so the finger
+                // grabs the moving page with zero jump.
+                for s in [&mut self.pager, &mut self.push] {
+                    s.vel = 0.0;
+                    s.target = s.pos;
+                }
+            }
+        }
+        match self.rec.feed(ev) {
+            Out::None => Effect::None,
+            Out::Tap { x, y } => {
+                self.resettle();
+                Effect::Tap { x, y }
+            }
+            Out::Start { axis, x, .. } => {
+                self.drag = Some(match axis {
+                    Axis::Horizontal if self.route_open => {
+                        if x < EDGE_BACK {
+                            Drag::Back { origin: self.push.pos }
+                        } else {
+                            Drag::Swallow
+                        }
+                    }
+                    Axis::Horizontal => Drag::Pager {
+                        origin: self.pager.pos,
+                        start_page: self.page,
+                    },
+                    // Vertical drawers (controls, apps) are later steps; a
+                    // vertical drag must do nothing visible now.
+                    Axis::Vertical => Drag::Swallow,
+                });
+                if self.drag == Some(Drag::Swallow) {
+                    self.rec.swallow();
+                }
+                Effect::None
+            }
+            Out::Drag { dx, .. } => {
+                match self.drag {
+                    Some(Drag::Pager { origin, .. }) => {
+                        self.pager.pos = band(origin + dx, Self::page_target(PAGES - 1), 0.0);
+                        self.pager.target = self.pager.pos;
+                    }
+                    Some(Drag::Back { origin }) => {
+                        self.push.pos = band(origin + dx, 0.0, PAGE_W);
+                        self.push.target = self.push.pos;
+                    }
+                    _ => {}
+                }
+                Effect::None
+            }
+            Out::Release { vx, .. } => match self.drag.take() {
+                Some(Drag::Pager { start_page, .. }) => {
+                    let start = Self::page_target(start_page);
+                    let moved = self.pager.pos - start; // < 0 = towards the next page
+                    let dir = if moved < 0.0 { 1 } else { -1 };
+                    let target_page = (start_page + dir).clamp(0, PAGES - 1);
+                    let page = if target_page != start_page && commits(moved.abs(), -vx * dir as f32) {
+                        target_page
+                    } else {
+                        start_page
+                    };
+                    self.pager.vel = vx;
+                    self.go_to_page(page)
+                }
+                Some(Drag::Back { .. }) => {
+                    let travelled = self.push.pos; // from 0 towards PAGE_W
+                    self.push.vel = vx;
+                    if commits(travelled, vx) {
+                        self.close_route();
+                    } else {
+                        self.open_route();
+                    }
+                    Effect::None
+                }
+                _ => {
+                    self.resettle();
+                    Effect::None
+                }
+            },
+            Out::Cancel { .. } => {
+                self.drag = None;
+                self.resettle();
+                self.go_to_page(self.page)
+            }
+        }
+    }
+
+    /// After a catch that turned out not to be a drag, finish the motion
+    /// that was interrupted.
+    fn resettle(&mut self) {
+        self.pager.target = Self::page_target(self.page);
+        self.push.target = if self.route_open && !self.closing { 0.0 } else { PAGE_W };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use Ev::*;
+
+    /// Drag horizontally from x0 by `dist` px over `secs`, in 10 ms samples,
+    /// then lift. Returns the release effect.
+    fn swipe(n: &mut Nav, x0: f32, dist: f32, secs: f64) -> Effect {
+        n.pointer(Down(x0, 240., 0.0));
+        let steps = (secs / 0.01).round().max(1.0) as i32;
+        for i in 1..=steps {
+            let f = i as f32 / steps as f32;
+            n.pointer(Move(x0 + dist * f, 240., 0.01 * i as f64));
+        }
+        n.pointer(Up(x0 + dist, 240., 0.01 * steps as f64 + 0.001))
+    }
+
+    fn settle(n: &mut Nav) {
+        for _ in 0..600 {
+            n.tick(1.0 / 60.0);
+        }
+    }
+
+    #[test]
+    fn slow_short_drag_reverts() {
+        let mut n = Nav::new();
+        assert_eq!(swipe(&mut n, 600., -120., 1.0), Effect::Page(0));
+    }
+
+    #[test]
+    fn slow_long_drag_commits() {
+        // 0.35 * 800 = 280 px.
+        let mut n = Nav::new();
+        assert_eq!(swipe(&mut n, 700., -300., 1.0), Effect::Page(1));
+        settle(&mut n);
+        assert_eq!(n.page_x(), -800.0);
+    }
+
+    #[test]
+    fn slow_drag_just_under_threshold_reverts() {
+        let mut n = Nav::new();
+        assert_eq!(swipe(&mut n, 700., -270., 1.0), Effect::Page(0));
+    }
+
+    #[test]
+    fn fast_short_flick_commits() {
+        let mut n = Nav::new();
+        assert_eq!(swipe(&mut n, 600., -70., 0.08), Effect::Page(1));
+    }
+
+    #[test]
+    fn tiny_flick_reverts() {
+        // Fast, but under the 24 px fling minimum (and past the tap slop).
+        let mut n = Nav::new();
+        assert_eq!(swipe(&mut n, 600., -20., 0.02), Effect::Page(0));
+    }
+
+    #[test]
+    fn drag_right_on_home_rubber_bands() {
+        let mut n = Nav::new();
+        n.pointer(Down(100., 240., 0.0));
+        for i in 1..=50 {
+            n.pointer(Move(100. + 10. * i as f32, 240., 0.01 * i as f64));
+        }
+        assert!(n.page_x() > 0.0 && n.page_x() < BAND_LIMIT, "{}", n.page_x());
+        assert_eq!(n.pointer(Up(600., 240., 0.6)), Effect::Page(0));
+        settle(&mut n);
+        assert_eq!(n.page_x(), 0.0);
+    }
+
+    #[test]
+    fn drag_left_on_last_page_rubber_bands_and_reverts() {
+        let mut n = Nav::new();
+        n.go_to_page(1);
+        settle(&mut n);
+        assert_eq!(swipe(&mut n, 600., -400., 1.0), Effect::Page(1));
+    }
+
+    #[test]
+    fn long_drag_right_from_face_goes_home() {
+        let mut n = Nav::new();
+        n.go_to_page(1);
+        settle(&mut n);
+        assert_eq!(swipe(&mut n, 100., 500., 1.0), Effect::Page(0));
+    }
+
+    #[test]
+    fn page_follows_the_finger_one_to_one() {
+        let mut n = Nav::new();
+        n.pointer(Down(600., 240., 0.0));
+        n.pointer(Move(590., 240., 0.01));
+        n.pointer(Move(450., 240., 0.02));
+        assert_eq!(n.page_x(), -150.0);
+    }
+
+    #[test]
+    fn vertical_drag_moves_nothing() {
+        let mut n = Nav::new();
+        n.pointer(Down(400., 100., 0.0));
+        for i in 1..=20 {
+            n.pointer(Move(405., 100. + 10. * i as f32, 0.01 * i as f64));
+        }
+        assert_eq!(n.page_x(), 0.0);
+        n.pointer(Up(405., 300., 0.3));
+        settle(&mut n);
+        assert_eq!(n.page_x(), 0.0);
+        assert_eq!(n.page, 0);
+    }
+
+    #[test]
+    fn cancel_mid_drag_reverts() {
+        let mut n = Nav::new();
+        n.pointer(Down(600., 240., 0.0));
+        n.pointer(Move(300., 240., 0.1));
+        assert_eq!(n.pointer(Cancel), Effect::Page(0));
+        settle(&mut n);
+        assert_eq!(n.page_x(), 0.0);
+    }
+
+    #[test]
+    fn tap_passes_through() {
+        let mut n = Nav::new();
+        n.pointer(Down(700., 380., 0.0));
+        assert_eq!(n.pointer(Up(701., 380., 0.1)), Effect::Tap { x: 700., y: 380. });
+    }
+
+    #[test]
+    fn catching_a_moving_page_does_not_jump() {
+        let mut n = Nav::new();
+        n.go_to_page(1);
+        n.tick(0.05);
+        let caught = n.page_x();
+        assert!(caught < 0.0 && caught > -800.0);
+        n.pointer(Down(400., 240., 1.0));
+        n.pointer(Move(380., 240., 1.01));
+        n.pointer(Move(370., 240., 1.02));
+        assert_eq!(n.page_x(), caught - 30.0);
+    }
+
+    #[test]
+    fn tap_on_a_moving_page_lets_it_finish() {
+        let mut n = Nav::new();
+        n.go_to_page(1);
+        n.tick(0.05);
+        n.pointer(Down(400., 240., 1.0));
+        n.pointer(Up(400., 240., 1.05));
+        settle(&mut n);
+        assert_eq!(n.page_x(), -800.0);
+    }
+
+    #[test]
+    fn back_swipe_needs_the_left_edge() {
+        let mut n = Nav::new();
+        n.open_route();
+        settle(&mut n);
+        swipe(&mut n, 300., 400., 0.5);
+        settle(&mut n);
+        assert!(n.route_open);
+        assert_eq!(n.push_x(), 0.0);
+        assert_eq!(n.page_x(), 0.0, "pager must not move under a pushed screen");
+    }
+
+    #[test]
+    fn edge_back_swipe_closes_the_route() {
+        let mut n = Nav::new();
+        n.open_route();
+        settle(&mut n);
+        swipe(&mut n, 10., 320., 0.5);
+        let mut closed = false;
+        for _ in 0..600 {
+            closed |= n.tick(1.0 / 60.0) == Effect::RouteClosed;
+        }
+        assert!(closed && !n.route_open);
+        assert_eq!(n.push_x(), PAGE_W);
+    }
+
+    #[test]
+    fn rubber_band_never_exceeds_the_limit() {
+        for raw in [1.0, 50.0, 400.0, 10_000.0] {
+            let b = band(raw, -800.0, 0.0);
+            assert!(b > 0.0 && b < BAND_LIMIT);
+            let b = band(-800.0 - raw, -800.0, 0.0);
+            assert!(b < -800.0 && b > -800.0 - BAND_LIMIT);
+        }
+        assert_eq!(band(-400.0, -800.0, 0.0), -400.0);
+    }
+}

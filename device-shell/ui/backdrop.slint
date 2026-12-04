@@ -1,0 +1,10 @@
+import { Theme } from "theme.slint";
+
+// The static scene. Never moves (MOTION §1 "What never moves").
+export component BackdropLayer inherits Image {
+    in property <bool> dark: Theme.dark;
+    source: root.dark ? @image-url("assets/backdrop-dark-800x480.png") : @image-url("assets/backdrop-light-800x480.png");
+    image-fit: fill;
+    width: Theme.design-w;
+    height: Theme.design-h;
+}

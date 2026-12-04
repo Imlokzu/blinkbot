@@ -1,0 +1,55 @@
+[package]
+name = "device-shell"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-or-later"
+description = "Slint shell for the bot's 4\" 800x480 touch panel (Mac winit / Pi linuxkms)"
+publish = false
+
+[[bin]]
+name = "device-shell"
+path = "src/main.rs"
+
+[build-dependencies]
+slint-build = "=1.19.1"
+
+[dependencies]
+# Exact pin: the .slint language gains syntax between minors and the internal
+# backend crates do not follow semver across them.
+slint = { version = "=1.19.1", default-features = false }
+
+# Local time (Europe/Kyiv) from /etc/localtime. Pinned by Cargo.lock.
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[features]
+# Mac:  cargo run                                   (default = mac)
+# Pi:   cargo build --release --no-default-features --features pi
+default = ["mac"]
+mac = [
+    "slint/std",
+    "slint/compat-1-18",               # required with default-features = false
+    "slint/backend-winit",
+    "slint/renderer-femtovg",
+    "slint/image-default-formats",
+]
+pi = [
+    "slint/std",
+    "slint/compat-1-18",               # required with default-features = false
+    "slint/backend-linuxkms",
+    "slint/backend-linuxkms-libseat",   # seatd, per DESIGN §Platform
+    "slint/backend-linuxkms-libinput",  # touch panel
+    "slint/renderer-femtovg",           # GL on VideoCore VI
+    "slint/image-default-formats",      # PNG decoding for the plates
+]
+
+[profile.dev.package."*"]
+# Unoptimised femtovg is unusably slow even on an M-series Mac.
+opt-level = 2
+
+[profile.release]
+opt-level = 2      # femtovg path setup is CPU-bound on a Cortex-A72
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"

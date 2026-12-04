@@ -1,0 +1,34 @@
+import { Theme } from "theme.slint";
+import { ClockGlyphs } from "clock-glyphs.slint";
+
+// A live clock in liquid metal. Each glyph is a pre-rendered sprite (see
+// scripts/gen_assets.py), laid out with Inter's own advances and the
+// prototype's -6 px tracking, so "14:32" lands on the same pixels as the
+// prototype's metal_clock() picture. Slint strings cannot be sliced, so the
+// four digits come in as separate properties (Rust splits "HH:MM").
+export component MetalClock inherits Rectangle {
+    in property <string> h0: "1";
+    in property <string> h1: "4";
+    in property <string> m0: "3";
+    in property <string> m1: "2";
+    property <length> t: ClockGlyphs.tracking;
+    property <length> x0: 4px;
+    property <length> x1: x0 + ClockGlyphs.advance(h0) + t;
+    property <length> x2: x1 + ClockGlyphs.advance(h1) + t;
+    property <length> x3: x2 + ClockGlyphs.advance(":") + t;
+    property <length> x4: x3 + ClockGlyphs.advance(m0) + t;
+    // Same box maths as metal_clock(): int(text width) + 8.
+    out property <length> ink-w: x4 + ClockGlyphs.advance(m1) - x0;
+    height: ClockGlyphs.line-height;
+    width: floor(ink-w / 1px) * 1px + 8px;
+
+    for g in [{ c: h0, x: x0 }, { c: h1, x: x1 }, { c: ":", x: x2 }, { c: m0, x: x3 }, { c: m1, x: x4 }]: Image {
+        x: g.x - ClockGlyphs.pad;
+        y: 0px;
+        height: ClockGlyphs.line-height;
+        // Sprites are 2x renders: show them at half their pixel size.
+        width: self.source.width / 2 * 1px;
+        source: Theme.dark ? ClockGlyphs.dark(g.c) : ClockGlyphs.light(g.c);
+        image-fit: fill;
+    }
+}

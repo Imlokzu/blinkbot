@@ -1,0 +1,102 @@
+import { Theme } from "../theme.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
+import { MetalClock } from "../clock.slint";
+import { NowPlayingWidget } from "../widgets/now-playing.slint";
+import { WeatherWidget } from "../widgets/weather.slint";
+import { TimerWidget } from "../widgets/timer.slint";
+import { FaceWidget } from "../widgets/face-widget.slint";
+
+// Data only Home shows. Rust (src/screens/home.rs) writes it.
+export global HomeData {
+    in property <string> location: "Lviv";
+    in property <string> date-line: "Thursday, 4 December";
+    in property <string> h0: "1";
+    in property <string> h1: "4";
+    in property <string> m0: "3";
+    in property <string> m1: "2";
+    in property <string> now-title: "Says";
+    in property <string> now-artist: "Nils Frahm";
+    in property <float> now-progress: 0.6;
+    in property <string> weather-temp: "3°";
+    in property <string> weather-range: "+4°/−1°";
+    in property <string> timer-remaining: "12:40";
+    in property <float> timer-progress: 0.62;
+}
+
+// Screen 1, Home: screens/dark-01-home.webp. Every coordinate is copied from
+// build_prototypes.py home_content(); the page itself is transparent, the
+// window draws the static backdrop behind the pager.
+export component HomeScreen inherits Rectangle {
+    in property <image> plate;
+    callback navigate(Route);
+    callback open-face();
+
+    // Location, top left (the status cluster on the right is the window's).
+    Text {
+        x: 40px; y: 21px;
+        text: HomeData.location;
+        font-family: "Inter"; font-size: 15px; font-weight: 500;
+        color: Theme.fg-muted;
+    }
+    Text {
+        x: 0; y: 70px; width: Theme.design-w;
+        text: HomeData.date-line;
+        horizontal-alignment: center;
+        font-family: "Inter"; font-size: 19px; font-weight: 500;
+        color: Theme.fg-muted;
+    }
+    clock := MetalClock {
+        x: (Theme.design-w - self.width) / 2;
+        y: 82px;
+        h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
+    }
+
+    music := NowPlayingWidget {
+        x: 40px; y: 330px;
+        plate: root.plate;
+        title: HomeData.now-title;
+        artist: HomeData.now-artist;
+        progress: HomeData.now-progress;
+    }
+    weather := WeatherWidget {
+        x: 340px; y: 330px;
+        plate: root.plate;
+        temp: HomeData.weather-temp;
+        condition: @tr("home" => "Cloudy");
+        range: HomeData.weather-range;
+    }
+    timer := TimerWidget {
+        x: 508px; y: 330px;
+        plate: root.plate;
+        label: @tr("home" => "Pasta");
+        remaining: HomeData.timer-remaining;
+        progress: HomeData.timer-progress;
+    }
+    face := FaceWidget {
+        x: 676px; y: 330px;
+        plate: root.plate;
+        state: Shell.face-state;
+        level: Shell.level;
+        eye-open: Shell.eye-open;
+        vel-x: Shell.page-vel;
+    }
+
+    // Taps arrive from the window's gesture layer in page coordinates.
+    // Hit regions are this screen's own business: keep them next to the
+    // widgets they belong to.
+    function hit(w: length, y0: length, x: length, y: length, el-x: length, el-w: length) -> bool {
+        x >= el-x && x < el-x + el-w && y >= y0 && y < y0 + w
+    }
+    public function tapped(x: length, y: length) {
+        if hit(114px, 330px, x, y, face.x, face.width) {
+            root.open-face();
+        } else if hit(114px, 330px, x, y, music.x, music.width) {
+            root.navigate(Route.music);
+        } else if hit(114px, 330px, x, y, weather.x, weather.width) {
+            root.navigate(Route.weather);
+        } else if hit(114px, 330px, x, y, timer.x, timer.width) {
+            root.navigate(Route.timers);
+        }
+    }
+}

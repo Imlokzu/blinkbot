@@ -1,0 +1,65 @@
+import { Theme } from "../theme.slint";
+import { GlassPanel } from "../glass.slint";
+import { Icon, IconKind } from "../icon.slint";
+
+// Home widget: now playing. Geometry from build_prototypes.home_content()
+// (panel 288x114 at x 40; coordinates below are relative to the panel).
+export component NowPlayingWidget inherits GlassPanel {
+    in property <string> title;
+    in property <string> artist;
+    in property <float> progress;   // 0..1
+    width: 288px;
+    height: 114px;
+
+    // Album art: the prototype's abstract cover (diagonal grey + soft sun).
+    Rectangle {
+        x: 16px; y: 17px; width: 80px; height: 80px;
+        border-radius: 18px;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: 16px;
+        drop-shadow-offset-y: 6px;
+        background: @linear-gradient(135deg, #e9e9e7 0%, #5c5c5e 50%, #151516 100%);
+        clip: true;
+        Rectangle {
+            x: 20px; y: 13px; width: 40px; height: 40px;
+            background: @radial-gradient(circle, #fffffff2 0%, #ffffff00 100%);
+        }
+    }
+    Text {
+        x: 112px; y: 26px;
+        text: root.title;
+        font-family: "Inter"; font-size: 20px; font-weight: 600;
+        letter-spacing: -0.3px;
+        color: Theme.fg;
+    }
+    Text {
+        x: 112px; y: 52px;
+        text: root.artist;
+        font-family: "Inter"; font-size: 15px; font-weight: 500;
+        color: Theme.fg-muted;
+    }
+    Rectangle {
+        x: 112px; y: 86px; width: 96px; height: 3px;
+        border-radius: 2px;
+        background: Theme.fg-faint;
+        Rectangle {
+            x: 0; width: parent.width * clamp(root.progress, 0, 1);
+            border-radius: 2px;
+            background: Theme.fg;
+        }
+    }
+    // Play disc: liquid metal, 2x asset shown at 48x48.
+    Rectangle {
+        x: 224px; y: 64px; width: 48px; height: 48px;
+        border-radius: 24px;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: 14px;
+        drop-shadow-offset-y: 6px;
+        background: Theme.solid;
+        Image {
+            width: 100%; height: 100%;
+            source: Theme.dark ? @image-url("../assets/metal/chrome-e-48x48-r0.png") : @image-url("../assets/metal/gunmetal-e-48x48-r0.png");
+        }
+        Icon { x: 13px; y: 12px; kind: IconKind.play; color: Theme.on-solid; weight: 2px; }
+    }
+}

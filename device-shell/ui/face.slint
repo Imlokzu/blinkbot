@@ -1,0 +1,126 @@
+import { Theme } from "theme.slint";
+import { Motion } from "motion.slint";
+
+// The bot's face. Geometry comes from build_prototypes.py face(): base pill
+// eyes at scale 1 are idle 22x48 gap 22, listen 26x60 gap 26, think 20x40
+// offset (+8, -10), speak 24x34. Motion from MOTION.md §4 "Face & eye":
+//  - state morphs animate w/h/gap/offset (snappy 160 ms; think 200 ms);
+//  - blink: Rust writes eye-open 1 -> 0 -> 1; each half is 60 ms here;
+//  - listen: height follows the (already IIR-smoothed) level, 44..72 px;
+//  - think: gaze drifts +/-6 x, +/-3 y on the 1800 ms drift half-cycle;
+//  - smear: velocity stretch from vel-x / vel-y (px/s, from Rust).
+// Reduced motion switches off drift, bounce and smear (blink-half is 0 ms).
+//
+// Only the states Home and the listening placeholder need are here. Happy,
+// confused, muted and asleep belong to the face screen work (see
+// CONTRIBUTING-SCREENS.md); add them as more branches of the same tables.
+
+export enum FaceState { idle, listening, thinking, speaking }
+
+component Eye inherits Rectangle {
+    in property <length> radius;
+    in property <float> glow;          // 0..1, the soft halo of every eye
+    in property <image> metal;
+    border-radius: root.radius;
+    background: @linear-gradient(180deg, Theme.eye-top 0%, Theme.eye-bottom 100%);
+    drop-shadow-color: Theme.eye-glow.with-alpha(Theme.eye-glow.alpha * root.glow);
+    drop-shadow-blur: max(8px, root.width * 0.45);
+    Image {
+        width: 100%;
+        height: 100%;
+        source: root.metal;
+        image-fit: fill;
+    }
+}
+
+export component Face inherits Rectangle {
+    in property <FaceState> state: FaceState.idle;
+    in property <float> scale: 1.0;     // 1.0 = the base geometry above
+    in property <float> level: 0.0;     // 0..1, smoothed mic / TTS energy
+    in property <float> eye-open: 1.0;  // 1 open, 0 closed (blink)
+    in property <float> vel-x: 0;       // px/s of the whole face (pager)
+    in property <float> vel-y: 0;       // px/s of the eyes (bounce)
+    in property <bool> halo: false;     // the radial glow behind the eyes
+
+    // --- state table (scale 1) -------------------------------------------
+    property <bool> listen: root.state == FaceState.listening;
+    property <bool> think: root.state == FaceState.thinking;
+    property <bool> speak: root.state == FaceState.speaking;
+
+    property <float> base-w: listen ? 26 : think ? 20 : speak ? 24 : 22;
+    property <float> base-h: listen ? 44 : think ? 40 : speak ? 28 : 48;
+    property <float> base-gap: listen ? 26 : 22;
+    property <float> base-dx: think ? 8 : 0;
+    property <float> base-dy: think ? -10 : 0;
+    // How much of the live level is added to the height (listen 44..72,
+    // speak 28..44). Animated with the morph so entering a state is smooth.
+    property <float> live-amp: listen ? 28 : speak ? 16 : 0;
+    property <float> glow-in: listen || root.halo ? 1 : 0;
+
+    animate base-w, base-h, base-gap, base-dx, base-dy, live-amp {
+        duration: root.think ? 200ms : Motion.snappy;
+        easing: Motion.ease-snappy;
+    }
+    animate glow-in { duration: Motion.standard; easing: Motion.ease-standard; }
+
+    // Blink: 60 ms close with the "in" curve, 60 ms open with the "out" one.
+    property <float> open: root.eye-open;
+    animate open {
+        duration: Motion.blink-half;
+        easing: root.eye-open < 0.5 ? Motion.ease-blink-in : Motion.ease-blink-out;
+    }
+
+    // --- live modulation (not animated: it is already continuous) ----------
+    property <bool> calm: Motion.reduced-motion;
+    // animation-tick() is only read while thinking, so other states do not
+    // keep the renderer awake.
+    property <float> phase: root.think && !calm ? animation-tick() / Motion.drift : 0;
+    property <float> drift-x: root.think && !calm ? 6 * sin(phase * 180deg) : 0;
+    property <float> drift-y: root.think && !calm ? 3 * sin(phase * 360deg) : 0;
+    property <float> bounce-y: root.speak && !calm ? (root.level - 0.5) * 8 : 0;
+
+    // Smear (MOTION §5 b): stretch along the motion axis, thin across it.
+    property <float> sx: calm ? 0 : min(abs(root.vel-x) * 0.012, 14);
+    property <float> sy: calm ? 0 : min(abs(root.vel-y) * 0.012, 14);
+    property <float> thin-x: calm ? 0 : min(abs(root.vel-x) * 0.004, 4);
+    property <float> thin-y: calm ? 0 : min(abs(root.vel-y) * 0.004, 4);
+
+    property <float> h1: base-h + live-amp * root.level;
+    // Closed eye: 4 px tall and 2 px wider (MOTION blink squash).
+    property <float> w: (base-w + 2 * (1 - open) + sx - thin-y) * root.scale;
+    property <float> h: ((h1 - (h1 - 4) * (1 - open)) + sy - thin-x) * root.scale;
+    property <float> gap: base-gap * root.scale;
+    property <length> cx: root.width / 2 + (base-dx + drift-x) * root.scale * 1px;
+    property <length> cy: root.height / 2 + (base-dy + drift-y + bounce-y) * root.scale * 1px;
+
+    property <image> metal: Theme.dark ? @image-url("assets/metal/chrome-r-62x144-r31.png") : @image-url("assets/metal/gunmetal-r-62x144-r31.png");
+
+    // Halo: the prototype's radial ellipse (gap + 2w) * 2.8 by h * 2.5.
+    if glow-in > 0.01: Rectangle {
+        width: (gap + 2 * w) * 2.8 * 1px;
+        height: h * 2.5 * 1px;
+        x: cx - self.width / 2;
+        y: cy - self.height / 2;
+        opacity: glow-in;
+        background: @radial-gradient(ellipse, Theme.eye-glow.with-alpha(0.367) 0%, Theme.eye-glow.with-alpha(0) 100%);
+    }
+
+    Eye {
+        width: w * 1px;
+        height: h * 1px;
+        x: cx - gap / 2 * 1px - self.width;
+        y: cy - self.height / 2;
+        radius: min(self.width, self.height) / 2;
+        glow: 1;
+        metal: root.metal;
+    }
+    Eye {
+        width: w * 1px;
+        height: h * 1px;
+        x: cx + gap / 2 * 1px;
+        y: cy - self.height / 2;
+        radius: min(self.width, self.height) / 2;
+        glow: 1;
+        metal: root.metal;
+    }
+}

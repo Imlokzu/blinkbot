@@ -1,0 +1,13 @@
+import { FaceState } from "face.slint";
+import { Route } from "routes.slint";
+
+// Live state shared by every screen, written by Rust (src/app.rs, nav.rs).
+// Screens read it; they never write it. Anything that is one screen's own
+// data belongs in that screen's `<Name>Data` global instead.
+export global Shell {
+    in property <FaceState> face-state: FaceState.idle;
+    in property <float> level: 0;          // 0..1, smoothed (IIR) mic level
+    in property <float> eye-open: 1;       // blink, see app.rs
+    in property <float> page-vel: 0;       // px/s of the pager, for smear
+    in property <Route> route: Route.none; // the pushed screen, if any
+}

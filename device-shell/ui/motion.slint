@@ -1,0 +1,29 @@
+// Motion tokens from design/device-ui/MOTION.md §2.
+//
+// Verified against Slint 1.19.1: `easing` IS a valid property type (the
+// compiler registers Type::Easing), so the curves live here next to the
+// durations instead of being repeated at every `animate`. The only limit is
+// that easing properties cannot be exposed to Rust, which is why this global
+// is not re-exported from app-window.slint. MOTION.md says the opposite; see
+// NOTES.md.
+
+export global Motion {
+    // Set from Rust (--reduced-motion). Durations collapse to short fades and
+    // the decorative motion (drift, smear, bounce) switches off.
+    in-out property <bool> reduced-motion: false;
+
+    out property <duration> micro: reduced-motion ? 0ms : 90ms;
+    out property <duration> snappy: reduced-motion ? 90ms : 160ms;
+    out property <duration> standard: reduced-motion ? 120ms : 240ms;
+    out property <duration> deliberate: reduced-motion ? 120ms : 340ms;
+    out property <duration> blink-half: reduced-motion ? 0ms : 60ms;
+    out property <duration> drift: 1800ms;
+    out property <duration> glint: 1400ms;
+
+    out property <easing> ease-snappy: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    out property <easing> ease-standard: cubic-bezier(0.22, 1.0, 0.36, 1.0);
+    out property <easing> ease-deliberate: cubic-bezier(0.16, 1.0, 0.3, 1.0);
+    out property <easing> ease-blink-in: cubic-bezier(0.4, 0.0, 1.0, 1.0);
+    out property <easing> ease-blink-out: cubic-bezier(0.0, 0.0, 0.2, 1.0);
+    out property <easing> ease-drift: cubic-bezier(0.45, 0.0, 0.55, 1.0);
+}

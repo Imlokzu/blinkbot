@@ -1,0 +1,32 @@
+import { Theme } from "../theme.slint";
+import { GlassPanel } from "../glass.slint";
+
+// Stand-in for a route nobody has built yet. A worker replaces the router
+// line that uses it with the real screen (CONTRIBUTING-SCREENS.md).
+export component PlaceholderScreen inherits Rectangle {
+    in property <image> plate;
+    in property <string> title;
+    callback back();
+
+    GlassPanel {
+        x: 40px; y: 80px; width: 720px; height: 320px;
+        plate: root.plate;
+        radius: 36px;
+        Text {
+            y: 110px; width: parent.width;
+            text: root.title;
+            horizontal-alignment: center;
+            font-family: "Inter"; font-size: 36px; font-weight: 500;
+            color: Theme.fg;
+        }
+        Text {
+            y: 170px; width: parent.width;
+            text: @tr("placeholder" => "Not built yet. Swipe right from the left edge to go back.");
+            horizontal-alignment: center;
+            font-family: "Inter"; font-size: 17px; font-weight: 500;
+            color: Theme.fg-muted;
+        }
+    }
+
+    public function tapped(x: length, y: length) {}
+}

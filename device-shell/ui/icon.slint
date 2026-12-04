@@ -1,0 +1,30 @@
+import { Theme } from "theme.slint";
+
+// Lucide-style stroke icons on a 24 px grid, the same paths as
+// build_prototypes.py ICONS.
+export enum IconKind { wifi, battery, mic, cloud, timer, mute, close, play }
+
+export component Icon inherits Path {
+    in property <IconKind> kind;
+    in property <color> color: Theme.fg;
+    in property <length> weight: 1.8px;
+    width: 24px;
+    height: 24px;
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.color;
+    stroke-width: root.weight;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: root.kind == IconKind.wifi ? "M5 12.55a11 11 0 0 1 14.08 0 M1.42 9a16 16 0 0 1 21.16 0 M8.53 16.11a6 6 0 0 1 6.95 0 M12 20h.01"
+        : root.kind == IconKind.battery ? "M4 7h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M22 11v2"
+        : root.kind == IconKind.mic ? "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3"
+        : root.kind == IconKind.cloud ? "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"
+        : root.kind == IconKind.timer ? "M10 2h4 M12 14l3-3 M12 6a8 8 0 1 0 0 16a8 8 0 1 0 0-16z"
+        : root.kind == IconKind.mute ? "M11 5L6 9H2v6h4l5 4V5z M22 9l-6 6 M16 9l6 6"
+        : root.kind == IconKind.close ? "M18 6L6 18 M6 6l12 12"
+        : "M7 4l13 8-13 8z";
+}

@@ -1,0 +1,37 @@
+import { Theme } from "../theme.slint";
+import { GlassPanel } from "../glass.slint";
+import { Icon, IconKind } from "../icon.slint";
+
+// Home widget: the running kitchen timer (panel 156x114 at x 508).
+export component TimerWidget inherits GlassPanel {
+    in property <string> label;       // "Pasta"
+    in property <string> remaining;   // "12:40"
+    in property <float> progress;     // 0..1
+    width: 156px;
+    height: 114px;
+    Icon { x: 18px; y: 18px; kind: IconKind.timer; }
+    Text {
+        x: 16px; y: 48px;
+        text: root.remaining;
+        font-family: "Inter"; font-size: 30px; font-weight: 400;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+    Text {
+        x: 62px; y: 21px; width: 78px;
+        text: root.label;
+        horizontal-alignment: right;
+        font-family: "Inter"; font-size: 15px; font-weight: 500;
+        color: Theme.fg-muted;
+    }
+    Rectangle {
+        x: 18px; y: 92px; width: 120px; height: 3px;
+        border-radius: 2px;
+        background: Theme.fg-faint;
+        Rectangle {
+            x: 0; width: parent.width * clamp(root.progress, 0, 1);
+            border-radius: 2px;
+            background: Theme.fg;
+        }
+    }
+}
