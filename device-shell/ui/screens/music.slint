@@ -1,16 +1,249 @@
-import { PlaceholderScreen } from "placeholder.slint";
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { MusicArt } from "../widgets/music/art.slint";
+import { MusicBackdropScrim, MusicGlassButton } from "../widgets/music/controls.slint";
+import { MiniPlayer } from "../widgets/music/mini-player.slint";
+import { MusicIconKind } from "../widgets/music/icon.slint";
+import { MusicState } from "../widgets/music/state.slint";
 
-// Stub for Route.music. The assigned worker replaces the body with the real
-// screen (see CONTRIBUTING-SCREENS.md); keep the interface unchanged.
+// Screen 10, Music home: design/device-ui/screens/dark-10-music-home.webp.
+// Coordinates match build_prototypes.py music_home().
 export component MusicScreen inherits Rectangle {
     in property <image> plate;
     callback back();
-    public function tapped(x: length, y: length) { }
 
-    PlaceholderScreen {
-        width: 100%; height: 100%;
+    property <int> pressed-continue: -1;
+    property <int> pressed-mix: -1;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed-continue = -1;
+            root.pressed-mix = -1;
+        }
+    }
+
+    function flash-continue(idx: int) {
+        if !Motion.reduced-motion {
+            root.pressed-continue = idx;
+            press-timer.running = true;
+        }
+        if idx == 0 {
+            MusicState.select-track(1, "Says", "Nils Frahm", "Spaces", "8:19", 499, 0, 0);
+        } else if idx == 1 {
+            MusicState.select-track(0, "Nightfall", @tr("music" => "Untitled"), "Nightfall", "4:12", 252, 8, 2);
+        } else if idx == 2 {
+            MusicState.select-track(2, @tr("music" => "Silence"), @tr("music" => "Daily Mix"), @tr("music" => "Daily Mix"), "5:08", 308, 15, 3);
+        } else if idx == 3 {
+            MusicState.select-track(3, "Focus", @tr("music" => "Playlist"), "Focus", "3:45", 225, 22, 4);
+        } else if idx == 4 {
+            MusicState.select-track(4, @tr("music" => "Lullabies"), @tr("music" => "Playlist"), @tr("music" => "Lullabies"), "4:30", 270, 29, 5);
+        }
+    }
+
+    function flash-mix(idx: int) {
+        if !Motion.reduced-motion {
+            root.pressed-mix = idx;
+            press-timer.running = true;
+        }
+        if idx == 0 {
+            MusicState.select-track(2, @tr("music" => "Mix 1"), @tr("music" => "Daily Mix"), @tr("music" => "Mixes for you"), "4:18", 258, 3, 3);
+        } else if idx == 1 {
+            MusicState.select-track(3, @tr("music" => "Mix 2"), @tr("music" => "Daily Mix"), @tr("music" => "Mixes for you"), "3:52", 232, 8, 2);
+        } else if idx == 2 {
+            MusicState.select-track(4, @tr("music" => "Mix 3"), @tr("music" => "Daily Mix"), @tr("music" => "Mixes for you"), "5:14", 314, 13, 1);
+        } else if idx == 3 {
+            MusicState.select-track(1, "Says", "Nils Frahm", "Spaces", "8:19", 499, 18, 0);
+        } else if idx == 4 {
+            MusicState.select-track(5, @tr("music" => "Mix 5"), @tr("music" => "Daily Mix"), @tr("music" => "Mixes for you"), "3:36", 216, 23, 5);
+        }
+    }
+
+    function tap-continue(idx: int, tx: length) {
+        if idx >= 0 && idx < 5 && tx < 40px + idx * 148px + 128px {
+            flash-continue(idx);
+        }
+    }
+
+    function tap-mix(idx: int, tx: length) {
+        if idx >= 0 && idx < 5 && tx < 40px + idx * 148px + 128px {
+            flash-mix(idx);
+        }
+    }
+
+    MusicBackdropScrim {
         plate: root.plate;
-        title: @tr("route" => "Music");
-        back => { root.back(); }
+        scrim-alpha: 0.55;
+    }
+
+    Text {
+        x: 40px;
+        y: 34px;
+        text: @tr("music" => "Music");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    yt-btn := MusicGlassButton {
+        x: 560px;
+        y: 30px;
+        width: 152px;
+        height: 44px;
+        plate: root.plate;
+        icon: MusicIconKind.music;
+        label: @tr("music" => "YT Music");
+        font-size: 15px;
+    }
+
+    search-btn := MusicGlassButton {
+        x: 716px;
+        y: 30px;
+        width: 44px;
+        height: 44px;
+        plate: root.plate;
+        icon: MusicIconKind.search;
+    }
+
+    Text {
+        x: 40px;
+        y: 90px;
+        text: @tr("music" => "CONTINUE");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.4px;
+        color: Theme.fg-muted;
+    }
+
+    for item[i] in [
+        { name: "Spaces", sub: "Nils Frahm", seed: 1 },
+        { name: "Nightfall", sub: @tr("music" => "Untitled"), seed: 8 },
+        { name: @tr("music" => "Silence"), sub: @tr("music" => "Daily Mix"), seed: 15 },
+        { name: "Focus", sub: @tr("music" => "Playlist"), seed: 22 },
+        { name: @tr("music" => "Lullabies"), sub: @tr("music" => "Playlist"), seed: 29 },
+    ]: Rectangle {
+        x: 40px + i * 148px;
+        y: 116px;
+        width: 128px;
+        height: 184px;
+
+        MusicArt {
+            x: 0;
+            y: 0;
+            width: 128px;
+            height: 128px;
+            radius: 22px;
+            seed: item.seed;
+            depth: true;
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: 128px;
+            height: 128px;
+            border-radius: 22px;
+            background: root.pressed-continue == i ? Theme.fg.with-alpha(0.18) : transparent;
+            animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+        }
+
+        Text {
+            x: 0;
+            y: 138px;
+            width: 128px;
+            text: item.name;
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 600;
+            color: Theme.fg;
+            overflow: elide;
+        }
+
+        Text {
+            x: 0;
+            y: 160px;
+            width: 128px;
+            text: item.sub;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+    }
+
+    Text {
+        x: 40px;
+        y: 314px;
+        text: @tr("music" => "MIXES FOR YOU");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.4px;
+        color: Theme.fg-muted;
+    }
+
+    for i in 5: Rectangle {
+        x: 40px + i * 148px;
+        y: 340px;
+        width: 128px;
+        height: 128px;
+
+        MusicArt {
+            x: 0;
+            y: 0;
+            width: 128px;
+            height: 128px;
+            radius: 22px;
+            seed: i * 5 + 3;
+            depth: true;
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: 128px;
+            height: 128px;
+            border-radius: 22px;
+            background: root.pressed-mix == i ? Theme.fg.with-alpha(0.18) : transparent;
+            animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+        }
+    }
+
+    mini := MiniPlayer {
+        x: 40px;
+        y: 404px;
+        plate: root.plate;
+        title: MusicState.track-title;
+        artist: MusicState.track-artist;
+        progress: MusicState.progress;
+        playing: MusicState.playing;
+        art-seed: MusicState.art-seed;
+        art-kind: MusicState.art-kind;
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= 40px && x < 760px && y >= 404px && y < 464px {
+            if x >= 632px && x < 692px {
+                mini.trigger-play-morph();
+                MusicState.toggle-play();
+            } else if x >= 692px && x < 760px {
+                mini.trigger-next-pulse();
+                MusicState.step-track(1);
+            }
+        } else if x >= 560px && x < 712px && y >= 24px && y < 78px {
+            yt-btn.pulse();
+        } else if x >= 716px && x < 760px && y >= 24px && y < 78px {
+            search-btn.pulse();
+        } else if y >= 116px && y < 298px && x >= 40px && x < 760px {
+            tap-continue(floor((x - 40px) / 148px), x);
+        } else if y >= 340px && y < 404px && x >= 40px && x < 760px {
+            tap-mix(floor((x - 40px) / 148px), x);
+        }
     }
 }

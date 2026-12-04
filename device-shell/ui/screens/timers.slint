@@ -1,16 +1,364 @@
-import { PlaceholderScreen } from "placeholder.slint";
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { GlassPanel, FrostPlate } from "../glass.slint";
+import { Icon, IconKind } from "../icon.slint";
+import { ClockGlyphs } from "../clock-glyphs.slint";
 
-// Stub for Route.timers. The assigned worker replaces the body with the real
-// screen (see CONTRIBUTING-SCREENS.md); keep the interface unchanged.
+component LocalIcon inherits Path {
+    in property <string> name;
+    in property <color> color: Theme.fg;
+    in property <length> weight: 1.9px;
+    width: 24px;
+    height: 24px;
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.color;
+    stroke-width: root.weight;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: root.name == "pause" ? "M8 5v14 M16 5v14"
+        : root.name == "plus" ? "M12 5v14 M5 12h14"
+        : "M6 6h12v12H6z";
+}
+
+// Liquid-metal clock scaled to 64 px from ClockGlyphs' 168 px sprites.
+component ScaledMetalClock inherits Rectangle {
+    in property <string> h0: "1";
+    in property <string> h1: "2";
+    in property <string> m0: "4";
+    in property <string> m1: "0";
+    in property <float> size: 64;
+    in property <length> tracking: -2px;
+
+    property <float> s: root.size / 168.0;
+    property <length> lh: ClockGlyphs.line-height * s;
+    property <length> pad: ClockGlyphs.pad * s;
+    property <length> x0: 4px * s;
+    property <length> x1: x0 + ClockGlyphs.advance(h0) * s + root.tracking;
+    property <length> x2: x1 + ClockGlyphs.advance(h1) * s + root.tracking;
+    property <length> x3: x2 + ClockGlyphs.advance(":") * s + root.tracking;
+    property <length> x4: x3 + ClockGlyphs.advance(m0) * s + root.tracking;
+    out property <length> ink-w: x4 + ClockGlyphs.advance(m1) * s - x0;
+
+    height: lh;
+    width: floor(ink-w / 1px) * 1px + 8px * s;
+
+    for g in [{ c: h0, x: x0 }, { c: h1, x: x1 }, { c: ":", x: x2 }, { c: m0, x: x3 }, { c: m1, x: x4 }]: Image {
+        x: g.x - pad;
+        y: 0px;
+        height: lh;
+        width: (self.source.width / 2 * 1px) * s;
+        source: Theme.dark ? ClockGlyphs.dark(g.c) : ClockGlyphs.light(g.c);
+        image-fit: fill;
+    }
+}
+
+component TimerRow inherits GlassPanel {
+    in property <string> label;
+    in property <string> left;
+    in property <bool> pressed: false;
+
+    width: 360px;
+    height: 76px;
+    radius: 28px;
+
+    Rectangle {
+        width: 100%; height: 100%;
+        border-radius: 28px;
+        background: Theme.fg;
+        opacity: root.pressed ? 0.12 : 0.0;
+
+        animate opacity {
+            duration: Motion.micro;
+            easing: Motion.ease-snappy;
+        }
+    }
+
+    Icon {
+        x: 24px; y: 26px;
+        kind: IconKind.timer;
+        color: Theme.fg;
+        weight: 1.8px;
+    }
+    Text {
+        x: 62px; y: 27px;
+        width: 165px;
+        text: root.label;
+        font-family: "Inter"; font-size: 18px; font-weight: 500;
+        color: Theme.fg;
+    }
+    Text {
+        x: 220px; y: 20px;
+        width: 120px;
+        text: root.left;
+        horizontal-alignment: right;
+        font-family: "Inter"; font-size: 28px; font-weight: 300;
+        color: Theme.fg;
+    }
+}
+
+// Screen 7, Timers: design/device-ui/screens/dark-07-timers.webp.
 export component TimersScreen inherits Rectangle {
     in property <image> plate;
     callback back();
-    public function tapped(x: length, y: length) { }
 
-    PlaceholderScreen {
-        width: 100%; height: 100%;
+    property <bool> paused: false;
+    property <bool> stopped: false;
+    property <int> extra-mins: 0;
+    property <float> base-progress: 0.62;
+    property <bool> ring-pulsing: false;
+    property <int> flash-btn: -1;
+
+    property <float> progress: root.stopped ? 0.0 : clamp(root.base-progress + root.extra-mins * 0.05, 0.02, 0.999);
+    // Display digits for 12:40 + extra minutes (12..19 min sample range).
+    property <int> total-mins: root.stopped ? 0 : (12 + root.extra-mins);
+    property <string> h0: root.stopped ? "0" : (root.total-mins >= 20 ? "2" : (root.total-mins >= 10 ? "1" : "0"));
+    property <string> h1: root.stopped ? "0" : (root.total-mins >= 20 ? (root.total-mins - 20) + "" : (root.total-mins >= 10 ? (root.total-mins - 10) + "" : root.total-mins + ""));
+    property <string> m0: root.stopped ? "0" : "4";
+    property <string> m1: "0";
+
+    pulse-timer := Timer {
+        interval: Motion.snappy;
+        running: root.ring-pulsing;
+        triggered => {
+            root.ring-pulsing = false;
+        }
+    }
+
+    flash-timer := Timer {
+        interval: Motion.micro;
+        running: root.flash-btn >= 0;
+        triggered => {
+            root.flash-btn = -1;
+        }
+    }
+
+    // Pre-blurred backdrop + scrim matching build_prototypes.py timers(): (0.45, 24).
+    FrostPlate {
+        width: 100%;
+        height: 100%;
         plate: root.plate;
-        title: @tr("route" => "Timers");
-        back => { root.back(); }
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: Theme.dark ? #00000073 : #f2f2f073;
+    }
+
+    Text {
+        x: 40px; y: 34px;
+        text: @tr("timers" => "Timers");
+        font-family: "Inter"; font-size: 28px; font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    // Main timer ring: centred at (210, 270), diameter 300 px, inner ratio 0.93.
+    // Pulses briefly (1.0 -> 1.03 -> 1.0) on +1 min per MOTION.md §4.
+    property <length> ring-pad: (root.ring-pulsing && !Motion.reduced-motion) ? -4px : 0px;
+    animate ring-pad {
+        duration: 180ms;
+        easing: Motion.ease-snappy;
+    }
+
+    ring-box := Rectangle {
+        x: 60px + root.ring-pad;
+        y: 120px + root.ring-pad;
+        width: 300px - root.ring-pad * 2;
+        height: 300px - root.ring-pad * 2;
+
+        // Track ring (full circle, flat stroke matching arcInner 0.93).
+        Path {
+            width: 100%; height: 100%;
+            viewbox-x: 0; viewbox-y: 0; viewbox-width: 300; viewbox-height: 300;
+            fill: transparent;
+            stroke: Theme.fg-faint;
+            stroke-width: 10.5px;
+            MoveTo { x: 150; y: 5.25; }
+            ArcTo { radius-x: 144.75; radius-y: 144.75; sweep: true; large-arc: true; x: 150; y: 294.75; }
+            ArcTo { radius-x: 144.75; radius-y: 144.75; sweep: true; large-arc: true; x: 150; y: 5.25; }
+        }
+
+        // Progress arc from top (-90 deg) clockwise.
+        if root.progress > 0.001: Path {
+            width: 100%; height: 100%;
+            viewbox-x: 0; viewbox-y: 0; viewbox-width: 300; viewbox-height: 300;
+            fill: transparent;
+            stroke: Theme.fg;
+            stroke-width: 10.5px;
+            MoveTo { x: 150; y: 5.25; }
+            ArcTo {
+                radius-x: 144.75;
+                radius-y: 144.75;
+                sweep: true;
+                large-arc: root.progress > 0.5;
+                x: 150 + 144.75 * sin(root.progress * 360deg);
+                y: 150 - 144.75 * cos(root.progress * 360deg);
+            }
+        }
+    }
+
+    // 64 px liquid-metal remaining time centred on (210, cy - 50 = 220).
+    ScaledMetalClock {
+        x: 210px - self.width / 2;
+        y: 220px;
+        h0: root.h0; h1: root.h1; m0: root.m0; m1: root.m1;
+        size: 64;
+        tracking: -2px;
+    }
+
+    Text {
+        x: 70px; y: 298px;
+        width: 280px;
+        text: @tr("timers" => "Pasta");
+        horizontal-alignment: center;
+        font-family: "Inter"; font-size: 19px; font-weight: 500;
+        color: Theme.fg-muted;
+    }
+
+    row-0 := TimerRow {
+        x: 400px; y: 96px;
+        plate: root.plate;
+        label: @tr("timers" => "Washing machine");
+        left: "38:10";
+        pressed: root.flash-btn == 10;
+    }
+    row-1 := TimerRow {
+        x: 400px; y: 184px;
+        plate: root.plate;
+        label: @tr("timers" => "Tea");
+        left: "02:55";
+        pressed: root.flash-btn == 11;
+    }
+
+    // Primary pause/resume metal disc (400, 300, 84x84).
+    pause-btn := Rectangle {
+        x: 400px + (root.flash-btn == 0 ? 2px : 0px);
+        y: 300px + (root.flash-btn == 0 ? 2px : 0px);
+        width: 84px - (root.flash-btn == 0 ? 4px : 0px);
+        height: 84px - (root.flash-btn == 0 ? 4px : 0px);
+        border-radius: self.width / 2;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: 20px;
+        drop-shadow-offset-y: 8px;
+        background: Theme.solid;
+
+        Image {
+            width: 100%; height: 100%;
+            source: Theme.dark
+                ? @image-url("../assets/metal/chrome-e-64x64-r0.png")
+                : @image-url("../assets/metal/gunmetal-e-64x64-r0.png");
+        }
+        if !root.paused: LocalIcon {
+            x: (parent.width - 24px) / 2;
+            y: (parent.height - 24px) / 2;
+            name: "pause";
+            color: Theme.on-solid;
+            weight: 3.0px;
+        }
+        if root.paused: Icon {
+            x: (parent.width - 24px) / 2;
+            y: (parent.height - 24px) / 2;
+            kind: IconKind.play;
+            color: Theme.on-solid;
+            weight: 2.4px;
+        }
+
+        animate x, y, width, height {
+            duration: Motion.micro;
+            easing: Motion.ease-snappy;
+        }
+    }
+
+    // +1 min pill (500, 310, 136x64, r=32).
+    plus-btn := GlassPanel {
+        x: 500px; y: 310px;
+        width: 136px; height: 64px;
+        radius: 32px;
+        depth: false;
+        plate: root.plate;
+
+        Rectangle {
+            width: 100%; height: 100%;
+            border-radius: 32px;
+            background: Theme.fg;
+            opacity: root.flash-btn == 1 ? 0.14 : 0.0;
+
+            animate opacity {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        LocalIcon {
+            x: 20px; y: 20px;
+            name: "plus";
+            color: Theme.fg;
+            weight: 1.9px;
+        }
+        Text {
+            x: 52px; y: 21px;
+            text: @tr("timers" => "+1 min");
+            font-family: "Inter"; font-size: 18px; font-weight: 500;
+            color: Theme.fg;
+        }
+    }
+
+    // Stop pill (648, 310, 112x64, r=32).
+    stop-btn := GlassPanel {
+        x: 648px; y: 310px;
+        width: 112px; height: 64px;
+        radius: 32px;
+        depth: false;
+        plate: root.plate;
+
+        Rectangle {
+            width: 100%; height: 100%;
+            border-radius: 32px;
+            background: Theme.fg;
+            opacity: root.flash-btn == 2 ? 0.14 : 0.0;
+
+            animate opacity {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        LocalIcon {
+            x: 44px; y: 20px;
+            name: "stop";
+            color: Theme.fg;
+            weight: 1.9px;
+        }
+    }
+
+    function hit(x: length, y: length, rx: length, ry: length, rw: length, rh: length) -> bool {
+        x >= rx && x < rx + rw && y >= ry && y < ry + rh
+    }
+
+    public function tapped(x: length, y: length) {
+        if hit(x, y, pause-btn.x, pause-btn.y, pause-btn.width, pause-btn.height) {
+            root.paused = !root.paused;
+            root.flash-btn = 0;
+        } else if hit(x, y, plus-btn.x, plus-btn.y, plus-btn.width, plus-btn.height) {
+            if root.stopped {
+                root.stopped = false;
+                root.extra-mins = 0;
+            } else {
+                root.extra-mins = min(root.extra-mins + 1, 15);
+            }
+            root.ring-pulsing = true;
+            root.flash-btn = 1;
+        } else if hit(x, y, stop-btn.x, stop-btn.y, stop-btn.width, stop-btn.height) {
+            root.stopped = !root.stopped;
+            root.flash-btn = 2;
+        } else if hit(x, y, row-0.x, row-0.y, row-0.width, row-0.height) {
+            root.flash-btn = 10;
+        } else if hit(x, y, row-1.x, row-1.y, row-1.width, row-1.height) {
+            root.flash-btn = 11;
+        }
     }
 }

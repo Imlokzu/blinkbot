@@ -1,16 +1,227 @@
-import { PlaceholderScreen } from "placeholder.slint";
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { MusicArt } from "../widgets/music/art.slint";
+import { MusicBackdropScrim, MusicGlassButton, PlayPauseMetalButton } from "../widgets/music/controls.slint";
+import { MusicIcon, MusicIconKind } from "../widgets/music/icon.slint";
+import { MusicState } from "../widgets/music/state.slint";
 
-// Stub for Route.now_playing. The assigned worker replaces the body with the real
-// screen (see CONTRIBUTING-SCREENS.md); keep the interface unchanged.
+// Screen 11, Now playing: design/device-ui/screens/dark-11-now-playing.webp.
+// Coordinates match build_prototypes.py music().
 export component NowPlayingScreen inherits Rectangle {
     in property <image> plate;
     callback back();
-    public function tapped(x: length, y: length) { }
 
-    PlaceholderScreen {
-        width: 100%; height: 100%;
+    property <bool> scrub-active: false;
+    property <length> knob-d: root.scrub-active ? 22px : 16px;
+    property <float> clamped-progress: clamp(MusicState.progress, 0.0, 1.0);
+    property <float> clamped-volume: clamp(MusicState.volume, 0.0, 1.0);
+
+    scrub-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.scrub-active = false;
+        }
+    }
+
+    MusicBackdropScrim {
         plate: root.plate;
-        title: @tr("route" => "Now playing");
-        back => { root.back(); }
+        scrim-alpha: 0.42;
+    }
+
+    MusicArt {
+        x: 40px;
+        y: 72px;
+        width: 300px;
+        height: 300px;
+        radius: 34px;
+        seed: MusicState.art-seed;
+        kind: MusicState.art-kind;
+        depth: true;
+        hero-sun: true;
+    }
+
+    Text {
+        x: 380px;
+        y: 84px;
+        text: @tr("now-playing" => "NOW PLAYING");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.4px;
+        color: Theme.fg-muted;
+    }
+
+    Text {
+        x: 380px;
+        y: 110px;
+        width: 380px;
+        text: MusicState.track-title;
+        font-family: "Inter";
+        font-size: 44px;
+        font-weight: 600;
+        letter-spacing: -1.4px;
+        color: Theme.fg;
+        overflow: elide;
+    }
+
+    Text {
+        x: 380px;
+        y: 166px;
+        width: 380px;
+        text: MusicState.track-artist + " · " + MusicState.track-album;
+        font-family: "Inter";
+        font-size: 20px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+
+    // Scrubber track + progress fill + animated thumb (90 ms knob expand).
+    Rectangle {
+        x: 380px;
+        y: 230px;
+        width: 380px;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.fg-faint;
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            height: 100%;
+            width: parent.width * root.clamped-progress;
+            border-radius: 2px;
+            background: Theme.fg;
+            animate width {
+                duration: Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+        }
+    }
+
+    Rectangle {
+        x: 380px + 380px * root.clamped-progress - self.width / 2;
+        y: 232px - self.height / 2;
+        width: root.knob-d;
+        height: root.knob-d;
+        border-radius: self.width / 2;
+        background: Theme.fg;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: 6px;
+        drop-shadow-offset-y: 2px;
+
+        animate x, y {
+            duration: Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+        animate width, height, border-radius {
+            duration: Motion.micro;
+            easing: Motion.ease-snappy;
+        }
+    }
+
+    Text {
+        x: 380px;
+        y: 246px;
+        text: MusicState.elapsed-text;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+    }
+
+    Text {
+        x: 660px;
+        y: 246px;
+        width: 100px;
+        text: MusicState.duration-text;
+        horizontal-alignment: right;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+    }
+
+    prev-btn := MusicGlassButton {
+        x: 420px;
+        y: 296px;
+        width: 72px;
+        height: 72px;
+        plate: root.plate;
+        icon: MusicIconKind.prev;
+        icon-weight: 1.9px;
+    }
+
+    play-btn := PlayPauseMetalButton {
+        x: 520px;
+        y: 288px;
+        diameter: 88px;
+        icon-weight: 3.0px;
+        shadow-y: 8px;
+        shadow-blur: 22px;
+        playing: MusicState.playing;
+    }
+
+    next-btn := MusicGlassButton {
+        x: 636px;
+        y: 296px;
+        width: 72px;
+        height: 72px;
+        plate: root.plate;
+        icon: MusicIconKind.next;
+        icon-weight: 1.9px;
+    }
+
+    MusicIcon {
+        x: 380px;
+        y: 410px;
+        kind: MusicIconKind.volume;
+        color: Theme.fg-muted;
+        weight: 1.8px;
+    }
+
+    Rectangle {
+        x: 420px;
+        y: 420px;
+        width: 340px;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.fg-faint;
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            height: 100%;
+            width: parent.width * root.clamped-volume;
+            border-radius: 2px;
+            background: Theme.fg;
+            animate width {
+                duration: Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+        }
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= 520px && x < 608px && y >= 288px && y < 376px {
+            play-btn.trigger-morph();
+            MusicState.toggle-play();
+        } else if x >= 420px && x < 492px && y >= 296px && y < 368px {
+            prev-btn.pulse();
+            MusicState.step-track(-1);
+        } else if x >= 636px && x < 708px && y >= 296px && y < 368px {
+            next-btn.pulse();
+            MusicState.step-track(1);
+        } else if x >= 372px && x < 768px && y >= 210px && y < 260px {
+            if !Motion.reduced-motion {
+                root.scrub-active = true;
+                scrub-timer.running = true;
+            }
+            MusicState.set-progress((x - 380px) / 380px);
+        } else if x >= 412px && x < 768px && y >= 400px && y < 446px {
+            MusicState.set-volume((x - 420px) / 340px);
+        }
     }
 }

@@ -1,16 +1,256 @@
-import { PlaceholderScreen } from "placeholder.slint";
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { GlassPanel } from "../glass.slint";
+import { MusicArt } from "../widgets/music/art.slint";
+import { MusicBackdropScrim, MusicGlassButton } from "../widgets/music/controls.slint";
+import { MusicIcon, MusicIconKind } from "../widgets/music/icon.slint";
+import { MusicState } from "../widgets/music/state.slint";
 
-// Stub for Route.queue. The assigned worker replaces the body with the real
-// screen (see CONTRIBUTING-SCREENS.md); keep the interface unchanged.
+// Screen 13, Queue: design/device-ui/screens/dark-13-queue.webp.
+// Coordinates match build_prototypes.py queue().
 export component QueueScreen inherits Rectangle {
     in property <image> plate;
     callback back();
-    public function tapped(x: length, y: length) { }
 
-    PlaceholderScreen {
-        width: 100%; height: 100%;
+    // Visual slot (0..5) for each queue item so promoting a row slides
+    // displaced rows smoothly in 160 ms snappy (MOTION.md §4).
+    property <int> pos0: 0;
+    property <int> pos1: 1;
+    property <int> pos2: 2;
+    property <int> pos3: 3;
+    property <int> pos4: 4;
+    property <int> pos5: 5;
+    property <int> lifted-item: -1;
+
+    lift-timer := Timer {
+        interval: 120ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.lifted-item = -1;
+        }
+    }
+
+    pure function shift-slot(cur: int, target: int) -> int {
+        cur == target ? 0 : (cur < target ? cur + 1 : cur)
+    }
+
+    function activate-item(item: int) {
+        if !Motion.reduced-motion {
+            root.lifted-item = item;
+            lift-timer.running = true;
+        }
+        if item == 0 {
+            MusicState.select-track(1, "Says", "Nils Frahm", "Spaces", "8:19", 499, 1, 1);
+        } else if item == 1 {
+            MusicState.select-track(2, "Re", "Nils Frahm", "Screws", "5:43", 343, 8, 2);
+        } else if item == 2 {
+            MusicState.select-track(3, "Ambre", "Nils Frahm", "Wintermusik", "3:11", 191, 15, 3);
+        } else if item == 3 {
+            MusicState.select-track(4, "Opening", @tr("queue" => "Untitled"), @tr("queue" => "Untitled"), "4:02", 242, 22, 4);
+        } else if item == 4 {
+            MusicState.select-track(5, @tr("queue" => "Still Water"), @tr("queue" => "Daily Mix"), @tr("queue" => "Daily Mix"), "6:30", 390, 29, 5);
+        } else if item == 5 {
+            MusicState.select-track(0, @tr("queue" => "Dream"), @tr("queue" => "Untitled"), @tr("queue" => "Untitled"), "2:58", 178, 36, 0);
+        }
+    }
+
+    function promote-slot(target-slot: int) {
+        if target-slot > 0 && target-slot < 6 {
+            if root.pos0 == target-slot {
+                root.activate-item(0);
+            } else if root.pos1 == target-slot {
+                root.activate-item(1);
+            } else if root.pos2 == target-slot {
+                root.activate-item(2);
+            } else if root.pos3 == target-slot {
+                root.activate-item(3);
+            } else if root.pos4 == target-slot {
+                root.activate-item(4);
+            } else if root.pos5 == target-slot {
+                root.activate-item(5);
+            }
+            root.pos0 = root.shift-slot(root.pos0, target-slot);
+            root.pos1 = root.shift-slot(root.pos1, target-slot);
+            root.pos2 = root.shift-slot(root.pos2, target-slot);
+            root.pos3 = root.shift-slot(root.pos3, target-slot);
+            root.pos4 = root.shift-slot(root.pos4, target-slot);
+            root.pos5 = root.shift-slot(root.pos5, target-slot);
+        }
+    }
+
+    MusicBackdropScrim {
         plate: root.plate;
-        title: @tr("route" => "Queue");
-        back => { root.back(); }
+        scrim-alpha: 0.55;
+    }
+
+    Text {
+        x: 40px;
+        y: 34px;
+        text: @tr("queue" => "Queue");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    shuffle-btn := MusicGlassButton {
+        x: 488px;
+        y: 30px;
+        width: 140px;
+        height: 44px;
+        plate: root.plate;
+        icon: MusicIconKind.shuffle;
+        label: @tr("queue" => "Shuffle");
+        font-size: 15px;
+        active: MusicState.shuffle-on;
+    }
+
+    repeat-btn := MusicGlassButton {
+        x: 636px;
+        y: 30px;
+        width: 124px;
+        height: 44px;
+        plate: root.plate;
+        icon: MusicIconKind.repeat;
+        label: @tr("queue" => "Repeat");
+        font-size: 15px;
+        active: MusicState.repeat-on;
+    }
+
+    // Pinned glass row for the currently playing item (slot 0).
+    GlassPanel {
+        x: 40px;
+        y: 96px;
+        width: 720px;
+        height: 56px;
+        radius: 22px;
+        depth: false;
+        plate: root.plate;
+    }
+
+    for row[i] in [
+        { name: "Says", artist: "Nils Frahm", dur: "8:19", seed: 1 },
+        { name: "Re", artist: "Nils Frahm", dur: "5:43", seed: 8 },
+        { name: "Ambre", artist: "Nils Frahm", dur: "3:11", seed: 15 },
+        { name: "Opening", artist: @tr("queue" => "Untitled"), dur: "4:02", seed: 22 },
+        { name: @tr("queue" => "Still Water"), artist: @tr("queue" => "Daily Mix"), dur: "6:30", seed: 29 },
+        { name: @tr("queue" => "Dream"), artist: @tr("queue" => "Untitled"), dur: "2:58", seed: 36 },
+    ]: Rectangle {
+        property <int> slot: i == 0 ? root.pos0
+            : i == 1 ? root.pos1
+            : i == 2 ? root.pos2
+            : i == 3 ? root.pos3
+            : i == 4 ? root.pos4
+            : root.pos5;
+        property <bool> is-now: slot == 0;
+        property <bool> lifted: root.lifted-item == i;
+
+        x: lifted ? 34px : 40px;
+        y: 96px + slot * 62px - (lifted ? 1px : 0px);
+        width: lifted ? 732px : 720px;
+        height: lifted ? 58px : 56px;
+        border-radius: 22px;
+        background: lifted ? Theme.fg.with-alpha(0.08) : transparent;
+
+        animate y {
+            duration: Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+        animate x, width, height, background {
+            duration: Motion.reduced-motion ? 0ms : 120ms;
+            easing: Motion.ease-snappy;
+        }
+
+        if !is-now: MusicIcon {
+            x: 8px;
+            y: 16px;
+            kind: MusicIconKind.grip;
+            color: Theme.fg-muted;
+            weight: 3.0px;
+        }
+
+        MusicArt {
+            x: is-now ? 16px : 44px;
+            y: 8px;
+            width: 40px;
+            height: 40px;
+            radius: 10px;
+            seed: row.seed;
+            depth: false;
+            animate x {
+                duration: Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        Text {
+            x: is-now ? 72px : 100px;
+            y: 8px;
+            width: 440px;
+            text: row.name;
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: is-now ? 600 : 400;
+            color: Theme.fg;
+            overflow: elide;
+            animate x {
+                duration: Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        Text {
+            x: is-now ? 72px : 100px;
+            y: 31px;
+            width: 440px;
+            text: row.artist;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+            animate x {
+                duration: Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        if is-now: Text {
+            x: 520px;
+            y: 18px;
+            width: 110px;
+            text: @tr("queue" => "Now");
+            horizontal-alignment: right;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            color: Theme.fg-muted;
+        }
+
+        Text {
+            x: 640px;
+            y: 18px;
+            width: 64px;
+            text: row.dur;
+            horizontal-alignment: right;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= 488px && x < 628px && y >= 24px && y < 78px {
+            shuffle-btn.pulse();
+            MusicState.shuffle-on = !MusicState.shuffle-on;
+        } else if x >= 636px && x < 760px && y >= 24px && y < 78px {
+            repeat-btn.pulse();
+            MusicState.repeat-on = !MusicState.repeat-on;
+        } else if x >= 40px && x < 760px && y >= 96px && y < 96px + 6 * 62px {
+            promote-slot(floor((y - 96px) / 62px));
+        }
     }
 }

@@ -1,0 +1,194 @@
+import { Theme } from "../../theme.slint";
+import { Motion } from "../../motion.slint";
+
+// Abstract monochrome album/artist artwork matching build_prototypes.py art()
+// and music_art(). Keeps the outer frame fixed and smoothly fades the inner
+// motif when seed or kind changes (album art transition).
+export component MusicArt inherits Rectangle {
+    in property <int> seed: 0;
+    // -1 = derive from seed % 6; 0=sun, 1=ridges, 2=bands, 3=ring, 4=person, 5=dots
+    in property <int> kind: -1;
+    in property <length> radius: 22px;
+    in property <bool> depth: true;
+    in property <bool> hero-sun: false;     // music_art() uses slightly larger sun offset
+
+    property <int> tone-idx: seed - floor(seed / 5) * 5;
+    property <int> eff-kind: kind >= 0 ? kind : (seed - floor(seed / 6) * 6);
+
+    property <color> c0: tone-idx == 0 ? #e9e9e7
+        : tone-idx == 1 ? #3a3a3c
+        : tone-idx == 2 ? #d8d8d5
+        : tone-idx == 3 ? #7a7a7c
+        : #f4f4f2;
+    property <color> c1: tone-idx == 0 ? #6a6a6c
+        : tone-idx == 1 ? #121213
+        : tone-idx == 2 ? #a3a3a0
+        : tone-idx == 3 ? #2e2e30
+        : #c9c9c6;
+    property <color> c2: tone-idx == 0 ? #151516
+        : tone-idx == 1 ? #000000
+        : tone-idx == 2 ? #4a4a4c
+        : tone-idx == 3 ? #0b0b0c
+        : #8a8a87;
+
+    border-radius: root.radius;
+    drop-shadow-color: root.depth ? Theme.shadow : transparent;
+    drop-shadow-blur: root.depth ? max(8px, root.height * 0.14) : 0px;
+    drop-shadow-offset-y: root.depth ? max(3px, root.height * 0.05) : 0px;
+
+    // Clipped inner canvas for the gradient and geometric motif.
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: root.radius;
+        clip: true;
+        background: @linear-gradient(135deg, root.c0 0%, root.c1 50%, root.c2 100%);
+
+        // 0: Sun (radial light disc)
+        Rectangle {
+            property <length> dia: root.hero-sun ? min(parent.width, parent.height) * 0.5 : min(parent.width, parent.height) * 0.62;
+            x: root.hero-sun ? parent.width * 0.25 : parent.width * 0.22;
+            y: root.hero-sun ? parent.height * 0.16 : parent.height * 0.14;
+            width: dia;
+            height: dia;
+            opacity: root.eff-kind == 0 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            background: @radial-gradient(circle, #ffffffeb 0%, #ffffff00 100%);
+            animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
+        }
+
+        // 1: Ridges + moon
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            opacity: root.eff-kind == 1 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
+
+            Path {
+                width: 100%;
+                height: 100%;
+                viewbox-x: 0; viewbox-y: 0; viewbox-width: 100; viewbox-height: 100;
+                fill: #000000.with-alpha(0.35);
+                stroke: transparent;
+                commands: "M0 100 L0 54 L20 46 L42 56 L66 44 L86 55 L100 49 L100 100 Z";
+            }
+            Path {
+                width: 100%;
+                height: 100%;
+                viewbox-x: 0; viewbox-y: 0; viewbox-width: 100; viewbox-height: 100;
+                fill: #000000.with-alpha(0.6);
+                stroke: transparent;
+                commands: "M0 100 L0 74 L24 64 L48 76 L74 63 L100 72 L100 100 Z";
+            }
+            Rectangle {
+                property <length> moon-dia: min(parent.width, parent.height) * 0.22;
+                x: parent.width * 0.61;
+                y: parent.height * 0.12;
+                width: moon-dia;
+                height: moon-dia;
+                background: @radial-gradient(circle, #ffffffe6 0%, #ffffff00 100%);
+            }
+        }
+
+        // 2: Diagonal bands
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            opacity: root.eff-kind == 2 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
+
+            Path {
+                width: 100%; height: 100%;
+                viewbox-x: 0; viewbox-y: 0; viewbox-width: 100; viewbox-height: 100;
+                fill: #ffffff.with-alpha(0.10); stroke: transparent;
+                commands: "M-10 100 L22 0 L34 0 L2 100 Z";
+            }
+            Path {
+                width: 100%; height: 100%;
+                viewbox-x: 0; viewbox-y: 0; viewbox-width: 100; viewbox-height: 100;
+                fill: #ffffff.with-alpha(0.16); stroke: transparent;
+                commands: "M20 100 L52 0 L64 0 L32 100 Z";
+            }
+            Path {
+                width: 100%; height: 100%;
+                viewbox-x: 0; viewbox-y: 0; viewbox-width: 100; viewbox-height: 100;
+                fill: #ffffff.with-alpha(0.22); stroke: transparent;
+                commands: "M50 100 L82 0 L94 0 L62 100 Z";
+            }
+            Path {
+                width: 100%; height: 100%;
+                viewbox-x: 0; viewbox-y: 0; viewbox-width: 100; viewbox-height: 100;
+                fill: #ffffff.with-alpha(0.28); stroke: transparent;
+                commands: "M80 100 L112 0 L124 0 L92 100 Z";
+            }
+        }
+
+        // 3: Ring
+        Rectangle {
+            property <length> dia: min(parent.width, parent.height) * 0.7;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: dia;
+            height: dia;
+            border-radius: dia / 2;
+            border-width: max(2px, dia * 0.09);
+            border-color: #ffffff.with-alpha(0.85);
+            opacity: root.eff-kind == 3 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
+        }
+
+        // 4: Person silhouette
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            opacity: root.eff-kind == 4 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
+
+            Rectangle {
+                property <length> hd: parent.height * 0.3;
+                x: parent.width * 0.5 - self.width / 2;
+                y: parent.height * 0.2;
+                width: hd;
+                height: hd;
+                border-radius: hd / 2;
+                background: #ffffff.with-alpha(0.75);
+            }
+            Rectangle {
+                x: parent.width * 0.5 - self.width / 2;
+                y: parent.height * 0.56;
+                width: parent.height * 0.64;
+                height: parent.height * 0.6;
+                border-radius: parent.height * 0.3;
+                background: #ffffff.with-alpha(0.6);
+            }
+        }
+
+        // 5: Dots grid
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            opacity: root.eff-kind == 5 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
+
+            for dot in [
+                { cx: 14, cy: 14, r: 2.2 }, { cx: 46, cy: 12, r: 1.6 }, { cx: 78, cy: 16, r: 2.5 },
+                { cx: 28, cy: 34, r: 1.8 }, { cx: 60, cy: 32, r: 2.6 }, { cx: 88, cy: 38, r: 1.5 },
+                { cx: 12, cy: 54, r: 2.5 }, { cx: 42, cy: 56, r: 1.7 }, { cx: 72, cy: 52, r: 2.3 },
+                { cx: 26, cy: 76, r: 2.0 }, { cx: 56, cy: 74, r: 2.5 }, { cx: 86, cy: 72, r: 1.8 },
+                { cx: 14, cy: 90, r: 1.6 }, { cx: 44, cy: 90, r: 2.2 }, { cx: 74, cy: 90, r: 1.9 },
+            ]: Rectangle {
+                x: parent.width * dot.cx / 100 - self.width / 2;
+                y: parent.height * dot.cy / 100 - self.height / 2;
+                width: max(2px, parent.width * dot.r * 2 / 100);
+                height: self.width;
+                border-radius: self.width / 2;
+                background: #ffffff.with-alpha(0.7);
+            }
+        }
+    }
+}

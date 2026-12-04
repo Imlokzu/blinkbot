@@ -1,16 +1,368 @@
-import { PlaceholderScreen } from "placeholder.slint";
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { GlassPanel } from "../glass.slint";
+import { MusicArt } from "../widgets/music/art.slint";
+import { MusicBackdropScrim, PlayPauseMetalButton } from "../widgets/music/controls.slint";
+import { MusicIcon, MusicIconKind } from "../widgets/music/icon.slint";
+import { MusicState } from "../widgets/music/state.slint";
 
-// Stub for Route.music_search. The assigned worker replaces the body with the real
-// screen (see CONTRIBUTING-SCREENS.md); keep the interface unchanged.
+component FilterChip inherits Rectangle {
+    in property <image> plate;
+    in property <string> label;
+    in property <bool> active: false;
+
+    height: 40px;
+    width: max(56px, lbl.preferred-width + 28px);
+
+    // Inactive glass surface (explicit size, sibling of lbl so no layout cycle).
+    GlassPanel {
+        width: parent.width;
+        height: 40px;
+        radius: 20px;
+        depth: false;
+        plate: root.plate;
+        opacity: root.active ? 0.0 : 1.0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
+    }
+
+    // Active liquid-metal pill.
+    Rectangle {
+        width: parent.width;
+        height: 40px;
+        border-radius: 20px;
+        clip: true;
+        background: Theme.solid;
+        opacity: root.active ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
+
+        Image {
+            width: 100%;
+            height: 100%;
+            image-fit: fill;
+            source: root.width <= 76px
+                ? (Theme.dark ? @image-url("../../../design/device-ui/assets/metal/chrome-r-56x40-r20.png")
+                              : @image-url("../../../design/device-ui/assets/metal/gunmetal-r-56x40-r20.png"))
+                : (Theme.dark ? @image-url("../../../design/device-ui/assets/metal/chrome-r-140x40-r20.png")
+                              : @image-url("../../../design/device-ui/assets/metal/gunmetal-r-140x40-r20.png"));
+        }
+    }
+
+    lbl := Text {
+        x: (parent.width - self.width) / 2;
+        y: 0;
+        height: 40px;
+        text: root.label;
+        vertical-alignment: center;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: root.active ? 600 : 500;
+        color: root.active ? Theme.on-solid : Theme.fg;
+    }
+}
+
+// Screen 15, Music search: design/device-ui/screens/dark-15-music-search.webp.
+// Coordinates match build_prototypes.py music_search().
 export component MusicSearchScreen inherits Rectangle {
     in property <image> plate;
     callback back();
-    public function tapped(x: length, y: length) { }
 
-    PlaceholderScreen {
-        width: 100%; height: 100%;
+    property <int> active-chip: 0;
+    property <int> active-song: -1;
+    property <int> pressed-song: -1;
+    property <bool> mic-squashed: false;
+    property <bool> top-playing: false;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed-song = -1;
+            root.mic-squashed = false;
+        }
+    }
+
+    function select-song(idx: int) {
+        if idx >= 0 && idx < 4 {
+            root.active-song = idx;
+            root.top-playing = false;
+            if !Motion.reduced-motion {
+                root.pressed-song = idx;
+                press-timer.running = true;
+            }
+            if idx == 0 {
+                MusicState.select-track(1, "Says", "Nils Frahm", "Spaces", "8:19", 499, 1, 1);
+            } else if idx == 1 {
+                MusicState.select-track(2, "Familiar", "Nils Frahm", "Felt", "3:38", 218, 3, 3);
+            } else if idx == 2 {
+                MusicState.select-track(3, "Re", "Nils Frahm", "Screws", "5:43", 343, 5, 5);
+            } else if idx == 3 {
+                MusicState.select-track(4, "Ambre", "Nils Frahm", "Wintermusik", "3:11", 191, 7, 1);
+            }
+        }
+    }
+
+    MusicBackdropScrim {
         plate: root.plate;
-        title: @tr("route" => "Music search");
-        back => { root.back(); }
+        scrim-alpha: 0.55;
+    }
+
+    // Voice-first search pill (720x60 at x=40, y=28).
+    GlassPanel {
+        x: 40px;
+        y: 28px;
+        width: 720px;
+        height: 60px;
+        radius: 30px;
+        depth: false;
+        plate: root.plate;
+
+        MusicIcon {
+            x: 18px;
+            y: 18px;
+            kind: MusicIconKind.search;
+            color: Theme.fg-muted;
+            weight: 1.8px;
+        }
+
+        Text {
+            x: 52px;
+            y: 0;
+            width: 596px;
+            height: 60px;
+            text: @tr("music-search" => "nils frahm");
+            vertical-alignment: center;
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: 500;
+            color: Theme.fg;
+            overflow: elide;
+        }
+
+        // Mic metal circle (48x48 at x=666, y=6).
+        Rectangle {
+            x: 666px;
+            y: 6px;
+            width: 48px;
+            height: 48px;
+
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: root.mic-squashed ? 44px : 48px;
+                height: root.mic-squashed ? 44px : 48px;
+                border-radius: self.width / 2;
+                background: Theme.solid;
+
+                animate width, height, border-radius {
+                    duration: Motion.micro;
+                    easing: Motion.ease-snappy;
+                }
+
+                Image {
+                    width: 100%;
+                    height: 100%;
+                    image-fit: fill;
+                    source: Theme.dark
+                        ? @image-url("../assets/metal/chrome-e-48x48-r0.png")
+                        : @image-url("../assets/metal/gunmetal-e-48x48-r0.png");
+                }
+
+                MusicIcon {
+                    x: (parent.width - 24px) / 2;
+                    y: (parent.height - 24px) / 2;
+                    kind: MusicIconKind.mic;
+                    color: Theme.on-solid;
+                    weight: 1.9px;
+                }
+            }
+        }
+    }
+
+    // Filter chips row (y=104).
+    chips-row := HorizontalLayout {
+        x: 40px;
+        y: 104px;
+        height: 40px;
+        spacing: 8px;
+
+        chip0 := FilterChip { plate: root.plate; label: @tr("music-search" => "All"); active: root.active-chip == 0; }
+        chip1 := FilterChip { plate: root.plate; label: @tr("music-search" => "Songs"); active: root.active-chip == 1; }
+        chip2 := FilterChip { plate: root.plate; label: @tr("music-search" => "Albums"); active: root.active-chip == 2; }
+        chip3 := FilterChip { plate: root.plate; label: @tr("music-search" => "Artists"); active: root.active-chip == 3; }
+        chip4 := FilterChip { plate: root.plate; label: @tr("music-search" => "Playlists"); active: root.active-chip == 4; }
+    }
+
+    // Top result card (300x284 at x=40, y=164).
+    GlassPanel {
+        x: 40px;
+        y: 164px;
+        width: 300px;
+        height: 284px;
+        radius: 32px;
+        depth: true;
+        plate: root.plate;
+
+        Text {
+            x: 24px;
+            y: 20px;
+            text: @tr("music-search" => "TOP RESULT");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 1.4px;
+            color: Theme.fg-muted;
+        }
+
+        MusicArt {
+            x: 24px;
+            y: 50px;
+            width: 112px;
+            height: 112px;
+            radius: 56px;
+            seed: 4;
+            kind: 4;
+            depth: true;
+        }
+
+        Text {
+            x: 24px;
+            y: 176px;
+            width: 252px;
+            text: "Nils Frahm";
+            font-family: "Inter";
+            font-size: 26px;
+            font-weight: 600;
+            letter-spacing: -0.6px;
+            color: Theme.fg;
+            overflow: elide;
+        }
+
+        Text {
+            x: 24px;
+            y: 210px;
+            width: 252px;
+            text: @tr("music-search" => "Artist · 2.1M listeners");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+
+        top-play-btn := PlayPauseMetalButton {
+            x: 228px;
+            y: 64px;
+            diameter: 56px;
+            icon-weight: 2.0px;
+            shadow-y: 6px;
+            shadow-blur: 16px;
+            playing: root.top-playing;
+        }
+    }
+
+    // Right column: Songs list (x=364).
+    Text {
+        x: 364px;
+        y: 170px;
+        text: @tr("music-search" => "SONGS");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.4px;
+        color: Theme.fg-muted;
+    }
+
+    for row[i] in [
+        { name: "Says", album: "Spaces", dur: "8:19", seed: 1 },
+        { name: "Familiar", album: "Felt", dur: "3:38", seed: 3 },
+        { name: "Re", album: "Screws", dur: "5:43", seed: 5 },
+        { name: "Ambre", album: "Wintermusik", dur: "3:11", seed: 7 },
+    ]: Rectangle {
+        x: 356px;
+        y: 196px + i * 62px;
+        width: 412px;
+        height: 56px;
+        border-radius: 18px;
+        background: root.pressed-song == i ? Theme.fg.with-alpha(0.14)
+            : root.active-song == i ? Theme.fg.with-alpha(0.08)
+            : transparent;
+        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+        MusicArt {
+            x: 8px;
+            y: 4px;
+            width: 48px;
+            height: 48px;
+            radius: 12px;
+            seed: row.seed;
+            depth: false;
+        }
+
+        Text {
+            x: 72px;
+            y: 8px;
+            width: 244px;
+            text: row.name;
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: 600;
+            color: Theme.fg;
+            overflow: elide;
+        }
+
+        Text {
+            x: 72px;
+            y: 31px;
+            width: 244px;
+            text: @tr("music-search" => "Song") + " · " + row.album;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+
+        Text {
+            x: 324px;
+            y: 18px;
+            width: 80px;
+            text: row.dur;
+            horizontal-alignment: right;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= 700px && x < 760px && y >= 28px && y < 88px {
+            if !Motion.reduced-motion {
+                root.mic-squashed = true;
+                press-timer.running = true;
+            }
+        } else if y >= 104px && y < 144px {
+            if x >= chips-row.x + chip0.x && x < chips-row.x + chip0.x + chip0.width {
+                root.active-chip = 0;
+            } else if x >= chips-row.x + chip1.x && x < chips-row.x + chip1.x + chip1.width {
+                root.active-chip = 1;
+            } else if x >= chips-row.x + chip2.x && x < chips-row.x + chip2.x + chip2.width {
+                root.active-chip = 2;
+            } else if x >= chips-row.x + chip3.x && x < chips-row.x + chip3.x + chip3.width {
+                root.active-chip = 3;
+            } else if x >= chips-row.x + chip4.x && x < chips-row.x + chip4.x + chip4.width {
+                root.active-chip = 4;
+            }
+        } else if x >= 260px && x < 332px && y >= 220px && y < 292px {
+            top-play-btn.trigger-morph();
+            root.top-playing = !root.top-playing;
+            MusicState.select-track(1, "Says", "Nils Frahm", "Spaces", "8:19", 499, 0, 0);
+            MusicState.playing = root.top-playing;
+        } else if x >= 356px && x < 768px && y >= 196px && y < 196px + 4 * 62px {
+            select-song(floor((y - 196px) / 62px));
+        }
     }
 }

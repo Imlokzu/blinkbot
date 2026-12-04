@@ -1,16 +1,99 @@
-import { PlaceholderScreen } from "placeholder.slint";
+import { Theme } from "../theme.slint";
+import { ClockGlyphs } from "../clock-glyphs.slint";
 
-// Stub for Route.night_clock. The assigned worker replaces the body with the real
-// screen (see CONTRIBUTING-SCREENS.md); keep the interface unchanged.
+// Liquid-metal clock scaled to 176 px, always chrome for Night clock.
+component NightMetalClock inherits Rectangle {
+    in property <string> h0: "0";
+    in property <string> h1: "2";
+    in property <string> m0: "4";
+    in property <string> m1: "7";
+    in property <float> size: 176;
+    in property <length> tracking: -7px;
+
+    property <float> s: root.size / 168.0;
+    property <length> lh: ClockGlyphs.line-height * s;
+    property <length> pad: ClockGlyphs.pad * s;
+    property <length> x0: 4px * s;
+    property <length> x1: x0 + ClockGlyphs.advance(h0) * s + root.tracking;
+    property <length> x2: x1 + ClockGlyphs.advance(h1) * s + root.tracking;
+    property <length> x3: x2 + ClockGlyphs.advance(":") * s + root.tracking;
+    property <length> x4: x3 + ClockGlyphs.advance(m0) * s + root.tracking;
+    out property <length> ink-w: x4 + ClockGlyphs.advance(m1) * s - x0;
+
+    height: lh;
+    width: floor(ink-w / 1px) * 1px + 8px * s;
+
+    for g in [{ c: h0, x: x0 }, { c: h1, x: x1 }, { c: ":", x: x2 }, { c: m0, x: x3 }, { c: m1, x: x4 }]: Image {
+        x: g.x - pad;
+        y: 0px;
+        height: lh;
+        width: (self.source.width / 2 * 1px) * s;
+        source: ClockGlyphs.dark(g.c);
+        image-fit: fill;
+    }
+}
+
+// Screen 8, Night clock: design/device-ui/screens/dark-08-night-clock.webp.
+// Pure black in both dark and light modes; zero motion except minute swap
+// (MOTION.md §1 & §4).
 export component NightClockScreen inherits Rectangle {
     in property <image> plate;
     callback back();
-    public function tapped(x: length, y: length) { }
 
-    PlaceholderScreen {
-        width: 100%; height: 100%;
-        plate: root.plate;
-        title: @tr("route" => "Night clock");
-        back => { root.back(); }
+    background: #000000;
+
+    NightMetalClock {
+        x: (Theme.design-w - self.width) / 2;
+        y: 120px;
+        h0: "0"; h1: "2"; m0: "4"; m1: "7";
+        size: 176;
+        tracking: -7px;
+        opacity: 0.36;
+    }
+
+    Text {
+        x: 0; y: 330px;
+        width: Theme.design-w;
+        text: @tr("night-clock" => "Friday, 5 December");
+        horizontal-alignment: center;
+        font-family: "Inter"; font-size: 18px; font-weight: 500;
+        color: #ffffff38;
+    }
+
+    Path {
+        x: 352px; y: 372px;
+        width: 24px; height: 24px;
+        viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+        fill: transparent;
+        stroke: #ffffff40;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        commands: "M12 21a8 8 0 1 0 0-16a8 8 0 1 0 0 16z M12 9v4l2 2 M5 3L2 6 M22 6l-3-3";
+    }
+    Text {
+        x: 384px; y: 374px;
+        text: "07:00";
+        font-family: "Inter"; font-size: 17px; font-weight: 500;
+        color: #ffffff40;
+    }
+
+    // Closed sleeping eye dashes (MOTION.md: blinks stop).
+    Rectangle {
+        x: 375px; y: 440px;
+        width: 18px; height: 4px;
+        border-radius: 2px;
+        background: #ffffff33;
+    }
+    Rectangle {
+        x: 407px; y: 440px;
+        width: 18px; height: 4px;
+        border-radius: 2px;
+        background: #ffffff33;
+    }
+
+    public function tapped(x: length, y: length) {
+        // Any tap wakes the night clock back to the previous screen.
+        root.back();
     }
 }

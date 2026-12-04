@@ -1,0 +1,52 @@
+import { Theme } from "../../theme.slint";
+
+// Lucide-style stroke icons on a 24 px grid for the music client screens.
+// Paths are copied 1:1 from design/device-ui/build_prototypes.py ICONS so we do
+// not touch the shared ui/icon.slint file.
+export enum MusicIconKind {
+    music,
+    search,
+    play,
+    pause,
+    prev,
+    next,
+    volume,
+    back,
+    shuffle,
+    repeat,
+    grip,
+    close,
+    mic,
+}
+
+export component MusicIcon inherits Path {
+    in property <MusicIconKind> kind;
+    in property <color> color: Theme.fg;
+    in property <length> weight: 1.8px;
+
+    width: 24px;
+    height: 24px;
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.color;
+    stroke-width: root.weight;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+
+    commands: root.kind == MusicIconKind.music ? "M9 18V5l12-2v13 M6 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M18 13a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"
+        : root.kind == MusicIconKind.search ? "M11 19a8 8 0 1 0 0-16a8 8 0 1 0 0 16z M21 21l-4.35-4.35"
+        : root.kind == MusicIconKind.play ? "M7 4l13 8-13 8z"
+        : root.kind == MusicIconKind.pause ? "M8 5v14 M16 5v14"
+        : root.kind == MusicIconKind.prev ? "M19 20L9 12l10-8v16z M5 19V5"
+        : root.kind == MusicIconKind.next ? "M5 4l10 8-10 8V4z M19 5v14"
+        : root.kind == MusicIconKind.volume ? "M11 5L6 9H2v6h4l5 4V5z M15.54 8.46a5 5 0 0 1 0 7.07 M19.07 4.93a10 10 0 0 1 0 14.14"
+        : root.kind == MusicIconKind.back ? "M15 18l-6-6 6-6"
+        : root.kind == MusicIconKind.shuffle ? "M16 3h5v5 M4 20L21 3 M21 16v5h-5 M15 15l6 6 M4 4l5 5"
+        : root.kind == MusicIconKind.repeat ? "M17 1l4 4-4 4 M3 11V9a4 4 0 0 1 4-4h14 M7 23l-4-4 4-4 M21 13v2a4 4 0 0 1-4 4H3"
+        : root.kind == MusicIconKind.grip ? "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01"
+        : root.kind == MusicIconKind.close ? "M18 6L6 18 M6 6l12 12"
+        : "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3";
+}

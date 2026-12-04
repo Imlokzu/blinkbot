@@ -1,16 +1,191 @@
-import { PlaceholderScreen } from "placeholder.slint";
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { MusicArt } from "../widgets/music/art.slint";
+import { MusicBackdropScrim, MusicGlassButton } from "../widgets/music/controls.slint";
+import { MusicIconKind } from "../widgets/music/icon.slint";
+import { MusicState } from "../widgets/music/state.slint";
 
-// Stub for Route.lyrics. The assigned worker replaces the body with the real
-// screen (see CONTRIBUTING-SCREENS.md); keep the interface unchanged.
+// Screen 14, Lyrics: design/device-ui/screens/dark-14-lyrics.webp.
+// Coordinates match build_prototypes.py lyrics(); advancing active-line
+// smoothly scrolls lines in 340 ms deliberate (MOTION.md §4).
 export component LyricsScreen inherits Rectangle {
     in property <image> plate;
     callback back();
-    public function tapped(x: length, y: length) { }
 
-    PlaceholderScreen {
-        width: 100%; height: 100%;
+    property <int> active-line: 2;
+    property <int> total-secs: 236;     // 3:56
+    // 210 / 480 from build_prototypes.py (1:48 / 3:56).
+    property <float> lyric-progress: 210.0 / 480.0;
+    property <string> elapsed-text: "1:48";
+
+    function jump-line(idx: int) {
+        root.active-line = clamp(idx, 0, 6);
+        root.lyric-progress = clamp((root.active-line + 0.5) / 7.0, 0.0, 1.0);
+        root.elapsed-text = MusicState.format-time(round(root.lyric-progress * root.total-secs));
+    }
+
+    function scrub-lyrics(p: float) {
+        root.lyric-progress = clamp(p, 0.0, 1.0);
+        root.elapsed-text = MusicState.format-time(round(root.lyric-progress * root.total-secs));
+        root.active-line = clamp(floor(root.lyric-progress * 7.0), 0, 6);
+    }
+
+    MusicBackdropScrim {
         plate: root.plate;
-        title: @tr("route" => "Lyrics");
-        back => { root.back(); }
+        scrim-alpha: 0.62;
+    }
+
+    MusicArt {
+        x: 40px;
+        y: 28px;
+        width: 48px;
+        height: 48px;
+        radius: 12px;
+        seed: 1;
+        kind: 1;
+        depth: false;
+    }
+
+    Text {
+        x: 100px;
+        y: 30px;
+        width: 580px;
+        text: @tr("lyrics" => "Night Train");
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 600;
+        color: Theme.fg;
+        overflow: elide;
+    }
+
+    Text {
+        x: 100px;
+        y: 52px;
+        width: 580px;
+        text: @tr("lyrics" => "Untitled");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+
+    close-btn := MusicGlassButton {
+        x: 716px;
+        y: 30px;
+        width: 44px;
+        height: 44px;
+        plate: root.plate;
+        icon: MusicIconKind.close;
+    }
+
+    // Synced lines viewport. Default active-line=2 matches the exact y offsets
+    // of build_prototypes.py lyrics() (112, 154, 199.5, 262.5, 308).
+    Rectangle {
+        x: 40px;
+        y: 92px;
+        width: 720px;
+        height: 308px;
+        clip: true;
+
+        for line[i] in [
+            @tr("lyrics" => "Lights run past the window,"),
+            @tr("lyrics" => "the city falls asleep in fog,"),
+            @tr("lyrics" => "and we keep riding further — there,"),
+            @tr("lyrics" => "where dawn is waiting for us,"),
+            @tr("lyrics" => "where no one asks who we are."),
+            @tr("lyrics" => "Only rails hum softly in the dark,"),
+            @tr("lyrics" => "carrying us toward morning light."),
+        ]: Text {
+            property <int> d: i - root.active-line;
+
+            x: 0;
+            y: d == -2 ? 20px
+                : d == -1 ? 62px
+                : d == 0 ? 107.5px
+                : d == 1 ? 170.5px
+                : d == 2 ? 216px
+                : d < -2 ? 20px + (d + 2) * 44px
+                : 216px + (d - 2) * 44px;
+            width: parent.width;
+            text: line;
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: d == 0 ? 36px : (d == -1 || d == 1) ? 26px : 24px;
+            font-weight: d == 0 ? 600 : 400;
+            letter-spacing: -0.5px;
+            color: Theme.fg;
+            opacity: d == 0 ? 1.0 : (d == -1 || d == 1) ? 0.50 : (d == -2 || d == 2) ? 0.32 : 0.0;
+            visible: self.opacity > 0.01;
+            overflow: elide;
+
+            animate y, font-size {
+                duration: Motion.deliberate;
+                easing: Motion.ease-deliberate;
+            }
+            animate opacity {
+                duration: Motion.deliberate;
+                easing: Motion.ease-standard;
+            }
+        }
+    }
+
+    Text {
+        x: 96px;
+        y: 412px;
+        width: 52px;
+        text: root.elapsed-text;
+        horizontal-alignment: right;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+    }
+
+    Rectangle {
+        x: 160px;
+        y: 420px;
+        width: 480px;
+        height: 3px;
+        border-radius: 2px;
+        background: Theme.fg-faint;
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            height: 100%;
+            width: parent.width * clamp(root.lyric-progress, 0.0, 1.0);
+            border-radius: 2px;
+            background: Theme.fg;
+            animate width {
+                duration: Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+        }
+    }
+
+    Text {
+        x: 652px;
+        y: 412px;
+        text: "3:56";
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= 708px && x < 768px && y >= 22px && y < 82px {
+            close-btn.pulse();
+            root.back();
+        } else if x >= 152px && x < 648px && y >= 400px && y < 446px {
+            scrub-lyrics((x - 160px) / 480px);
+        } else if x >= 40px && x < 760px && y >= 100px && y < 392px {
+            if y < 192px {
+                jump-line(root.active-line - 1);
+            } else if y > 260px {
+                jump-line(root.active-line + 1);
+            }
+        }
     }
 }

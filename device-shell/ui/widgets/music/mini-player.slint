@@ -1,0 +1,130 @@
+import { Theme } from "../../theme.slint";
+import { Motion } from "../../motion.slint";
+import { GlassPanel } from "../../glass.slint";
+import { MusicArt } from "art.slint";
+import { MusicIcon, MusicIconKind } from "icon.slint";
+import { PlayPauseMetalButton } from "controls.slint";
+
+// Floating glass mini player at the bottom of Music home (720x60 at x=40, y=404).
+// Geometry matches build_prototypes.py mini_player().
+export component MiniPlayer inherits GlassPanel {
+    in property <string> title: "Says";
+    in property <string> artist: "Nils Frahm";
+    in property <float> progress: 146.0 / 380.0;
+    in property <bool> playing: true;
+    in property <int> art-seed: 0;
+    in property <int> art-kind: 0;
+
+    property <bool> next-pressed: false;
+
+    width: 720px;
+    height: 60px;
+    radius: 30px;
+    depth: true;
+
+    next-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.next-pressed = false;
+        }
+    }
+
+    public function trigger-play-morph() {
+        play-btn.trigger-morph();
+    }
+
+    public function trigger-next-pulse() {
+        if !Motion.reduced-motion {
+            root.next-pressed = true;
+            next-timer.running = true;
+        }
+    }
+
+    MusicArt {
+        x: 10px;
+        y: 8px;
+        width: 44px;
+        height: 44px;
+        radius: 12px;
+        seed: root.art-seed;
+        kind: root.art-kind;
+        depth: false;
+        hero-sun: true;
+    }
+
+    Text {
+        x: 68px;
+        y: 10px;
+        width: 184px;
+        text: root.title;
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 600;
+        color: Theme.fg;
+        overflow: elide;
+    }
+
+    Text {
+        x: 68px;
+        y: 32px;
+        width: 184px;
+        text: root.artist;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+
+    Rectangle {
+        x: 260px;
+        y: 29px;
+        width: 300px;
+        height: 3px;
+        border-radius: 2px;
+        background: Theme.fg-faint;
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            height: 100%;
+            width: parent.width * clamp(root.progress, 0.0, 1.0);
+            border-radius: 2px;
+            background: Theme.fg;
+            animate width {
+                duration: Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+        }
+    }
+
+    play-btn := PlayPauseMetalButton {
+        x: 600px;
+        y: 8px;
+        diameter: 44px;
+        icon-weight: 2.6px;
+        shadow-y: 0px;
+        shadow-blur: 0px;
+        playing: root.playing;
+    }
+
+    Rectangle {
+        x: 656px;
+        y: 6px;
+        width: 48px;
+        height: 48px;
+        border-radius: 24px;
+        background: root.next-pressed ? Theme.fg.with-alpha(0.12) : transparent;
+        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+        MusicIcon {
+            x: 12px;
+            y: 12px;
+            kind: MusicIconKind.next;
+            color: Theme.fg;
+            weight: 1.8px;
+        }
+    }
+}

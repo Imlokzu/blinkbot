@@ -1,16 +1,320 @@
-import { PlaceholderScreen } from "placeholder.slint";
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { GlassPanel, FrostPlate } from "../glass.slint";
+import { Icon, IconKind } from "../icon.slint";
 
-// Stub for Route.day. The assigned worker replaces the body with the real
-// screen (see CONTRIBUTING-SCREENS.md); keep the interface unchanged.
+// Single timeline event row inside the right agenda card.
+component AgendaRow inherits Rectangle {
+    in property <string> time;
+    in property <string> title;
+    in property <string> place: "";
+    in property <bool> is-next: false;
+    in property <bool> entered: true;
+    in property <duration> delay: 0ms;
+
+    width: 344px;
+    height: 60px;
+
+    property <length> dy: (root.entered || Motion.reduced-motion) ? 0px : 12px;
+    opacity: root.entered ? 1.0 : 0.0;
+
+    animate opacity {
+        duration: Motion.standard;
+        delay: Motion.reduced-motion ? 0ms : root.delay;
+        easing: Motion.ease-standard;
+    }
+    animate dy {
+        duration: Motion.standard;
+        delay: Motion.reduced-motion ? 0ms : root.delay;
+        easing: Motion.ease-standard;
+    }
+
+    // Timeline marker aligned to line at x=43px inside the 344 px card.
+    if root.is-next: Rectangle {
+        x: 36px; y: 6px + root.dy;
+        width: 16px; height: 16px;
+        border-radius: 8px;
+        background: Theme.fg;
+        drop-shadow-color: Theme.eye-glow;
+        drop-shadow-blur: 8px;
+    }
+    if !root.is-next: Rectangle {
+        x: 39px; y: 9px + root.dy;
+        width: 10px; height: 10px;
+        border-radius: 5px;
+        background: Theme.dark ? #141518 : #dcdcd9;
+        border-width: 2px;
+        border-color: Theme.fg-muted;
+    }
+
+    Text {
+        x: 68px; y: 2px + root.dy;
+        text: root.time;
+        font-family: "Inter"; font-size: 15px; font-weight: 500;
+        color: Theme.fg-muted;
+    }
+    Text {
+        x: 124px; y: 0px + root.dy;
+        width: 140px;
+        text: root.title;
+        font-family: "Inter"; font-size: 19px; font-weight: 600;
+        letter-spacing: -0.3px;
+        color: Theme.fg;
+    }
+    if root.place != "": Text {
+        x: 124px; y: 28px + root.dy;
+        width: 196px;
+        text: root.place;
+        font-family: "Inter"; font-size: 15px; font-weight: 500;
+        color: Theme.fg-muted;
+    }
+}
+
+// Screen 9, The day: design/device-ui/screens/dark-09-day.webp.
 export component DayScreen inherits Rectangle {
     in property <image> plate;
     callback back();
-    public function tapped(x: length, y: length) { }
 
-    PlaceholderScreen {
-        width: 100%; height: 100%;
+    property <bool> entered: root.visible;
+    property <int> flash-chip: -1;
+
+    flash-timer := Timer {
+        interval: Motion.micro;
+        running: root.flash-chip >= 0;
+        triggered => {
+            root.flash-chip = -1;
+        }
+    }
+
+    // Pre-blurred backdrop + scrim matching build_prototypes.py day(): (0.3, 16).
+    FrostPlate {
+        width: 100%;
+        height: 100%;
         plate: root.plate;
-        title: @tr("route" => "Day");
-        back => { root.back(); }
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: Theme.dark ? #0000004d : #f2f2f04d;
+    }
+
+    // Top-left happy face capsule (40, 40, 104x60, r=30).
+    GlassPanel {
+        x: 40px; y: 40px;
+        width: 104px; height: 60px;
+        radius: 30px;
+        plate: root.plate;
+
+        // Happy eyes at scale 0.62 centred at (52, 32).
+        for dx in [-14.26px, 14.26px]: Rectangle {
+            x: 52px + dx - 22px;
+            y: 32px - 19px;
+            width: 44px;
+            height: 38px;
+            border-radius: 19px;
+            background: @radial-gradient(ellipse, Theme.eye-glow.with-alpha(0.38) 0%, Theme.eye-glow.with-alpha(0) 70%);
+        }
+        for dx in [-14.26px, 14.26px]: Path {
+            x: 52px + dx - 7.44px - 5px;
+            y: 32px - 8.68px - 5px;
+            width: 24.88px;
+            height: 22.4px;
+            viewbox-x: -5;
+            viewbox-y: -5;
+            viewbox-width: 24.88;
+            viewbox-height: 22.4;
+            fill: transparent;
+            stroke: Theme.eye-top;
+            stroke-width: 5.58px;
+            stroke-line-cap: round;
+            commands: "M 0 12.4 Q 7.44 0 14.88 12.4";
+        }
+    }
+
+    // Greeting & summary fade in over 240 ms (MOTION.md §4).
+    Rectangle {
+        x: 40px; y: 128px;
+        width: 340px; height: 220px;
+        opacity: root.entered ? 1.0 : 0.0;
+
+        animate opacity {
+            duration: Motion.standard;
+            easing: Motion.ease-standard;
+        }
+
+        Text {
+            x: 0; y: 0;
+            width: 340px;
+            text: @tr("day" => "Good morning");
+            font-family: "Inter"; font-size: 38px; font-weight: 600;
+            letter-spacing: -1.2px;
+            color: Theme.fg;
+        }
+        Text {
+            x: 0; y: 54px;
+            width: 340px;
+            text: @tr("day" => "Three events today, +4° and rain tonight. First one in 20 minutes.");
+            font-family: "Inter"; font-size: 20px; font-weight: 400;
+            wrap: word-wrap;
+            color: Theme.fg-muted;
+        }
+    }
+
+    // Weather summary chips at y=380.
+    chip-now := GlassPanel {
+        x: 40px; y: 380px;
+        width: 168px; height: 48px;
+        radius: 24px;
+        depth: false;
+        plate: root.plate;
+
+        Rectangle {
+            width: 100%; height: 100%;
+            border-radius: 24px;
+            background: Theme.fg;
+            opacity: root.flash-chip == 0 ? 0.14 : 0.0;
+
+            animate opacity {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        Icon {
+            x: 20px; y: 12px;
+            kind: IconKind.cloud;
+            color: Theme.fg;
+            weight: 1.9px;
+        }
+        Text {
+            x: 52px; y: 14px;
+            text: @tr("day" => "+4° cloudy");
+            font-family: "Inter"; font-size: 16px; font-weight: 500;
+            color: Theme.fg;
+        }
+    }
+
+    chip-rain := GlassPanel {
+        x: 218px; y: 380px;
+        width: 168px; height: 48px;
+        radius: 24px;
+        depth: false;
+        plate: root.plate;
+
+        Rectangle {
+            width: 100%; height: 100%;
+            border-radius: 24px;
+            background: Theme.fg;
+            opacity: root.flash-chip == 1 ? 0.14 : 0.0;
+
+            animate opacity {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        Path {
+            x: 20px; y: 12px;
+            width: 24px; height: 24px;
+            viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+            fill: transparent;
+            stroke: Theme.fg;
+            stroke-width: 1.9px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            commands: "M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24 M16 14v6 M8 14v6 M12 16v6";
+        }
+        Text {
+            x: 52px; y: 14px;
+            text: @tr("day" => "Rain at 18:00");
+            font-family: "Inter"; font-size: 16px; font-weight: 500;
+            color: Theme.fg;
+        }
+    }
+
+    // Right agenda card (416, 40, 344x404, r=34).
+    GlassPanel {
+        x: 416px; y: 40px;
+        width: 344px; height: 404px;
+        radius: 34px;
+        plate: root.plate;
+
+        Text {
+            x: 24px; y: 24px;
+            text: @tr("day" => "Thursday, 4 December");
+            font-family: "Inter"; font-size: 15px; font-weight: 500;
+            color: Theme.fg-muted;
+        }
+
+        // Vertical timeline line (x=459-416=43, y=104-40=64, h=316).
+        Rectangle {
+            x: 43px; y: 64px;
+            width: 2px; height: 316px;
+            background: Theme.fg-faint;
+        }
+
+        AgendaRow {
+            x: 0; y: 60px;
+            time: "09:30";
+            title: @tr("day" => "Standup");
+            place: @tr("day" => "Online");
+            is-next: true;
+            entered: root.entered;
+            delay: 0ms;
+        }
+        AgendaRow {
+            x: 0; y: 142px;
+            time: "13:00";
+            title: @tr("day" => "Lunch with Olia");
+            place: @tr("day" => "Market Square Cafe");
+            entered: root.entered;
+            delay: 35ms;
+        }
+        AgendaRow {
+            x: 0; y: 224px;
+            time: "18:00";
+            title: @tr("day" => "Workout");
+            place: @tr("day" => "Gym");
+            entered: root.entered;
+            delay: 70ms;
+        }
+        AgendaRow {
+            x: 0; y: 306px;
+            time: "21:00";
+            title: @tr("day" => "Call Mom");
+            entered: root.entered;
+            delay: 105ms;
+        }
+
+        // "in 20 min" metal badge (644-416=228, 96-40=56, 96x28, r=14).
+        Rectangle {
+            x: 228px; y: 56px;
+            width: 96px; height: 28px;
+            border-radius: 14px;
+            background: Theme.dark
+                ? @linear-gradient(135deg, #ffffff 0%, #dcdde1 28%, #777980 62%, #c9cbd0 100%)
+                : @linear-gradient(135deg, #56585d 0%, #37383c 40%, #17181a 76%, #45474c 100%);
+            border-width: 1px;
+            border-color: Theme.dark ? #ffffff88 : #ffffff30;
+
+            Text {
+                x: 0; y: 5px;
+                width: 96px;
+                text: @tr("day" => "in 20 min");
+                horizontal-alignment: center;
+                font-family: "Inter"; font-size: 15px; font-weight: 600;
+                color: Theme.on-solid;
+            }
+        }
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= chip-now.x && x < chip-now.x + chip-now.width
+            && y >= chip-now.y && y < chip-now.y + chip-now.height {
+            root.flash-chip = 0;
+        } else if x >= chip-rain.x && x < chip-rain.x + chip-rain.width
+            && y >= chip-rain.y && y < chip-rain.y + chip-rain.height {
+            root.flash-chip = 1;
+        }
     }
 }

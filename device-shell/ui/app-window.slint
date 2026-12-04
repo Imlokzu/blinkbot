@@ -119,7 +119,12 @@ export component AppWindow inherits Window {
         }
 
         // Pinned across core screens (MOTION §1): never slides.
-        StatusBar { }
+        // Top-left anchored; pushed screens draw their own header, as in the
+        // reference screens, so the bar shows only on the Home/Face pager.
+        StatusBar {
+            x: 0; y: 0;
+            visible: Shell.route == Route.none;
+        }
 
         // Full-canvas gesture surface, above everything. Rust decides what a
         // gesture means (src/gesture.rs) and hands taps back via tapped().

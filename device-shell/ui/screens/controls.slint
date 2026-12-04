@@ -1,16 +1,285 @@
-import { PlaceholderScreen } from "placeholder.slint";
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { GlassPanel, FrostPlate } from "../glass.slint";
+import { Icon, IconKind } from "../icon.slint";
 
-// Stub for Route.controls. The assigned worker replaces the body with the real
-// screen (see CONTRIBUTING-SCREENS.md); keep the interface unchanged.
+// Local Lucide stroke icons not present in ui/icon.slint.
+component LocalIcon inherits Path {
+    in property <string> name;
+    in property <color> color: Theme.fg;
+    in property <length> weight: 1.9px;
+    width: 24px;
+    height: 24px;
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.color;
+    stroke-width: root.weight;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: root.name == "moon" ? "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"
+        : root.name == "dnd" ? "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M8 12h8"
+        : root.name == "sun" ? "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41"
+        : "M11 5L6 9H2v6h4l5 4V5z M15.54 8.46a5 5 0 0 1 0 7.07 M19.07 4.93a10 10 0 0 1 0 14.14";
+}
+
+// 196x160 control tile that smoothly cross-fades between frosted glass and
+// liquid-metal solid fill on toggle.
+component ControlTile inherits GlassPanel {
+    in property <bool> active;
+    in property <string> icon-name;
+    in property <string> label;
+    in property <string> sub;
+    in property <bool> pressed: false;
+
+    width: 196px;
+    height: 160px;
+    radius: 30px;
+
+    property <color> fg-col: root.active ? Theme.on-solid : Theme.fg;
+    property <color> sub-col: root.active ? Theme.on-solid.with-alpha(0.6) : Theme.fg-muted;
+
+    // Liquid-metal solid layer (cross-fades in 160 ms snappy).
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 30px;
+        opacity: root.active ? 1.0 : 0.0;
+        background: Theme.dark
+            ? @linear-gradient(135deg, #ffffff 0%, #dcdde1 28%, #777980 62%, #c9cbd0 100%)
+            : @linear-gradient(135deg, #56585d 0%, #37383c 40%, #17181a 76%, #45474c 100%);
+        border-width: 1px;
+        border-color: Theme.dark ? #ffffff88 : #ffffff30;
+
+        animate opacity {
+            duration: Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+    }
+
+    // Subtle micro press flash.
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 30px;
+        background: Theme.fg;
+        opacity: root.pressed ? 0.14 : 0.0;
+
+        animate opacity {
+            duration: Motion.micro;
+            easing: Motion.ease-snappy;
+        }
+    }
+
+    if root.icon-name == "wifi": Icon {
+        x: 22px; y: 22px;
+        kind: IconKind.wifi;
+        color: root.fg-col;
+        weight: 1.9px;
+    }
+    if root.icon-name == "mute": Icon {
+        x: 22px; y: 22px;
+        kind: IconKind.mute;
+        color: root.fg-col;
+        weight: 1.9px;
+    }
+    if root.icon-name == "moon" || root.icon-name == "dnd": LocalIcon {
+        x: 22px; y: 22px;
+        name: root.icon-name;
+        color: root.fg-col;
+        weight: 1.9px;
+    }
+
+    Text {
+        x: 22px; y: 98px;
+        width: 152px;
+        text: root.label;
+        font-family: "Inter"; font-size: 19px; font-weight: 600;
+        letter-spacing: -0.3px;
+        color: root.fg-col;
+    }
+    Text {
+        x: 22px; y: 124px;
+        width: 152px;
+        text: root.sub;
+        font-family: "Inter"; font-size: 15px; font-weight: 500;
+        color: root.sub-col;
+    }
+}
+
+// Tall 144x332 vertical slider with clipped liquid-metal level fill.
+component VerticalSlider inherits GlassPanel {
+    in property <float> value: 0.5;
+    in property <string> icon-name;
+
+    width: 144px;
+    height: 332px;
+    radius: 36px;
+
+    property <float> clamped: clamp(root.value, 0.0, 1.0);
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 36px;
+        clip: true;
+
+        Rectangle {
+            x: 0;
+            y: parent.height * (1.0 - root.clamped);
+            width: 100%;
+            height: parent.height * root.clamped;
+            background: Theme.dark
+                ? @linear-gradient(135deg, #ffffff 0%, #dcdde1 30%, #73757c 68%, #c4c6cc 100%)
+                : @linear-gradient(135deg, #54565b 0%, #36373b 42%, #161719 78%, #424449 100%);
+
+            animate y, height {
+                duration: Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+        }
+    }
+
+    Text {
+        x: 0; y: 24px;
+        width: 144px;
+        text: round(root.clamped * 100) + "%";
+        horizontal-alignment: center;
+        font-family: "Inter"; font-size: 22px; font-weight: 300;
+        color: root.clamped > 0.88 ? Theme.on-solid : Theme.fg;
+    }
+
+    LocalIcon {
+        x: 60px; y: 284px;
+        name: root.icon-name;
+        color: root.clamped > 0.16 ? Theme.on-solid : Theme.fg;
+        weight: 2.0px;
+    }
+}
+
+// Screen 5, Controls: design/device-ui/screens/dark-05-controls.webp.
 export component ControlsScreen inherits Rectangle {
     in property <image> plate;
     callback back();
-    public function tapped(x: length, y: length) { }
 
-    PlaceholderScreen {
-        width: 100%; height: 100%;
+    // Sample interactive state.
+    property <bool> wifi-on: true;
+    property <bool> mute-on: false;
+    property <bool> night-on: true;
+    property <bool> dnd-on: false;
+    property <float> brightness: 0.70;
+    property <float> volume: 0.45;
+    property <int> flash-tile: -1;
+
+    flash-timer := Timer {
+        interval: Motion.micro;
+        running: root.flash-tile >= 0;
+        triggered => {
+            root.flash-tile = -1;
+        }
+    }
+
+    // Pre-blurred backdrop + scrim matching build_prototypes.py controls(): (0.55, 30).
+    FrostPlate {
+        width: 100%;
+        height: 100%;
         plate: root.plate;
-        title: @tr("route" => "Controls");
-        back => { root.back(); }
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: Theme.dark ? #0000008c : #f2f2f08c;
+    }
+
+    Text {
+        x: 40px; y: 34px;
+        text: @tr("controls" => "Controls");
+        font-family: "Inter"; font-size: 28px; font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+    Text {
+        x: 600px; y: 42px;
+        width: 160px;
+        text: "14:32";
+        horizontal-alignment: right;
+        font-family: "Inter"; font-size: 18px; font-weight: 500;
+        color: Theme.fg-muted;
+    }
+
+    tile-wifi := ControlTile {
+        x: 40px; y: 96px;
+        plate: root.plate;
+        active: root.wifi-on;
+        pressed: root.flash-tile == 0;
+        icon-name: "wifi";
+        label: @tr("controls" => "Wi-Fi");
+        sub: root.wifi-on ? @tr("controls" => "Home") : @tr("controls" => "Off");
+    }
+    tile-mute := ControlTile {
+        x: 248px; y: 96px;
+        plate: root.plate;
+        active: root.mute-on;
+        pressed: root.flash-tile == 1;
+        icon-name: "mute";
+        label: @tr("controls" => "Mute");
+        sub: root.mute-on ? @tr("controls" => "On") : @tr("controls" => "Off");
+    }
+    tile-night := ControlTile {
+        x: 40px; y: 268px;
+        plate: root.plate;
+        active: root.night-on;
+        pressed: root.flash-tile == 2;
+        icon-name: "moon";
+        label: @tr("controls" => "Night mode");
+        sub: root.night-on ? @tr("controls" => "from 22:00") : @tr("controls" => "Off");
+    }
+    tile-dnd := ControlTile {
+        x: 248px; y: 268px;
+        plate: root.plate;
+        active: root.dnd-on;
+        pressed: root.flash-tile == 3;
+        icon-name: "dnd";
+        label: @tr("controls" => "Do not disturb");
+        sub: root.dnd-on ? @tr("controls" => "On") : @tr("controls" => "Off");
+    }
+
+    slider-bright := VerticalSlider {
+        x: 460px; y: 96px;
+        plate: root.plate;
+        icon-name: "sun";
+        value: root.brightness;
+    }
+    slider-vol := VerticalSlider {
+        x: 616px; y: 96px;
+        plate: root.plate;
+        icon-name: "volume";
+        value: root.volume;
+    }
+
+    function hit(x: length, y: length, rx: length, ry: length, rw: length, rh: length) -> bool {
+        x >= rx && x < rx + rw && y >= ry && y < ry + rh
+    }
+
+    public function tapped(x: length, y: length) {
+        if hit(x, y, tile-wifi.x, tile-wifi.y, tile-wifi.width, tile-wifi.height) {
+            root.wifi-on = !root.wifi-on;
+            root.flash-tile = 0;
+        } else if hit(x, y, tile-mute.x, tile-mute.y, tile-mute.width, tile-mute.height) {
+            root.mute-on = !root.mute-on;
+            root.flash-tile = 1;
+        } else if hit(x, y, tile-night.x, tile-night.y, tile-night.width, tile-night.height) {
+            root.night-on = !root.night-on;
+            root.flash-tile = 2;
+        } else if hit(x, y, tile-dnd.x, tile-dnd.y, tile-dnd.width, tile-dnd.height) {
+            root.dnd-on = !root.dnd-on;
+            root.flash-tile = 3;
+        } else if hit(x, y, slider-bright.x, slider-bright.y, slider-bright.width, slider-bright.height) {
+            root.brightness = clamp((slider-bright.y + slider-bright.height - y) / slider-bright.height, 0.05, 1.0);
+        } else if hit(x, y, slider-vol.x, slider-vol.y, slider-vol.width, slider-vol.height) {
+            root.volume = clamp((slider-vol.y + slider-vol.height - y) / slider-vol.height, 0.05, 1.0);
+        }
     }
 }

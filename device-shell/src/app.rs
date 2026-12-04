@@ -2,6 +2,9 @@
 
 use std::cell::RefCell;
 use std::f32::consts::TAU;
+use std::fs::File;
+use std::io::BufWriter;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -16,13 +19,45 @@ const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const SPRING_INTERVAL: Duration = Duration::from_millis(16);
 const LEVEL_INTERVAL: Duration = Duration::from_millis(100);
 const BLINK_CLOSE_MS: u64 = 120;
+const SCREENSHOT_DELAY: Duration = Duration::from_millis(600);
+
+/// Page or route targeted by `--screenshot`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ScreenshotTarget {
+    Home,
+    Face,
+    Route(Route),
+}
+
+impl ScreenshotTarget {
+    fn parse(s: &str) -> Result<Self, String> {
+        match s {
+            "home" => Ok(Self::Home),
+            "face" => Ok(Self::Face),
+            "music" => Ok(Self::Route(Route::Music)),
+            "timers" => Ok(Self::Route(Route::Timers)),
+            "weather" => Ok(Self::Route(Route::Weather)),
+            "alarm" => Ok(Self::Route(Route::Alarm)),
+            "controls" => Ok(Self::Route(Route::Controls)),
+            "day" => Ok(Self::Route(Route::Day)),
+            "night-clock" | "night_clock" => Ok(Self::Route(Route::NightClock)),
+            "now-playing" | "now_playing" => Ok(Self::Route(Route::NowPlaying)),
+            "album" => Ok(Self::Route(Route::Album)),
+            "queue" => Ok(Self::Route(Route::Queue)),
+            "lyrics" => Ok(Self::Route(Route::Lyrics)),
+            "music-search" | "music_search" => Ok(Self::Route(Route::MusicSearch)),
+            other => Err(format!("invalid --screenshot target: {other:?}")),
+        }
+    }
+}
 
 /// Startup configuration parsed from CLI arguments.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Options {
     pub lang: Lang,
     pub dark: bool,
     pub reduced_motion: bool,
+    pub screenshot: Option<(ScreenshotTarget, PathBuf)>,
 }
 
 impl Default for Options {
@@ -31,6 +66,7 @@ impl Default for Options {
             lang: Lang::Uk,
             dark: true,
             reduced_motion: false,
+            screenshot: None,
         }
     }
 }
@@ -55,9 +91,19 @@ impl Options {
                     other => return Err(format!("invalid --mode: {other:?} (expected dark|light)")),
                 },
                 "--reduced-motion" => opt.reduced_motion = true,
+                "--screenshot" => {
+                    let target_arg = it
+                        .next()
+                        .ok_or_else(|| "missing <route-slug|home|face> after --screenshot".to_owned())?;
+                    let target = ScreenshotTarget::parse(&target_arg)?;
+                    let out_arg = it
+                        .next()
+                        .ok_or_else(|| "missing <out.png> after --screenshot <target>".to_owned())?;
+                    opt.screenshot = Some((target, PathBuf::from(out_arg)));
+                }
                 "--help" | "-h" => {
                     return Err(
-                        "usage: device-shell [--lang uk|en] [--mode dark|light] [--reduced-motion]"
+                        "usage: device-shell [--lang uk|en] [--mode dark|light] [--reduced-motion] [--screenshot <route-slug|home|face> <out.png>]"
                             .to_owned(),
                     );
                 }
@@ -316,6 +362,21 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
     // Initial UI state sync.
     let initial_delay = {
         let mut st = state.borrow_mut();
+        if let Some((target, _)) = &opt.screenshot {
+            match *target {
+                ScreenshotTarget::Home => {}
+                ScreenshotTarget::Face => {
+                    st.nav.go_to_page(1);
+                    st.nav.pager.pos = st.nav.pager.target;
+                    st.face_state = FaceState::Listening;
+                }
+                ScreenshotTarget::Route(route) => {
+                    st.route = route;
+                    st.nav.open_route();
+                    st.nav.push.pos = 0.0;
+                }
+            }
+        }
         ui.set_page_x(st.nav.page_x());
         ui.set_push_x(st.nav.push_x());
         let shell = ui.global::<Shell<'_>>();
@@ -515,6 +576,53 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
     AppHandle { _timers: timers }
 }
 
+/// Captures the rendered window framebuffer and saves it as an RGBA PNG file.
+fn save_window_snapshot(ui: &AppWindow, path: &Path) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("failed to create {}: {e}", parent.display()))?;
+        }
+    }
+    let buf = ui
+        .window()
+        .take_snapshot()
+        .map_err(|e| format!("Window::take_snapshot failed: {e}"))?;
+    let file =
+        File::create(path).map_err(|e| format!("failed to create {}: {e}", path.display()))?;
+    let writer = BufWriter::new(file);
+    let mut encoder = png::Encoder::new(writer, buf.width(), buf.height());
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut png_writer = encoder
+        .write_header()
+        .map_err(|e| format!("failed to write PNG header: {e}"))?;
+    png_writer
+        .write_image_data(buf.as_bytes())
+        .map_err(|e| format!("failed to write PNG data: {e}"))?;
+    Ok(())
+}
+
+/// Waits ~600 ms for animations to settle, snapshots the window to `path`, and
+/// quits the Slint event loop.
+pub fn schedule_screenshot(
+    ui: &AppWindow,
+    path: PathBuf,
+    result: Rc<RefCell<Option<Result<(), String>>>>,
+) -> Timer {
+    let ui_weak = ui.as_weak();
+    let timer = Timer::default();
+    timer.start(TimerMode::SingleShot, SCREENSHOT_DELAY, move || {
+        let outcome = match ui_weak.upgrade() {
+            Some(ui) => save_window_snapshot(&ui, &path),
+            None => Err("AppWindow dropped before screenshot timer fired".to_owned()),
+        };
+        *result.borrow_mut() = Some(outcome);
+        let _ = slint::quit_event_loop();
+    });
+    timer
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -547,9 +655,18 @@ mod tests {
     fn options_parse_defaults_and_flags() {
         assert_eq!(Options::parse(Vec::<String>::new()).unwrap(), Options::default());
         let parsed = Options::parse(
-            ["--lang", "en", "--mode", "light", "--reduced-motion"]
-                .into_iter()
-                .map(str::to_owned),
+            [
+                "--lang",
+                "en",
+                "--mode",
+                "light",
+                "--reduced-motion",
+                "--screenshot",
+                "night-clock",
+                "out.png",
+            ]
+            .into_iter()
+            .map(str::to_owned),
         )
         .unwrap();
         assert_eq!(
@@ -558,6 +675,10 @@ mod tests {
                 lang: Lang::En,
                 dark: false,
                 reduced_motion: true,
+                screenshot: Some((
+                    ScreenshotTarget::Route(Route::NightClock),
+                    PathBuf::from("out.png"),
+                )),
             }
         );
     }
