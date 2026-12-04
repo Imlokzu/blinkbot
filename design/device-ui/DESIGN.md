@@ -6,7 +6,7 @@ Pi 4 (test) or Orange Pi 5 (target). This is separate from the 320x240
 
 - Source: `build_prototypes.py` generates `device-ui-prototypes.figcraft`
   headless. Edit the script, not the file, and rebuild.
-- Previews: `device-ui-prototypes.png` (all 60 screens at 0.4 scale) and
+- Previews: `device-ui-prototypes.png` (all 72 screens at 0.4 scale) and
   `screens/<mode>-<nn>-<name>.webp` (one per screen, 1:1).
 - Status: prototypes, approved direction on 2026-12-04. Not built yet.
 
@@ -51,7 +51,7 @@ Pi 4 (test) or Orange Pi 5 (target). This is separate from the 320x240
 
 ## Screens
 
-Thirty screens per mode, in six groups. Numbers match `screens/`.
+Thirty-six screens per mode, in seven groups. Numbers match `screens/`.
 
 Core loop:
 1. **Home**: the date, a very large clock, then four glass widgets (now
@@ -95,60 +95,88 @@ Music client (YouTube Music behind it, as `ytmusic.py` today):
 15. **Search**: voice-first. The query pill shows what was heard, type chips
     filter, the best match is a large card, and songs are listed beside it.
 
-Video client (our own YouTube front end, not the YouTube app):
-16. **Feed**: category chips and a 3-column grid of 16:9 cards with two-line
-    titles. The cut-off second row signals scrolling.
-17. **Search**: the spoken query, filters such as "under 20 min", and result
-    rows. The bot adds a one-line note to the best result ("для новачків,
-    є розділи"), which is where it beats a plain client.
-18. **Player**: always black with white controls, in both modes, because
-    video is the content and the chrome must not tint it. The progress bar
-    is split into chapters; skipped sponsor segments are dashed outlines (no
-    colour), and a chip counts what SponsorBlock removed.
-19. **Video details**: the video and channel on the left, with "Переказати"
-    and "Зберегти" actions, and an up-next list on the right.
-20. **Bot summary**: the bot retells a 31-minute video in 40 seconds, and
-    the chapter list jumps into the player at the right moment. This is the
-    reason to build our own client: the bot can read the transcript.
+Video client (our own front end for YouTube, not the YouTube app). These
+screens use real Creative Commons videos fetched by `fetch_video_assets.py`:
+titles, channels, view counts, durations, thumbnails, avatars and banners are
+real (credits in `assets/video/CREDITS.md`). YouTube's search listing has no
+likes, subscriber counts or reliable dates, so the screens leave them out
+rather than invent them. Comments on screen 25 are sample text.
+
+Find:
+16. **Feed**: a search pill you can speak into, category chips, and a
+    3-column grid with channel avatars and two-line titles. The cut-off
+    second row signals scrolling.
+17. **Search**: the spoken query, filters ("over 20 min", "4K") and result
+    rows. The bot adds a short note to the best match, taken from facts it
+    has (length, quality), which is where it beats a plain client.
+18. **Subscriptions**: a row of channel avatars, where a dot marks new
+    uploads, then today's new videos.
+19. **Channel**: the real banner fading into the page, avatar, name, a
+    subscribe button, tabs and the channel's videos.
+20. **Shorts**: a vertical clip in the middle of the landscape screen, its
+    own blurred copy filling the sides, up/down buttons on the left (no
+    vertical swipe needed), and actions on the right. No CC-licensed Shorts
+    turned up, so this frame is a crop of a regular video.
+21. **Library**: continue watching (thumbnails with a progress line) and
+    playlists drawn as stacks, including one the bot keeps ("Для бота: на
+    вечір").
+
+Watch:
+22. **Player**: always black with white controls, in both modes, because
+    video is the content and the chrome must not tint it. Captions and
+    video settings sit top right. Skipped sponsor segments are dashed
+    outlines on the progress bar (no colour), and a chip counts them.
+23. **Video settings**: a glass sheet over the dimmed video. It holds
+    quality, speed, subtitles (Ukrainian auto-translation), sponsor skipping
+    and audio-only, which turns the screen off for music and podcasts.
+24. **Watch page**: the video, title, channel with a subscribe button,
+    like/dislike, "Переказати" and save. Up next is on the right.
+25. **Comments**: the video and its real description on the left; comments
+    in a glass sheet on the right, with "comment by voice" as the main action.
+26. **Bot summary**: the bot retells a 24-minute lecture in 40 seconds and
+    shows the whole series, so you can jump to the part you need. This is
+    the reason to build our own client: the bot can read the transcript.
 
 Apps:
-21. **All apps** (swipe up): a 6x2 grid of glass icons, with the store in
+27. **All apps** (swipe up): a 6x2 grid of glass icons, with the store in
     the corner and paging dots below.
-22. **Store**: one featured app with a solid install button, then popular
+28. **Store**: one featured app with a solid install button, then popular
     apps as rows with open/get actions.
-23. **App page**: the icon, name, size and install button; a plain
+29. **App page**: the icon, name, size and install button; a plain
     description; screenshots; and "what the app can see" written as
     sentences (microphone: no, the bot handles commands), not as a
     permission list. This follows the store's trust rule: show actual
     access before install.
-24. **Shopping list** (an app in use): check off by touch, add by voice. The
+30. **Shopping list** (an app in use): check off by touch, add by voice. The
     face sits in the voice panel because the bot is the input method.
-25. **Converter**: unit chips, two value cards with a swap button, and a
+31. **Converter**: unit chips, two value cards with a swap button, and a
     large keypad, because numbers are faster to tap than to dictate.
 
 System:
-26. **Message**: a glass banner over whatever is on screen, with a single
+32. **Message**: a glass banner over whatever is on screen, with a single
     "Відповісти" action that replies by voice.
-27. **Offline**: says plainly what does not work and lists what still does
+33. **Offline**: says plainly what does not work and lists what still does
     (clock, alarms, timers, cached music), with retry and Wi-Fi settings.
-28. **First start**: the face says hello, and a QR code pairs a phone. The
+34. **First start**: the face says hello, and a QR code pairs a phone. The
     QR card is paper-white in both modes because scanners need the quiet
     zone.
-29. **Settings**: sections in a glass column on the left, details on the
+35. **Settings**: sections in a glass column on the left, details on the
     right. The display page has the theme (auto/light/dark), auto
     brightness, the night clock schedule and the backdrop.
-30. **Face states**: idle, listening, thinking, speaking, happy, confused,
+36. **Face states**: idle, listening, thinking, speaking, happy, confused,
     mic muted, asleep. This is the reference for the eye animation.
 
 ### Shared rules for content screens
 
-- Pictures are abstract monochrome art in the prototypes: no licensed
-  covers or thumbnails, and nothing that breaks the colourless system. In
-  the product, real covers and thumbnails appear only inside their own
-  frames; the chrome around them stays monochrome.
+- Real covers and thumbnails appear only inside their own frames; the
+  chrome around them stays monochrome. Music screens still use abstract
+  monochrome art as stand-ins.
 - Durations and "live" badges are dark pills on the picture in both modes,
   because they sit on images, not on the UI.
 - Lists use 56-64 px rows. The active row is a glass pill, not a colour.
+- Before the repo is published, check `assets/video/CREDITS.md`: the
+  thumbnails are CC-licensed, but channel avatars and banners are not, and
+  they are embedded in `device-ui-prototypes.figcraft` and `screens/`.
 
 ## Navigation
 

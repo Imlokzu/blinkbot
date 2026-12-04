@@ -98,3 +98,6 @@ Virtual Bot/bench/results/
 
 # Device UI screen previews are generated design output worth keeping.
 !design/device-ui/screens/*.webp
+
+# Fetched YouTube thumbnails, avatars and banners (re-create with fetch_video_assets.py).
+design/device-ui/assets/video/img/

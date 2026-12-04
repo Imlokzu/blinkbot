@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import math
 import random
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -94,6 +95,14 @@ ICONS = {
     "M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z",
     "info": "M12 22a10 10 0 1 0 0-20a10 10 0 1 0 0 20z M12 16v-4 M12 8h.01",
     "screen": "M3 4h18v12H3z M8 20h8 M12 16v4",
+    "thumbsup": "M7 10v12 M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4"
+    "a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z",
+    "thumbsdown": "M17 14V2 M9 18.12L10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20"
+    "a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z",
+    "comment": "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
+    "share": "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8 M16 6l-4-4-4 4 M12 2v13",
+    "chevron_up": "M18 15l-6-6-6 6",
+    "chevron_down": "M6 9l6 6 6-6",
 }
 
 THEMES = {
@@ -131,14 +140,22 @@ class Doc:
 
     def __init__(self) -> None:
         self.steps: list[dict] = []
+        self.expected: list[int | None] = []
         self.next_id = 2
 
     def create(self, command: str, params: dict) -> int:
         params.setdefault("select", False)
         self.steps.append({"command": command, "params": params})
         node_id = self.next_id
+        self.expected.append(node_id)
         self.next_id += 1
         return node_id
+
+    def image_fill(self, target: int, path: Path) -> None:
+        """Fill an existing shape with a picture; this creates no new layer."""
+        self.steps.append({"command": "image.place",
+                           "params": {"path": str(path), "target": target, "mode": "fill"}})
+        self.expected.append(target)
 
     def frame(self, x, y, w, h, name, parent=None, **props) -> int:
         props.setdefault("clip", True)
@@ -947,142 +964,369 @@ def music_search(d, t, x, y) -> None:
         d.text(f, 680, ry + 14, dur, 15, t["muted"], "Medium", width=80, align="right", tnum=True)
 
 
-# --- Video client (custom YouTube front end) --------------------------------
+# --- Video client (our own YouTube front end) -------------------------------
+# Real Creative Commons videos fetched by fetch_video_assets.py: titles,
+# channels, view counts, durations, thumbnails, avatars and banners are real.
+# Search listings carry no likes, subscriber counts or reliable dates, so the
+# screens leave those out instead of inventing them.
 
-VIDEOS = [("Як працює ядерний синтез — пояснюю на пальцях", "Наука просто", "1,2 млн · 3 дні", "31:20", "sun"),
-          ("Ранок у Карпатах: 4K без музики", "Тихі місця", "380 тис. · тиждень", "1:02:11", "ridges"),
-          ("Чому Rust такий швидкий", "Код без води", "96 тис. · 2 дні", "18:42", "bands"),
-          ("Збираю робота з Raspberry Pi", "Майстерня", "210 тис. · місяць", "24:05", "dots"),
-          ("Лекція: як мозок запамʼятовує", "Відкритий університет", "1,8 млн · рік", "48:30", "ring"),
-          ("Джаз для роботи — 3 години", "Нічна станція", "4,4 млн · 2 роки", "3:00:00", "person")]
+VDIR = HERE / "assets/video"
+VDATA = json.loads((VDIR / "videos.json").read_text()) if (VDIR / "videos.json").exists() else None
+V = {v["id"]: v for v in VDATA["videos"]} if VDATA else {}
+CH = VDATA["channels"] if VDATA else {}
+EMOJI = re.compile("[\U0001F000-\U0001FAFF☀-➿️]")
 
 
-def video_card(d, t, f, x, y, w, i, meta=True):
-    title, channel, stats, dur, kind = VIDEOS[i]
+def vtitle(vid):
+    return " ".join(EMOJI.sub("", V[vid]["title"]).split())
+
+
+def count_uk(n):
+    if n is None:
+        return ""
+    if n < 1000:
+        return str(n)
+    if n < 1_000_000:
+        val = n / 1000
+        return (f"{val:.1f}".rstrip("0").rstrip(".") if val < 10 else f"{val:.0f}").replace(".", ",") + " тис."
+    val = n / 1_000_000
+    return (f"{val:.1f}".rstrip("0").rstrip(".") if val < 10 else f"{val:.0f}").replace(".", ",") + " млн"
+
+
+def views_uk(vid):
+    n = V[vid]["views"]
+    return f"{count_uk(n)} переглядів" if n else ""
+
+
+def dur(vid):
+    s_ = V[vid]["duration"] or 0
+    h_, m_, sec = s_ // 3600, s_ % 3600 // 60, s_ % 60
+    return f"{h_}:{m_:02d}:{sec:02d}" if h_ else f"{m_}:{sec:02d}"
+
+
+def thumb(d, t, f, x, y, w, h, r, vid, depth=True, show_badge=True, progress=None) -> int:
+    node = d.rect(f, x, y, w, h, name=f"thumb/{vid}", fill="#111111", cornerRadius=r,
+                  cornerSmoothing=0.6, effects=[shadow(t, max(3, h * 0.05), max(8, h * 0.14))] if depth else [])
+    d.image_fill(node, VDIR / f"img/thumb-{vid}.jpg")
+    if show_badge:
+        badge(d, f, x + w - 8, y + h - 32, dur(vid))
+    if progress is not None:
+        d.rect(f, x + r * 0.6, y + h - 4, (w - r * 1.2), 3, name="watched/track", fill="#FFFFFF59")
+        d.rect(f, x + r * 0.6, y + h - 4, (w - r * 1.2) * progress, 3, name="watched", fill="#FFFFFF")
+    return node
+
+
+def avatar(d, f, x, y, size, cid) -> int:
+    node = d.ellipse(f, x, y, size, size, name=f"avatar/{CH.get(cid, {}).get('name', cid)}", fill="#777777")
+    if CH.get(cid, {}).get("avatar"):
+        d.image_fill(node, VDIR / CH[cid]["avatar"])
+    return node
+
+
+def initial_avatar(d, f, x, y, size, letter, tone):
+    d.ellipse(f, x, y, size, size, name="avatar/person", fills=vgrad(*tone))
+    d.text(f, x, y + size * 0.22, letter, size * 0.42, "#FFFFFF", "SemiBold", width=size, align="center")
+
+
+def vcard(d, t, f, x, y, w, vid, show_meta=True):
     h = round(w * 9 / 16)
-    art(d, t, f, x, y, w, h, 18, i * 11 + 2, kind)
-    badge(d, f, x + w - 8, y + h - 32, dur)
-    if meta:
-        d.text(f, x, y + h + 12, title, 16, t["fg"], "SemiBold", width=w, line_height="125%",
-               maxLines=2)
-        d.text(f, x, y + h + 56, f"{channel} · {stats}", 15, t["muted"], "Medium", width=w,
-               maxLines=1, textAutoResize="truncate")
+    thumb(d, t, f, x, y, w, h, 16, vid)
+    if show_meta:
+        cid = V[vid]["channel_id"]
+        avatar(d, f, x, y + h + 12, 30, cid)
+        d.text(f, x + 40, y + h + 10, vtitle(vid), 15, t["fg"], "SemiBold", width=w - 40,
+               line_height="125%", maxLines=2)
+        d.text(f, x + 40, y + h + 50, V[vid]["channel"], 15,
+               t["muted"], "Medium", width=w - 40, maxLines=1, textAutoResize="truncate")
     return h
+
+
+WHITE_T = {"fg": "#FFFFFF", "muted": "#FFFFFFA8", "faint": "#FFFFFF4D",
+           "glass": ["#FFFFFF26", "#FFFFFF0F"], "glass_stroke": "#FFFFFF30", "shadow": "#00000099",
+           "solid": "#FFFFFF", "on_solid": "#000000"}
+FEED = ["gwOrbr8KWDs", "t5-NlTpmOhw", "ROYk9_7Dyrk", "FUFWGhuHwh8", "ydyOKIzOp5I", "pEK4Xjxs2Bg"]
+WATCH = "gwOrbr8KWDs"
+PLAYING = "t5-NlTpmOhw"
 
 
 def video_home(d, t, x, y) -> None:
     f = screen(d, t, x, y, "Відео", (0.55, 34))
     title_bar(d, t, f, "Відео")
-    search_pill(d, t, f, 400, 26, 360, 52, "Пошук або скажи вголос", placeholder=True)
-    chips(d, t, f, 40, 92, ["Усе", "Підписки", "Музика", "Наука", "Подкасти", "Ігри"])
+    search_pill(d, t, f, 360, 26, 340, 52, "Пошук або скажи вголос", placeholder=True)
+    initial_avatar(d, f, 712, 28, 48, "Я", ("#9A9A98", "#4A4A4C"))
+    chips(d, t, f, 40, 92, ["Усе", "Підписки", "Наука", "Природа", "Код", "Музика"])
     for i in range(3):
-        video_card(d, t, f, 40 + i * 248, 150, 224, i)
+        vcard(d, t, f, 40 + i * 248, 148, 224, FEED[i])
     for i in range(3):
-        video_card(d, t, f, 40 + i * 248, 400, 224, i + 3, meta=False)
+        vcard(d, t, f, 40 + i * 248, 384, 224, FEED[i + 3], show_meta=False)
 
 
 def video_search(d, t, x, y) -> None:
     f = screen(d, t, x, y, "Пошук відео", (0.55, 34))
-    search_pill(d, t, f, 40, 28, 720, 60, "як працює ядерний синтез")
-    chips(d, t, f, 40, 104, ["Відео", "Короткі", "Канали", "До 20 хв", "Цього тижня"])
-    for r, i in enumerate([0, 4, 2]):
-        ry = 164 + r * 104
-        title, channel, stats, dur, kind = VIDEOS[i]
-        art(d, t, f, 40, ry, 160, 90, 14, i * 11 + 2, kind)
-        badge(d, f, 194, ry + 60, dur)
-        d.text(f, 220, ry + 4, title, 18, t["fg"], "SemiBold", width=420, maxLines=1,
+    search_pill(d, t, f, 40, 28, 720, 60, "прогулянка львовом")
+    chips(d, t, f, 40, 104, ["Відео", "Канали", "Плейлисти", "Понад 20 хв", "4K"])
+    for r, vid in enumerate(["ydyOKIzOp5I", "evLObxKOiEQ", "FdRN-LZIZrw"]):
+        ry = 164 + r * 102
+        thumb(d, t, f, 40, ry, 160, 90, 14, vid)
+        d.text(f, 220, ry + 2, vtitle(vid), 17, t["fg"], "SemiBold", width=520, maxLines=1,
                textAutoResize="truncate")
-        d.text(f, 220, ry + 32, f"{channel} · {stats}", 15, t["muted"], "Medium")
+        d.text(f, 220, ry + 28, views_uk(vid), 15, t["muted"], "Medium")
+        avatar(d, f, 220, ry + 54, 24, V[vid]["channel_id"])
+        d.text(f, 252, ry + 57, V[vid]["channel"], 15, t["muted"], "Medium")
         if r == 0:
-            d.icon(f, "sparkle", 220, ry + 58, t["fg"], 1.6)
-            d.text(f, 250, ry + 60, "Пояснення для новачків, є розділи", 15, t["fg"], "Medium")
+            glass(d, t, f, 520, ry + 50, 240, 32, 16, "bot-note", depth=False)
+            d.icon(f, "sparkle", 532, ry + 54, t["fg"], 1.6)
+            d.text(f, 562, ry + 57, "Найдовша: 57 хв, 4K", 15, t["fg"], "Medium")
 
 
-def video_player(d, t, x, y) -> None:
-    """Video is always shown on black with white controls, in both modes."""
-    f = d.frame(x, y, W, H, f"{t['label']} · Відеоплеєр", fill="#000000")
-    art(d, t, f, 0, 0, W, H, 0, 2, "sun", depth=False)
-    d.rect(f, 0, 0, W, 120, name="scrim/top", fills=vgrad("#000000B3", "#00000000"))
-    d.rect(f, 0, 260, W, 220, name="scrim/bottom", fills=vgrad("#00000000", "#000000D9"))
-    wt = {"fg": "#FFFFFF", "muted": "#FFFFFFA8", "faint": "#FFFFFF4D",
-          "glass": ["#FFFFFF26", "#FFFFFF0F"], "glass_stroke": "#FFFFFF30", "shadow": "#00000099",
-          "solid": "#FFFFFF", "on_solid": "#000000"}
-    glass_button(d, wt, f, 32, 24, 48, 48, "", "back")
-    d.text(f, 96, 26, VIDEOS[0][0], 18, "#FFFFFF", "SemiBold", width=560, maxLines=1,
-           textAutoResize="truncate")
-    d.text(f, 96, 52, "Наука просто", 15, "#FFFFFFA8", "Medium")
-    glass_button(d, wt, f, 712, 24, 48, 48, "", "captions")
-    glass_button(d, wt, f, 268, 196, 72, 72, "", "rewind")
-    d.ellipse(f, 360, 188, 88, 88, name="player/pause", fill="#FFFFFF", effects=[shadow(wt, 8, 24)])
-    d.icon(f, "pause", 392, 220, "#000000", 3.0)
-    glass_button(d, wt, f, 468, 196, 72, 72, "", "forward")
-    # Progress with chapter gaps; skipped sponsor segments are hatched, not coloured.
-    total, played = 720, 0.38
-    chapters = [0, 0.18, 0.41, 0.66, 1.0]
-    for a0, a1 in zip(chapters, chapters[1:]):
-        x0, x1 = 40 + total * a0 + 2, 40 + total * a1 - 2
-        d.rect(f, x0, 404, x1 - x0, 4, name="chapter", fill="#FFFFFF40", cornerRadius=2)
-        if played > a0:
-            d.rect(f, x0, 404, min(x1, 40 + total * played) - x0, 4, name="chapter/played",
-                   fill="#FFFFFF", cornerRadius=2)
+def player_frame(d, f, vid, dim=0.0):
+    node = d.rect(f, 0, 0, W, H, name="video/frame", fill="#000000")
+    d.image_fill(node, VDIR / f"img/thumb-{vid}.jpg")
+    d.rect(f, 0, 0, W, 130, name="scrim/top", fills=vgrad("#000000B3", "#00000000"))
+    d.rect(f, 0, 250, W, 230, name="scrim/bottom", fills=vgrad("#00000000", "#000000D9"))
+    if dim:
+        d.rect(f, 0, 0, W, H, name="scrim/dim", fill=f"#000000{round(dim * 255):02X}")
+
+
+def player_progress(d, f, played=0.38):
+    total = 720
+    d.rect(f, 40, 404, total, 4, name="progress/track", fill="#FFFFFF40", cornerRadius=2)
+    d.rect(f, 40, 404, total * played, 4, name="progress/played", fill="#FFFFFF", cornerRadius=2)
     for s0, s1 in [(0.07, 0.11), (0.71, 0.75)]:
         d.rect(f, 40 + total * s0, 400, total * (s1 - s0), 12, name="sponsor/skipped",
                fill="#FFFFFF1F", stroke="#FFFFFF80", strokeWeight=1, strokeAlign="inside",
                cornerRadius=3, dashes=[2, 2])
-    d.ellipse(f, 40 + total * played - 8, 398, 16, 16, name="thumb", fill="#FFFFFF")
-    d.text(f, 40, 424, "12:04 / 31:20 · Як утримати плазму", 15, "#FFFFFFD9", "Medium", tnum=True)
-    glass(d, wt, f, 536, 418, 224, 36, 18, "skipped", depth=False)
+    d.ellipse(f, 40 + total * played - 8, 398, 16, 16, name="progress/thumb", fill="#FFFFFF")
+
+
+def video_player(d, t, x, y) -> None:
+    """Video is always on black with white controls, in both modes."""
+    f = d.frame(x, y, W, H, f"{t['label']} · Відеоплеєр", fill="#000000")
+    player_frame(d, f, PLAYING)
+    glass_button(d, WHITE_T, f, 32, 24, 48, 48, "", "back")
+    d.text(f, 96, 26, vtitle(PLAYING), 18, "#FFFFFF", "SemiBold", width=520, maxLines=1,
+           textAutoResize="truncate")
+    d.text(f, 96, 52, V[PLAYING]["channel"], 15, "#FFFFFFA8", "Medium")
+    glass_button(d, WHITE_T, f, 652, 24, 48, 48, "", "captions")
+    glass_button(d, WHITE_T, f, 712, 24, 48, 48, "", "sliders")
+    glass_button(d, WHITE_T, f, 268, 196, 72, 72, "", "rewind")
+    d.ellipse(f, 360, 188, 88, 88, name="player/pause", fill="#FFFFFF", effects=[shadow(WHITE_T, 8, 24)])
+    d.icon(f, "pause", 392, 220, "#000000", 3.0)
+    glass_button(d, WHITE_T, f, 468, 196, 72, 72, "", "forward")
+    player_progress(d, f)
+    total = V[PLAYING]["duration"]
+    now = int(total * 0.38)
+    d.text(f, 40, 424, f"{now // 60}:{now % 60:02d} / {dur(PLAYING)}", 15, "#FFFFFFD9", "Medium",
+           tnum=True)
+    glass(d, WHITE_T, f, 536, 418, 224, 36, 18, "skipped", depth=False)
     d.icon(f, "shield", 548, 424, "#FFFFFF", 1.6)
-    d.text(f, 580, 426, "Пропущено 2 реклами", 15, "#FFFFFF", "Medium")
+    d.text(f, 580, 426, "Пропущено 2 вставки", 15, "#FFFFFF", "Medium")
 
 
-def video_details(d, t, x, y) -> None:
+def video_settings(d, t, x, y) -> None:
+    f = d.frame(x, y, W, H, f"{t['label']} · Налаштування відео", fill="#000000")
+    player_frame(d, f, PLAYING, dim=0.35)
+    player_progress(d, f)
+    glass(d, WHITE_T, f, 392, 32, 368, 352, 32, "sheet", blur=40)
+    d.text(f, 416, 52, "Налаштування відео", 19, "#FFFFFF", "SemiBold")
+    rows = [("Якість", "1080p", "chevron"), ("Швидкість", "1,0×", "chevron"),
+            ("Субтитри", "Українська, автопереклад", "chevron"),
+            ("Пропускати вставки", "SponsorBlock", "on"), ("Лише звук", "Екран гасне", "off")]
+    for i, (label, sub, kind) in enumerate(rows):
+        ry = 92 + i * 56
+        d.text(f, 416, ry + 2, label, 17, "#FFFFFF", "Medium")
+        d.text(f, 416, ry + 24, sub, 15, "#FFFFFFA8", "Medium")
+        if kind == "chevron":
+            d.icon(f, "chevron", 720, ry + 8, "#FFFFFFA8", 1.8)
+        else:
+            switch(d, WHITE_T, f, 690, ry + 4, kind == "on")
+        if i < len(rows) - 1:
+            d.rect(f, 416, ry + 50, 320, 1, name="hairline", fill="#FFFFFF1F")
+
+
+def video_watch(d, t, x, y) -> None:
     f = screen(d, t, x, y, "Про відео", (0.55, 34))
-    art(d, t, f, 40, 32, 400, 225, 24, 2, "sun")
+    thumb(d, t, f, 40, 32, 400, 225, 24, WATCH)
     d.ellipse(f, 204, 108, 72, 72, name="play", fill="#FFFFFFE6", effects=[shadow(t, 6, 18)])
     d.icon(f, "play", 229, 132, "#000000", 2.2)
-    badge(d, f, 432, 225, "31:20")
-    d.text(f, 40, 272, VIDEOS[0][0], 20, t["fg"], "SemiBold", width=400, line_height="125%",
-           tracking=-0.4)
-    art(d, t, f, 40, 336, 40, 40, 20, 9, "person", depth=False)
-    d.text(f, 92, 338, "Наука просто", 16, t["fg"], "SemiBold")
-    d.text(f, 92, 358, "1,2 млн переглядів · 3 дні тому", 15, t["muted"], "Medium")
-    glass_button(d, t, f, 40, 396, 166, 52, "Переказати", "sparkle", size=16)
-    glass_button(d, t, f, 216, 396, 152, 52, "Зберегти", "bookmark", size=16)
+    d.text(f, 40, 270, vtitle(WATCH), 18, t["fg"], "SemiBold", width=400, line_height="125%",
+           maxLines=2, tracking=-0.3)
+    cid = V[WATCH]["channel_id"]
+    avatar(d, f, 40, 328, 40, cid)
+    d.text(f, 92, 330, V[WATCH]["channel"], 16, t["fg"], "SemiBold")
+    d.text(f, 92, 350, views_uk(WATCH), 15, t["muted"], "Medium")
+    solid_button(d, t, f, 300, 330, 140, 40, "Підписатися", size=15)
+    glass_button(d, t, f, 40, 392, 60, 52, "", "thumbsup")
+    glass_button(d, t, f, 108, 392, 60, 52, "", "thumbsdown")
+    glass_button(d, t, f, 176, 392, 172, 52, "Переказати", "sparkle", size=16)
+    glass_button(d, t, f, 356, 392, 84, 52, "", "bookmark")
     eyebrow(d, t, f, 472, 34, "Далі")
-    for r, i in enumerate([4, 2, 3, 1]):
+    for r, vid in enumerate(["mxmxZI2Ltvs", "NHeOE4-3BZI", "pEK4Xjxs2Bg", "E7r0wUHrgjM"]):
         ry = 64 + r * 98
-        title, channel, stats, dur, kind = VIDEOS[i]
-        art(d, t, f, 472, ry, 136, 77, 12, i * 11 + 2, kind, depth=False)
-        badge(d, f, 604, ry + 49, dur)
-        d.text(f, 620, ry, title, 15, t["fg"], "SemiBold", width=140, line_height="125%",
+        thumb(d, t, f, 472, ry, 136, 77, 12, vid, depth=False)
+        d.text(f, 620, ry, vtitle(vid), 15, t["fg"], "SemiBold", width=140, line_height="125%",
                maxLines=2)
-        d.text(f, 620, ry + 44, channel, 15, t["muted"], "Medium", width=140, maxLines=1,
+        d.text(f, 620, ry + 44, V[vid]["channel"], 15, t["muted"], "Medium", width=140,
+               maxLines=1, textAutoResize="truncate")
+
+
+def video_comments(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Коментарі", (0.55, 34))
+    thumb(d, t, f, 40, 32, 300, 169, 20, WATCH)
+    d.text(f, 40, 214, vtitle(WATCH), 16, t["fg"], "SemiBold", width=300, line_height="125%",
+           maxLines=2)
+    d.text(f, 40, 262, f"{V[WATCH]['channel']} · {views_uk(WATCH)}", 15, t["muted"], "Medium",
+           width=300, maxLines=1, textAutoResize="truncate")
+    desc = V[WATCH]["description"].replace("\xa0", " ").split(" Contents")[0].rstrip(" .…") + "."
+    glass(d, t, f, 40, 300, 300, 148, 24, "description", depth=False)
+    d.text(f, 60, 316, desc, 15, t["muted"], "Regular", width=260, line_height="135%", maxLines=5)
+    glass(d, t, f, 364, 24, 396, 432, 32, "sheet", blur=34)
+    d.text(f, 388, 44, "Коментарі", 20, t["fg"], "SemiBold")
+    chips(d, t, f, 560, 40, ["Популярні", "Нові"], h=34)
+    sample = [("А", "Андрій", "Найзрозуміліше пояснення токамака, яке я бачив. Дякую!", "214", ("#B7B7B5", "#5A5A5C")),
+              ("M", "Marta", "Can you do one on stellarators next?", "86", ("#8E8E90", "#2E2E30")),
+              ("О", "Олег", "Переглянув усі частини поспіль, чекаю четверту.", "31", ("#CFCFCC", "#77777A"))]
+    for i, (letter, name, text_, likes, tone) in enumerate(sample):
+        ry = 94 + i * 98
+        initial_avatar(d, f, 388, ry, 36, letter, tone)
+        d.text(f, 436, ry, name, 15, t["fg"], "SemiBold")
+        d.text(f, 436, ry + 22, text_, 16, t["fg"], "Regular", width=300, line_height="130%",
+               maxLines=2)
+        d.icon(f, "thumbsup", 436, ry + 66, t["muted"], 1.6)
+        d.text(f, 466, ry + 68, likes, 15, t["muted"], "Medium", tnum=True)
+        d.text(f, 520, ry + 68, "Відповісти", 15, t["muted"], "SemiBold")
+    solid_button(d, t, f, 388, 392, 348, 48, "Прокоментувати голосом", "mic", size=16)
+
+
+def video_channel(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Канал", (0.55, 34))
+    cid = V[WATCH]["channel_id"]
+    ban = d.rect(f, 0, 0, W, 132, name="banner", fill="#222222")
+    if CH[cid].get("banner"):
+        d.image_fill(ban, VDIR / CH[cid]["banner"])
+    d.rect(f, 0, 60, W, 72, name="banner/fade", fills=vgrad(t["sky"][-1] + "00", t["sky"][-1] + "CC"))
+    glass_button(d, WHITE_T, f, 24, 20, 44, 44, "", "back")
+    a = avatar(d, f, 40, 96, 88, cid)
+    del a
+    d.text(f, 144, 140, CH[cid]["name"], 26, t["fg"], "SemiBold", tracking=-0.6)
+    uploads = [v["id"] for v in VDATA["videos"] if v["channel_id"] == cid]
+    d.text(f, 144, 176, f"{len(uploads)} відео з ліцензією CC", 15, t["muted"], "Medium")
+    solid_button(d, t, f, 620, 146, 140, 48, "Підписатися", size=16)
+    tabs = ["Відео", "Плейлисти", "Про канал"]
+    tx = 40
+    for i, tab in enumerate(tabs):
+        w = 24 + len(tab) * 9.4
+        d.text(f, tx, 216, tab, 16, t["fg"] if i == 0 else t["muted"], "SemiBold" if i == 0 else "Medium",
+               width=w, align="center")
+        if i == 0:
+            d.rect(f, tx + 8, 244, w - 16, 3, name="tab/active", fill=t["fg"], cornerRadius=2)
+        tx += w + 16
+    d.rect(f, 40, 247, 720, 1, name="hairline", fill=t["fg"] + "1F")
+    for i, vid in enumerate(uploads[:3]):
+        vx = 40 + i * 248
+        thumb(d, t, f, vx, 266, 224, 126, 16, vid)
+        d.text(f, vx, 402, vtitle(vid), 15, t["fg"], "SemiBold", width=224, line_height="125%",
+               maxLines=2)
+
+
+def video_subs(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Підписки", (0.55, 34))
+    title_bar(d, t, f, "Підписки")
+    glass_button(d, t, f, 680, 30, 80, 44, "Усі", size=15)
+    subs = ["Improbable Matter", "space to live", "Jon Gjengset", "Hardware.ai", "caltech",
+            "POPtravel", "DEEP SPACE TV"]
+    by_name = {e["name"]: cid for cid, e in CH.items()}
+    for i, name in enumerate(subs):
+        cid = by_name[name]
+        ax = 40 + i * 104
+        avatar(d, f, ax + 14, 90, 64, cid)
+        if i in (0, 3, 5):
+            d.ellipse(f, ax + 66, 92, 14, 14, name="new", fill=t["fg"], stroke=t["sky"][-1],
+                      strokeWeight=3, strokeAlign="outside")
+        d.text(f, ax - 4, 162, name, 15, t["fg"] if i in (0, 3, 5) else t["muted"], "Medium",
+               width=100, align="center", maxLines=1, textAutoResize="truncate")
+    eyebrow(d, t, f, 40, 204, "Нове сьогодні")
+    for i, vid in enumerate(["NHeOE4-3BZI", "mh6T_SEDN3Q", "evLObxKOiEQ"]):
+        vcard(d, t, f, 40 + i * 248, 232, 224, vid)
+
+
+def video_shorts(d, t, x, y) -> None:
+    """Shorts on a landscape screen: the clip in the middle, its own blur at the sides."""
+    f = d.frame(x, y, W, H, f"{t['label']} · Shorts", fill="#000000")
+    vid = "ftkazAeQWXU"
+    bg = d.rect(f, -40, -40, W + 80, H + 80, name="shorts/blur", fill="#000000",
+                effects=[{"type": "layerBlur", "radius": 40}])
+    d.image_fill(bg, VDIR / f"img/thumb-{vid}.jpg")
+    d.rect(f, 0, 0, W, H, name="shorts/dim", fill="#00000099")
+    clip = d.rect(f, 266, 12, 256, 456, name="shorts/clip", fill="#000000", cornerRadius=24,
+                  effects=[shadow(WHITE_T, 16, 40)])
+    d.image_fill(clip, VDIR / f"img/thumb-{vid}.jpg")
+    d.rect(f, 266, 268, 256, 200, name="shorts/fade", fills=vgrad("#00000000", "#000000E6"),
+           cornerRadius=[0, 0, 24, 24])
+    avatar(d, f, 282, 372, 32, V[vid]["channel_id"])
+    d.text(f, 322, 378, V[vid]["channel"], 15, "#FFFFFF", "SemiBold")
+    d.text(f, 282, 412, vtitle(vid), 15, "#FFFFFF", "Medium", width=224, line_height="125%",
+           maxLines=2)
+    eyebrow(d, WHITE_T, f, 40, 34, "Shorts")
+    glass_button(d, WHITE_T, f, 40, 172, 56, 56, "", "chevron_up")
+    glass_button(d, WHITE_T, f, 40, 240, 56, 56, "", "chevron_down")
+    actions = [("thumbsup", "Подобається"), ("thumbsdown", "Не моє"), ("comment", "Коментарі"),
+               ("share", "Поділитися")]
+    for i, (ic, label) in enumerate(actions):
+        ay = 120 + i * 84
+        glass_button(d, WHITE_T, f, 548, ay, 56, 56, "", ic)
+        d.text(f, 612, ay + 18, label, 15, "#FFFFFF", "Medium")
+
+
+def video_library(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Бібліотека", (0.55, 34))
+    title_bar(d, t, f, "Бібліотека")
+    eyebrow(d, t, f, 40, 88, "Продовжити перегляд")
+    for i, (vid, prog) in enumerate([("tCY7p6dVAGE", 0.42), ("E7r0wUHrgjM", 0.77),
+                                      ("xpfGkudyhhE", 0.2), ("E-b1-2OJu-g", 0.6)]):
+        vx = 40 + i * 184
+        thumb(d, t, f, vx, 116, 168, 94, 14, vid, progress=prog)
+        d.text(f, vx, 220, vtitle(vid), 15, t["fg"], "Medium", width=168, maxLines=1,
                textAutoResize="truncate")
+    eyebrow(d, t, f, 40, 270, "Плейлисти")
+    lists = [("Переглянути пізніше", "12 відео", "pEK4Xjxs2Bg"),
+             ("Сподобалися", "230 відео", "t5-NlTpmOhw"),
+             ("Для бота: на вечір", "8 відео", "L2B_g3Y505s")]
+    for i, (name, n, vid) in enumerate(lists):
+        lx = 40 + i * 248
+        d.rect(f, lx + 16, 296, 192, 108, name="stack/back", fill=t["fg"] + "1F", cornerRadius=14)
+        d.rect(f, lx + 8, 302, 208, 112, name="stack/mid", fill=t["fg"] + "33", cornerRadius=14)
+        thumb(d, t, f, lx, 308, 224, 116, 14, vid, show_badge=False)
+        d.text(f, lx, 432, name, 15, t["fg"], "SemiBold", width=144, maxLines=1,
+               textAutoResize="truncate")
+        d.text(f, lx + 144, 432, n, 15, t["muted"], "Medium", width=80, align="right")
 
 
 def video_summary(d, t, x, y) -> None:
     f = screen(d, t, x, y, "Переказ відео", (0.4, 24))
     glass(d, t, f, 40, 40, 104, 60, 30, "face/capsule")
     eyes(d, t, f, 92, 70, 13, 22, 16, glow=True, name="face/speaking")
-    eyebrow(d, t, f, 160, 62, "Коротко, 31 хв → 40 с")
-    d.text(f, 40, 126, "Синтез — це злиття легких ядер у важчі. Головна складність — утримати "
-           "плазму гарячішою за Сонце. Автор показує три підходи і чому токамаки зараз попереду.",
-           20, t["fg"], "Regular", width=350, line_height="140%")
-    glass_button(d, t, f, 40, 392, 206, 52, "Дивитись з 12:04", "play", size=16)
-    glass_button(d, t, f, 256, 392, 132, 52, "Коротше", None, size=16)
-    glass(d, t, f, 416, 40, 344, 404, 34, "card/chapters")
-    d.text(f, 440, 62, "Розділи", 17, t["fg"], "SemiBold")
-    chapters = [("0:00", "Що таке синтез"), ("5:40", "Чому це так важко"),
-                ("12:04", "Як утримати плазму"), ("20:30", "Токамак проти лазерів"),
-                ("27:15", "Коли буде станція")]
-    for i, (tm, name) in enumerate(chapters):
-        ry = 102 + i * 66
-        if i == 2:
-            d.rect(f, 428, ry - 8, 320, 56, name="chapter/now", fill=t["fg"] + "14", cornerRadius=18)
-        d.text(f, 444, ry + 4, tm, 15, t["muted"], "Medium", width=56, tnum=True)
-        d.text(f, 508, ry + 2, name, 17, t["fg"], "SemiBold" if i == 2 else "Regular", width=220)
-        d.icon(f, "chevron", 716, ry + 2, t["muted"], 1.8)
+    eyebrow(d, t, f, 160, 62, f"Коротко · {dur(WATCH)} → 40 с")
+    # Sample copy kept to what the title and description state; the real summary
+    # comes from the transcript at run time.
+    d.text(f, 40, 126, "Третя частина циклу про термоядерний синтез — магнітний підхід. "
+           "Як магнітне поле утримує гарячу плазму, і порівняння токамаків зі стелараторами.",
+           19, t["fg"], "Regular", width=350, line_height="140%")
+    glass_button(d, t, f, 40, 392, 186, 52, "Дивитися відео", "play", size=16)
+    glass_button(d, t, f, 236, 392, 132, 52, "Коротше", None, size=16)
+    glass(d, t, f, 416, 40, 344, 404, 34, "card/series")
+    d.text(f, 440, 62, "Увесь цикл", 17, t["fg"], "SemiBold")
+    series = ["2DzKXN1pcwY", "mxmxZI2Ltvs", "gwOrbr8KWDs", "ZHmHBMaS6Sw"]
+    for i, vid in enumerate(series):
+        ry = 100 + i * 82
+        if vid == WATCH:
+            d.rect(f, 428, ry - 8, 320, 76, name="series/now", fill=t["fg"] + "14", cornerRadius=18)
+        thumb(d, t, f, 440, ry, 104, 58, 10, vid, depth=False, show_badge=False)
+        d.text(f, 556, ry, vtitle(vid).split(" - ")[0], 15, t["fg"],
+               "SemiBold" if vid == WATCH else "Medium", width=180, maxLines=1,
+               textAutoResize="truncate")
+        d.text(f, 556, ry + 22, vtitle(vid).split(" - ", 1)[-1], 15, t["muted"], "Medium",
+               width=180, line_height="125%", maxLines=2)
 
 
 # --- Apps -------------------------------------------------------------------
@@ -1246,11 +1490,17 @@ ROWS = [
     ("Музика", [(music_home, "Головна музики", "music-home"), (music, "Зараз грає", "now-playing"),
                 (album, "Альбом", "album"), (queue, "Черга", "queue"),
                 (lyrics, "Текст пісні", "lyrics"), (music_search, "Пошук музики", "music-search")]),
-    ("Відео (свій клієнт YouTube)", [(video_home, "Стрічка", "video-home"),
-                                     (video_search, "Пошук відео", "video-search"),
-                                     (video_player, "Плеєр", "video-player"),
-                                     (video_details, "Про відео", "video-details"),
-                                     (video_summary, "Переказ від бота", "video-summary")]),
+    ("Відео: знайти", [(video_home, "Головна відео", "video-home"),
+                       (video_search, "Пошук відео", "video-search"),
+                       (video_subs, "Підписки", "video-subscriptions"),
+                       (video_channel, "Канал", "video-channel"),
+                       (video_shorts, "Shorts", "video-shorts"),
+                       (video_library, "Бібліотека", "video-library")]),
+    ("Відео: дивитися", [(video_player, "Плеєр", "video-player"),
+                         (video_settings, "Налаштування відео", "video-settings"),
+                         (video_watch, "Про відео", "video-watch"),
+                         (video_comments, "Коментарі", "video-comments"),
+                         (video_summary, "Переказ від бота", "video-summary")]),
     ("Застосунки", [(apps, "Усі застосунки (свайп знизу)", "apps"), (store, "Магазин", "store"),
                     (app_detail, "Сторінка застосунку", "app-detail"),
                     (shopping, "Список покупок", "shopping-list"), (converter, "Конвертер", "converter")]),
@@ -1286,7 +1536,7 @@ def build() -> Doc:
                 page_label(d, x, y - 44, f"{row_title} · {title}", 22, "#55555A", "Medium")
                 frame_id = d.next_id
                 build_screen(d, t, x, y)
-                name = d.steps[frame_id - 2]["params"]["name"]
+                name = d.steps[d.expected.index(frame_id)]["params"]["name"]
                 FRAME_NAMES[name] = f"{MODE_SLUGS[t['label']]}-{n:02d}-{slug}"
     return d
 
@@ -1300,8 +1550,8 @@ def main() -> int:
     results = [json.loads(ln) for ln in run.stdout.splitlines() if ln.startswith("{")]
     for i, res in enumerate(results):
         got = (res.get("result") or {}).get("id")
-        if got is not None and got != 2 + i:
-            print(f"id drift at step {i}: expected {2 + i}, got {got}", file=sys.stderr)
+        if got is not None and got != d.expected[i]:
+            print(f"id drift at step {i}: expected {d.expected[i]}, got {got}", file=sys.stderr)
             return 1
     if run.returncode or any(not r.get("ok") for r in results):
         print(run.stdout[-2000:], run.stderr[-2000:], file=sys.stderr)

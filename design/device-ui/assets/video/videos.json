@@ -1,0 +1,412 @@
+{
+ "videos": [
+  {
+   "id": "gwOrbr8KWDs",
+   "title": "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators",
+   "channel": "Improbable Matter",
+   "channel_id": "UCXKouECowMMRtZBm0SxLwZA",
+   "views": 143721,
+   "duration": 1435,
+   "upload_date": null,
+   "description": "A look at the magnetic approach to achieving controlled thermonuclear fusion as a viable energy source. Contents 00:00 ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=gwOrbr8KWDs",
+   "query": "fusion energy explained",
+   "short": false
+  },
+  {
+   "id": "mxmxZI2Ltvs",
+   "title": "How nuclear fusion works (2) - confinement, stars, nukes, inertial fusion energy",
+   "channel": "Improbable Matter",
+   "channel_id": "UCXKouECowMMRtZBm0SxLwZA",
+   "views": 101573,
+   "duration": 1415,
+   "upload_date": null,
+   "description": "Explaning the challenge of confining a thermonuclear plasma to achieving fusion. A look at fusion inside stars, the workings of ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=mxmxZI2Ltvs",
+   "query": "fusion energy explained",
+   "short": false
+  },
+  {
+   "id": "2DzKXN1pcwY",
+   "title": "How nuclear fusion works (1) - fusors, thermonuclear reactions, lattice fusion",
+   "channel": "Improbable Matter",
+   "channel_id": "UCXKouECowMMRtZBm0SxLwZA",
+   "views": 129443,
+   "duration": 884,
+   "upload_date": null,
+   "description": "An introduction to basic concepts in nuclear fusion: explaining the most common reactions, why beam-target approaches ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=2DzKXN1pcwY",
+   "query": "improbable matter nuclear fusion",
+   "short": false
+  },
+  {
+   "id": "ZHmHBMaS6Sw",
+   "title": "How nuclear fusion (maybe) works (4) - reactor practicalities",
+   "channel": "Improbable Matter",
+   "channel_id": "UCXKouECowMMRtZBm0SxLwZA",
+   "views": 121267,
+   "duration": 1812,
+   "upload_date": null,
+   "description": "Discussion of practical elements of any future nuclear fusion power plant. This video is released under a Creative Commons ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=ZHmHBMaS6Sw",
+   "query": "improbable matter nuclear fusion",
+   "short": false
+  },
+  {
+   "id": "NHeOE4-3BZI",
+   "title": "How the tokamak became king of fusion - Thomson Scattering and the Cold War",
+   "channel": "Improbable Matter",
+   "channel_id": "UCXKouECowMMRtZBm0SxLwZA",
+   "views": 19307,
+   "duration": 987,
+   "upload_date": null,
+   "description": "The exploits of “The Culham Five” as they traveled to the USSR and ushered in an age of tokamak research. Contents 00:00 ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=NHeOE4-3BZI",
+   "query": "improbable matter nuclear fusion",
+   "short": false
+  },
+  {
+   "id": "tAjjJtN7wj4",
+   "title": "The Sun is larger than you might think",
+   "channel": "Improbable Matter",
+   "channel_id": "UCXKouECowMMRtZBm0SxLwZA",
+   "views": 27717,
+   "duration": 324,
+   "upload_date": null,
+   "description": "A quick overview of the extent of the Sun - the photosphere, solar corona and the Heliosphere. Contents: 00:00:00 - Gravity ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=tAjjJtN7wj4",
+   "query": "improbable matter nuclear fusion",
+   "short": false
+  },
+  {
+   "id": "t5-NlTpmOhw",
+   "title": "Beautiful mountain systems of the Carpathians. 4k Video.",
+   "channel": "space to live",
+   "channel_id": "UCXrBsphhnDzaUnVr4Nt4DpA",
+   "views": 159,
+   "duration": 1079,
+   "upload_date": null,
+   "description": "SpaceToLive #AmbientMusic #InteriorDesign #LandscapeAesthetics #OriginalSoundtrack The Carpathian Mountains, a vast arc ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=t5-NlTpmOhw",
+   "query": "carpathian mountains 4k",
+   "short": false
+  },
+  {
+   "id": "7_eajtCx36I",
+   "title": "Carpathian Dreams. Rumänien's Landschaft von oben –  Cinematic Drone Film 4K",
+   "channel": "Mike on Tour. Adventures & Reviews",
+   "channel_id": "UCn_xjSIdYnGS44KBbMY1r0A",
+   "views": 145,
+   "duration": 604,
+   "upload_date": null,
+   "description": "https://www.instagram.com/m_2_k/ Du hast Lust auf eine Motorradreise, schau hier ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=7_eajtCx36I",
+   "query": "carpathian mountains 4k",
+   "short": false
+  },
+  {
+   "id": "tCY7p6dVAGE",
+   "title": "impl Rust: One Billion Row Challenge",
+   "channel": "Jon Gjengset",
+   "channel_id": "UC_iD0xppBwwsrM9DegC5cQQ",
+   "views": 155412,
+   "duration": 38217,
+   "upload_date": null,
+   "description": "It's an excellent way to dig into optimizing Rust code and learning somethings about assembly, SIMD, performance profiling, and ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=tCY7p6dVAGE",
+   "query": "rust programming tutorial",
+   "short": false
+  },
+  {
+   "id": "ROYk9_7Dyrk",
+   "title": "Rust for Dummies in 7 Minutes",
+   "channel": "The Coding Gopher",
+   "channel_id": "UC-mTIBh__DzAqW495JHXy5A",
+   "views": 17095,
+   "duration": 429,
+   "upload_date": null,
+   "description": "MockDojo: mock coding & system design interviews (interviews open Jan 4): ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=ROYk9_7Dyrk",
+   "query": "rust programming tutorial",
+   "short": false
+  },
+  {
+   "id": "FUFWGhuHwh8",
+   "title": "How To Run AI On Raspberry Pi 5 With Ollama",
+   "channel": "Jake Grim",
+   "channel_id": "UC46Kc-aOIqLJ0YR6w8i7mcg",
+   "views": 56673,
+   "duration": 640,
+   "upload_date": null,
+   "description": "About Video: Learn to run AI large language models on a Raspberry Pi, specifically Phi 3.5 using Ollama. Then learn how to use ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=FUFWGhuHwh8",
+   "query": "raspberry pi robot",
+   "short": false
+  },
+  {
+   "id": "mh6T_SEDN3Q",
+   "title": "VLA on Raspberry Pi?",
+   "channel": "Hardware.ai",
+   "channel_id": "UCCBSoR9ZO0Uj7W6jH9Y317g",
+   "views": 734,
+   "duration": 402,
+   "upload_date": null,
+   "description": "I'm GPU-poor and I'm not ashamed to admit it. I took @HuggingFace SmolVLA, a 500M-parameter robot model people normally ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=mh6T_SEDN3Q",
+   "query": "raspberry pi robot",
+   "short": false
+  },
+  {
+   "id": "E7r0wUHrgjM",
+   "title": "Lecture 09: Memories and Consciousness",
+   "channel": "caltech",
+   "channel_id": "UClGTZDyz3CSl92TgDqIr0nw",
+   "views": 1719,
+   "duration": 3355,
+   "upload_date": null,
+   "description": "Lecture 9 corresponds to Chapter 11 of \"The Quest for Consciousness - A Neurobiological Approach,\" by Christof Koch. Produced ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=E7r0wUHrgjM",
+   "query": "how memory works lecture",
+   "short": false
+  },
+  {
+   "id": "F9tlRQagO9w",
+   "title": "Fiction of Memory - Professor Elizabeth Loftus",
+   "channel": "ANU TV",
+   "channel_id": "UCxzvNYT-17mjYJMuDzGx7AA",
+   "views": 1720,
+   "duration": 3827,
+   "upload_date": null,
+   "description": "The ANU Research School of Psychology Annual Lecture is a highlight of our year, showcasing significant impact of Psychology ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=F9tlRQagO9w",
+   "query": "how memory works lecture",
+   "short": false
+  },
+  {
+   "id": "E-b1-2OJu-g",
+   "title": "Smooth Piano Jazz Relaxing Music at Cofee Shop | Relaxing Jazz Music for Sleep, Study, Work",
+   "channel": "Harmony Jazz Relax",
+   "channel_id": "UCFDGPQ06YvJNOal6G_-WBTw",
+   "views": 1451,
+   "duration": 1810,
+   "upload_date": null,
+   "description": "Hi everyone, see you again on the Kanafree channel, This is a cozy coffee shop video with relaxing jazz piano music playing in ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=E-b1-2OJu-g",
+   "query": "jazz piano relaxing",
+   "short": false
+  },
+  {
+   "id": "L2B_g3Y505s",
+   "title": "CHILL COFFEE SHOP MUSIC - Jazz Piano, Slow Bossanova | Relaxing, Smooth, Study and Work Focus Sounds",
+   "channel": "Music For The Soul",
+   "channel_id": "UC5KRzaMZFsf4FIhD-3hpCYQ",
+   "views": 102,
+   "duration": 3626,
+   "upload_date": null,
+   "description": "This slow piano cafe music has jazz coffee shop vibes with smooth, relaxing an perfect for study and work focus. This is good for ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=L2B_g3Y505s",
+   "query": "jazz piano relaxing",
+   "short": false
+  },
+  {
+   "id": "FdRN-LZIZrw",
+   "title": "11 Dishes to try in UKRAINE | SO DELICIOUS!",
+   "channel": "Peregrination",
+   "channel_id": "UCFdjVmQMOaKP2nCUlZKt7Qw",
+   "views": 6799,
+   "duration": 823,
+   "upload_date": null,
+   "description": "Don't miss our awesome Ukrainian feast in this FOOD TOUR! We try some traditional Ukrainian cuisine that tantalized our taste ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=FdRN-LZIZrw",
+   "query": "ukrainian cooking",
+   "short": false
+  },
+  {
+   "id": "ftkazAeQWXU",
+   "title": "Making Ukrainian Kapustnyak for My Japanese Wife",
+   "channel": "Hank Orion",
+   "channel_id": "UCgOt1ywVc-aAe5zLBFjHtww",
+   "views": 3936,
+   "duration": 1184,
+   "upload_date": null,
+   "description": "In this video, I bring a piece of my Ukrainian heritage into our home by making Kapustnyak, a traditional cabbage soup, for my ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=ftkazAeQWXU",
+   "query": "ukrainian cooking",
+   "short": false
+  },
+  {
+   "id": "evLObxKOiEQ",
+   "title": "Lviv city center walk",
+   "channel": "Fragmenta Vitae",
+   "channel_id": "UCv6k5WVENPhHXosNoPBlMXA",
+   "views": 115,
+   "duration": 400,
+   "upload_date": null,
+   "description": "",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=evLObxKOiEQ",
+   "query": "lviv walking tour",
+   "short": false
+  },
+  {
+   "id": "ydyOKIzOp5I",
+   "title": "Walking in LVIV / Ukraine 🇺🇦- 4K 60fps (UHD)",
+   "channel": "POPtravel",
+   "channel_id": "UClODDXeUIz1-FaKyN8dsNrA",
+   "views": 33378,
+   "duration": 3447,
+   "upload_date": null,
+   "description": "Lviv (Polish: Lwów) is a city in western Ukraine is located around 1 hour by car from the border with Poland. The city was mostly ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=ydyOKIzOp5I",
+   "query": "lviv walking tour",
+   "short": false
+  },
+  {
+   "id": "pEK4Xjxs2Bg",
+   "title": "Constructing The World Largest Telescope - Space Documentary",
+   "channel": "DEEP SPACE TV",
+   "channel_id": "UCt0fTBzSkTG6XF0sYZduOmQ",
+   "views": 12677,
+   "duration": 379,
+   "upload_date": null,
+   "description": "The European Extremely Large Telescope is an astronomical observatory and the world's largest optical/near-infrared extremely ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=pEK4Xjxs2Bg",
+   "query": "space telescope documentary",
+   "short": false
+  },
+  {
+   "id": "xpfGkudyhhE",
+   "title": "New Budget Espresso King!? - HiBrew H13 Review",
+   "channel": "Tech Dunk and HiBREW Coffee",
+   "channel_id": null,
+   "views": 15380,
+   "duration": 739,
+   "upload_date": null,
+   "description": "Whether you need a good espresso, americanos, or even tea, this machine can make it all! The HiBrew H13 is an impressive, yet ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=xpfGkudyhhE",
+   "query": "home espresso coffee",
+   "short": false
+  },
+  {
+   "id": "9efT-kbclyE",
+   "title": "How Bengle is different: Decent’s next leap in espresso",
+   "channel": "Decent Espresso",
+   "channel_id": "UCCXojfo44Qhwdg3zmOWIJ7A",
+   "views": 34250,
+   "duration": 127,
+   "upload_date": null,
+   "description": "https://decentespresso.com/bengle \"We wanted to make a no excuses, no apologies machine -- and that's what Bengle is,\" says ...",
+   "licence": "Creative Commons (YouTube search filter)",
+   "url": "https://www.youtube.com/watch?v=9efT-kbclyE",
+   "query": "home espresso coffee",
+   "short": false
+  }
+ ],
+ "channels": {
+  "UCXKouECowMMRtZBm0SxLwZA": {
+   "name": "Improbable Matter",
+   "avatar": "img/avatar-UCXKouECowMMRtZBm0SxLwZA.jpg",
+   "banner": "img/banner-UCXKouECowMMRtZBm0SxLwZA.jpg"
+  },
+  "UCXrBsphhnDzaUnVr4Nt4DpA": {
+   "name": "space to live",
+   "avatar": "img/avatar-UCXrBsphhnDzaUnVr4Nt4DpA.jpg",
+   "banner": "img/banner-UCXrBsphhnDzaUnVr4Nt4DpA.jpg"
+  },
+  "UCn_xjSIdYnGS44KBbMY1r0A": {
+   "name": "Mike on Tour. Adventures & Reviews",
+   "avatar": "img/avatar-UCn_xjSIdYnGS44KBbMY1r0A.jpg",
+   "banner": "img/banner-UCn_xjSIdYnGS44KBbMY1r0A.jpg"
+  },
+  "UC_iD0xppBwwsrM9DegC5cQQ": {
+   "name": "Jon Gjengset",
+   "avatar": "img/avatar-UC_iD0xppBwwsrM9DegC5cQQ.jpg",
+   "banner": "img/banner-UC_iD0xppBwwsrM9DegC5cQQ.jpg"
+  },
+  "UC-mTIBh__DzAqW495JHXy5A": {
+   "name": "The Coding Gopher",
+   "avatar": "img/avatar-UC-mTIBh__DzAqW495JHXy5A.jpg",
+   "banner": "img/banner-UC-mTIBh__DzAqW495JHXy5A.jpg"
+  },
+  "UC46Kc-aOIqLJ0YR6w8i7mcg": {
+   "name": "Jake Grim",
+   "avatar": "img/avatar-UC46Kc-aOIqLJ0YR6w8i7mcg.jpg",
+   "banner": "img/banner-UC46Kc-aOIqLJ0YR6w8i7mcg.jpg"
+  },
+  "UCCBSoR9ZO0Uj7W6jH9Y317g": {
+   "name": "Hardware.ai",
+   "avatar": "img/avatar-UCCBSoR9ZO0Uj7W6jH9Y317g.jpg",
+   "banner": "img/banner-UCCBSoR9ZO0Uj7W6jH9Y317g.jpg"
+  },
+  "UClGTZDyz3CSl92TgDqIr0nw": {
+   "name": "caltech",
+   "avatar": "img/avatar-UClGTZDyz3CSl92TgDqIr0nw.jpg",
+   "banner": "img/banner-UClGTZDyz3CSl92TgDqIr0nw.jpg"
+  },
+  "UCxzvNYT-17mjYJMuDzGx7AA": {
+   "name": "ANU TV",
+   "avatar": "img/avatar-UCxzvNYT-17mjYJMuDzGx7AA.jpg",
+   "banner": "img/banner-UCxzvNYT-17mjYJMuDzGx7AA.jpg"
+  },
+  "UCFDGPQ06YvJNOal6G_-WBTw": {
+   "name": "Harmony Jazz Relax",
+   "avatar": "img/avatar-UCFDGPQ06YvJNOal6G_-WBTw.jpg",
+   "banner": "img/banner-UCFDGPQ06YvJNOal6G_-WBTw.jpg"
+  },
+  "UC5KRzaMZFsf4FIhD-3hpCYQ": {
+   "name": "Music For The Soul",
+   "avatar": "img/avatar-UC5KRzaMZFsf4FIhD-3hpCYQ.jpg",
+   "banner": "img/banner-UC5KRzaMZFsf4FIhD-3hpCYQ.jpg"
+  },
+  "UCFdjVmQMOaKP2nCUlZKt7Qw": {
+   "name": "Peregrination",
+   "avatar": "img/avatar-UCFdjVmQMOaKP2nCUlZKt7Qw.jpg",
+   "banner": "img/banner-UCFdjVmQMOaKP2nCUlZKt7Qw.jpg"
+  },
+  "UCgOt1ywVc-aAe5zLBFjHtww": {
+   "name": "Hank Orion",
+   "avatar": "img/avatar-UCgOt1ywVc-aAe5zLBFjHtww.jpg",
+   "banner": "img/banner-UCgOt1ywVc-aAe5zLBFjHtww.jpg"
+  },
+  "UCv6k5WVENPhHXosNoPBlMXA": {
+   "name": "Fragmenta Vitae",
+   "avatar": "img/avatar-UCv6k5WVENPhHXosNoPBlMXA.jpg"
+  },
+  "UClODDXeUIz1-FaKyN8dsNrA": {
+   "name": "POPtravel",
+   "avatar": "img/avatar-UClODDXeUIz1-FaKyN8dsNrA.jpg",
+   "banner": "img/banner-UClODDXeUIz1-FaKyN8dsNrA.jpg"
+  },
+  "UCt0fTBzSkTG6XF0sYZduOmQ": {
+   "name": "DEEP SPACE TV",
+   "avatar": "img/avatar-UCt0fTBzSkTG6XF0sYZduOmQ.jpg",
+   "banner": "img/banner-UCt0fTBzSkTG6XF0sYZduOmQ.jpg"
+  },
+  "UCCXojfo44Qhwdg3zmOWIJ7A": {
+   "name": "Decent Espresso",
+   "avatar": "img/avatar-UCCXojfo44Qhwdg3zmOWIJ7A.jpg",
+   "banner": "img/banner-UCCXojfo44Qhwdg3zmOWIJ7A.jpg"
+  }
+ }
+}
