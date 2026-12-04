@@ -76,6 +76,24 @@ ICONS = {
     "sliders": "M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6",
     "plus": "M12 5v14 M5 12h14",
     "stop": "M6 6h12v12H6z",
+    "search": "M11 19a8 8 0 1 0 0-16a8 8 0 1 0 0 16z M21 21l-4.35-4.35",
+    "shuffle": "M16 3h5v5 M4 20L21 3 M21 16v5h-5 M15 15l6 6 M4 4l5 5",
+    "repeat": "M17 1l4 4-4 4 M3 11V9a4 4 0 0 1 4-4h14 M7 23l-4-4 4-4 M21 13v2a4 4 0 0 1-4 4H3",
+    "grip": "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01",
+    "back": "M15 18l-6-6 6-6",
+    "chevron": "M9 18l6-6-6-6",
+    "rewind": "M11 17l-5-5 5-5 M18 17l-5-5 5-5",
+    "forward": "M13 17l5-5-5-5 M6 17l5-5-5-5",
+    "captions": "M3 5h18v14H3z M7 15h4 M15 15h2 M7 11h2 M13 11h4",
+    "check": "M20 6L9 17l-5-5",
+    "backspace": "M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z M18 9l-6 6 M12 9l6 6",
+    "bookmark": "M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z",
+    "sparkle": "M12 3l1.9 5.8L20 10.7l-5.6 2.4L12 21l-2.4-7.9L4 10.7l6.1-1.9z",
+    "shield": "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
+    "globe": "M12 22a10 10 0 1 0 0-20a10 10 0 1 0 0 20z M2 12h20 "
+    "M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z",
+    "info": "M12 22a10 10 0 1 0 0-20a10 10 0 1 0 0 20z M12 16v-4 M12 8h.01",
+    "screen": "M3 4h18v12H3z M8 20h8 M12 16v4",
 }
 
 THEMES = {
@@ -156,7 +174,7 @@ class Doc:
         params = {"text": s, "x": x, "y": y, "parent": parent, "props": props}
         if width is not None:
             params["width"] = width
-            props["textAutoResize"] = "height"
+            props.setdefault("textAutoResize", "height")
         if name:
             params["name"] = name
         return self.create("text.create", params)
@@ -525,7 +543,7 @@ def timers(d, t, x, y) -> None:
 
 
 def music(d, t, x, y) -> None:
-    f = screen(d, t, x, y, "Музика", (0.42, 34))
+    f = screen(d, t, x, y, "Зараз грає", (0.42, 34))
     music_art(d, t, f, 40, 72, 300, 34)
     eyebrow(d, t, f, 380, 84, "Зараз грає")
     d.text(f, 380, 110, "Says", 44, t["fg"], "SemiBold", tracking=-1.4)
@@ -707,29 +725,544 @@ def face_states(d, t, x, y) -> None:
         d.text(f, cx, cy + 124, label, 15, t["fg"], "Medium", width=cw, align="center")
 
 
+# --- Artwork ----------------------------------------------------------------
+# Album covers and video thumbnails are abstract monochrome pictures, so the
+# prototypes need no licensed images and stay inside the colourless system.
+
+ART_TONES = [("#E9E9E7", "#6A6A6C", "#151516"), ("#3A3A3C", "#121213", "#000000"),
+             ("#D8D8D5", "#A3A3A0", "#4A4A4C"), ("#7A7A7C", "#2E2E30", "#0B0B0C"),
+             ("#F4F4F2", "#C9C9C6", "#8A8A87")]
+
+
+def art(d, t, f, x, y, w, h, r, seed, kind=None, depth=True) -> int:
+    rnd = random.Random(seed)
+    tone = ART_TONES[seed % len(ART_TONES)]
+    kind = kind or ["sun", "ridges", "bands", "ring", "person", "dots"][seed % 6]
+    a = d.frame(x, y, w, h, f"art/{kind}", parent=f, cornerRadius=r, cornerSmoothing=0.6,
+                fills=[{"type": "linearGradient", "stops": list(tone),
+                        "from": [rnd.random() * 0.4, 0], "to": [1, 1]}],
+                effects=[shadow(t, max(3, h * 0.05), max(8, h * 0.14))] if depth else [])
+    light = "#FFFFFF"
+    if kind == "sun":
+        dia = min(w, h) * 0.62
+        d.ellipse(a, w * 0.22, h * 0.14, dia, dia, name="sun", fills=radial(light, 0.92))
+    elif kind == "ridges":
+        for i, (base, amp, alpha) in enumerate([(0.55, 0.12, 0.35), (0.72, 0.1, 0.6)]):
+            pts = [(k * w / 10, h * base - h * amp * math.sin(k * 1.1 + seed + i)) for k in range(11)]
+            path = f"M0 {h} " + " ".join(f"L{px:.1f} {py:.1f}" for px, py in pts) + f" L{w} {h} Z"
+            d.create("vector.create", {"path": path, "x": 0, "y": 0, "parent": a, "name": "ridge",
+                                       "props": {"fill": "#000000", "opacity": alpha}, "select": False})
+        d.ellipse(a, w * 0.62, h * 0.12, min(w, h) * 0.2, min(w, h) * 0.2, name="moon",
+                  fills=radial(light, 0.9))
+    elif kind == "bands":
+        for i in range(4):
+            d.rect(a, -w * 0.2 + i * w * 0.3, -h * 0.3, w * 0.12, h * 1.8, name="band",
+                   fill=light, opacity=0.08 + 0.08 * i, rotation=-24)
+    elif kind == "ring":
+        dia = min(w, h) * 0.7
+        d.ellipse(a, (w - dia) / 2, (h - dia) / 2, dia, dia, name="ring", fill=light,
+                  opacity=0.85, arcInner=0.82)
+    elif kind == "person":
+        hd = h * 0.3
+        d.ellipse(a, w * 0.5 - hd / 2, h * 0.2, hd, hd, name="head", fill=light, opacity=0.75)
+        d.rect(a, w * 0.5 - h * 0.32, h * 0.56, h * 0.64, h * 0.6, name="shoulders", fill=light,
+               opacity=0.6, cornerRadius=h * 0.3)
+    elif kind == "dots":
+        step = max(w, h) / 9
+        for gx in range(10):
+            for gy in range(10):
+                if (gx + gy + seed) % 3 == 0 and gx * step < w and gy * step < h:
+                    s2 = step * (0.18 + 0.3 * ((gx * gy + seed) % 4) / 4)
+                    d.ellipse(a, gx * step, gy * step, s2, s2, name="dot", fill=light, opacity=0.7)
+    return a
+
+
+def badge(d, f, x, y, label):
+    """A dark pill on artwork (duration, live). Always dark: it sits on pictures."""
+    w = 12 + len(label) * 8.6
+    d.rect(f, x - w, y, w, 24, name="badge", fill="#000000B3", cornerRadius=8)
+    d.text(f, x - w, y + 3, label, 15, "#FFFFFF", "Medium", width=w, align="center", tnum=True)
+
+
+def title_bar(d, t, f, title, right=None):
+    d.text(f, 40, 34, title, 28, t["fg"], "SemiBold", tracking=-0.8)
+    if right:
+        right()
+
+
+def mini_player(d, t, f, y=404):
+    glass(d, t, f, 40, y, 720, 60, 30, "mini-player", blur=30)
+    art(d, t, f, 50, y + 8, 44, 44, 12, 0, "sun", depth=False)
+    d.text(f, 108, y + 10, "Says", 17, t["fg"], "SemiBold")
+    d.text(f, 108, y + 32, "Nils Frahm", 15, t["muted"], "Medium")
+    d.rect(f, 300, y + 29, 300, 3, name="mini/track", fill=t["faint"], cornerRadius=2)
+    d.rect(f, 300, y + 29, 116, 3, name="mini/progress", fill=t["fg"], cornerRadius=2)
+    d.ellipse(f, 640, y + 8, 44, 44, name="mini/pause", fill=t["solid"])
+    d.icon(f, "pause", 650, y + 18, t["on_solid"], 2.6)
+    d.icon(f, "next", 708, y + 18, t["fg"], 1.8)
+
+
+def search_pill(d, t, f, x, y, w, h, text, placeholder=False):
+    glass(d, t, f, x, y, w, h, h / 2, "search", depth=False)
+    d.icon(f, "search", x + 18, y + (h - 24) / 2, t["muted"], 1.8)
+    d.text(f, x + 52, y + (h - 21) / 2, text, 17, t["muted"] if placeholder else t["fg"], "Medium")
+    d.ellipse(f, x + w - h + 6, y + 6, h - 12, h - 12, name="search/mic", fill=t["solid"])
+    d.icon(f, "mic", x + w - h / 2 - 12, y + (h - 24) / 2, t["on_solid"], 1.9)
+
+
+def chips(d, t, f, x, y, labels, active=0, h=40):
+    for i, label in enumerate(labels):
+        w = 28 + len(label) * 9.2
+        if i == active:
+            d.rect(f, x, y, w, h, name=f"chip/{label}", fill=t["solid"], cornerRadius=h / 2)
+            d.text(f, x, y + (h - 19) / 2, label, 15, t["on_solid"], "SemiBold", width=w,
+                   align="center")
+        else:
+            glass(d, t, f, x, y, w, h, h / 2, f"chip/{label}", depth=False)
+            d.text(f, x, y + (h - 19) / 2, label, 15, t["fg"], "Medium", width=w, align="center")
+        x += w + 8
+
+
+def switch(d, t, f, x, y, on=True):
+    if on:
+        d.rect(f, x, y, 60, 34, name="switch", fill=t["solid"], cornerRadius=17)
+        d.ellipse(f, x + 29, y + 3, 28, 28, name="switch/knob", fill=t["on_solid"])
+    else:
+        d.rect(f, x, y, 60, 34, name="switch", fill=t["fg"] + "26", cornerRadius=17)
+        d.ellipse(f, x + 3, y + 3, 28, 28, name="switch/knob", fill="#FFFFFF",
+                  effects=[shadow(t, 2, 6)])
+
+
+# --- Music client -----------------------------------------------------------
+
+def music_home(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Музика", (0.55, 34))
+    title_bar(d, t, f, "Музика")
+    glass_button(d, t, f, 560, 30, 152, 44, "YT Music", "music", size=15)
+    glass_button(d, t, f, 716, 30, 44, 44, "", "search")
+    eyebrow(d, t, f, 40, 90, "Продовжити")
+    items = [("Spaces", "Nils Frahm"), ("Nightfall", "Без назви"), ("Тиша", "Мікс дня"),
+             ("Focus", "Плейлист"), ("Колискові", "Плейлист")]
+    for i, (name, sub) in enumerate(items):
+        ax = 40 + i * 148
+        art(d, t, f, ax, 116, 128, 128, 22, i * 7 + 1)
+        d.text(f, ax, 254, name, 16, t["fg"], "SemiBold")
+        d.text(f, ax, 276, sub, 15, t["muted"], "Medium")
+    eyebrow(d, t, f, 40, 314, "Мікси для тебе")
+    for i in range(5):
+        art(d, t, f, 40 + i * 148, 340, 128, 128, 22, i * 5 + 3)
+    mini_player(d, t, f)
+
+
+def album(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Альбом", (0.55, 34))
+    glass_button(d, t, f, 40, 24, 44, 44, "", "back")
+    art(d, t, f, 40, 84, 224, 224, 30, 0, "sun")
+    d.text(f, 40, 322, "Spaces", 28, t["fg"], "SemiBold", tracking=-0.8)
+    d.text(f, 40, 360, "Nils Frahm · 2013 · 9 треків", 15, t["muted"], "Medium")
+    solid_button(d, t, f, 40, 396, 140, 56, "Слухати", "play", size=17)
+    glass_button(d, t, f, 192, 396, 56, 56, "", "shuffle")
+    tracks = [("An Aborted Beginning", "1:37"), ("Says", "8:19"), ("Hammers", "6:27"),
+              ("For – Peter – Toilet Brushes", "4:41"), ("Improvisation for Coffee", "5:02"),
+              ("Over There, It's Raining", "3:51"), ("Unter", "17:44")]
+    for i, (name, dur) in enumerate(tracks):
+        ry = 40 + i * 58
+        current = i == 1
+        if current:
+            glass(d, t, f, 296, ry, 464, 54, 20, "track/current", depth=False)
+            for b, hh in enumerate([10, 18, 13]):
+                d.rect(f, 316 + b * 6, ry + 34 - hh, 3, hh, name="eq", fill=t["fg"], cornerRadius=1)
+        else:
+            d.text(f, 312, ry + 17, str(i + 1), 15, t["muted"], "Medium", width=24, align="center",
+                   tnum=True)
+            d.rect(f, 348, ry + 54, 412, 1, name="hairline", fill=t["fg"] + "14")
+        d.text(f, 348, ry + 16, name, 17, t["fg"], "SemiBold" if current else "Regular")
+        d.text(f, 660, ry + 17, dur, 15, t["muted"], "Medium", width=84, align="right", tnum=True)
+
+
+def queue(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Черга", (0.55, 34))
+    title_bar(d, t, f, "Черга")
+    glass_button(d, t, f, 488, 30, 140, 44, "Змішати", "shuffle", size=15)
+    glass_button(d, t, f, 636, 30, 124, 44, "Повтор", "repeat", size=15)
+    rows = [("Says", "Nils Frahm", "8:19"), ("Re", "Nils Frahm", "5:43"),
+            ("Ambre", "Nils Frahm", "3:11"), ("Opening", "Без назви", "4:02"),
+            ("Тиха вода", "Мікс дня", "6:30"), ("Сон", "Без назви", "2:58")]
+    for i, (name, artist, dur) in enumerate(rows):
+        ry = 96 + i * 62
+        if i == 0:
+            glass(d, t, f, 40, ry, 720, 56, 22, "queue/now", depth=False)
+        art(d, t, f, 56 if i == 0 else 84, ry + 8, 40, 40, 10, i * 7 + 1, depth=False)
+        tx = 112 if i == 0 else 140
+        d.text(f, tx, ry + 8, name, 17, t["fg"], "SemiBold" if i == 0 else "Regular")
+        d.text(f, tx, ry + 31, artist, 15, t["muted"], "Medium")
+        if i == 0:
+            d.text(f, 560, ry + 18, "Зараз", 15, t["muted"], "SemiBold", width=110, align="right")
+        else:
+            d.icon(f, "grip", 48, ry + 16, t["muted"], 3.0)
+        d.text(f, 680, ry + 18, dur, 15, t["muted"], "Medium", width=64, align="right", tnum=True)
+
+
+def lyrics(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Текст пісні", (0.62, 40))
+    art(d, t, f, 40, 28, 48, 48, 12, 1, "ridges", depth=False)
+    d.text(f, 100, 30, "Нічний поїзд", 17, t["fg"], "SemiBold")
+    d.text(f, 100, 52, "Без назви", 15, t["muted"], "Medium")
+    glass_button(d, t, f, 716, 30, 44, 44, "", "close")
+    lines = [("За вікном біжать вогні,", 0.32, 24, "Regular"),
+             ("місто засинає в тумані,", 0.5, 26, "Regular"),
+             ("а ми їдемо далі — туди,", 1.0, 36, "SemiBold"),
+             ("де світанок чекає на нас,", 0.5, 26, "Regular"),
+             ("де ніхто не спитає, хто ми.", 0.32, 24, "Regular")]
+    ly = 112
+    for text_, alpha, size, style in lines:
+        color = t["fg"][:7] + f"{round(alpha * 255):02X}"
+        d.text(f, 40, ly, text_, size, color, style, width=720, align="center", tracking=-0.5)
+        ly += size * 1.75
+    d.rect(f, 160, 420, 480, 3, name="lyrics/track", fill=t["faint"], cornerRadius=2)
+    d.rect(f, 160, 420, 210, 3, name="lyrics/progress", fill=t["fg"], cornerRadius=2)
+    d.text(f, 96, 412, "1:48", 15, t["muted"], "Medium", width=52, align="right", tnum=True)
+    d.text(f, 652, 412, "3:56", 15, t["muted"], "Medium", tnum=True)
+
+
+def music_search(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Пошук музики", (0.55, 34))
+    search_pill(d, t, f, 40, 28, 720, 60, "нільс фрам")
+    chips(d, t, f, 40, 104, ["Усе", "Пісні", "Альбоми", "Виконавці", "Плейлисти"])
+    glass(d, t, f, 40, 164, 300, 284, 32, "top-result")
+    eyebrow(d, t, f, 64, 184, "Найкращий збіг")
+    art(d, t, f, 64, 214, 112, 112, 56, 4, "person")
+    d.text(f, 64, 340, "Nils Frahm", 26, t["fg"], "SemiBold", tracking=-0.6)
+    d.text(f, 64, 374, "Виконавець · 2,1 млн слухачів", 15, t["muted"], "Medium")
+    d.ellipse(f, 268, 228, 56, 56, name="top/play", fill=t["solid"], effects=[shadow(t, 6, 16)])
+    d.icon(f, "play", 285, 244, t["on_solid"], 2.0)
+    songs = [("Says", "Spaces", "8:19"), ("Familiar", "Felt", "3:38"),
+             ("Re", "Screws", "5:43"), ("Ambre", "Wintermusik", "3:11")]
+    eyebrow(d, t, f, 364, 170, "Пісні")
+    for i, (name, alb, dur) in enumerate(songs):
+        ry = 200 + i * 62
+        art(d, t, f, 364, ry, 48, 48, 12, i * 2 + 1, depth=False)
+        d.text(f, 428, ry + 4, name, 17, t["fg"], "SemiBold")
+        d.text(f, 428, ry + 27, f"Пісня · {alb}", 15, t["muted"], "Medium")
+        d.text(f, 680, ry + 14, dur, 15, t["muted"], "Medium", width=80, align="right", tnum=True)
+
+
+# --- Video client (custom YouTube front end) --------------------------------
+
+VIDEOS = [("Як працює ядерний синтез — пояснюю на пальцях", "Наука просто", "1,2 млн · 3 дні", "31:20", "sun"),
+          ("Ранок у Карпатах: 4K без музики", "Тихі місця", "380 тис. · тиждень", "1:02:11", "ridges"),
+          ("Чому Rust такий швидкий", "Код без води", "96 тис. · 2 дні", "18:42", "bands"),
+          ("Збираю робота з Raspberry Pi", "Майстерня", "210 тис. · місяць", "24:05", "dots"),
+          ("Лекція: як мозок запамʼятовує", "Відкритий університет", "1,8 млн · рік", "48:30", "ring"),
+          ("Джаз для роботи — 3 години", "Нічна станція", "4,4 млн · 2 роки", "3:00:00", "person")]
+
+
+def video_card(d, t, f, x, y, w, i, meta=True):
+    title, channel, stats, dur, kind = VIDEOS[i]
+    h = round(w * 9 / 16)
+    art(d, t, f, x, y, w, h, 18, i * 11 + 2, kind)
+    badge(d, f, x + w - 8, y + h - 32, dur)
+    if meta:
+        d.text(f, x, y + h + 12, title, 16, t["fg"], "SemiBold", width=w, line_height="125%",
+               maxLines=2)
+        d.text(f, x, y + h + 56, f"{channel} · {stats}", 15, t["muted"], "Medium", width=w,
+               maxLines=1, textAutoResize="truncate")
+    return h
+
+
+def video_home(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Відео", (0.55, 34))
+    title_bar(d, t, f, "Відео")
+    search_pill(d, t, f, 400, 26, 360, 52, "Пошук або скажи вголос", placeholder=True)
+    chips(d, t, f, 40, 92, ["Усе", "Підписки", "Музика", "Наука", "Подкасти", "Ігри"])
+    for i in range(3):
+        video_card(d, t, f, 40 + i * 248, 150, 224, i)
+    for i in range(3):
+        video_card(d, t, f, 40 + i * 248, 400, 224, i + 3, meta=False)
+
+
+def video_search(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Пошук відео", (0.55, 34))
+    search_pill(d, t, f, 40, 28, 720, 60, "як працює ядерний синтез")
+    chips(d, t, f, 40, 104, ["Відео", "Короткі", "Канали", "До 20 хв", "Цього тижня"])
+    for r, i in enumerate([0, 4, 2]):
+        ry = 164 + r * 104
+        title, channel, stats, dur, kind = VIDEOS[i]
+        art(d, t, f, 40, ry, 160, 90, 14, i * 11 + 2, kind)
+        badge(d, f, 194, ry + 60, dur)
+        d.text(f, 220, ry + 4, title, 18, t["fg"], "SemiBold", width=420, maxLines=1,
+               textAutoResize="truncate")
+        d.text(f, 220, ry + 32, f"{channel} · {stats}", 15, t["muted"], "Medium")
+        if r == 0:
+            d.icon(f, "sparkle", 220, ry + 58, t["fg"], 1.6)
+            d.text(f, 250, ry + 60, "Пояснення для новачків, є розділи", 15, t["fg"], "Medium")
+
+
+def video_player(d, t, x, y) -> None:
+    """Video is always shown on black with white controls, in both modes."""
+    f = d.frame(x, y, W, H, f"{t['label']} · Відеоплеєр", fill="#000000")
+    art(d, t, f, 0, 0, W, H, 0, 2, "sun", depth=False)
+    d.rect(f, 0, 0, W, 120, name="scrim/top", fills=vgrad("#000000B3", "#00000000"))
+    d.rect(f, 0, 260, W, 220, name="scrim/bottom", fills=vgrad("#00000000", "#000000D9"))
+    wt = {"fg": "#FFFFFF", "muted": "#FFFFFFA8", "faint": "#FFFFFF4D",
+          "glass": ["#FFFFFF26", "#FFFFFF0F"], "glass_stroke": "#FFFFFF30", "shadow": "#00000099",
+          "solid": "#FFFFFF", "on_solid": "#000000"}
+    glass_button(d, wt, f, 32, 24, 48, 48, "", "back")
+    d.text(f, 96, 26, VIDEOS[0][0], 18, "#FFFFFF", "SemiBold", width=560, maxLines=1,
+           textAutoResize="truncate")
+    d.text(f, 96, 52, "Наука просто", 15, "#FFFFFFA8", "Medium")
+    glass_button(d, wt, f, 712, 24, 48, 48, "", "captions")
+    glass_button(d, wt, f, 268, 196, 72, 72, "", "rewind")
+    d.ellipse(f, 360, 188, 88, 88, name="player/pause", fill="#FFFFFF", effects=[shadow(wt, 8, 24)])
+    d.icon(f, "pause", 392, 220, "#000000", 3.0)
+    glass_button(d, wt, f, 468, 196, 72, 72, "", "forward")
+    # Progress with chapter gaps; skipped sponsor segments are hatched, not coloured.
+    total, played = 720, 0.38
+    chapters = [0, 0.18, 0.41, 0.66, 1.0]
+    for a0, a1 in zip(chapters, chapters[1:]):
+        x0, x1 = 40 + total * a0 + 2, 40 + total * a1 - 2
+        d.rect(f, x0, 404, x1 - x0, 4, name="chapter", fill="#FFFFFF40", cornerRadius=2)
+        if played > a0:
+            d.rect(f, x0, 404, min(x1, 40 + total * played) - x0, 4, name="chapter/played",
+                   fill="#FFFFFF", cornerRadius=2)
+    for s0, s1 in [(0.07, 0.11), (0.71, 0.75)]:
+        d.rect(f, 40 + total * s0, 400, total * (s1 - s0), 12, name="sponsor/skipped",
+               fill="#FFFFFF1F", stroke="#FFFFFF80", strokeWeight=1, strokeAlign="inside",
+               cornerRadius=3, dashes=[2, 2])
+    d.ellipse(f, 40 + total * played - 8, 398, 16, 16, name="thumb", fill="#FFFFFF")
+    d.text(f, 40, 424, "12:04 / 31:20 · Як утримати плазму", 15, "#FFFFFFD9", "Medium", tnum=True)
+    glass(d, wt, f, 536, 418, 224, 36, 18, "skipped", depth=False)
+    d.icon(f, "shield", 548, 424, "#FFFFFF", 1.6)
+    d.text(f, 580, 426, "Пропущено 2 реклами", 15, "#FFFFFF", "Medium")
+
+
+def video_details(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Про відео", (0.55, 34))
+    art(d, t, f, 40, 32, 400, 225, 24, 2, "sun")
+    d.ellipse(f, 204, 108, 72, 72, name="play", fill="#FFFFFFE6", effects=[shadow(t, 6, 18)])
+    d.icon(f, "play", 229, 132, "#000000", 2.2)
+    badge(d, f, 432, 225, "31:20")
+    d.text(f, 40, 272, VIDEOS[0][0], 20, t["fg"], "SemiBold", width=400, line_height="125%",
+           tracking=-0.4)
+    art(d, t, f, 40, 336, 40, 40, 20, 9, "person", depth=False)
+    d.text(f, 92, 338, "Наука просто", 16, t["fg"], "SemiBold")
+    d.text(f, 92, 358, "1,2 млн переглядів · 3 дні тому", 15, t["muted"], "Medium")
+    glass_button(d, t, f, 40, 396, 166, 52, "Переказати", "sparkle", size=16)
+    glass_button(d, t, f, 216, 396, 152, 52, "Зберегти", "bookmark", size=16)
+    eyebrow(d, t, f, 472, 34, "Далі")
+    for r, i in enumerate([4, 2, 3, 1]):
+        ry = 64 + r * 98
+        title, channel, stats, dur, kind = VIDEOS[i]
+        art(d, t, f, 472, ry, 136, 77, 12, i * 11 + 2, kind, depth=False)
+        badge(d, f, 604, ry + 49, dur)
+        d.text(f, 620, ry, title, 15, t["fg"], "SemiBold", width=140, line_height="125%",
+               maxLines=2)
+        d.text(f, 620, ry + 44, channel, 15, t["muted"], "Medium", width=140, maxLines=1,
+               textAutoResize="truncate")
+
+
+def video_summary(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Переказ відео", (0.4, 24))
+    glass(d, t, f, 40, 40, 104, 60, 30, "face/capsule")
+    eyes(d, t, f, 92, 70, 13, 22, 16, glow=True, name="face/speaking")
+    eyebrow(d, t, f, 160, 62, "Коротко, 31 хв → 40 с")
+    d.text(f, 40, 126, "Синтез — це злиття легких ядер у важчі. Головна складність — утримати "
+           "плазму гарячішою за Сонце. Автор показує три підходи і чому токамаки зараз попереду.",
+           20, t["fg"], "Regular", width=350, line_height="140%")
+    glass_button(d, t, f, 40, 392, 206, 52, "Дивитись з 12:04", "play", size=16)
+    glass_button(d, t, f, 256, 392, 132, 52, "Коротше", None, size=16)
+    glass(d, t, f, 416, 40, 344, 404, 34, "card/chapters")
+    d.text(f, 440, 62, "Розділи", 17, t["fg"], "SemiBold")
+    chapters = [("0:00", "Що таке синтез"), ("5:40", "Чому це так важко"),
+                ("12:04", "Як утримати плазму"), ("20:30", "Токамак проти лазерів"),
+                ("27:15", "Коли буде станція")]
+    for i, (tm, name) in enumerate(chapters):
+        ry = 102 + i * 66
+        if i == 2:
+            d.rect(f, 428, ry - 8, 320, 56, name="chapter/now", fill=t["fg"] + "14", cornerRadius=18)
+        d.text(f, 444, ry + 4, tm, 15, t["muted"], "Medium", width=56, tnum=True)
+        d.text(f, 508, ry + 2, name, 17, t["fg"], "SemiBold" if i == 2 else "Regular", width=220)
+        d.icon(f, "chevron", 716, ry + 2, t["muted"], 1.8)
+
+
+# --- Apps -------------------------------------------------------------------
+
+def store(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Магазин", (0.55, 34))
+    title_bar(d, t, f, "Магазин")
+    search_pill(d, t, f, 440, 26, 320, 52, "Знайти застосунок", placeholder=True)
+    glass(d, t, f, 40, 92, 720, 150, 32, "featured")
+    glass(d, t, f, 64, 119, 96, 96, 28, "featured/icon", depth=False)
+    d.icon(f, "focus", 94, 149, t["fg"], 1.7, size=36)
+    eyebrow(d, t, f, 184, 118, "Вибір тижня")
+    d.text(f, 184, 144, "Фокус", 26, t["fg"], "SemiBold", tracking=-0.6)
+    d.text(f, 184, 180, "Таймер помодоро, який вимикає сповіщення і тихо стежить за часом.",
+           15, t["muted"], "Medium", width=380, line_height="130%")
+    solid_button(d, t, f, 600, 140, 136, 52, "Встановити", size=16)
+    eyebrow(d, t, f, 40, 264, "Популярне")
+    apps_ = [("list", "Список покупок", "Утиліти", "Відкрити"), ("convert", "Конвертер", "Утиліти", "Відкрити"),
+             ("radio", "Радіо", "Музика", "Отримати"), ("calendar", "Календар", "Організація", "Отримати")]
+    for i, (ic, name, cat, action) in enumerate(apps_):
+        ax, ay = 40 + (i % 2) * 368, 294 + (i // 2) * 84
+        glass(d, t, f, ax, ay, 64, 64, 18, f"app/{ic}", depth=False)
+        d.icon(f, ic, ax + 20, ay + 20, t["fg"], 1.7)
+        d.text(f, ax + 80, ay + 10, name, 17, t["fg"], "SemiBold")
+        d.text(f, ax + 80, ay + 34, cat, 15, t["muted"], "Medium")
+        glass_button(d, t, f, ax + 240, ay + 12, 112, 40, action, size=15)
+
+
+def app_detail(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Сторінка застосунку", (0.55, 34))
+    glass_button(d, t, f, 40, 24, 44, 44, "", "back")
+    glass(d, t, f, 40, 92, 104, 104, 30, "icon")
+    d.icon(f, "list", 74, 126, t["fg"], 1.7, size=36)
+    d.text(f, 164, 98, "Список покупок", 28, t["fg"], "SemiBold", tracking=-0.8)
+    d.text(f, 164, 138, "Blink · Утиліти · 120 КБ", 15, t["muted"], "Medium")
+    solid_button(d, t, f, 164, 164, 140, 48, "Встановити", size=16)
+    d.text(f, 40, 228, "Список, який веде бот. Скажи «додай молоко» — і воно вже там. "
+           "Відмічай куплене пальцем, список синхронізується з телефоном.", 17, t["muted"],
+           "Regular", width=340, line_height="140%")
+    eyebrow(d, t, f, 416, 40, "Знімки")
+    for i in range(2):
+        sx = 416 + i * 176
+        glass(d, t, f, sx, 68, 164, 98, 14, f"shot/{i}", depth=False)
+        for r in range(4):
+            d.ellipse(f, sx + 14, 82 + r * 20, 10, 10, name="shot/check",
+                      fill=t["fg"] if r < 2 - i else "#00000000", stroke=t["muted"], strokeWeight=1.5,
+                      strokeAlign="inside")
+            d.rect(f, sx + 32, 85 + r * 20, 70 + (r * 23 + i * 17) % 50, 4, name="shot/line",
+                   fill=t["faint"], cornerRadius=2)
+    eyebrow(d, t, f, 416, 196, "Що бачить застосунок")
+    perms = [("mic", "Мікрофон", "Ні — команди йдуть через бота"), ("globe", "Інтернет", "Лише синхронізація з телефоном"),
+             ("alarm", "Нагадування", "Так, коли ти попросиш")]
+    for i, (ic, name, note) in enumerate(perms):
+        ry = 228 + i * 72
+        glass(d, t, f, 416, ry, 344, 62, 20, f"perm/{ic}", depth=False)
+        d.icon(f, ic, 434, ry + 19, t["fg"], 1.7)
+        d.text(f, 472, ry + 9, name, 16, t["fg"], "SemiBold")
+        d.text(f, 472, ry + 32, note, 15, t["muted"], "Medium")
+
+
+def shopping(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Список покупок", (0.5, 30))
+    title_bar(d, t, f, "Список покупок")
+    d.text(f, 340, 44, "3 з 7 куплено", 15, t["muted"], "Medium")
+    glass(d, t, f, 40, 92, 456, 356, 32, "list")
+    items = [("Яйця", "10 шт", False), ("Сир", "", False), ("Яблука", "1 кг", False),
+             ("Гречка", "", False), ("Молоко", "", True), ("Хліб", "", True), ("Кава", "", True)]
+    for i, (name, qty, done) in enumerate(items):
+        ry = 108 + i * 48
+        if done:
+            d.ellipse(f, 60, ry + 6, 28, 28, name="check/on", fill=t["solid"])
+            d.icon(f, "check", 62, ry + 8, t["on_solid"], 2.4)
+        else:
+            d.ellipse(f, 60, ry + 6, 28, 28, name="check/off", fill="#00000000", stroke=t["muted"],
+                      strokeWeight=2, strokeAlign="inside")
+        d.text(f, 104, ry + 8, name, 19, t["muted"] if done else t["fg"], "Regular",
+               textDecoration="strikethrough" if done else "none")
+        if qty:
+            d.text(f, 380, ry + 10, qty, 15, t["muted"], "Medium", width=96, align="right")
+        if i < len(items) - 1:
+            d.rect(f, 104, ry + 44, 372, 1, name="hairline", fill=t["fg"] + "14")
+    glass(d, t, f, 512, 92, 248, 356, 32, "voice-add")
+    face(d, t, f, 636, 170, "idle", 1.1, glow=True)
+    d.text(f, 512, 236, "Скажи, що додати", 19, t["fg"], "SemiBold", width=248, align="center")
+    d.text(f, 532, 266, "«Додай помідори і два кілограми картоплі»", 15, t["muted"], "Medium",
+           width=208, align="center", line_height="135%")
+    solid_button(d, t, f, 536, 368, 200, 56, "Додати голосом", "mic", size=16)
+
+
+def converter(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Конвертер", (0.5, 30))
+    title_bar(d, t, f, "Конвертер")
+    chips(d, t, f, 40, 88, ["Вага", "Довжина", "Обʼєм", "Температура"])
+    for i, (value, unit, active) in enumerate([("250", "грам", True), ("8,82", "унції", False)]):
+        cy = 148 + i * 156
+        glass(d, t, f, 40, cy, 380, 140, 30, f"value/{i}")
+        if active:
+            d.rect(f, 40, cy, 380, 140, name="value/focus", fill="#00000000", stroke=t["fg"] + "80",
+                   strokeWeight=1.5, strokeAlign="inside", cornerRadius=30)
+        d.text(f, 64, cy + 24, unit, 16, t["muted"], "Medium")
+        d.text(f, 62, cy + 50, value, 60, t["fg"], "Light", tracking=-2, tnum=True)
+    d.ellipse(f, 344, 268, 56, 56, name="swap", fill=t["solid"], effects=[shadow(t, 6, 16)])
+    d.icon(f, "convert", 360, 284, t["on_solid"], 2.0)
+    keys = ["7", "8", "9", "4", "5", "6", "1", "2", "3", ",", "0", "⌫"]
+    for i, k in enumerate(keys):
+        kx, ky = 444 + (i % 3) * 108, 148 + (i // 3) * 76
+        glass(d, t, f, kx, ky, 100, 68, 22, f"key/{k}", depth=False)
+        if k == "⌫":
+            d.icon(f, "backspace", kx + 38, ky + 22, t["fg"], 1.8)
+        else:
+            d.text(f, kx, ky + 18, k, 26, t["fg"], "Light", width=100, align="center")
+
+
+# --- Settings ---------------------------------------------------------------
+
+def settings(d, t, x, y) -> None:
+    f = screen(d, t, x, y, "Налаштування", (0.55, 34))
+    glass(d, t, f, 40, 32, 248, 416, 32, "nav")
+    nav = [("wifi", "Wi-Fi"), ("volume", "Звук"), ("screen", "Екран"), ("mic", "Голос"),
+           ("shield", "Приватність"), ("info", "Про пристрій")]
+    for i, (ic, label) in enumerate(nav):
+        ry = 48 + i * 62
+        on = label == "Екран"
+        if on:
+            d.rect(f, 52, ry, 224, 54, name="nav/active", fill=t["solid"], cornerRadius=20)
+        d.icon(f, ic, 72, ry + 15, t["on_solid"] if on else t["fg"], 1.8)
+        d.text(f, 110, ry + 16, label, 17, t["on_solid"] if on else t["fg"],
+               "SemiBold" if on else "Medium")
+    d.text(f, 316, 34, "Екран", 28, t["fg"], "SemiBold", tracking=-0.8)
+    eyebrow(d, t, f, 316, 88, "Тема")
+    glass(d, t, f, 316, 116, 444, 52, 26, "segmented", depth=False)
+    for i, label in enumerate(["Авто", "Світла", "Темна"]):
+        sx = 320 + i * 146
+        if i == 0:
+            d.rect(f, sx, 120, 144, 44, name="segment/on", fill=t["solid"], cornerRadius=22)
+        d.text(f, sx, 132, label, 16, t["on_solid"] if i == 0 else t["fg"],
+               "SemiBold" if i == 0 else "Medium", width=144, align="center")
+    d.text(f, 316, 178, "Світла вдень, темна після заходу сонця", 15, t["muted"], "Medium")
+    rows = [("Автояскравість", "За датчиком світла", "switch_on"),
+            ("Нічний годинник", "З 22:00 до 07:00", "switch_on"),
+            ("Фон", "Гори", "chevron")]
+    for i, (label, sub, kind) in enumerate(rows):
+        ry = 220 + i * 76
+        glass(d, t, f, 316, ry, 444, 66, 22, f"row/{label}", depth=False)
+        d.text(f, 340, ry + 12, label, 17, t["fg"], "SemiBold")
+        d.text(f, 340, ry + 36, sub, 15, t["muted"], "Medium")
+        if kind == "switch_on":
+            switch(d, t, f, 680, ry + 16, True)
+        else:
+            d.icon(f, "chevron", 720, ry + 21, t["muted"], 1.8)
+
+
+# --- Layout -----------------------------------------------------------------
+
 ROWS = [
-    ("Основне", [home, listening, thinking, answer, controls]),
-    ("Час і медіа", [alarm, timers, music, night, day]),
-    ("Система", [message, apps, offline, setup, face_states]),
+    ("Основне", [(home, "Головний", "home"), (listening, "Слухаю", "listening"),
+                 (thinking, "Думаю", "thinking"), (answer, "Відповідь", "answer"),
+                 (controls, "Керування (свайп згори)", "controls")]),
+    ("Час", [(alarm, "Будильник дзвонить", "alarm"), (timers, "Таймери", "timers"),
+             (night, "Нічний годинник", "night-clock"), (day, "Твій день (ранок)", "day")]),
+    ("Музика", [(music_home, "Головна музики", "music-home"), (music, "Зараз грає", "now-playing"),
+                (album, "Альбом", "album"), (queue, "Черга", "queue"),
+                (lyrics, "Текст пісні", "lyrics"), (music_search, "Пошук музики", "music-search")]),
+    ("Відео (свій клієнт YouTube)", [(video_home, "Стрічка", "video-home"),
+                                     (video_search, "Пошук відео", "video-search"),
+                                     (video_player, "Плеєр", "video-player"),
+                                     (video_details, "Про відео", "video-details"),
+                                     (video_summary, "Переказ від бота", "video-summary")]),
+    ("Застосунки", [(apps, "Усі застосунки (свайп знизу)", "apps"), (store, "Магазин", "store"),
+                    (app_detail, "Сторінка застосунку", "app-detail"),
+                    (shopping, "Список покупок", "shopping-list"), (converter, "Конвертер", "converter")]),
+    ("Система", [(message, "Повідомлення", "message"), (offline, "Немає мережі", "offline"),
+                 (setup, "Перше вмикання", "setup"), (settings, "Налаштування", "settings"),
+                 (face_states, "Стани обличчя", "face-states")]),
 ]
-SCREEN_TITLES = {
-    home: "Головний", listening: "Слухаю", thinking: "Думаю", answer: "Відповідь",
-    controls: "Керування (свайп згори)", alarm: "Будильник дзвонить", timers: "Таймери",
-    music: "Музика", night: "Нічний годинник", day: "Твій день (ранок)",
-    message: "Повідомлення", apps: "Застосунки (свайп знизу)", offline: "Немає мережі",
-    setup: "Перше вмикання", face_states: "Стани обличчя",
-}
 MODE_GAP = 320
-# Exported screen files get English names (repository rule); frame names stay
-# in the UI language because they are what a designer sees in FigCraft.
 MODE_SLUGS = {"Темний": "dark", "Світлий": "light"}
-SCREEN_SLUGS = {
-    "Головний": "01-home", "Слухаю": "02-listening", "Думаю": "03-thinking",
-    "Відповідь": "04-answer", "Керування": "05-controls", "Будильник": "06-alarm",
-    "Таймери": "07-timers", "Музика": "08-music", "Нічний годинник": "09-night-clock",
-    "Твій день": "10-day", "Повідомлення": "11-message", "Застосунки": "12-apps",
-    "Немає мережі": "13-offline", "Перше вмикання": "14-setup", "Стани обличчя": "15-face-states",
-}
+# Frame names stay in the UI language for designers; exported files get English
+# names (repository rule), numbered in reading order.
+FRAME_NAMES = {}
 
 
 def page_label(d, x, y, s, size, color, style):
@@ -744,13 +1277,17 @@ def build() -> Doc:
         t = THEMES[key]
         top = m * block
         page_label(d, 0, top - 150, f"{t['label']} режим", 56, "#0B0B0C", "SemiBold")
+        n = 0
         for r, (row_title, screens) in enumerate(ROWS):
             y = top + r * (H + ROW_GAP)
-            for c, build_screen in enumerate(screens):
+            for c, (build_screen, title, slug) in enumerate(screens):
                 x = c * (W + COL_GAP)
-                page_label(d, x, y - 44, f"{row_title} · {SCREEN_TITLES[build_screen]}", 22,
-                           "#55555A", "Medium")
+                n += 1
+                page_label(d, x, y - 44, f"{row_title} · {title}", 22, "#55555A", "Medium")
+                frame_id = d.next_id
                 build_screen(d, t, x, y)
+                name = d.steps[frame_id - 2]["params"]["name"]
+                FRAME_NAMES[name] = f"{MODE_SLUGS[t['label']]}-{n:02d}-{slug}"
     return d
 
 
@@ -771,17 +1308,21 @@ def main() -> int:
         return 1
     script.unlink()
     subprocess.run([str(FIGCRAFT), "render", str(OUT_FILE), "--out", str(OUT_PNG),
-                    "--scale", "0.5"], check=True, capture_output=True)
+                    "--scale", "0.4"], check=True, capture_output=True)
     shots = HERE / "screens"
     shots.mkdir(exist_ok=True)
     for old in shots.glob("*.webp"):
         old.unlink()
     subprocess.run([str(FIGCRAFT), "export", str(OUT_FILE), "--out", str(shots),
                     "--format", "webp"], check=True, capture_output=True)
-    for shot in shots.glob("* · *.webp"):
-        mode, name = shot.stem.split(" · ", 1)
-        shot.rename(shots / f"{MODE_SLUGS[mode]}-{SCREEN_SLUGS[name]}.webp")
-    print(f"wrote {OUT_FILE.name}, {OUT_PNG.name} and screens/ ({len(d.steps)} steps)")
+    for shot in shots.glob("*.webp"):
+        if shot.stem in FRAME_NAMES:
+            shot.rename(shots / f"{FRAME_NAMES[shot.stem]}.webp")
+    stray = [p.name for p in shots.glob("* · *.webp")]
+    if stray:
+        print(f"unnamed exports: {stray}", file=sys.stderr)
+        return 1
+    print(f"wrote {OUT_FILE.name}, {OUT_PNG.name} and {len(FRAME_NAMES)} screens ({len(d.steps)} steps)")
     return 0
 
 

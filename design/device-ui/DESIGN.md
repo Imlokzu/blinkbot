@@ -6,7 +6,7 @@ Pi 4 (test) or Orange Pi 5 (target). This is separate from the 320x240
 
 - Source: `build_prototypes.py` generates `device-ui-prototypes.figcraft`
   headless. Edit the script, not the file, and rebuild.
-- Previews: `device-ui-prototypes.png` (all screens, half scale) and
+- Previews: `device-ui-prototypes.png` (all 60 screens at 0.4 scale) and
   `screens/<mode>-<nn>-<name>.webp` (one per screen, 1:1).
 - Status: prototypes, approved direction on 2026-12-04. Not built yet.
 
@@ -51,46 +51,104 @@ Pi 4 (test) or Orange Pi 5 (target). This is separate from the 320x240
 
 ## Screens
 
+Thirty screens per mode, in six groups. Numbers match `screens/`.
+
 Core loop:
-1. **Home**: date, a very large clock, then four glass widgets (now
+1. **Home**: the date, a very large clock, then four glass widgets (now
    playing, weather, the next timer, and the face). Tapping the face starts
    a conversation.
 2. **Listening**: the backdrop frosts over, the eyes grow and glow, the
    live transcript is centred, and a level meter sits next to a cancel
    button.
 3. **Thinking**: the eyes look up and to the side, the transcript dims, and
-   a progress pill names what the bot is doing ("Шукаю прогноз…"), so a
-   slow answer doesn't look like a hang.
+   a progress pill names what the bot is doing, so a slow answer doesn't
+   look like a hang.
 4. **Answer**: the spoken text on the left, a rich card on the right, and
    follow-up chips. The face shrinks into a capsule because the content
    matters now.
 5. **Controls** (swipe down): 2x2 toggles plus two tall sliders for
    brightness and volume, which work by touch.
 
-Time and media:
+Time:
 6. **Alarm ringing**: the only screen that demands an action. Swipe to stop
    (hard to hit by accident) or a large snooze button.
 7. **Timers**: a ring for the main timer, other timers listed, and pause,
    +1 min and stop.
-8. **Music**: large artwork, scrubbable progress, transport controls and
-   volume.
-9. **Night clock**: no glass, no blur, about 35% white on black, the eyes
+8. **Night clock**: no glass, no blur, about 35% white on black, the eyes
    closed, and the next alarm. It is for sleeping beside, not looking at.
-10. **The day**: a morning briefing. A one-paragraph summary on the left
-    and a timeline on the right, with the next event marked.
+9. **The day**: a morning briefing. A one-paragraph summary on the left and
+   a timeline on the right, with the next event marked.
+
+Music client (YouTube Music behind it, as `ytmusic.py` today):
+10. **Music home**: "continue" and "mixes" rows of large covers. The second
+    row runs under a glass mini player, which signals that the page scrolls
+    and keeps playback one tap away on every music screen.
+11. **Now playing**: large artwork, scrubbable progress, transport and
+    volume.
+12. **Album**: the cover and a play/shuffle pair on the left; the track list
+    on the right, with the playing track as a glass row and an equaliser
+    mark in place of its number.
+13. **Queue**: the current track pinned as a glass row, drag handles on the
+    rest, and shuffle and repeat at the top.
+14. **Lyrics**: synced lines. The current line is large and solid, and its
+    neighbours fade with distance (`lyrics.py` already fetches them).
+15. **Search**: voice-first. The query pill shows what was heard, type chips
+    filter, the best match is a large card, and songs are listed beside it.
+
+Video client (our own YouTube front end, not the YouTube app):
+16. **Feed**: category chips and a 3-column grid of 16:9 cards with two-line
+    titles. The cut-off second row signals scrolling.
+17. **Search**: the spoken query, filters such as "under 20 min", and result
+    rows. The bot adds a one-line note to the best result ("для новачків,
+    є розділи"), which is where it beats a plain client.
+18. **Player**: always black with white controls, in both modes, because
+    video is the content and the chrome must not tint it. The progress bar
+    is split into chapters; skipped sponsor segments are dashed outlines (no
+    colour), and a chip counts what SponsorBlock removed.
+19. **Video details**: the video and channel on the left, with "Переказати"
+    and "Зберегти" actions, and an up-next list on the right.
+20. **Bot summary**: the bot retells a 31-minute video in 40 seconds, and
+    the chapter list jumps into the player at the right moment. This is the
+    reason to build our own client: the bot can read the transcript.
+
+Apps:
+21. **All apps** (swipe up): a 6x2 grid of glass icons, with the store in
+    the corner and paging dots below.
+22. **Store**: one featured app with a solid install button, then popular
+    apps as rows with open/get actions.
+23. **App page**: the icon, name, size and install button; a plain
+    description; screenshots; and "what the app can see" written as
+    sentences (microphone: no, the bot handles commands), not as a
+    permission list. This follows the store's trust rule: show actual
+    access before install.
+24. **Shopping list** (an app in use): check off by touch, add by voice. The
+    face sits in the voice panel because the bot is the input method.
+25. **Converter**: unit chips, two value cards with a swap button, and a
+    large keypad, because numbers are faster to tap than to dictate.
 
 System:
-11. **Message**: a glass banner over whatever is on screen, with a single
+26. **Message**: a glass banner over whatever is on screen, with a single
     "Відповісти" action that replies by voice.
-12. **Apps** (swipe up): a 6x2 grid of glass icons, with the store in the
-    corner and paging dots below.
-13. **Offline**: says plainly what does not work and lists what still does
-    (clock, alarms, timers, cached music), with a retry and Wi-Fi settings.
-14. **First start**: the face says hello, and a QR code pairs a phone. The
+27. **Offline**: says plainly what does not work and lists what still does
+    (clock, alarms, timers, cached music), with retry and Wi-Fi settings.
+28. **First start**: the face says hello, and a QR code pairs a phone. The
     QR card is paper-white in both modes because scanners need the quiet
     zone.
-15. **Face states**: idle, listening, thinking, speaking, happy, confused,
+29. **Settings**: sections in a glass column on the left, details on the
+    right. The display page has the theme (auto/light/dark), auto
+    brightness, the night clock schedule and the backdrop.
+30. **Face states**: idle, listening, thinking, speaking, happy, confused,
     mic muted, asleep. This is the reference for the eye animation.
+
+### Shared rules for content screens
+
+- Pictures are abstract monochrome art in the prototypes: no licensed
+  covers or thumbnails, and nothing that breaks the colourless system. In
+  the product, real covers and thumbnails appear only inside their own
+  frames; the chrome around them stays monochrome.
+- Durations and "live" badges are dark pills on the picture in both modes,
+  because they sit on images, not on the UI.
+- Lists use 56-64 px rows. The active row is a glass pill, not a colour.
 
 ## Navigation
 
