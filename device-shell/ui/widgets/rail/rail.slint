@@ -1,0 +1,407 @@
+// The side rail (design/device-ui/rail-concept/rail-concept.figcraft).
+//
+// A hidden 120 px panel on the right of every screen. A right-to-left swipe
+// from the right edge pulls it in (the panel follows the finger, then
+// settles); a tap outside it or a left-to-right drag closes it. From top to
+// bottom: time and status, Back and Home, recent apps plus All apps, two wide
+// buttons (the current app's actions, or quick toggles on Home), and the bot.
+//
+// The rail lives entirely in Slint. It sits above the window's gesture
+// surface, so while it is closed only the thin edge strip takes input, and
+// its buttons reuse the window's existing callbacks (navigate, back,
+// open-face, cancel): nothing in src/nav.rs or src/app.rs had to change.
+
+import { Theme } from "../../theme.slint";
+import { Motion } from "../../motion.slint";
+import { Shell } from "../../shell.slint";
+import { Route } from "../../routes.slint";
+import { FaceState } from "../../face.slint";
+import { HomeData } from "../../screens/home.slint";
+import { Icon, IconKind } from "../../icon.slint";
+
+export global RailData {
+    in property <int> battery: 87;
+}
+
+// One rail button: press feedback (MOTION micro scale), optional chrome fill
+// for the active item.
+component RailButton inherits Rectangle {
+    in property <bool> active: false;
+    in property <bool> enabled: true;
+    in property <length> radius: 16px;
+    callback clicked();
+
+    border-radius: root.radius;
+    background: root.active
+        ? @linear-gradient(180deg, #f6f6f8 0%, #a2a2a8 55%, #e8e8ec 100%)
+        : #ffffff14;
+    opacity: root.enabled ? 1 : 0.35;
+    transform-scale: touch.pressed && root.enabled ? 0.94 : 1;
+    animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+    @children
+}
+
+// A wide row button: icon on the left, label on the right.
+component RailRow inherits RailButton {
+    in property <string> label;
+    in property <string> icon;   // 24-grid SVG path
+    in property <bool> on: false;
+    width: 104px;
+    height: 54px;
+    radius: 18px;
+    active: root.on;
+
+    Path {
+        x: 12px;
+        y: (parent.height - 22px) / 2;
+        width: 22px;
+        height: 22px;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.icon;
+        fill: transparent;
+        stroke: root.on ? #1c1c1f : Theme.fg;
+        stroke-width: 2px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+    Text {
+        x: 40px;
+        width: parent.width - 44px;
+        height: parent.height;
+        vertical-alignment: center;
+        text: root.label;
+        font-size: 13px;
+        font-weight: 500;
+        overflow: elide;
+        color: root.on ? #1c1c1f : #ffffffd9;
+    }
+}
+
+component AppTile inherits Rectangle {
+    in property <image> icon;
+    callback clicked();
+    width: 50px;
+    height: 50px;
+    border-radius: 25px;
+    clip: true;
+    transform-scale: touch.pressed ? 0.92 : 1;
+    animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+    Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.icon;
+        image-fit: cover;
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component Rail inherits Rectangle {
+    callback navigate(Route);
+    callback back();
+    callback open-face();
+    callback cancel();
+
+    // True while the face page is the visible page (Home/Face pager).
+    in property <bool> on-face: false;
+
+    // 0 = closed, 1 = open. Follows the finger while dragging; otherwise it
+    // animates. The conditional duration keeps drag 1:1 and the release
+    // settling, with one property as the single source of truth.
+    property <float> pos: 0;
+    property <bool> dragging: false;
+    animate pos { duration: root.dragging ? 0ms : Motion.standard; easing: Motion.ease-standard; }
+
+    property <length> rail-w: 120px;
+    property <length> edge-w: 18px;
+    // Quick toggles shown on Home (static for now: no audio stack yet).
+    property <bool> quiet: false;
+    property <bool> mic-off: false;
+    property <bool> music-ctx: Shell.route == Route.now-playing || Shell.route == Route.queue || Shell.route == Route.lyrics;
+    property <bool> talking: Shell.face-state != FaceState.idle;
+
+    width: Theme.design-w;
+    height: Theme.design-h;
+
+    public function close() { root.pos = 0; }
+
+    function go(r: Route) {
+        root.close();
+        root.navigate(r);
+    }
+
+    // ---- closed: the edge handle and its drag strip -------------------
+    Rectangle {
+        x: root.width - 9px;
+        y: (root.height - 80px) / 2;
+        width: 4px;
+        height: 80px;
+        border-radius: 2px;
+        background: #ffffff;
+        opacity: 0.35 * (1 - root.pos);
+    }
+
+    // Always present; once the rail is open the scrim and panel above it
+    // take the input. It must not be conditional: removing it mid-drag
+    // would drop the pointer grab.
+    edge := TouchArea {
+        x: root.width - root.edge-w;
+        width: root.edge-w;
+        height: root.height;
+        moved => {
+            root.dragging = true;
+            root.pos = clamp((self.pressed-x - self.mouse-x) / root.rail-w, 0, 1);
+        }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                root.dragging = false;
+                root.pos = root.pos > 0.35 ? 1 : 0;
+            }
+        }
+    }
+
+    // ---- open: scrim, which closes on tap or a rightward drag ---------
+    if root.pos > 0.001 || root.dragging: Rectangle {
+        width: root.width;
+        height: root.height;
+        background: #000000;
+        opacity: 0.3 * root.pos;
+
+        TouchArea {
+            property <float> start: 1;
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down {
+                    self.start = root.pos;
+                } else if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                    if root.dragging {
+                        root.dragging = false;
+                        root.pos = root.pos > 0.65 ? 1 : 0;
+                    } else {
+                        root.pos = 0;   // tap outside the panel closes it
+                    }
+                }
+            }
+            moved => {
+                if self.mouse-x - self.pressed-x > 8px {
+                    root.dragging = true;
+                    root.pos = clamp(self.start - (self.mouse-x - self.pressed-x) / root.rail-w, 0, 1);
+                }
+            }
+        }
+    }
+
+    // ---- the panel ----------------------------------------------------
+    if root.pos > 0.001 || root.dragging: panel := Rectangle {
+        x: root.width - root.rail-w * root.pos;
+        width: root.rail-w;
+        height: root.height;
+        background: #121215f7;
+        border-top-left-radius: 28px;
+        border-bottom-left-radius: 28px;
+        drop-shadow-color: #00000099;
+        drop-shadow-blur: 28px;
+        drop-shadow-offset-x: -8px;
+
+        // Swallows taps on the panel background so they don't close it, and
+        // lets a rightward drag on the panel close it too.
+        TouchArea {
+            property <float> start: 1;
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down {
+                    self.start = root.pos;
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) && root.dragging {
+                    root.dragging = false;
+                    root.pos = root.pos > 0.65 ? 1 : 0;
+                }
+            }
+            moved => {
+                if self.mouse-x - self.pressed-x > 8px {
+                    root.dragging = true;
+                    root.pos = clamp(self.start - (self.mouse-x - self.pressed-x) / root.rail-w, 0, 1);
+                }
+            }
+        }
+
+        // Time and status (replaces the status bar while the rail is open).
+        Text {
+            y: 10px;
+            width: parent.width;
+            horizontal-alignment: center;
+            text: HomeData.h0 + HomeData.h1 + ":" + HomeData.m0 + HomeData.m1;
+            font-size: 22px;
+            font-weight: 600;
+            color: Theme.fg;
+        }
+        Text {
+            y: 38px;
+            x: 6px;
+            width: parent.width - 12px;
+            horizontal-alignment: center;
+            text: RailData.battery + "%";
+            font-size: 11px;
+            font-weight: 500;
+            color: #ffffff80;
+            overflow: elide;
+        }
+
+        // Back and Home.
+        RailButton {
+            x: 8px;
+            y: 62px;
+            width: 50px;
+            height: 50px;
+            enabled: Shell.route != Route.none || root.on-face;
+            clicked => {
+                root.close();
+                if Shell.route != Route.none { root.back(); } else { root.cancel(); }
+            }
+            Path {
+                width: 22px;
+                height: 22px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: "M15 18l-6-6 6-6";
+                fill: transparent;
+                stroke: Theme.fg;
+                stroke-width: 2.4px;
+                stroke-line-cap: round;
+                stroke-line-join: round;
+            }
+        }
+        RailButton {
+            x: 62px;
+            y: 62px;
+            width: 50px;
+            height: 50px;
+            active: Shell.route == Route.none && !root.on-face;
+            clicked => {
+                root.close();
+                if Shell.route != Route.none { root.navigate(Route.none); }
+                if root.on-face { root.cancel(); }
+            }
+            Path {
+                width: 22px;
+                height: 22px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: "M3 10l9-7 9 7v11H3z M9 21v-7h6v7";
+                fill: transparent;
+                stroke: parent.active ? #1c1c1f : Theme.fg;
+                stroke-width: 2.2px;
+                stroke-line-cap: round;
+                stroke-line-join: round;
+            }
+        }
+
+        // Recent apps (static until an app history exists) and All apps.
+        Text {
+            x: 12px;
+            y: 124px;
+            text: @tr("rail" => "RECENT");
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: #ffffff66;
+        }
+        AppTile { x: 8px; y: 142px; icon: @image-url("../../assets/app-icons/note.png"); clicked => { root.go(Route.music); } }
+        AppTile { x: 62px; y: 142px; icon: @image-url("../../assets/app-icons/hourglass.png"); clicked => { root.go(Route.timers); } }
+        AppTile { x: 8px; y: 196px; icon: @image-url("../../assets/app-icons/weather.png"); clicked => { root.go(Route.weather); } }
+        RailButton {
+            x: 62px;
+            y: 196px;
+            width: 50px;
+            height: 50px;
+            radius: 25px;
+            active: Shell.route == Route.apps;
+            clicked => { root.go(Route.apps); }
+            Path {
+                width: 20px;
+                height: 20px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z";
+                fill: transparent;
+                stroke: parent.active ? #1c1c1f : Theme.fg;
+                stroke-width: 2px;
+                stroke-line-join: round;
+            }
+        }
+
+        Rectangle {
+            x: 20px;
+            y: 258px;
+            width: 80px;
+            height: 1px;
+            background: #ffffff1f;
+        }
+
+        // Two wide buttons: the current app's actions, else quick toggles.
+        if root.music-ctx: RailRow {
+            x: 8px;
+            y: 270px;
+            label: @tr("rail" => "Queue");
+            icon: "M8 6h13 M8 12h13 M8 18h8 M3 6h.01 M3 12h.01 M3 18h.01";
+            on: Shell.route == Route.queue;
+            clicked => { root.go(Route.queue); }
+        }
+        if root.music-ctx: RailRow {
+            x: 8px;
+            y: 332px;
+            label: @tr("rail" => "Lyrics");
+            icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z";
+            on: Shell.route == Route.lyrics;
+            clicked => { root.go(Route.lyrics); }
+        }
+        if !root.music-ctx: RailRow {
+            x: 8px;
+            y: 270px;
+            label: @tr("rail" => "Quiet");
+            icon: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z";
+            on: root.quiet;
+            clicked => { root.quiet = !root.quiet; }
+        }
+        if !root.music-ctx: RailRow {
+            x: 8px;
+            y: 332px;
+            label: root.mic-off ? @tr("rail" => "Mic off") : @tr("rail" => "Mic");
+            icon: root.mic-off
+                ? "M2 2l20 20 M9 9v3a3 3 0 0 0 5.12 2.12 M15 9.34V5a3 3 0 0 0-5.94-.6 M17 16.95A7 7 0 0 1 5 12v-2 M19 10v2a7 7 0 0 1-.11 1.23 M12 19v3"
+                : "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3";
+            on: root.mic-off;
+            clicked => { root.mic-off = !root.mic-off; }
+        }
+
+        // The bot: tap to talk; lit while a conversation is on.
+        RailButton {
+            x: 8px;
+            y: 400px;
+            width: 104px;
+            height: 68px;
+            radius: 34px;
+            active: root.talking;
+            border-width: root.talking ? 0 : 1px;
+            border-color: #ffffff1f;
+            drop-shadow-color: root.talking ? #ffffff59 : transparent;
+            drop-shadow-blur: 16px;
+            clicked => {
+                root.close();
+                if Shell.face-state != FaceState.idle { root.cancel(); } else { root.open-face(); }
+            }
+            for i in 2: Rectangle {
+                x: i == 0 ? 38px : 55px;
+                y: 21px;
+                width: 11px;
+                height: 26px;
+                border-radius: 5.5px;
+                background: parent.active
+                    ? @linear-gradient(180deg, #3a3a40 0%, #1c1c1f 100%)
+                    : @linear-gradient(180deg, Theme.eye-top 0%, #9c9ca3 55%, #e9e9ed 100%);
+            }
+        }
+    }
+}

@@ -14,6 +14,7 @@ import { StatusBar } from "status-bar.slint";
 import { Router } from "router.slint";
 import { HomeScreen, HomeData } from "screens/home.slint";
 import { FaceScreen } from "screens/face-screen.slint";
+import { Rail } from "widgets/rail/rail.slint";
 
 // Globals Rust writes. One re-export per screen data global.
 export { Theme, Shell, HomeData, Route }
@@ -141,6 +142,16 @@ export component AppWindow inherits Window {
                 }
             }
             moved => { root.pointer(1, self.mouse-x, self.mouse-y); }
+        }
+
+        // The side rail sits above the gesture surface: closed, it only
+        // takes the right edge strip; open, it takes everything until closed.
+        Rail {
+            on-face: root.progress > 0.5;
+            navigate(r) => { root.navigate(r); }
+            back => { root.back(); }
+            open-face => { root.open-face(); }
+            cancel => { root.cancel(); }
         }
     }
 }

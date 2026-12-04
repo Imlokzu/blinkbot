@@ -1808,3 +1808,189 @@ msgstr "Переказати"
 msgctxt "video-watch"
 msgid "UP NEXT"
 msgstr "ДАЛІ"
+
+# --- rail ---
+msgctxt "rail"
+msgid "RECENT"
+msgstr "НЕДАВНІ"
+
+msgctxt "rail"
+msgid "Quiet"
+msgstr "Тихо"
+
+msgctxt "rail"
+msgid "Mic"
+msgstr "Мікрофон"
+
+msgctxt "rail"
+msgid "Mic off"
+msgstr "Мікрофон вимк."
+
+msgctxt "rail"
+msgid "Queue"
+msgstr "Черга"
+
+msgctxt "rail"
+msgid "Lyrics"
+msgstr "Текст"
+
+# --- QA fixes 2026-12-04 ---
+msgctxt "album"
+msgid "Nils Frahm · 2013 · 7 tracks"
+msgstr "Nils Frahm · 2013 · 7 треків"
+
+msgctxt "music"
+msgid "Focus"
+msgstr "Фокус"
+
+msgctxt "settings-about"
+msgid "192.168.1.42 · blink.local"
+msgstr "192.168.1.42 · blink.local"
+
+msgctxt "settings-about"
+msgid "Blink"
+msgstr "Blink"
+
+msgctxt "settings-about"
+msgid "Close"
+msgstr "Закрити"
+
+msgctxt "settings-about"
+msgid "Disconnected"
+msgstr "Не підключено"
+
+msgctxt "settings-about"
+msgid "Hostname"
+msgstr "Імʼя хоста"
+
+msgctxt "settings-about"
+msgid "IP address"
+msgstr "IP-адреса"
+
+msgctxt "settings-about"
+msgid "MAC"
+msgstr "MAC"
+
+msgctxt "settings-about"
+msgid "Raspberry Pi 4B · 4 GB"
+msgstr "Raspberry Pi 4B · 4 ГБ"
+
+msgctxt "settings-about"
+msgid "Settings restored to defaults"
+msgstr "Налаштування скинуто до початкових"
+
+msgctxt "settings-about"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgctxt "settings-accounts"
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgctxt "settings-accounts"
+msgid "Done"
+msgstr "Готово"
+
+msgctxt "settings-accounts"
+msgid "Open blink.local/pair on your phone and enter this code."
+msgstr "Відкрий blink.local/pair на телефоні та введи цей код."
+
+msgctxt "settings-accounts"
+msgid "PAIRING CODE"
+msgstr "КОД ПІДКЛЮЧЕННЯ"
+
+msgctxt "settings-accounts"
+msgid "Telegram"
+msgstr "Telegram"
+
+msgctxt "settings-accounts"
+msgid "YouTube"
+msgstr "YouTube"
+
+msgctxt "settings-accounts"
+msgid "YouTube Music"
+msgstr "YouTube Music"
+
+msgctxt "settings-privacy"
+msgid "Likes ambient piano music"
+msgstr "Любить спокійну фортепіанну музику"
+
+msgctxt "settings-privacy"
+msgid "Lives in Lviv"
+msgstr "Живе у Львові"
+
+msgctxt "settings-privacy"
+msgid "Morning alarm at 07:00"
+msgstr "Ранковий будильник о 07:00"
+
+msgctxt "settings-privacy"
+msgid "Prefers Ukrainian replies"
+msgstr "Надає перевагу відповідям українською"
+
+msgctxt "settings-privacy"
+msgid "{0} facts about you — view and edit"
+msgstr "{0} фактів про тебе — переглянь і виправ"
+
+msgctxt "setup"
+msgid "All set!"
+msgstr "Усе готово!"
+
+msgctxt "setup"
+msgid "Done"
+msgstr "Готово"
+
+msgctxt "setup"
+msgid "Enter this code at blink.local"
+msgstr "Введи цей код на blink.local"
+
+msgctxt "setup"
+msgid "Link your phone"
+msgstr "Підʼєднай телефон"
+
+msgctxt "setup"
+msgid "Next"
+msgstr "Далі"
+
+msgctxt "setup"
+msgid "Open blink.local on your phone to connect accounts and preferences."
+msgstr "Відкрий blink.local на телефоні, щоб підключити акаунти й налаштування."
+
+msgctxt "setup"
+msgid "PAIRING CODE"
+msgstr "КОД ПІДКЛЮЧЕННЯ"
+
+msgctxt "setup"
+msgid "Ready to talk"
+msgstr "Готовий до розмови"
+
+msgctxt "setup"
+msgid "Say \"Blink\" anytime to ask questions, play music, or set timers."
+msgstr "Скажи «Блінк» будь-коли, щоб спитати щось, увімкнути музику або поставити таймер."
+
+msgctxt "setup"
+msgid "Wi-Fi connected"
+msgstr "Wi-Fi підключено"
+
+msgctxt "shopping-list"
+msgid "Tomatoes"
+msgstr "Помідори"
+
+msgctxt "video-comments"
+msgid "A look at the magnetic approach to achieving controlled thermonuclear fusion as a viable energy source."
+msgstr "Огляд магнітного підходу до керованого термоядерного синтезу як надійного джерела енергії."
+
+msgctxt "video-comments"
+msgid "Can you do one on stellarators next?"
+msgstr "Чи можете зробити наступне відео про стеларатори?"
+
+msgctxt "video-comments"
+msgid "Listening..."
+msgstr "Слухаю..."
+
+msgctxt "video-comments"
+msgid "M"
+msgstr "М"
+
+msgctxt "video-comments"
+msgid "Marta"
+msgstr "Марта"

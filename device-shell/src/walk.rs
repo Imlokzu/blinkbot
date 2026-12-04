@@ -1182,6 +1182,67 @@ mod tests {
         handle.join().unwrap();
     }
 
+    // Real window pointer events (not the Rust gesture callback), so the
+    // Slint-side rail TouchAreas are exercised exactly as on the panel.
+    fn real_drag(ui: &AppWindow, x0: f32, y0: f32, x1: f32, y1: f32) {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        use slint::LogicalPosition;
+        let w = ui.window();
+        w.dispatch_event(WindowEvent::PointerPressed { position: LogicalPosition::new(x0, y0), button: PointerEventButton::Left });
+        for i in 1..=8 {
+            advance_ms(16, true);
+            let f = i as f32 / 8.0;
+            w.dispatch_event(WindowEvent::PointerMoved { position: LogicalPosition::new(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f) });
+        }
+        w.dispatch_event(WindowEvent::PointerReleased { position: LogicalPosition::new(x1, y1), button: PointerEventButton::Left });
+        advance_ms(600, true);
+    }
+
+    fn real_tap(ui: &AppWindow, x: f32, y: f32) {
+        real_drag(ui, x, y, x, y);
+    }
+
+    #[test]
+    fn headless_rail_edge_swipe_and_buttons() {
+        run_on_large_stack(|| {
+            let (ui, _app) = make_app();
+            let route = |ui: &AppWindow| ui.global::<Shell<'_>>().get_route();
+
+            // Closed: tapping where the All apps tile would be does nothing.
+            real_tap(&ui, 767.0, 221.0);
+            assert_eq!(route(&ui), Route::None);
+
+            // Edge swipe right-to-left opens the rail; All apps opens Apps.
+            real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
+            real_tap(&ui, 767.0, 221.0);
+            advance_ms(800, true);
+            assert_eq!(route(&ui), Route::Apps);
+
+            // The rail closed itself; open it again and use Back.
+            real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
+            real_tap(&ui, 713.0, 87.0);
+            advance_ms(800, true);
+            assert_eq!(route(&ui), Route::None);
+
+            // A short drag that does not pass the threshold leaves it closed.
+            real_drag(&ui, 795.0, 240.0, 770.0, 240.0);
+            real_tap(&ui, 767.0, 221.0);
+            assert_eq!(route(&ui), Route::None);
+
+            // Open, then tap outside: closed, and the tap does not reach Home.
+            real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
+            real_tap(&ui, 300.0, 240.0);
+            real_tap(&ui, 767.0, 221.0);
+            assert_eq!(route(&ui), Route::None);
+
+            // Recent app tile: Timers.
+            real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
+            real_tap(&ui, 767.0, 167.0);
+            advance_ms(800, true);
+            assert_eq!(route(&ui), Route::Timers);
+        });
+    }
+
     #[test]
     fn headless_home_pager_and_widgets() {
         run_on_large_stack(|| {
