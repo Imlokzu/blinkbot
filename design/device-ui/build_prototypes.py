@@ -1,10 +1,9 @@
 """Build the device UI prototypes as a FigCraft file.
 
-UI for the bot's 4" touch screen (800x480) in a dark and a light mode.
-Depth comes from an atmospheric monochrome backdrop (night sky with ridges,
-or morning fog), frosted glass widgets over it, a thin oversized clock and a
-glowing face. One accent colour, brand orange, appears rarely and only on
-the bot itself.
+Monochrome UI for the bot's 4" touch screen (800x480) in a dark and a light
+mode. Depth comes from an atmospheric full-bleed backdrop (night sky with
+ridges, or morning fog), frosted glass widgets over it, a thin oversized
+clock, and a glowing face, rather than from colour.
 
 Screens per mode: home, listening, answer, controls.
 
@@ -67,7 +66,7 @@ THEMES = {
         "fg": "#FFFFFF", "muted": "#FFFFFFA8", "faint": "#FFFFFF4D",
         "glass": ["#FFFFFF26", "#FFFFFF0F"], "glass_stroke": "#FFFFFF30",
         "shadow": "#00000099", "solid": "#FFFFFF", "on_solid": "#000000",
-        "scrim": "#000000", "eye": ["#FFFFFF", "#DADADA"], "eye_glow": "#FF6A3DB3",
+        "scrim": "#000000", "eye": ["#FFFFFF", "#DADADA"], "eye_glow": "#FFFFFFAA",
     },
     "light": {
         "label": "Світлий",
@@ -80,24 +79,9 @@ THEMES = {
         "fg": "#0B0B0C", "muted": "#0B0B0CA3", "faint": "#0B0B0C47",
         "glass": ["#FFFFFFC2", "#FFFFFF7A"], "glass_stroke": "#FFFFFFE6",
         "shadow": "#0000001F", "solid": "#0B0B0C", "on_solid": "#FFFFFF",
-        "scrim": "#F2F2F0", "eye": ["#2A2A2C", "#000000"], "eye_glow": "#E6532F66",
+        "scrim": "#F2F2F0", "eye": ["#2A2A2C", "#000000"], "eye_glow": "#00000040",
     },
 }
-
-
-# One accent colour in the whole UI, used rarely: the Blink brand orange marks
-# the bot itself and its voice (eye glow, microphone, the listening dot).
-# Everything else stays monochrome so the orange always means "the bot".
-# Its gradient stays inside the one hue (light -> base -> deep).
-ACCENTS = {
-    "brand": ["#FF8A5C", "#E6532F", "#B83A1D"],
-}
-
-
-def accent_fill(key, diagonal=True):
-    light, base, deep = ACCENTS[key]
-    return [{"type": "linearGradient", "stops": [light, base, deep],
-             "from": [0, 0] if diagonal else [0.5, 0], "to": [1, 1] if diagonal else [0.5, 1]}]
 
 
 class Doc:
@@ -173,21 +157,6 @@ def radial(color_hex_rgb, alpha):
 
 def shadow(t, y=14, r=36):
     return {"type": "dropShadow", "color": t["shadow"], "offset": [0, y], "radius": r, "spread": 0}
-
-
-def chip(d, t, parent, x, y, icon, size=36, weight=2.0, brand=False) -> None:
-    """A rounded square behind an icon; tinted neutral, or brand orange for the bot."""
-    if brand:
-        d.rect(parent, x, y, size, size, name="chip/brand", fills=accent_fill("brand"),
-               cornerRadius=size * 0.3, cornerSmoothing=0.6,
-               effects=[{"type": "dropShadow", "color": ACCENTS["brand"][2] + "66",
-                         "offset": [0, 4], "radius": 12, "spread": 0}])
-        color = "#FFFFFF"
-    else:
-        d.rect(parent, x, y, size, size, name="chip", fill=t["fg"] + "1A",
-               cornerRadius=size * 0.3, cornerSmoothing=0.6)
-        color = t["fg"]
-    d.icon(parent, icon, x + (size - 24) / 2, y + (size - 24) / 2, color, weight)
 
 
 def glass(d, t, parent, x, y, w, h, r, name, blur=26, depth=True) -> int:
@@ -288,7 +257,7 @@ def home(d, t, x, y) -> None:
     # Now playing
     glass(d, t, f, 40, wy, 288, wh, 30, "widget/music")
     d.rect(f, 56, wy + 17, 80, 80, name="music/art", cornerRadius=18, cornerSmoothing=0.6,
-           fills=[{"type": "linearGradient", "stops": ["#E9E9E7", "#6A6A6C", "#151516"],
+           fills=[{"type": "linearGradient", "stops": ["#E9E9E7", "#5C5C5E", "#151516"],
                    "from": [0, 0], "to": [1, 1]}],
            effects=[shadow(t, 6, 16)])
     d.ellipse(f, 76, wy + 30, 40, 40, name="music/art-sun", fills=radial("#FFFFFF", 0.95))
@@ -300,14 +269,14 @@ def home(d, t, x, y) -> None:
     d.icon(f, "play", 277, wy + 76, t["on_solid"], 2.0)
     # Weather
     glass(d, t, f, 340, wy, 156, wh, 30, "widget/weather")
-    chip(d, t, f, 354, wy + 14, "cloud")
-    d.text(f, 356, wy + 50, "3°", 40, t["fg"], "Light", tracking=-1.5)
+    d.icon(f, "cloud", 358, wy + 18, t["fg"], 1.8)
+    d.text(f, 356, wy + 44, "3°", 44, t["fg"], "Light", tracking=-1.5)
     d.text(f, 412, wy + 22, "Хмарно", 14, t["muted"], "Medium", width=68, align="right")
     d.text(f, 412, wy + 64, "+4° / −1°", 13, t["muted"], "Medium", width=68, align="right")
     # Timer
     glass(d, t, f, 508, wy, 156, wh, 30, "widget/timer")
-    chip(d, t, f, 522, wy + 14, "timer")
-    d.text(f, 524, wy + 52, "12:40", 28, t["fg"], "Regular", tracking=-0.8, tnum=True)
+    d.icon(f, "timer", 526, wy + 18, t["fg"], 1.8)
+    d.text(f, 524, wy + 46, "12:40", 30, t["fg"], "Regular", tracking=-0.8, tnum=True)
     d.text(f, 600, wy + 22, "Паста", 14, t["muted"], "Medium", width=48, align="right")
     d.rect(f, 526, wy + 92, 120, 3, name="timer/track", fill=t["faint"], cornerRadius=2)
     d.rect(f, 526, wy + 92, 74, 3, name="timer/progress", fill=t["fg"], cornerRadius=2)
@@ -322,7 +291,7 @@ def listening(d, t, x, y) -> None:
     scrim(d, t, f, 0.5, 22)
     status(d, t, f)
     eyes(d, t, f, 400, 160, 62, 136, 74)
-    d.ellipse(f, 352, 274, 8, 8, name="listening/dot", fill=ACCENTS["brand"][1],
+    d.ellipse(f, 352, 274, 8, 8, name="listening/dot", fill=t["fg"],
               effects=[{"type": "dropShadow", "color": t["eye_glow"], "offset": [0, 0],
                         "radius": 10, "spread": 0}])
     d.text(f, 366, 268, "Слухаю", 15, t["muted"], "SemiBold", tracking=1.6, upper=True)
@@ -331,11 +300,11 @@ def listening(d, t, x, y) -> None:
     glass(d, t, f, 212, 384, 64, 64, 32, "cancel")
     d.icon(f, "close", 232, 404, t["fg"], 1.8)
     glass(d, t, f, 288, 384, 300, 64, 32, "voice/level")
-    chip(d, t, f, 300, 396, "mic", size=40, brand=True)
+    d.icon(f, "mic", 312, 404, t["fg"], 1.8)
     heights = [8, 14, 24, 34, 20, 40, 28, 18, 36, 24, 12, 30, 20, 10, 16, 8]
     for i, hh in enumerate(heights):
-        d.rect(f, 356 + i * 13, 416 - hh / 2, 4, hh, name="voice/bar",
-               fill=t["fg"], cornerRadius=2, opacity=round(0.45 + 0.55 * hh / 40, 2))
+        d.rect(f, 356 + i * 13, 416 - hh / 2, 4, hh, name="voice/bar", fill=t["fg"],
+               cornerRadius=2, opacity=round(0.45 + 0.55 * hh / 40, 2))
 
 
 def answer(d, t, x, y) -> None:
@@ -376,8 +345,7 @@ def controls(d, t, x, y) -> None:
     d.text(f, 40, 34, "Керування", 28, t["fg"], "SemiBold", tracking=-0.8)
     d.text(f, 600, 42, "14:32", 18, t["muted"], "Medium", width=160, align="right", tnum=True)
     tiles = [("wifi", "Wi-Fi", "Домашня", True), ("mute", "Без звуку", "Вимкнено", False),
-             ("moon", "Нічний режим", "з 22:00", True),
-             ("dnd", "Не турбувати", "Вимкнено", False)]
+             ("moon", "Нічний режим", "з 22:00", True), ("dnd", "Не турбувати", "Вимкнено", False)]
     tw, th, gap = 196, 160, 12
     for i, (ic, label, sub, on) in enumerate(tiles):
         tx, ty = 40 + (i % 2) * (tw + gap), 96 + (i // 2) * (th + gap)
