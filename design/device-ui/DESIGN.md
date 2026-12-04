@@ -1,8 +1,8 @@
 # Device UI: design decisions
 
 The touch screen on the bot itself: a 4" 800x480 panel driven by Slint on a
-Pi 4 (test) or Orange Pi 5 (target). This is separate from the 320x240
-`/screen` web stage described in the root `DESIGN.md`.
+Raspberry Pi 4B (4 GB). This is separate from the 320x240 `/screen` web stage
+described in the root `DESIGN.md`.
 
 - Source: `build_prototypes.py` generates `device-ui-prototypes.figcraft`
   headless. Edit the script, not the file, and rebuild.
@@ -27,8 +27,9 @@ Pi 4 (test) or Orange Pi 5 (target). This is separate from the 320x240
 - **Depth comes from layers, not colour.** There are three planes:
   1. *Backdrop*: a monochrome atmospheric scene (night sky with ridges in
      dark mode, morning fog in light mode). It never carries information.
-  2. *Glass*: content panels. The backdrop behind them is blurred, with a
-     lighter top edge, a hairline rim and a soft drop shadow.
+  2. *Glass*: content panels. The backdrop behind them appears blurred
+     (pre-blurred image trick, since Slint has no live blur), with a lighter
+     top edge, a hairline rim and a soft drop shadow.
   3. *Solid*: the one primary action or active state on a screen (white in
      dark mode, near-black in light mode).
 - **No colour by default.** Two colour passes were tried and rejected.
@@ -204,11 +205,39 @@ System:
 
 ## Engineering notes for Slint
 
-- **Glass needs a plan.** No live background blur was found in the Slint docs.
-  The backdrop is static per mode, so we can ship a pre-blurred copy of it
-  and clip that copy to each panel's shape. This costs nothing per frame.
-  Verify this before building the real panels.
+- **No live blur in Slint.** The backdrop is static per mode, so glass
+  panels use a pre-blurred copy of the backdrop clipped to each panel's shape.
+  This costs nothing per frame, and must be proven in a small prototype
+  before building the real panels.
 - All strings are i18n keys (uk and en). The Ukrainian text in the
   prototypes is sample copy, not source strings.
 - Ship Inter's static weights (Thin to Bold) with the app; don't rely on
   system fonts.
+## Platform: OS, shell and app tiers
+
+Decisions settled on 2026-12-04:
+
+- **Board:** Raspberry Pi 4B (4 GB). Orange Pi 5 (8 GB) is postponed until
+  mainline kernel Panthor and Mesa >= 24.1 are ready.
+- **OS:** Arch Linux ARM (`aarch64`), no desktop. Because it is a rolling
+  release, freeze updates and test them on a test Pi first.
+- **Shell:** No KDE, GNOME, X11 or Wayland. The Slint app *is* the shell:
+  Slint's `linuxkms` backend (DRM/KMS + `libinput`), launched as a `systemd`
+  unit, with GPU access via `seatd`.
+- **Video:** `libmpv` rendered into Slint's GL layer via a rendering notifier,
+  using hardware decode at 720p.
+- **Apps:** The old HTML store (5 apps) is dropped; apps are rewritten in
+  Rust + Slint across two tiers:
+  - *Tier 1 (system apps):* compiled directly into the shell binary.
+  - *Tier 2 (store apps):* `.slint` UI loaded by `slint-interpreter` with
+    logic compiled to WASM (`Rust -> wasm32`, run in `wasmtime`), gated by
+    permissions from a manifest. No `.so` plugins, and no separate processes
+    on KMS.
+- **Browser:** Yes (decided 2026-12-04). Servo embedded in Slint
+  (experimental, `examples/servo` in the Slint repo) with `cage` + `cog` as
+  fallback; video playback always goes through `libmpv`. Servo sources and
+  its `target/` live on the external SSD.
+- **Builds:** Cross-compile inside an `arm64` Docker container on the Mac
+  with outputs on the external SSD (`/Volumes/Builds`) — never build on the
+  Pi. If Servo is included, budget 15-20 GB for `target/`.
+
