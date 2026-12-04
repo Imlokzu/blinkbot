@@ -1,0 +1,70 @@
+import { Theme } from "../../theme.slint";
+
+// Lucide-style stroke icons on a 24 px grid for the video client screens.
+// Paths match design/device-ui/build_prototypes.py ICONS so we do not touch
+// the shared ui/icon.slint file.
+export enum VideoIconKind {
+    search,
+    mic,
+    back,
+    chevron,
+    chevron_up,
+    chevron_down,
+    play,
+    pause,
+    next,
+    rewind,
+    forward,
+    volume,
+    captions,
+    sliders,
+    shield,
+    thumbsup,
+    thumbsdown,
+    bookmark,
+    sparkle,
+    comment,
+    share,
+    check,
+}
+
+export component VideoIcon inherits Path {
+    in property <VideoIconKind> kind;
+    in property <color> color: Theme.fg;
+    in property <length> weight: 1.8px;
+
+    width: 24px;
+    height: 24px;
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.color;
+    stroke-width: root.weight;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+
+    commands: root.kind == VideoIconKind.search ? "M11 19a8 8 0 1 0 0-16a8 8 0 1 0 0 16z M21 21l-4.35-4.35"
+        : root.kind == VideoIconKind.mic ? "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3"
+        : root.kind == VideoIconKind.back ? "M15 18l-6-6 6-6"
+        : root.kind == VideoIconKind.chevron ? "M9 18l6-6-6-6"
+        : root.kind == VideoIconKind.chevron_up ? "M18 15l-6-6-6 6"
+        : root.kind == VideoIconKind.chevron_down ? "M6 9l6 6 6-6"
+        : root.kind == VideoIconKind.play ? "M7 4l13 8-13 8z"
+        : root.kind == VideoIconKind.pause ? "M8 5v14 M16 5v14"
+        : root.kind == VideoIconKind.next ? "M5 4l10 8-10 8V4z M19 5v14"
+        : root.kind == VideoIconKind.rewind ? "M11 17l-5-5 5-5 M18 17l-5-5 5-5"
+        : root.kind == VideoIconKind.forward ? "M13 17l5-5-5-5 M6 17l5-5-5-5"
+        : root.kind == VideoIconKind.volume ? "M11 5L6 9H2v6h4l5 4V5z M15.54 8.46a5 5 0 0 1 0 7.07 M19.07 4.93a10 10 0 0 1 0 14.14"
+        : root.kind == VideoIconKind.captions ? "M3 5h18v14H3z M7 15h4 M15 15h2 M7 11h2 M13 11h4"
+        : root.kind == VideoIconKind.sliders ? "M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6"
+        : root.kind == VideoIconKind.shield ? "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
+        : root.kind == VideoIconKind.thumbsup ? "M7 10v12 M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"
+        : root.kind == VideoIconKind.thumbsdown ? "M17 14V2 M9 18.12L10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z"
+        : root.kind == VideoIconKind.bookmark ? "M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
+        : root.kind == VideoIconKind.sparkle ? "M12 3l1.9 5.8L20 10.7l-5.6 2.4L12 21l-2.4-7.9L4 10.7l6.1-1.9z"
+        : root.kind == VideoIconKind.comment ? "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+        : root.kind == VideoIconKind.share ? "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8 M16 6l-4-4-4 4 M12 2v13"
+        : "M20 6L9 17l-5-5";
+}

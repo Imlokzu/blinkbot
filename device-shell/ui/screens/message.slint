@@ -1,0 +1,127 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { GlassPanel } from "../glass.slint";
+import {
+    AppsBackdropScrim,
+    AppsSolidButton,
+} from "../widgets/apps/controls.slint";
+import { AppsIconKind } from "../widgets/apps/icon.slint";
+
+// Screen 32, Message banner: design/device-ui/screens/dark-32-message.webp.
+// Drops from top (y: -140 -> 24, 240 ms standard) over a pre-blurred scrim,
+// with a single voice reply action and 8 s auto-dismiss (MOTION.md §4).
+export component MessageScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    property <bool> entered: root.visible;
+    property <bool> replying: false;
+
+    auto-dismiss := Timer {
+        interval: 8000ms;
+        running: root.visible && !root.replying;
+        triggered => {
+            self.running = false;
+            root.back();
+        }
+    }
+
+    AppsBackdropScrim {
+        plate: root.plate;
+        scrim-alpha: 0.3;
+    }
+
+    banner := GlassPanel {
+        x: 40px;
+        y: (root.entered || Motion.reduced-motion) ? 24px : -140px;
+        width: 720px;
+        height: 112px;
+        radius: 32px;
+        plate: root.plate;
+
+        animate y {
+            duration: Motion.standard;
+            easing: Motion.ease-standard;
+        }
+
+        // Sender avatar (68x68 at x=20, y=22 inside banner).
+        Rectangle {
+            x: 20px;
+            y: 22px;
+            width: 68px;
+            height: 68px;
+            border-radius: 34px;
+            background: @linear-gradient(180deg, #bdbdbb 0%, #5e5e60 100%);
+
+            Text {
+                x: 0;
+                y: 18px;
+                width: 68px;
+                text: @tr("message" => "O");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 26px;
+                font-weight: 600;
+                color: #ffffff;
+            }
+        }
+
+        sender-lbl := Text {
+            x: 108px;
+            y: 22px;
+            text: @tr("message" => "Olia");
+            font-family: "Inter";
+            font-size: 18px;
+            font-weight: 600;
+            color: Theme.fg;
+        }
+
+        Text {
+            x: 108px + sender-lbl.preferred-width + 8px;
+            y: 24px;
+            text: @tr("message" => "· Telegram · now");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+
+        Text {
+            x: 108px;
+            y: 52px;
+            width: 416px;
+            text: root.replying
+                ? @tr("message" => "Listening for reply...")
+                : @tr("message" => "Are you coming to lunch at 13:00?");
+            font-family: "Inter";
+            font-size: 21px;
+            font-weight: 400;
+            letter-spacing: -0.3px;
+            color: Theme.fg;
+            overflow: elide;
+        }
+
+        reply-btn := AppsSolidButton {
+            x: 536px;
+            y: 28px;
+            width: 164px;
+            height: 56px;
+            font-size: 17px;
+            has-icon: true;
+            icon: AppsIconKind.mic;
+            label: root.replying ? @tr("message" => "Listening") : @tr("message" => "Reply");
+            metal-dark: @image-url("../../../design/device-ui/assets/metal/chrome-r-164x56-r28.png");
+            metal-light: @image-url("../../../design/device-ui/assets/metal/gunmetal-r-164x56-r28.png");
+        }
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= banner.x + reply-btn.x && x < banner.x + reply-btn.x + reply-btn.width
+            && y >= banner.y + reply-btn.y && y < banner.y + reply-btn.y + reply-btn.height {
+            reply-btn.pulse();
+            root.replying = !root.replying;
+        } else if y > banner.y + banner.height + 16px {
+            root.back();
+        }
+    }
+}

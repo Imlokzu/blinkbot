@@ -1,0 +1,197 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { GlassPanel } from "../glass.slint";
+import {
+    AppsBackdropScrim,
+    AppsGlassButton,
+    AppsSolidButton,
+} from "../widgets/apps/controls.slint";
+import { AppsIconKind } from "../widgets/apps/icon.slint";
+
+// Screen 33, Offline: design/device-ui/screens/dark-33-offline.webp.
+// Centered glass card with squint face, offline notice, available local
+// capabilities, and Try again / Wi-Fi settings actions.
+export component OfflineScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    property <bool> entered: root.visible;
+    property <bool> probing: false;
+    property <float> probe-phase: root.probing && !Motion.reduced-motion
+        ? mod(animation-tick() / 1000ms, 1.0)
+        : 0.0;
+
+    probe-timer := Timer {
+        interval: 2000ms;
+        running: root.probing;
+        triggered => {
+            self.running = false;
+            root.probing = false;
+        }
+    }
+
+    AppsBackdropScrim {
+        plate: root.plate;
+        scrim-alpha: 0.5;
+    }
+
+    card := GlassPanel {
+        x: 120px;
+        y: 40px;
+        width: 560px;
+        height: 400px;
+        radius: 36px;
+        plate: root.plate;
+        opacity: root.entered ? 1.0 : 0.0;
+
+        animate opacity {
+            duration: Motion.standard;
+            easing: Motion.ease-standard;
+        }
+
+        // Squint eyes centred at (400, 104) -> (280, 68) inside card (22x20, gap 22).
+        for ex in [247px, 291px]: Rectangle {
+            x: ex;
+            y: 58px;
+            width: 22px;
+            height: 20px;
+            border-radius: 10px;
+            background: @linear-gradient(180deg, Theme.eye-top 0%, Theme.eye-bottom 100%);
+            drop-shadow-color: Theme.eye-glow;
+            drop-shadow-blur: 10px;
+
+            Image {
+                width: 100%;
+                height: 100%;
+                image-fit: fill;
+                source: Theme.dark
+                    ? @image-url("../../../design/device-ui/assets/metal/chrome-r-22x20-r10.png")
+                    : @image-url("../../../design/device-ui/assets/metal/gunmetal-r-22x20-r10.png");
+            }
+        }
+
+        Text {
+            x: 0;
+            y: 106px;
+            width: 560px;
+            text: @tr("offline" => "No internet");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.8px;
+            color: Theme.fg;
+        }
+
+        Text {
+            x: 50px;
+            y: 150px;
+            width: 460px;
+            text: @tr("offline" => "While offline, I can't answer questions. Everything else works:");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 18px;
+            font-weight: 400;
+            color: Theme.fg-muted;
+            wrap: word-wrap;
+        }
+
+        // Capabilities that still work offline (centred at y=228 inside card).
+        HorizontalLayout {
+            x: 0;
+            y: 228px;
+            width: 560px;
+            height: 40px;
+            alignment: center;
+            spacing: 8px;
+
+            for item in [
+                @tr("offline" => "Clock"),
+                @tr("offline" => "Alarms"),
+                @tr("offline" => "Timers"),
+                @tr("offline" => "Saved music"),
+            ]: Rectangle {
+                width: cap-lbl.preferred-width + 28px;
+                height: 40px;
+                border-radius: 20px;
+                background: Theme.fg.with-alpha(0.08);
+
+                cap-lbl := Text {
+                    x: 0;
+                    y: 10px;
+                    width: parent.width;
+                    text: item;
+                    horizontal-alignment: center;
+                    font-family: "Inter";
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: Theme.fg;
+                }
+            }
+        }
+
+        retry-btn := AppsSolidButton {
+            x: 56px;
+            y: 304px;
+            width: 210px;
+            height: 60px;
+            font-size: 17px;
+            label: @tr("offline" => "Try again");
+            metal-dark: @image-url("../../../design/device-ui/assets/metal/chrome-r-210x60-r30.png");
+            metal-light: @image-url("../../../design/device-ui/assets/metal/gunmetal-r-210x60-r30.png");
+            loading: root.probing;
+            progress: 0.72;
+        }
+
+        // Spinning overlay arc while probing (1000 ms linear loop per MOTION.md §4).
+        if root.probing: Rectangle {
+            x: 56px + (210px - 24px) / 2;
+            y: 304px + (60px - 24px) / 2;
+            width: 24px;
+            height: 24px;
+            transform-rotation: root.probe-phase * 360deg;
+
+            Path {
+                width: 100%;
+                height: 100%;
+                viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+                fill: transparent;
+                stroke: Theme.on-solid;
+                stroke-width: 2.6px;
+                stroke-line-cap: round;
+                MoveTo { x: 12; y: 2; }
+                ArcTo {
+                    radius-x: 10;
+                    radius-y: 10;
+                    sweep: true;
+                    large-arc: true;
+                    x: 2;
+                    y: 12;
+                }
+            }
+        }
+
+        wifi-btn := AppsGlassButton {
+            x: 278px;
+            y: 304px;
+            width: 226px;
+            height: 60px;
+            plate: root.plate;
+            has-icon: true;
+            icon: AppsIconKind.wifi;
+            label: @tr("offline" => "Wi-Fi settings");
+            font-size: 16px;
+        }
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= card.x + retry-btn.x && x < card.x + retry-btn.x + retry-btn.width
+            && y >= card.y + retry-btn.y && y < card.y + retry-btn.y + retry-btn.height {
+            retry-btn.pulse();
+            root.probing = true;
+        } else if x >= card.x + wifi-btn.x && x < card.x + wifi-btn.x + wifi-btn.width
+            && y >= card.y + wifi-btn.y && y < card.y + wifi-btn.y + wifi-btn.height {
+            wifi-btn.pulse();
+        }
+    }
+}

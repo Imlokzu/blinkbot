@@ -1,0 +1,293 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { VideoTheme } from "../widgets/video/state.slint";
+import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
+import {
+    VideoChip,
+    VideoInitialAvatar,
+    VideoSolidButton,
+    VideoThumb,
+} from "../widgets/video/controls.slint";
+
+// Screen 25, Comments: design/device-ui/screens/dark-25-video-comments.webp.
+// Flat surfaces; coordinates match build_prototypes.py video_comments().
+export component VideoCommentsScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    property <int> sort-idx: 0; // 0 = Top, 1 = Newest
+    property <bool> liked-0: false;
+    property <bool> liked-1: false;
+    property <bool> liked-2: false;
+    property <int> pressed-row: -1;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed-row = -1;
+        }
+    }
+
+    function toggle-like(idx: int) {
+        if !Motion.reduced-motion {
+            root.pressed-row = idx;
+            press-timer.running = true;
+        }
+        if idx == 0 {
+            root.liked-0 = !root.liked-0;
+        } else if idx == 1 {
+            root.liked-1 = !root.liked-1;
+        } else if idx == 2 {
+            root.liked-2 = !root.liked-2;
+        }
+    }
+
+    background: VideoTheme.bg;
+
+    VideoThumb {
+        x: 40px;
+        y: 32px;
+        width: 300px;
+        height: 169px;
+        radius: 20px;
+        vid: "gwOrbr8KWDs";
+        duration-text: "23:55";
+    }
+
+    Rectangle {
+        x: 40px;
+        y: 214px;
+        width: 300px;
+        height: 44px;
+        clip: true;
+
+        Text {
+            x: 0;
+            y: 0;
+            width: 300px;
+            text: "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators";
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 600;
+            wrap: word-wrap;
+            color: Theme.fg;
+        }
+    }
+
+    Text {
+        x: 40px;
+        y: 262px;
+        width: 300px;
+        text: "Improbable Matter · " + @tr("video-comments" => "144K views");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+
+    // Flat description card (300x148 at x=40, y=300, r=24).
+    Rectangle {
+        x: 40px;
+        y: 300px;
+        width: 300px;
+        height: 148px;
+        border-radius: 24px;
+        background: VideoTheme.surface;
+
+        Rectangle {
+            x: 20px;
+            y: 16px;
+            width: 260px;
+            height: 116px;
+            clip: true;
+
+            Text {
+                x: 0;
+                y: 0;
+                width: 260px;
+                text: "A look at the magnetic approach to achieving controlled thermonuclear fusion as a viable energy source.";
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 400;
+                wrap: word-wrap;
+                color: Theme.fg-muted;
+            }
+        }
+    }
+
+    // Right comments sheet (396x432 at x=364, y=24, r=32).
+    Rectangle {
+        x: 364px;
+        y: 24px;
+        width: 396px;
+        height: 432px;
+        border-radius: 32px;
+        background: VideoTheme.surface;
+
+        Text {
+            x: 24px;
+            y: 20px;
+            text: @tr("video-comments" => "Comments");
+            font-family: "Inter";
+            font-size: 20px;
+            font-weight: 600;
+            color: Theme.fg;
+        }
+
+        sort-row := HorizontalLayout {
+            x: 196px;
+            y: 16px;
+            height: 34px;
+            spacing: 8px;
+
+            chip-top := VideoChip { chip-height: 34px; label: @tr("video-comments" => "Top"); active: root.sort-idx == 0; }
+            chip-new := VideoChip { chip-height: 34px; label: @tr("video-comments" => "Newest"); active: root.sort-idx == 1; }
+        }
+
+        for c[i] in [
+            {
+                idx: 0,
+                letter: @tr("video-comments" => "A"),
+                name: @tr("video-comments" => "Andriy"),
+                body: @tr("video-comments" => "Clearest explanation of a tokamak I have ever seen. Thank you!"),
+                likes: 214,
+                liked: root.liked-0,
+                top: #b7b7b5,
+                bot: #5a5a5c,
+            },
+            {
+                idx: 1,
+                letter: "M",
+                name: "Marta",
+                body: "Can you do one on stellarators next?",
+                likes: 86,
+                liked: root.liked-1,
+                top: #8e8e90,
+                bot: #2e2e30,
+            },
+            {
+                idx: 2,
+                letter: @tr("video-comments" => "O"),
+                name: @tr("video-comments" => "Oleh"),
+                body: @tr("video-comments" => "Watched all parts back to back, waiting for part four."),
+                likes: 31,
+                liked: root.liked-2,
+                top: #cfcfcc,
+                bot: #77777a,
+            },
+        ]: Rectangle {
+            property <int> slot: root.sort-idx == 0 ? i : (2 - i);
+
+            x: 16px;
+            y: 66px + slot * 98px;
+            width: 364px;
+            height: 92px;
+            border-radius: 16px;
+            background: root.pressed-row == c.idx ? Theme.fg.with-alpha(0.08) : transparent;
+
+            animate y { duration: Motion.standard; easing: Motion.ease-standard; }
+            animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+            VideoInitialAvatar {
+                x: 8px;
+                y: 4px;
+                size: 36px;
+                letter: c.letter;
+                tone-top: c.top;
+                tone-bottom: c.bot;
+            }
+
+            Text {
+                x: 56px;
+                y: 4px;
+                width: 300px;
+                text: c.name;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.fg;
+                overflow: elide;
+            }
+
+            Rectangle {
+                x: 56px;
+                y: 26px;
+                width: 300px;
+                height: 42px;
+                clip: true;
+
+                Text {
+                    x: 0;
+                    y: 0;
+                    width: 300px;
+                    text: c.body;
+                    font-family: "Inter";
+                    font-size: 16px;
+                    font-weight: 400;
+                    wrap: word-wrap;
+                    color: Theme.fg;
+                }
+            }
+
+            VideoIcon {
+                x: 56px;
+                y: 70px;
+                kind: VideoIconKind.thumbsup;
+                color: c.liked ? Theme.fg : Theme.fg-muted;
+                weight: c.liked ? 2.1px : 1.6px;
+            }
+
+            Text {
+                x: 86px;
+                y: 72px;
+                text: (c.likes + (c.liked ? 1 : 0)) + "";
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: c.liked ? 600 : 500;
+                color: c.liked ? Theme.fg : Theme.fg-muted;
+            }
+
+            Text {
+                x: 140px;
+                y: 72px;
+                text: @tr("video-comments" => "Reply");
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.fg-muted;
+            }
+        }
+
+        voice-btn := VideoSolidButton {
+            x: 24px;
+            y: 368px;
+            width: 348px;
+            height: 48px;
+            has-icon: true;
+            icon: VideoIconKind.mic;
+            label: @tr("video-comments" => "Comment by voice");
+            font-size: 16px;
+        }
+    }
+
+    public function tapped(x: length, y: length) {
+        if y >= 40px && y < 74px && x >= 560px && x < 740px {
+            if x < 364px + sort-row.x + chip-top.x + chip-top.width {
+                root.sort-idx = 0;
+            } else {
+                root.sort-idx = 1;
+            }
+        } else if x >= 388px && x < 736px && y >= 392px && y < 440px {
+            voice-btn.pulse();
+        } else if x >= 380px && x < 744px && y >= 90px && y < 384px {
+            if root.sort-idx == 0 {
+                toggle-like(floor((y - 90px) / 98px));
+            } else {
+                toggle-like(2 - floor((y - 90px) / 98px));
+            }
+        }
+    }
+}

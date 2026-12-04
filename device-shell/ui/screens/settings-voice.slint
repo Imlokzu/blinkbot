@@ -1,0 +1,19 @@
+import { SettingsShell } from "../widgets/settings/shell.slint";
+
+// Screen 39, Settings -> Voice: design/device-ui/screens/dark-39-settings-voice.webp.
+export component SettingsVoiceScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    shell := SettingsShell {
+        width: 100%;
+        height: 100%;
+        plate: root.plate;
+        initial-section: 3;
+        back => { root.back(); }
+    }
+
+    public function tapped(x: length, y: length) {
+        shell.tapped(x, y);
+    }
+}

@@ -1,0 +1,324 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { VideoTheme, VideoState } from "../widgets/video/state.slint";
+import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
+import {
+    VideoAvatar,
+    VideoFlatButton,
+    VideoSolidButton,
+    VideoThumb,
+} from "../widgets/video/controls.slint";
+
+// Screen 24, Watch page: design/device-ui/screens/dark-24-video-watch.webp.
+// Flat surfaces; coordinates match build_prototypes.py video_watch().
+export component VideoWatchScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    property <string> preview-vid: "gwOrbr8KWDs";
+    property <string> preview-cid: "UCXKouECowMMRtZBm0SxLwZA";
+    property <string> preview-title: "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators";
+    property <string> preview-channel: "Improbable Matter";
+    property <string> preview-views: @tr("video-watch" => "144K views");
+    property <string> preview-dur: "23:55";
+    property <int> preview-secs: 1435;
+    property <int> pressed-next: -1;
+    property <bool> play-squashed: false;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed-next = -1;
+            root.play-squashed = false;
+        }
+    }
+
+    function pick-next(idx: int) {
+        if idx >= 0 && idx < 4 {
+            if !Motion.reduced-motion {
+                root.pressed-next = idx;
+                press-timer.running = true;
+            }
+            if idx == 0 {
+                root.preview-vid = "mxmxZI2Ltvs";
+                root.preview-cid = "UCXKouECowMMRtZBm0SxLwZA";
+                root.preview-title = "How nuclear fusion works (2) - confinement, stars, nukes, inertial fusion energy";
+                root.preview-channel = "Improbable Matter";
+                root.preview-views = @tr("video-watch" => "102K views");
+                root.preview-dur = "23:35";
+                root.preview-secs = 1415;
+            } else if idx == 1 {
+                root.preview-vid = "NHeOE4-3BZI";
+                root.preview-cid = "UCXKouECowMMRtZBm0SxLwZA";
+                root.preview-title = "How the tokamak became king of fusion - Thomson Scattering and the Cold War";
+                root.preview-channel = "Improbable Matter";
+                root.preview-views = @tr("video-watch" => "19K views");
+                root.preview-dur = "16:27";
+                root.preview-secs = 987;
+            } else if idx == 2 {
+                root.preview-vid = "pEK4Xjxs2Bg";
+                root.preview-cid = "UCt0fTBzSkTG6XF0sYZduOmQ";
+                root.preview-title = "Constructing The World Largest Telescope - Space Documentary";
+                root.preview-channel = "DEEP SPACE TV";
+                root.preview-views = @tr("video-watch" => "13K views");
+                root.preview-dur = "6:19";
+                root.preview-secs = 379;
+            } else {
+                root.preview-vid = "E7r0wUHrgjM";
+                root.preview-cid = "UClGTZDyz3CSl92TgDqIr0nw";
+                root.preview-title = "Lecture 09: Memories and Consciousness";
+                root.preview-channel = "caltech";
+                root.preview-views = @tr("video-watch" => "1.7K views");
+                root.preview-dur = "55:55";
+                root.preview-secs = 3355;
+            }
+        }
+    }
+
+    background: VideoTheme.bg;
+
+    VideoThumb {
+        x: 40px;
+        y: 32px;
+        width: 400px;
+        height: 225px;
+        radius: 24px;
+        vid: root.preview-vid;
+        duration-text: root.preview-dur;
+    }
+
+    // Center play disc on thumbnail (72x72 at x=204, y=108).
+    Rectangle {
+        x: 204px;
+        y: 108px;
+        width: 72px;
+        height: 72px;
+
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: root.play-squashed ? 66px : 72px;
+            height: root.play-squashed ? 66px : 72px;
+            border-radius: self.width / 2;
+            background: #ffffffe6;
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-blur: 18px;
+            drop-shadow-offset-y: 6px;
+
+            animate width, height, border-radius {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+
+            VideoIcon {
+                x: (parent.width - 24px) / 2 + 2px;
+                y: (parent.height - 24px) / 2;
+                kind: VideoIconKind.play;
+                color: #000000;
+                weight: 2.2px;
+            }
+        }
+    }
+
+    Rectangle {
+        x: 40px;
+        y: 270px;
+        width: 400px;
+        height: 48px;
+        clip: true;
+
+        Text {
+            x: 0;
+            y: 0;
+            width: 400px;
+            text: root.preview-title;
+            font-family: "Inter";
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            wrap: word-wrap;
+            color: Theme.fg;
+        }
+    }
+
+    VideoAvatar {
+        x: 40px;
+        y: 328px;
+        size: 40px;
+        cid: root.preview-cid;
+    }
+
+    Text {
+        x: 92px;
+        y: 330px;
+        width: 200px;
+        text: root.preview-channel;
+        font-family: "Inter";
+        font-size: 16px;
+        font-weight: 600;
+        color: Theme.fg;
+        overflow: elide;
+    }
+
+    Text {
+        x: 92px;
+        y: 350px;
+        width: 200px;
+        text: root.preview-views;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+
+    sub-btn := VideoSolidButton {
+        x: 300px;
+        y: 330px;
+        width: 140px;
+        height: 40px;
+        font-size: 15px;
+        flat-toggled: VideoState.subscribed;
+        label: VideoState.subscribed
+            ? @tr("video-watch" => "Subscribed")
+            : @tr("video-watch" => "Subscribe");
+    }
+
+    like-btn := VideoFlatButton {
+        x: 40px;
+        y: 392px;
+        width: 60px;
+        height: 52px;
+        icon: VideoIconKind.thumbsup;
+        active: VideoState.liked;
+    }
+
+    dislike-btn := VideoFlatButton {
+        x: 108px;
+        y: 392px;
+        width: 60px;
+        height: 52px;
+        icon: VideoIconKind.thumbsdown;
+        active: VideoState.disliked;
+    }
+
+    sum-btn := VideoFlatButton {
+        x: 176px;
+        y: 392px;
+        width: 172px;
+        height: 52px;
+        icon: VideoIconKind.sparkle;
+        label: @tr("video-watch" => "Summarize");
+        font-size: 16px;
+    }
+
+    save-btn := VideoFlatButton {
+        x: 356px;
+        y: 392px;
+        width: 84px;
+        height: 52px;
+        icon: VideoIconKind.bookmark;
+        active: VideoState.bookmarked;
+    }
+
+    // Up Next column (x=472).
+    Text {
+        x: 472px;
+        y: 34px;
+        text: @tr("video-watch" => "UP NEXT");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.4px;
+        color: Theme.fg-muted;
+    }
+
+    for row[r] in [
+        { vid: "mxmxZI2Ltvs", title: "How nuclear fusion works (2) - confinement, stars, nukes, inertial fusion energy", ch: "Improbable Matter", dur: "23:35" },
+        { vid: "NHeOE4-3BZI", title: "How the tokamak became king of fusion - Thomson Scattering and the Cold War", ch: "Improbable Matter", dur: "16:27" },
+        { vid: "pEK4Xjxs2Bg", title: "Constructing The World Largest Telescope - Space Documentary", ch: "DEEP SPACE TV", dur: "6:19" },
+        { vid: "E7r0wUHrgjM", title: "Lecture 09: Memories and Consciousness", ch: "caltech", dur: "55:55" },
+    ]: Rectangle {
+        x: 464px;
+        y: 60px + r * 98px;
+        width: 304px;
+        height: 85px;
+        border-radius: 14px;
+        background: root.pressed-next == r ? VideoTheme.surface : transparent;
+        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+        VideoThumb {
+            x: 8px;
+            y: 4px;
+            width: 136px;
+            height: 77px;
+            radius: 12px;
+            vid: row.vid;
+            duration-text: row.dur;
+        }
+
+        Rectangle {
+            x: 156px;
+            y: 4px;
+            width: 140px;
+            height: 40px;
+            clip: true;
+
+            Text {
+                x: 0;
+                y: 0;
+                width: 140px;
+                text: row.title;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                wrap: word-wrap;
+                color: Theme.fg;
+            }
+        }
+
+        Text {
+            x: 156px;
+            y: 48px;
+            width: 140px;
+            text: row.ch;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= 40px && x < 440px && y >= 32px && y < 257px {
+            if !Motion.reduced-motion {
+                root.play-squashed = true;
+                press-timer.running = true;
+            }
+            VideoState.select-player-video(root.preview-vid, root.preview-title, root.preview-channel, root.preview-secs);
+        } else if x >= 300px && x < 440px && y >= 330px && y < 370px {
+            sub-btn.pulse();
+            VideoState.subscribed = !VideoState.subscribed;
+        } else if y >= 392px && y < 444px {
+            if x >= 40px && x < 100px {
+                like-btn.pulse();
+                VideoState.liked = !VideoState.liked;
+                if VideoState.liked { VideoState.disliked = false; }
+            } else if x >= 108px && x < 168px {
+                dislike-btn.pulse();
+                VideoState.disliked = !VideoState.disliked;
+                if VideoState.disliked { VideoState.liked = false; }
+            } else if x >= 176px && x < 348px {
+                sum-btn.pulse();
+            } else if x >= 356px && x < 440px {
+                save-btn.pulse();
+                VideoState.bookmarked = !VideoState.bookmarked;
+            }
+        } else if x >= 464px && x < 768px && y >= 60px && y < 452px {
+            pick-next(floor((y - 60px) / 98px));
+        }
+    }
+}

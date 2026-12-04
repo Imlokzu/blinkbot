@@ -1,0 +1,60 @@
+import { Theme } from "../../theme.slint";
+
+// Lucide-style 24 px stroke icons matching build_prototypes.py ICONS.
+export enum SettingsIconKind {
+    wifi,
+    volume,
+    screen,
+    mic,
+    shield,
+    user,
+    play,
+    info,
+    check,
+    lock,
+    chevron,
+    alarm,
+    music,
+    comment,
+    calendar,
+    globe,
+    close,
+    back,
+}
+
+export component SettingsIcon inherits Path {
+    in property <SettingsIconKind> kind;
+    in property <color> color: Theme.fg;
+    in property <length> weight: 1.8px;
+
+    width: 24px;
+    height: 24px;
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.color;
+    stroke-width: root.weight;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+
+    commands: root.kind == SettingsIconKind.wifi ? "M5 12.55a11 11 0 0 1 14.08 0 M1.42 9a16 16 0 0 1 21.16 0 M8.53 16.11a6 6 0 0 1 6.95 0 M12 20h.01"
+        : root.kind == SettingsIconKind.volume ? "M11 5L6 9H2v6h4l5 4V5z M15.54 8.46a5 5 0 0 1 0 7.07 M19.07 4.93a10 10 0 0 1 0 14.14"
+        : root.kind == SettingsIconKind.screen ? "M3 4h18v12H3z M8 20h8 M12 16v4"
+        : root.kind == SettingsIconKind.mic ? "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3"
+        : root.kind == SettingsIconKind.shield ? "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
+        : root.kind == SettingsIconKind.user ? "M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8z M4 21a8 8 0 0 1 16 0"
+        : root.kind == SettingsIconKind.play ? "M7 4l13 8-13 8z"
+        : root.kind == SettingsIconKind.info ? "M12 22a10 10 0 1 0 0-20a10 10 0 1 0 0 20z M12 16v-4 M12 8h.01"
+        : root.kind == SettingsIconKind.check ? "M20 6L9 17l-5-5"
+        : root.kind == SettingsIconKind.lock ? "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4"
+        : root.kind == SettingsIconKind.chevron ? "M9 18l6-6-6-6"
+        : root.kind == SettingsIconKind.alarm ? "M12 21a8 8 0 1 0 0-16a8 8 0 1 0 0 16z M12 9v4l2 2 M5 3L2 6 M22 6l-3-3"
+        : root.kind == SettingsIconKind.music ? "M9 18V5l12-2v13 M6 15a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M18 13a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"
+        : root.kind == SettingsIconKind.comment ? "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+        : root.kind == SettingsIconKind.calendar ? "M8 2v4 M16 2v4 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M3 10h18"
+        : root.kind == SettingsIconKind.globe ? "M12 22a10 10 0 1 0 0-20a10 10 0 1 0 0 20z M2 12h20 M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
+        : root.kind == SettingsIconKind.close ? "M18 6L6 18 M6 6l12 12"
+        : "M15 18l-6-6 6-6";
+}

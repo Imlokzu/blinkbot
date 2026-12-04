@@ -1,0 +1,307 @@
+import { Theme } from "../../theme.slint";
+import { Motion } from "../../motion.slint";
+import { GlassPanel, FrostPlate } from "../../glass.slint";
+import { AppsIcon, AppsIconKind } from "icon.slint";
+
+// Pre-blurred backdrop + dimmed scrim matching build_prototypes.py screen().
+// Anchored to the window so edge-back swipes never slide the blur.
+export component AppsBackdropScrim inherits Rectangle {
+    in property <image> plate;
+    in property <float> scrim-alpha: 0.5;
+
+    width: Theme.design-w;
+    height: Theme.design-h;
+
+    FrostPlate {
+        width: Theme.design-w;
+        height: Theme.design-h;
+        plate: root.plate;
+    }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: (Theme.dark ? #000000 : #f2f2f0).with-alpha(root.scrim-alpha);
+    }
+}
+
+// Clipped circular app icon from exported 192x192 PNG assets.
+export component AppIconDisc inherits Rectangle {
+    in property <image> icon-source;
+    in property <length> size: 96px;
+    in property <bool> pressed: false;
+
+    property <length> inset: (root.pressed && !Motion.reduced-motion) ? 2px : 0px;
+
+    width: root.size;
+    height: root.size;
+
+    animate inset {
+        duration: Motion.micro;
+        easing: Motion.ease-snappy;
+    }
+
+    Rectangle {
+        x: root.inset;
+        y: root.inset;
+        width: root.size - root.inset * 2;
+        height: root.size - root.inset * 2;
+        border-radius: self.width / 2;
+        clip: true;
+
+        Image {
+            width: 100%;
+            height: 100%;
+            source: root.icon-source;
+            image-fit: fill;
+        }
+    }
+}
+
+// Pill-shaped glass button matching build_prototypes.py glass_button(), with
+// optional circular progress morph for store "Get" -> progress -> "Open".
+export component AppsGlassButton inherits Rectangle {
+    in property <image> plate;
+    in property <AppsIconKind> icon;
+    in property <bool> has-icon: false;
+    in property <string> label: "";
+    in property <length> font-size: 16px;
+    in property <length> icon-weight: 1.9px;
+    in property <bool> loading: false;
+    in property <float> progress: 0.0;
+
+    property <bool> pressed: false;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed = false;
+        }
+    }
+
+    public function pulse() {
+        if !Motion.reduced-motion {
+            root.pressed = true;
+            press-timer.running = true;
+        }
+    }
+
+    GlassPanel {
+        width: root.width;
+        height: root.height;
+        radius: root.height / 2;
+        depth: false;
+        plate: root.plate;
+    }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: root.height / 2;
+        background: root.pressed ? Theme.fg.with-alpha(0.14) : transparent;
+        animate background {
+            duration: Motion.micro;
+            easing: Motion.ease-snappy;
+        }
+    }
+
+    if !root.loading && root.has-icon && root.label == "": AppsIcon {
+        x: (parent.width - 24px) / 2;
+        y: (parent.height - 24px) / 2;
+        kind: root.icon;
+        color: Theme.fg;
+        weight: root.icon-weight;
+    }
+
+    if !root.loading && root.has-icon && root.label != "": AppsIcon {
+        x: 20px;
+        y: (parent.height - 24px) / 2;
+        kind: root.icon;
+        color: Theme.fg;
+        weight: root.icon-weight;
+    }
+
+    if !root.loading && root.has-icon && root.label != "": Text {
+        x: 52px;
+        y: (parent.height - root.font-size * 1.2) / 2;
+        text: root.label;
+        font-family: "Inter";
+        font-size: root.font-size;
+        font-weight: 500;
+        color: Theme.fg;
+    }
+
+    if !root.loading && !root.has-icon && root.label != "": Text {
+        x: 0;
+        y: (parent.height - root.font-size * 1.2) / 2;
+        width: parent.width;
+        text: root.label;
+        horizontal-alignment: center;
+        font-family: "Inter";
+        font-size: root.font-size;
+        font-weight: 500;
+        color: Theme.fg;
+    }
+
+    if root.loading: Rectangle {
+        x: (parent.width - 22px) / 2;
+        y: (parent.height - 22px) / 2;
+        width: 22px;
+        height: 22px;
+
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-x: 0; viewbox-y: 0; viewbox-width: 22; viewbox-height: 22;
+            fill: transparent;
+            stroke: Theme.fg-faint;
+            stroke-width: 2.5px;
+            MoveTo { x: 11; y: 2; }
+            ArcTo { radius-x: 9; radius-y: 9; sweep: true; large-arc: true; x: 11; y: 20; }
+            ArcTo { radius-x: 9; radius-y: 9; sweep: true; large-arc: true; x: 11; y: 2; }
+        }
+        if root.progress > 0.01: Path {
+            width: 100%;
+            height: 100%;
+            viewbox-x: 0; viewbox-y: 0; viewbox-width: 22; viewbox-height: 22;
+            fill: transparent;
+            stroke: Theme.fg;
+            stroke-width: 2.5px;
+            stroke-line-cap: round;
+            MoveTo { x: 11; y: 2; }
+            ArcTo {
+                radius-x: 9;
+                radius-y: 9;
+                sweep: true;
+                large-arc: root.progress > 0.5;
+                x: 11 + 9 * sin(root.progress * 360deg);
+                y: 11 - 9 * cos(root.progress * 360deg);
+            }
+        }
+    }
+}
+
+// Primary solid liquid-metal button matching build_prototypes.py solid_button().
+// Uses exact pre-rendered 2x metal sprites for each standard button size.
+export component AppsSolidButton inherits Rectangle {
+    in property <string> label;
+    in property <AppsIconKind> icon;
+    in property <bool> has-icon: false;
+    in property <length> font-size: 17px;
+    in property <image> metal-dark;
+    in property <image> metal-light;
+    in property <bool> loading: false;
+    in property <float> progress: 0.0;
+
+    property <bool> pressed: false;
+    property <length> inset: (root.pressed && !Motion.reduced-motion) ? 2px : 0px;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed = false;
+        }
+    }
+
+    public function pulse() {
+        if !Motion.reduced-motion {
+            root.pressed = true;
+            press-timer.running = true;
+        }
+    }
+
+    animate inset {
+        duration: Motion.micro;
+        easing: Motion.ease-snappy;
+    }
+
+    Rectangle {
+        x: root.inset;
+        y: root.inset;
+        width: root.width - root.inset * 2;
+        height: root.height - root.inset * 2;
+        border-radius: self.height / 2;
+        background: Theme.solid;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: 20px;
+        drop-shadow-offset-y: 8px;
+
+        Image {
+            width: 100%;
+            height: 100%;
+            image-fit: fill;
+            source: Theme.dark ? root.metal-dark : root.metal-light;
+        }
+
+        if !root.loading && root.has-icon: AppsIcon {
+            x: 22px;
+            y: (parent.height - 24px) / 2;
+            kind: root.icon;
+            color: Theme.on-solid;
+            weight: 2.0px;
+        }
+
+        if !root.loading && root.has-icon: Text {
+            x: 54px;
+            y: (parent.height - root.font-size * 1.2) / 2;
+            text: root.label;
+            font-family: "Inter";
+            font-size: root.font-size;
+            font-weight: 600;
+            color: Theme.on-solid;
+        }
+
+        if !root.loading && !root.has-icon: Text {
+            x: 0;
+            y: (parent.height - root.font-size * 1.2) / 2;
+            width: parent.width;
+            text: root.label;
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: root.font-size;
+            font-weight: 600;
+            color: Theme.on-solid;
+        }
+
+        if root.loading: Rectangle {
+            x: (parent.width - 24px) / 2;
+            y: (parent.height - 24px) / 2;
+            width: 24px;
+            height: 24px;
+
+            Path {
+                width: 100%;
+                height: 100%;
+                viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+                fill: transparent;
+                stroke: Theme.on-solid.with-alpha(0.28);
+                stroke-width: 2.6px;
+                MoveTo { x: 12; y: 2; }
+                ArcTo { radius-x: 10; radius-y: 10; sweep: true; large-arc: true; x: 12; y: 22; }
+                ArcTo { radius-x: 10; radius-y: 10; sweep: true; large-arc: true; x: 12; y: 2; }
+            }
+            if root.progress > 0.01: Path {
+                width: 100%;
+                height: 100%;
+                viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+                fill: transparent;
+                stroke: Theme.on-solid;
+                stroke-width: 2.6px;
+                stroke-line-cap: round;
+                MoveTo { x: 12; y: 2; }
+                ArcTo {
+                    radius-x: 10;
+                    radius-y: 10;
+                    sweep: true;
+                    large-arc: root.progress > 0.5;
+                    x: 12 + 10 * sin(root.progress * 360deg);
+                    y: 12 - 10 * cos(root.progress * 360deg);
+                }
+            }
+        }
+    }
+}

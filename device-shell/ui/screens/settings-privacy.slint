@@ -1,0 +1,19 @@
+import { SettingsShell } from "../widgets/settings/shell.slint";
+
+// Screen 40, Settings -> Privacy: design/device-ui/screens/dark-40-settings-privacy.webp.
+export component SettingsPrivacyScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    shell := SettingsShell {
+        width: 100%;
+        height: 100%;
+        plate: root.plate;
+        initial-section: 4;
+        back => { root.back(); }
+    }
+
+    public function tapped(x: length, y: length) {
+        shell.tapped(x, y);
+    }
+}

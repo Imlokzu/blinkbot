@@ -1,0 +1,195 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { VideoTheme, VideoState } from "../widgets/video/state.slint";
+import { VideoThumb } from "../widgets/video/controls.slint";
+
+// Screen 21, Video library: design/device-ui/screens/dark-21-video-library.webp.
+// Flat surfaces; coordinates match build_prototypes.py video_library().
+export component VideoLibraryScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    property <int> pressed-continue: -1;
+    property <int> pressed-playlist: -1;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed-continue = -1;
+            root.pressed-playlist = -1;
+        }
+    }
+
+    function tap-continue(idx: int) {
+        if idx >= 0 && idx < 4 {
+            if !Motion.reduced-motion {
+                root.pressed-continue = idx;
+                press-timer.running = true;
+            }
+            if idx == 0 {
+                VideoState.select-player-video("tCY7p6dVAGE", "impl Rust: One Billion Row Challenge", "Jon Gjengset", 38217);
+            } else if idx == 1 {
+                VideoState.select-player-video("E7r0wUHrgjM", "Lecture 09: Memories and Consciousness", "caltech", 3355);
+            } else if idx == 2 {
+                VideoState.select-player-video("xpfGkudyhhE", "New Budget Espresso King!? - HiBrew H13 Review", "Tech Dunk and HiBREW Coffee", 739);
+            } else {
+                VideoState.select-player-video("E-b1-2OJu-g", "Smooth Piano Jazz Relaxing Music at Cofee Shop", "Harmony Jazz Relax", 1810);
+            }
+        }
+    }
+
+    function tap-playlist(idx: int) {
+        if idx >= 0 && idx < 3 {
+            if !Motion.reduced-motion {
+                root.pressed-playlist = idx;
+                press-timer.running = true;
+            }
+        }
+    }
+
+    background: VideoTheme.bg;
+
+    Text {
+        x: 40px;
+        y: 30px;
+        text: @tr("video-library" => "Library");
+        font-family: "Inter";
+        font-size: 32px;
+        font-weight: 600;
+        letter-spacing: -1.2px;
+        color: Theme.fg;
+    }
+
+    Text {
+        x: 40px;
+        y: 88px;
+        text: @tr("video-library" => "CONTINUE WATCHING");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.4px;
+        color: Theme.fg-muted;
+    }
+
+    for item[i] in [
+        { vid: "tCY7p6dVAGE", title: "impl Rust: One Billion Row Challenge", dur: "10:36:57", prog: 0.42 },
+        { vid: "E7r0wUHrgjM", title: "Lecture 09: Memories and Consciousness", dur: "55:55", prog: 0.77 },
+        { vid: "xpfGkudyhhE", title: "New Budget Espresso King!? - HiBrew H13 Review", dur: "12:19", prog: 0.20 },
+        { vid: "E-b1-2OJu-g", title: "Smooth Piano Jazz Relaxing Music at Cofee Shop", dur: "30:10", prog: 0.60 },
+    ]: Rectangle {
+        x: 40px + i * 184px;
+        y: 116px;
+        width: 168px;
+        height: 126px;
+
+        VideoThumb {
+            x: 0;
+            y: 0;
+            width: 168px;
+            height: 94px;
+            radius: 14px;
+            vid: item.vid;
+            duration-text: item.dur;
+            has-progress: true;
+            progress: item.prog;
+            pressed: root.pressed-continue == i;
+        }
+
+        Text {
+            x: 0;
+            y: 104px;
+            width: 168px;
+            text: item.title;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg;
+            overflow: elide;
+        }
+    }
+
+    Text {
+        x: 40px;
+        y: 270px;
+        text: @tr("video-library" => "PLAYLISTS");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.4px;
+        color: Theme.fg-muted;
+    }
+
+    for pl[i] in [
+        { name: @tr("video-library" => "Watch later"), count: @tr("video-library" => "12 videos"), vid: "pEK4Xjxs2Bg" },
+        { name: @tr("video-library" => "Liked"), count: @tr("video-library" => "230 videos"), vid: "t5-NlTpmOhw" },
+        { name: @tr("video-library" => "For bot: tonight"), count: @tr("video-library" => "8 videos"), vid: "L2B_g3Y505s" },
+    ]: Rectangle {
+        x: 40px + i * 248px;
+        y: 296px;
+        width: 224px;
+        height: 158px;
+
+        Rectangle {
+            x: 16px;
+            y: 0;
+            width: 192px;
+            height: 108px;
+            border-radius: 14px;
+            background: Theme.fg.with-alpha(0.12);
+        }
+
+        Rectangle {
+            x: 8px;
+            y: 6px;
+            width: 208px;
+            height: 112px;
+            border-radius: 14px;
+            background: Theme.fg.with-alpha(0.20);
+        }
+
+        VideoThumb {
+            x: 0;
+            y: 12px;
+            width: 224px;
+            height: 116px;
+            radius: 14px;
+            vid: pl.vid;
+            show-badge: false;
+            pressed: root.pressed-playlist == i;
+        }
+
+        Text {
+            x: 0;
+            y: 136px;
+            width: 144px;
+            text: pl.name;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            color: Theme.fg;
+            overflow: elide;
+        }
+
+        Text {
+            x: 144px;
+            y: 136px;
+            width: 80px;
+            text: pl.count;
+            horizontal-alignment: right;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+    }
+
+    public function tapped(x: length, y: length) {
+        if y >= 116px && y < 242px && x >= 40px && x < 760px {
+            tap-continue(floor((x - 40px) / 184px));
+        } else if y >= 296px && y < 454px && x >= 40px && x < 760px {
+            tap-playlist(floor((x - 40px) / 248px));
+        }
+    }
+}

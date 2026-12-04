@@ -1,0 +1,225 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { VideoTheme, VideoState } from "../widgets/video/state.slint";
+import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
+import {
+    VideoAvatar,
+    VideoChip,
+    VideoSearchPill,
+    VideoThumb,
+} from "../widgets/video/controls.slint";
+
+// Screen 17, Video search: design/device-ui/screens/dark-17-video-search.webp.
+// Flat surfaces; coordinates match build_prototypes.py video_search().
+export component VideoSearchScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    property <int> active-chip: 0;
+    property <int> active-row: -1;
+    property <int> pressed-row: -1;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed-row = -1;
+        }
+    }
+
+    function select-row(idx: int) {
+        if idx >= 0 && idx < 3 {
+            root.active-row = idx;
+            if !Motion.reduced-motion {
+                root.pressed-row = idx;
+                press-timer.running = true;
+            }
+            if idx == 0 {
+                VideoState.select-player-video("ydyOKIzOp5I", "Walking in LVIV / Ukraine - 4K 60fps (UHD)", "POPtravel", 3447);
+            } else if idx == 1 {
+                VideoState.select-player-video("evLObxKOiEQ", "Lviv city center walk", "Fragmenta Vitae", 400);
+            } else {
+                VideoState.select-player-video("FdRN-LZIZrw", "11 Dishes to try in UKRAINE | SO DELICIOUS!", "Peregrination", 823);
+            }
+        }
+    }
+
+    background: VideoTheme.bg;
+
+    search-pill := VideoSearchPill {
+        x: 40px;
+        y: 28px;
+        width: 720px;
+        height: 60px;
+        text: @tr("video-search" => "lviv walking tour");
+        placeholder: false;
+    }
+
+    chips-row := HorizontalLayout {
+        x: 40px;
+        y: 104px;
+        height: 40px;
+        spacing: 8px;
+
+        chip0 := VideoChip { chip-height: 40px; label: @tr("video-search" => "Videos"); active: root.active-chip == 0; }
+        chip1 := VideoChip { chip-height: 40px; label: @tr("video-search" => "Channels"); active: root.active-chip == 1; }
+        chip2 := VideoChip { chip-height: 40px; label: @tr("video-search" => "Playlists"); active: root.active-chip == 2; }
+        chip3 := VideoChip { chip-height: 40px; label: @tr("video-search" => "Over 20 min"); active: root.active-chip == 3; }
+        chip4 := VideoChip { chip-height: 40px; label: @tr("video-search" => "4K"); active: root.active-chip == 4; }
+    }
+
+    for row[r] in [
+        {
+            vid: "ydyOKIzOp5I",
+            cid: "UClODDXeUIz1-FaKyN8dsNrA",
+            title: "Walking in LVIV / Ukraine - 4K 60fps (UHD)",
+            views: @tr("video-search" => "33K views"),
+            channel: "POPtravel",
+            dur: "57:27",
+            long: true,
+            is-4k: true,
+        },
+        {
+            vid: "evLObxKOiEQ",
+            cid: "UCv6k5WVENPhHXosNoPBlMXA",
+            title: "Lviv city center walk",
+            views: @tr("video-search" => "115 views"),
+            channel: "Fragmenta Vitae",
+            dur: "6:40",
+            long: false,
+            is-4k: false,
+        },
+        {
+            vid: "FdRN-LZIZrw",
+            cid: "UCFdjVmQMOaKP2nCUlZKt7Qw",
+            title: "11 Dishes to try in UKRAINE | SO DELICIOUS!",
+            views: @tr("video-search" => "6.8K views"),
+            channel: "Peregrination",
+            dur: "13:43",
+            long: false,
+            is-4k: false,
+        },
+    ]: Rectangle {
+        x: 32px;
+        y: 160px + r * 102px;
+        width: 736px;
+        height: 98px;
+        border-radius: 18px;
+        background: root.pressed-row == r ? VideoTheme.surface2
+            : root.active-row == r ? VideoTheme.surface.with-alpha(0.6)
+            : transparent;
+        opacity: (root.active-chip == 3 && !row.long) || (root.active-chip == 4 && !row.is-4k) ? 0.35 : 1.0;
+
+        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
+
+        VideoThumb {
+            x: 8px;
+            y: 4px;
+            width: 160px;
+            height: 90px;
+            radius: 14px;
+            vid: row.vid;
+            duration-text: row.dur;
+        }
+
+        Text {
+            x: 188px;
+            y: 6px;
+            width: 520px;
+            text: row.title;
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: 600;
+            color: Theme.fg;
+            overflow: elide;
+        }
+
+        Text {
+            x: 188px;
+            y: 32px;
+            width: 520px;
+            text: row.views;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+
+        VideoAvatar {
+            x: 188px;
+            y: 58px;
+            size: 24px;
+            cid: row.cid;
+        }
+
+        Text {
+            x: 220px;
+            y: 61px;
+            width: 260px;
+            text: row.channel;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+
+        if r == 0: Rectangle {
+            x: 488px;
+            y: 54px;
+            width: 240px;
+            height: 32px;
+            border-radius: 16px;
+            background: VideoTheme.surface;
+
+            VideoIcon {
+                x: 12px;
+                y: 4px;
+                kind: VideoIconKind.sparkle;
+                color: Theme.fg;
+                weight: 1.6px;
+            }
+
+            Text {
+                x: 42px;
+                y: 0;
+                width: 190px;
+                height: 32px;
+                text: @tr("video-search" => "Longest: 57 min, 4K");
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg;
+                overflow: elide;
+            }
+        }
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= 40px && x < 760px && y >= 28px && y < 88px {
+            if x >= 706px {
+                search-pill.pulse-mic();
+            } else {
+                search-pill.pulse-pill();
+            }
+        } else if y >= 104px && y < 144px {
+            if x >= chips-row.x + chip0.x && x < chips-row.x + chip0.x + chip0.width {
+                root.active-chip = 0;
+            } else if x >= chips-row.x + chip1.x && x < chips-row.x + chip1.x + chip1.width {
+                root.active-chip = 1;
+            } else if x >= chips-row.x + chip2.x && x < chips-row.x + chip2.x + chip2.width {
+                root.active-chip = 2;
+            } else if x >= chips-row.x + chip3.x && x < chips-row.x + chip3.x + chip3.width {
+                root.active-chip = 3;
+            } else if x >= chips-row.x + chip4.x && x < chips-row.x + chip4.x + chip4.width {
+                root.active-chip = 4;
+            }
+        } else if x >= 32px && x < 768px && y >= 160px && y < 466px {
+            select-row(floor((y - 160px) / 102px));
+        }
+    }
+}

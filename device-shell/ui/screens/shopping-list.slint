@@ -1,0 +1,335 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { GlassPanel } from "../glass.slint";
+import { Face, FaceState } from "../face.slint";
+import {
+    AppsBackdropScrim,
+    AppsSolidButton,
+} from "../widgets/apps/controls.slint";
+import { AppsIcon, AppsIconKind } from "../widgets/apps/icon.slint";
+
+component ShoppingRow inherits Rectangle {
+    in property <string> name;
+    in property <string> qty: "";
+    in-out property <bool> done: false;
+    in property <bool> show-divider: true;
+
+    width: 456px;
+    height: 48px;
+
+    property <float> row-opacity: root.done ? 0.45 : 1.0;
+    animate row-opacity {
+        duration: Motion.snappy;
+        easing: Motion.ease-snappy;
+    }
+
+    // Unchecked ring (28x28 at x=20, y=6).
+    Rectangle {
+        x: 20px;
+        y: 6px;
+        width: 28px;
+        height: 28px;
+        border-radius: 14px;
+        border-width: 2px;
+        border-color: Theme.fg-muted;
+        opacity: root.done ? 0.0 : 1.0;
+
+        animate opacity {
+            duration: Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+    }
+
+    // Checked liquid-metal disc.
+    Rectangle {
+        x: 20px;
+        y: 6px;
+        width: 28px;
+        height: 28px;
+        border-radius: 14px;
+        background: Theme.solid;
+        opacity: root.done ? 1.0 : 0.0;
+
+        animate opacity {
+            duration: Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+
+        Image {
+            width: 100%;
+            height: 100%;
+            image-fit: fill;
+            source: Theme.dark
+                ? @image-url("../../../design/device-ui/assets/metal/chrome-e-28x28-r0.png")
+                : @image-url("../../../design/device-ui/assets/metal/gunmetal-e-28x28-r0.png");
+        }
+
+        AppsIcon {
+            x: 2px;
+            y: 2px;
+            kind: AppsIconKind.check;
+            color: Theme.on-solid;
+            weight: 2.4px;
+        }
+    }
+
+    lbl := Text {
+        x: 64px;
+        y: 8px;
+        text: root.name;
+        font-family: "Inter";
+        font-size: 19px;
+        font-weight: 400;
+        color: Theme.fg;
+        opacity: root.row-opacity;
+    }
+
+    // Sweeping strikethrough (160 ms snappy per MOTION.md §4).
+    Rectangle {
+        x: 64px;
+        y: 19px;
+        width: root.done ? lbl.preferred-width : 0px;
+        height: 1.5px;
+        background: Theme.fg-muted;
+        opacity: root.done ? 0.85 : 0.0;
+
+        animate width {
+            duration: Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+        animate opacity {
+            duration: Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+    }
+
+    if root.qty != "": Text {
+        x: 340px;
+        y: 10px;
+        width: 96px;
+        text: root.qty;
+        horizontal-alignment: right;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        opacity: root.row-opacity;
+    }
+
+    if root.show-divider: Rectangle {
+        x: 64px;
+        y: 44px;
+        width: 372px;
+        height: 1px;
+        background: Theme.fg.with-alpha(0.08);
+    }
+}
+
+// Screen 30, Shopping list: design/device-ui/screens/dark-30-shopping-list.webp.
+// Touch check-off on the left card; bot face voice-add panel on the right.
+export component ShoppingListScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    property <bool> voice-listening: false;
+    property <bool> extra-visible: false;
+    property <bool> extra-done: false;
+
+    property <int> bought-count: (r0.done ? 1 : 0) + (r1.done ? 1 : 0) + (r2.done ? 1 : 0)
+        + (r3.done ? 1 : 0) + (r4.done ? 1 : 0) + (r5.done ? 1 : 0) + (r6.done ? 1 : 0)
+        + (root.extra-visible && root.extra-done ? 1 : 0);
+    property <int> total-count: root.extra-visible ? 8 : 7;
+
+    voice-timer := Timer {
+        interval: 1400ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.voice-listening = false;
+            root.extra-visible = true;
+        }
+    }
+
+    AppsBackdropScrim {
+        plate: root.plate;
+        scrim-alpha: 0.5;
+    }
+
+    Text {
+        x: 40px;
+        y: 34px;
+        text: @tr("shopping-list" => "Shopping list");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    Text {
+        x: 340px;
+        y: 44px;
+        text: @tr("shopping-list" => "{0} of {1} bought", root.bought-count, root.total-count);
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+    }
+
+    // Left list glass panel (40, 92, 456, 356, r=32).
+    list-card := GlassPanel {
+        x: 40px;
+        y: 92px;
+        width: 456px;
+        height: 356px;
+        radius: 32px;
+        plate: root.plate;
+
+        Rectangle {
+            x: 0;
+            y: 16px;
+            width: 456px;
+            height: 332px;
+            clip: true;
+
+            r0 := ShoppingRow {
+                x: 0; y: 0px;
+                name: @tr("shopping-list" => "Eggs");
+                qty: @tr("shopping-list" => "10 pcs");
+                done: false;
+            }
+            r1 := ShoppingRow {
+                x: 0; y: 48px;
+                name: @tr("shopping-list" => "Cheese");
+                done: false;
+            }
+            r2 := ShoppingRow {
+                x: 0; y: 96px;
+                name: @tr("shopping-list" => "Apples");
+                qty: @tr("shopping-list" => "1 kg");
+                done: false;
+            }
+            r3 := ShoppingRow {
+                x: 0; y: 144px;
+                name: @tr("shopping-list" => "Buckwheat");
+                done: false;
+            }
+            r4 := ShoppingRow {
+                x: 0; y: 192px;
+                name: @tr("shopping-list" => "Milk");
+                done: true;
+            }
+            r5 := ShoppingRow {
+                x: 0; y: 240px;
+                name: @tr("shopping-list" => "Bread");
+                done: true;
+            }
+            r6 := ShoppingRow {
+                x: 0; y: 288px;
+                name: @tr("shopping-list" => "Coffee");
+                done: true;
+                show-divider: root.extra-visible;
+            }
+        }
+    }
+
+    // Right voice-add glass panel (512, 92, 248, 356, r=32).
+    voice-card := GlassPanel {
+        x: 512px;
+        y: 92px;
+        width: 248px;
+        height: 356px;
+        radius: 32px;
+        plate: root.plate;
+
+        // Bot face centred at (636, 170) -> (124, 78) inside card, scale 1.1.
+        // 70% radial stop keeps alpha hitting 0 inside the box without a hard edge.
+        Rectangle {
+            x: 14px;
+            y: 3px;
+            width: 220px;
+            height: 150px;
+            border-radius: 75px;
+            background: @radial-gradient(ellipse, Theme.eye-glow.with-alpha(0.367) 0%, Theme.eye-glow.with-alpha(0) 70%);
+        }
+        Face {
+            x: 24px;
+            y: 18px;
+            width: 200px;
+            height: 120px;
+            state: root.voice-listening ? FaceState.listening : FaceState.idle;
+            scale: 1.1;
+            halo: false;
+            level: root.voice-listening ? 0.55 : 0.0;
+            eye-open: Shell.eye-open;
+        }
+
+        Text {
+            x: 0;
+            y: 144px;
+            width: 248px;
+            text: root.voice-listening
+                ? @tr("shopping-list" => "Listening...")
+                : @tr("shopping-list" => "Say what to add");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 19px;
+            font-weight: 600;
+            color: Theme.fg;
+        }
+
+        Text {
+            x: 20px;
+            y: 174px;
+            width: 208px;
+            text: @tr("shopping-list" => "\"Add tomatoes and two kilos of potatoes\"");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            wrap: word-wrap;
+        }
+
+        voice-btn := AppsSolidButton {
+            x: 24px;
+            y: 276px;
+            width: 200px;
+            height: 56px;
+            font-size: 16px;
+            has-icon: true;
+            icon: AppsIconKind.mic;
+            label: @tr("shopping-list" => "Add by voice");
+            metal-dark: @image-url("../../../design/device-ui/assets/metal/chrome-r-200x56-r28.png");
+            metal-light: @image-url("../../../design/device-ui/assets/metal/gunmetal-r-200x56-r28.png");
+        }
+    }
+
+    function toggle-row(idx: int) {
+        if idx == 0 { r0.done = !r0.done; }
+        else if idx == 1 { r1.done = !r1.done; }
+        else if idx == 2 { r2.done = !r2.done; }
+        else if idx == 3 { r3.done = !r3.done; }
+        else if idx == 4 { r4.done = !r4.done; }
+        else if idx == 5 { r5.done = !r5.done; }
+        else if idx == 6 { r6.done = !r6.done; }
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= 536px && x < 736px && y >= 368px && y < 424px {
+            voice-btn.pulse();
+            root.voice-listening = !root.voice-listening;
+            if root.voice-listening {
+                voice-timer.running = true;
+            } else {
+                voice-timer.running = false;
+            }
+        } else if x >= 40px && x < 496px && y >= 108px && y < 444px {
+            let row = floor((y - 108px) / 48px);
+            if row >= 0 && row < 7 {
+                toggle-row(row);
+            }
+        }
+    }
+}

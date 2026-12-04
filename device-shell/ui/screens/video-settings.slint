@@ -1,0 +1,434 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { VideoAssets } from "../widgets/video/assets.slint";
+import { VideoState } from "../widgets/video/state.slint";
+import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
+import {
+    VideoPlayerBar,
+    VideoSwitch,
+} from "../widgets/video/controls.slint";
+
+// Screen 23, Video settings: design/device-ui/screens/dark-23-video-settings.webp.
+// Solid dark sheet over dimmed video playback; sub-pages cross-slide 180 ms.
+export component VideoSettingsScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    // 0 = main list, 1 = quality, 2 = speed, 3 = subtitles.
+    property <int> sub-page: 0;
+    property <int> pressed-row: -1;
+    property <bool> scrub-active: false;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed-row = -1;
+            root.scrub-active = false;
+        }
+    }
+
+    function flash-row(idx: int) {
+        if !Motion.reduced-motion {
+            root.pressed-row = idx;
+            press-timer.running = true;
+        }
+    }
+
+    background: #000000;
+
+    // Dimmed video frame + bottom control bar.
+    Image {
+        width: 100%;
+        height: 100%;
+        source: VideoAssets.thumb(VideoState.current-vid);
+        image-fit: cover;
+    }
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: Theme.design-w;
+        height: 130px;
+        background: @linear-gradient(180deg, #000000b3 0%, #00000000 100%);
+    }
+
+    Rectangle {
+        x: 0;
+        y: 250px;
+        width: Theme.design-w;
+        height: 230px;
+        background: @linear-gradient(180deg, #00000000 0%, #000000d9 100%);
+    }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #00000059;
+    }
+
+    bar := VideoPlayerBar {
+        x: 24px;
+        y: 392px;
+        progress: VideoState.progress;
+        buffered: VideoState.buffered;
+        duration-secs: VideoState.duration-secs;
+        sponsorblock-on: VideoState.sponsorblock-on;
+        captions-on: VideoState.captions-on;
+        speed-label: VideoState.speed-label();
+        scrub-active: root.scrub-active;
+    }
+
+    // Settings sheet (368x352 at x=392, y=32, r=28).
+    Rectangle {
+        x: 392px;
+        y: 32px;
+        width: 368px;
+        height: 352px;
+        border-radius: 28px;
+        background: #1c1c1f;
+        drop-shadow-color: #00000099;
+        drop-shadow-blur: 40px;
+        drop-shadow-offset-y: 16px;
+        clip: true;
+
+        // Main settings page.
+        Rectangle {
+            x: root.sub-page == 0 ? 0px : (Motion.reduced-motion ? 0px : -368px);
+            y: 0;
+            width: 368px;
+            height: 352px;
+            opacity: root.sub-page == 0 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+
+            animate x {
+                duration: Motion.reduced-motion ? 0ms : 180ms;
+                easing: Motion.ease-snappy;
+            }
+            animate opacity {
+                duration: Motion.reduced-motion ? 120ms : 180ms;
+                easing: Motion.ease-snappy;
+            }
+
+            Text {
+                x: 24px;
+                y: 20px;
+                text: @tr("video-settings" => "Video settings");
+                font-family: "Inter";
+                font-size: 19px;
+                font-weight: 600;
+                color: #ffffff;
+            }
+
+            for row[i] in [
+                {
+                    label: @tr("video-settings" => "Quality"),
+                    sub: VideoState.quality-label(),
+                    is-switch: false,
+                    on: false,
+                },
+                {
+                    label: @tr("video-settings" => "Speed"),
+                    sub: VideoState.speed-label(),
+                    is-switch: false,
+                    on: false,
+                },
+                {
+                    label: @tr("video-settings" => "Subtitles"),
+                    sub: VideoState.subtitle-idx == 0 ? @tr("video-settings" => "Ukrainian, auto-translate")
+                        : VideoState.subtitle-idx == 1 ? @tr("video-settings" => "Ukrainian")
+                        : VideoState.subtitle-idx == 2 ? @tr("video-settings" => "English")
+                        : @tr("video-settings" => "Off"),
+                    is-switch: false,
+                    on: false,
+                },
+                {
+                    label: @tr("video-settings" => "Skip segments"),
+                    sub: @tr("video-settings" => "SponsorBlock"),
+                    is-switch: true,
+                    on: VideoState.sponsorblock-on,
+                },
+                {
+                    label: @tr("video-settings" => "Audio only"),
+                    sub: @tr("video-settings" => "Screen turns off"),
+                    is-switch: true,
+                    on: VideoState.audio-only,
+                },
+            ]: Rectangle {
+                x: 0;
+                y: 60px + i * 56px;
+                width: 368px;
+                height: 50px;
+                background: root.pressed-row == i ? #ffffff18 : transparent;
+                animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+                Text {
+                    x: 24px;
+                    y: 2px;
+                    width: 260px;
+                    text: row.label;
+                    font-family: "Inter";
+                    font-size: 17px;
+                    font-weight: 500;
+                    color: #ffffff;
+                    overflow: elide;
+                }
+
+                Text {
+                    x: 24px;
+                    y: 24px;
+                    width: 260px;
+                    text: row.sub;
+                    font-family: "Inter";
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: #ffffffa8;
+                    overflow: elide;
+                }
+
+                if !row.is-switch: VideoIcon {
+                    x: 328px;
+                    y: 8px;
+                    kind: VideoIconKind.chevron;
+                    color: #ffffffa8;
+                    weight: 1.8px;
+                }
+
+                if row.is-switch: VideoSwitch {
+                    x: 298px;
+                    y: 4px;
+                    on: row.on;
+                }
+
+                if i < 4: Rectangle {
+                    x: 24px;
+                    y: 50px;
+                    width: 320px;
+                    height: 1px;
+                    background: #ffffff1f;
+                }
+            }
+        }
+
+        // Sub-page (Quality / Speed / Subtitles) cross-sliding from right in 180 ms.
+        Rectangle {
+            x: root.sub-page > 0 ? 0px : (Motion.reduced-motion ? 0px : 368px);
+            y: 0;
+            width: 368px;
+            height: 352px;
+            opacity: root.sub-page > 0 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+
+            animate x {
+                duration: Motion.reduced-motion ? 0ms : 180ms;
+                easing: Motion.ease-snappy;
+            }
+            animate opacity {
+                duration: Motion.reduced-motion ? 120ms : 180ms;
+                easing: Motion.ease-snappy;
+            }
+
+            VideoIcon {
+                x: 18px;
+                y: 20px;
+                kind: VideoIconKind.back;
+                color: #ffffff;
+                weight: 2.0px;
+            }
+
+            Text {
+                x: 52px;
+                y: 20px;
+                text: root.sub-page == 1 ? @tr("video-settings" => "Quality")
+                    : root.sub-page == 2 ? @tr("video-settings" => "Speed")
+                    : @tr("video-settings" => "Subtitles");
+                font-family: "Inter";
+                font-size: 19px;
+                font-weight: 600;
+                color: #ffffff;
+            }
+
+            if root.sub-page == 1: Rectangle {
+                x: 0;
+                y: 62px;
+                width: 368px;
+                height: 260px;
+
+                for opt[i] in ["1080p", "720p", "480p", "360p"]: Rectangle {
+                    x: 0;
+                    y: i * 56px;
+                    width: 368px;
+                    height: 52px;
+
+                    Text {
+                        x: 24px;
+                        y: 14px;
+                        text: opt;
+                        font-family: "Inter";
+                        font-size: 17px;
+                        font-weight: VideoState.quality-idx == i ? 600 : 500;
+                        color: VideoState.quality-idx == i ? #ffffff : #ffffffa8;
+                    }
+
+                    if VideoState.quality-idx == i: VideoIcon {
+                        x: 320px;
+                        y: 14px;
+                        kind: VideoIconKind.check;
+                        color: #ffffff;
+                        weight: 2.2px;
+                    }
+
+                    if i < 3: Rectangle {
+                        x: 24px;
+                        y: 51px;
+                        width: 320px;
+                        height: 1px;
+                        background: #ffffff1f;
+                    }
+                }
+            }
+
+            if root.sub-page == 2: Rectangle {
+                x: 0;
+                y: 62px;
+                width: 368px;
+                height: 280px;
+
+                for opt[i] in ["0.75×", "1.0×", "1.25×", "1.5×", "2.0×"]: Rectangle {
+                    x: 0;
+                    y: i * 54px;
+                    width: 368px;
+                    height: 50px;
+
+                    Text {
+                        x: 24px;
+                        y: 13px;
+                        text: opt;
+                        font-family: "Inter";
+                        font-size: 17px;
+                        font-weight: VideoState.speed-idx == i ? 600 : 500;
+                        color: VideoState.speed-idx == i ? #ffffff : #ffffffa8;
+                    }
+
+                    if VideoState.speed-idx == i: VideoIcon {
+                        x: 320px;
+                        y: 13px;
+                        kind: VideoIconKind.check;
+                        color: #ffffff;
+                        weight: 2.2px;
+                    }
+
+                    if i < 4: Rectangle {
+                        x: 24px;
+                        y: 49px;
+                        width: 320px;
+                        height: 1px;
+                        background: #ffffff1f;
+                    }
+                }
+            }
+
+            if root.sub-page == 3: Rectangle {
+                x: 0;
+                y: 62px;
+                width: 368px;
+                height: 260px;
+
+                for opt[i] in [
+                    @tr("video-settings" => "Ukrainian, auto-translate"),
+                    @tr("video-settings" => "Ukrainian"),
+                    @tr("video-settings" => "English"),
+                    @tr("video-settings" => "Off"),
+                ]: Rectangle {
+                    x: 0;
+                    y: i * 56px;
+                    width: 368px;
+                    height: 52px;
+
+                    Text {
+                        x: 24px;
+                        y: 14px;
+                        width: 280px;
+                        text: opt;
+                        font-family: "Inter";
+                        font-size: 17px;
+                        font-weight: VideoState.subtitle-idx == i ? 600 : 500;
+                        color: VideoState.subtitle-idx == i ? #ffffff : #ffffffa8;
+                        overflow: elide;
+                    }
+
+                    if VideoState.subtitle-idx == i: VideoIcon {
+                        x: 320px;
+                        y: 14px;
+                        kind: VideoIconKind.check;
+                        color: #ffffff;
+                        weight: 2.2px;
+                    }
+
+                    if i < 3: Rectangle {
+                        x: 24px;
+                        y: 51px;
+                        width: 320px;
+                        height: 1px;
+                        background: #ffffff1f;
+                    }
+                }
+            }
+        }
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= 392px && x < 760px && y >= 32px && y < 384px {
+            if root.sub-page == 0 {
+                if y >= 92px && y < 372px {
+                    if y < 148px {
+                        flash-row(0);
+                        root.sub-page = 1;
+                    } else if y < 204px {
+                        flash-row(1);
+                        root.sub-page = 2;
+                    } else if y < 260px {
+                        flash-row(2);
+                        root.sub-page = 3;
+                    } else if y < 316px {
+                        flash-row(3);
+                        VideoState.sponsorblock-on = !VideoState.sponsorblock-on;
+                    } else {
+                        flash-row(4);
+                        VideoState.audio-only = !VideoState.audio-only;
+                    }
+                }
+            } else {
+                if y < 94px && x < 540px {
+                    root.sub-page = 0;
+                } else if root.sub-page == 1 && y >= 94px && y < 318px {
+                    VideoState.quality-idx = clamp(floor((y - 94px) / 56px), 0, 3);
+                    root.sub-page = 0;
+                } else if root.sub-page == 2 && y >= 94px && y < 364px {
+                    VideoState.speed-idx = clamp(floor((y - 94px) / 54px), 0, 4);
+                    root.sub-page = 0;
+                } else if root.sub-page == 3 && y >= 94px && y < 318px {
+                    VideoState.subtitle-idx = clamp(floor((y - 94px) / 56px), 0, 3);
+                    VideoState.captions-on = VideoState.subtitle-idx != 3;
+                    root.sub-page = 0;
+                }
+            }
+        } else if x >= 24px && x < 776px && y >= 392px && y < 460px {
+            if x >= 142px && x < 488px {
+                if !Motion.reduced-motion {
+                    root.scrub-active = true;
+                    press-timer.running = true;
+                }
+                VideoState.set-progress((x - 150px) / 330px);
+            } else if x >= 594px && x < 638px {
+                VideoState.captions-on = !VideoState.captions-on;
+            } else if x >= 640px && x < 700px {
+                bar.pulse-speed();
+                VideoState.cycle-speed();
+            }
+        } else if root.sub-page > 0 {
+            root.sub-page = 0;
+        }
+    }
+}

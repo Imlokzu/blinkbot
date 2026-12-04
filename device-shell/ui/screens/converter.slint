@@ -1,0 +1,452 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { GlassPanel } from "../glass.slint";
+import { AppsBackdropScrim } from "../widgets/apps/controls.slint";
+import { AppsIcon, AppsIconKind } from "../widgets/apps/icon.slint";
+
+component CategoryChip inherits Rectangle {
+    in property <image> plate;
+    in property <string> label;
+    in property <bool> active: false;
+
+    height: 40px;
+    width: max(56px, lbl.preferred-width + 28px);
+
+    GlassPanel {
+        width: parent.width;
+        height: 40px;
+        radius: 20px;
+        depth: false;
+        plate: root.plate;
+        opacity: root.active ? 0.0 : 1.0;
+        visible: self.opacity > 0.01;
+        animate opacity {
+            duration: Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: 40px;
+        border-radius: 20px;
+        clip: true;
+        background: Theme.solid;
+        opacity: root.active ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity {
+            duration: Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+
+        Image {
+            width: 100%;
+            height: 100%;
+            image-fit: fill;
+            source: root.width <= 76px
+                ? (Theme.dark ? @image-url("../../../design/device-ui/assets/metal/chrome-r-74x40-r20.png")
+                              : @image-url("../../../design/device-ui/assets/metal/gunmetal-r-74x40-r20.png"))
+                : (Theme.dark ? @image-url("../../../design/device-ui/assets/metal/chrome-r-140x40-r20.png")
+                              : @image-url("../../../design/device-ui/assets/metal/gunmetal-r-140x40-r20.png"));
+        }
+    }
+
+    lbl := Text {
+        x: (parent.width - self.width) / 2;
+        y: 0;
+        height: 40px;
+        text: root.label;
+        vertical-alignment: center;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: root.active ? 600 : 500;
+        color: root.active ? Theme.on-solid : Theme.fg;
+    }
+}
+
+component ValueCard inherits GlassPanel {
+    in property <string> unit;
+    in property <string> val;
+    in property <bool> focused: false;
+    in property <bool> rolling: false;
+
+    width: 380px;
+    height: 140px;
+    radius: 30px;
+
+    if root.focused: Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 30px;
+        border-width: 1.5px;
+        border-color: Theme.fg.with-alpha(0.5);
+    }
+
+    Text {
+        x: 24px;
+        y: 24px;
+        width: 332px;
+        text: root.unit;
+        font-family: "Inter";
+        font-size: 16px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+    }
+
+    // Subtle digit roll settle on keypad input / swap.
+    Text {
+        x: 22px;
+        y: (root.rolling && !Motion.reduced-motion) ? 55px : 50px;
+        width: 336px;
+        text: root.val;
+        font-family: "Inter";
+        font-size: 60px;
+        font-weight: 300;
+        letter-spacing: -2px;
+        color: Theme.fg;
+        opacity: (root.rolling && !Motion.reduced-motion) ? 0.55 : 1.0;
+        overflow: elide;
+
+        animate y, opacity {
+            duration: Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+    }
+}
+
+// Screen 31, Converter: design/device-ui/screens/dark-31-converter.webp.
+// Category chips, dual value cards with animated swap, and 3x4 keypad.
+export component ConverterScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    property <int> category: 0; // 0 Weight, 1 Length, 2 Volume, 3 Temperature
+    property <bool> swapped: false;
+    property <int> pressed-key: -1;
+    property <bool> digit-rolling: false;
+
+    // Input value stored in hundredths (x100) or integer input state for clean
+    // Slint arithmetic without float formatting drift.
+    property <string> input-text: "250";
+    property <float> input-num: 250.0;
+    property <bool> has-decimal: false;
+    property <int> decimal-places: 0;
+
+    key-timer := Timer {
+        interval: 80ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed-key = -1;
+        }
+    }
+
+    roll-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.digit-rolling = false;
+        }
+    }
+
+    function trigger-roll() {
+        if !Motion.reduced-motion {
+            root.digit-rolling = true;
+            roll-timer.running = true;
+        }
+    }
+
+    function top-unit() -> string {
+        if root.category == 0 {
+            return root.swapped ? @tr("converter" => "ounces") : @tr("converter" => "grams");
+        } else if root.category == 1 {
+            return root.swapped ? @tr("converter" => "inches") : @tr("converter" => "centimetres");
+        } else if root.category == 2 {
+            return root.swapped ? @tr("converter" => "cups") : @tr("converter" => "millilitres");
+        }
+        return root.swapped ? @tr("converter" => "Fahrenheit") : @tr("converter" => "Celsius");
+    }
+
+    function bottom-unit() -> string {
+        if root.category == 0 {
+            return root.swapped ? @tr("converter" => "grams") : @tr("converter" => "ounces");
+        } else if root.category == 1 {
+            return root.swapped ? @tr("converter" => "centimetres") : @tr("converter" => "inches");
+        } else if root.category == 2 {
+            return root.swapped ? @tr("converter" => "millilitres") : @tr("converter" => "cups");
+        }
+        return root.swapped ? @tr("converter" => "Celsius") : @tr("converter" => "Fahrenheit");
+    }
+
+    function converted-float() -> float {
+        if root.category == 0 {
+            return root.swapped ? root.input-num * 28.3495 : root.input-num / 28.3495;
+        } else if root.category == 1 {
+            return root.swapped ? root.input-num * 2.54 : root.input-num / 2.54;
+        } else if root.category == 2 {
+            return root.swapped ? root.input-num * 236.588 : root.input-num / 236.588;
+        }
+        return root.swapped ? (root.input-num - 32.0) * 5.0 / 9.0 : root.input-num * 9.0 / 5.0 + 32.0;
+    }
+
+    // Formats to two decimal places using the localised decimal separator.
+    property <int> conv-scaled: round(converted-float() * 100.0);
+    property <int> conv-whole: floor(abs(conv-scaled) / 100);
+    property <int> conv-frac: mod(abs(conv-scaled), 100);
+    property <string> conv-sign: conv-scaled < 0 ? "-" : "";
+    property <string> sep: @tr("converter" => ".");
+    property <string> conv-text: conv-sign + conv-whole + sep
+        + (conv-frac < 10 ? "0" + conv-frac : conv-frac + "");
+
+    function press-digit(d: int) {
+        if root.has-decimal {
+            if root.decimal-places < 2 {
+                root.decimal-places += 1;
+                root.input-text = root.input-text + d;
+                root.input-num = root.input-num + d / (root.decimal-places == 1 ? 10.0 : 100.0);
+                trigger-roll();
+            }
+        } else if root.input-text == "0" {
+            root.input-text = "" + d;
+            root.input-num = d * 1.0;
+            trigger-roll();
+        } else if root.input-num < 99999 {
+            root.input-text = root.input-text + d;
+            root.input-num = root.input-num * 10.0 + d;
+            trigger-roll();
+        }
+    }
+
+    function press-decimal() {
+        if !root.has-decimal {
+            root.has-decimal = true;
+            root.input-text = root.input-text + root.sep;
+        }
+    }
+
+    function press-clear-step() {
+        root.input-text = "0";
+        root.input-num = 0.0;
+        root.has-decimal = false;
+        root.decimal-places = 0;
+        trigger-roll();
+    }
+
+    function set-category(cat: int) {
+        root.category = cat;
+        root.swapped = false;
+        root.has-decimal = false;
+        root.decimal-places = 0;
+        if cat == 0 {
+            root.input-text = "250";
+            root.input-num = 250.0;
+        } else if cat == 1 {
+            root.input-text = "100";
+            root.input-num = 100.0;
+        } else if cat == 2 {
+            root.input-text = "500";
+            root.input-num = 500.0;
+        } else {
+            root.input-text = "20";
+            root.input-num = 20.0;
+        }
+        trigger-roll();
+    }
+
+    AppsBackdropScrim {
+        plate: root.plate;
+        scrim-alpha: 0.5;
+    }
+
+    Text {
+        x: 40px;
+        y: 34px;
+        text: @tr("converter" => "Converter");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    chips-row := HorizontalLayout {
+        x: 40px;
+        y: 88px;
+        height: 40px;
+        spacing: 8px;
+
+        c0 := CategoryChip { plate: root.plate; label: @tr("converter" => "Weight"); active: root.category == 0; }
+        c1 := CategoryChip { plate: root.plate; label: @tr("converter" => "Length"); active: root.category == 1; }
+        c2 := CategoryChip { plate: root.plate; label: @tr("converter" => "Volume"); active: root.category == 2; }
+        c3 := CategoryChip { plate: root.plate; label: @tr("converter" => "Temperature"); active: root.category == 3; }
+    }
+
+    // Two value cards (x=40, y=148 and y=304).
+    card-top := ValueCard {
+        x: 40px;
+        y: 148px;
+        plate: root.plate;
+        unit: top-unit();
+        val: root.input-text;
+        focused: true;
+        rolling: root.digit-rolling;
+    }
+
+    card-bottom := ValueCard {
+        x: 40px;
+        y: 304px;
+        plate: root.plate;
+        unit: bottom-unit();
+        val: root.conv-text;
+        focused: false;
+        rolling: root.digit-rolling;
+    }
+
+    // Floating swap disc (344, 268, 56, 56).
+    swap-btn := Rectangle {
+        x: 344px + (root.pressed-key == 99 && !Motion.reduced-motion ? 2px : 0px);
+        y: 268px + (root.pressed-key == 99 && !Motion.reduced-motion ? 2px : 0px);
+        width: 56px - (root.pressed-key == 99 && !Motion.reduced-motion ? 4px : 0px);
+        height: 56px - (root.pressed-key == 99 && !Motion.reduced-motion ? 4px : 0px);
+        border-radius: self.width / 2;
+        background: Theme.solid;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: 16px;
+        drop-shadow-offset-y: 6px;
+
+        animate x, y, width, height {
+            duration: Motion.micro;
+            easing: Motion.ease-snappy;
+        }
+
+        Image {
+            width: 100%;
+            height: 100%;
+            image-fit: fill;
+            source: Theme.dark
+                ? @image-url("../../../design/device-ui/assets/metal/chrome-e-56x56-r0.png")
+                : @image-url("../../../design/device-ui/assets/metal/gunmetal-e-56x56-r0.png");
+        }
+
+        AppsIcon {
+            x: (parent.width - 24px) / 2;
+            y: (parent.height - 24px) / 2;
+            kind: AppsIconKind.convert;
+            color: Theme.on-solid;
+            weight: 2.0px;
+            transform-rotation: root.swapped ? 180deg : 0deg;
+
+            animate transform-rotation {
+                duration: Motion.reduced-motion ? 0ms : 220ms;
+                easing: Motion.ease-standard;
+            }
+        }
+    }
+
+    // 3x4 keypad (444 + col*108, 148 + row*76, 100x68, r=22).
+    for key[i] in [
+        "7", "8", "9",
+        "4", "5", "6",
+        "1", "2", "3",
+        @tr("converter" => "."), "0", "bs",
+    ]: Rectangle {
+        property <int> grid-col: mod(i, 3);
+        property <int> grid-row: floor(i / 3);
+        property <bool> is-pressed: root.pressed-key == i;
+        property <length> inset: (is-pressed && !Motion.reduced-motion) ? 3px : 0px;
+
+        x: 444px + grid-col * 108px + inset;
+        y: 148px + grid-row * 76px + inset;
+        width: 100px - inset * 2;
+        height: 68px - inset * 2;
+
+        animate x, y, width, height {
+            duration: Motion.reduced-motion ? 0ms : 80ms;
+            easing: Motion.ease-snappy;
+        }
+
+        GlassPanel {
+            width: parent.width;
+            height: parent.height;
+            radius: 22px;
+            depth: false;
+            plate: root.plate;
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            border-radius: 22px;
+            background: Theme.fg;
+            opacity: is-pressed ? 0.14 : 0.0;
+            animate opacity {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        if key == "bs": AppsIcon {
+            x: (parent.width - 24px) / 2;
+            y: (parent.height - 24px) / 2;
+            kind: AppsIconKind.backspace;
+            color: Theme.fg;
+            weight: 1.8px;
+        }
+
+        if key != "bs": Text {
+            x: 0;
+            y: (parent.height - 32px) / 2;
+            width: parent.width;
+            text: key;
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 26px;
+            font-weight: 300;
+            color: Theme.fg;
+        }
+    }
+
+    function handle-key(idx: int) {
+        if !Motion.reduced-motion {
+            root.pressed-key = idx;
+            key-timer.running = true;
+        }
+        if idx == 0 { press-digit(7); }
+        else if idx == 1 { press-digit(8); }
+        else if idx == 2 { press-digit(9); }
+        else if idx == 3 { press-digit(4); }
+        else if idx == 4 { press-digit(5); }
+        else if idx == 5 { press-digit(6); }
+        else if idx == 6 { press-digit(1); }
+        else if idx == 7 { press-digit(2); }
+        else if idx == 8 { press-digit(3); }
+        else if idx == 9 { press-decimal(); }
+        else if idx == 10 { press-digit(0); }
+        else if idx == 11 { press-clear-step(); }
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= 344px && x < 400px && y >= 268px && y < 324px {
+            if !Motion.reduced-motion {
+                root.pressed-key = 99;
+                key-timer.running = true;
+            }
+            root.swapped = !root.swapped;
+            trigger-roll();
+        } else if y >= 88px && y < 128px {
+            if x >= chips-row.x + c0.x && x < chips-row.x + c0.x + c0.width { set-category(0); }
+            else if x >= chips-row.x + c1.x && x < chips-row.x + c1.x + c1.width { set-category(1); }
+            else if x >= chips-row.x + c2.x && x < chips-row.x + c2.x + c2.width { set-category(2); }
+            else if x >= chips-row.x + c3.x && x < chips-row.x + c3.x + c3.width { set-category(3); }
+        } else if x >= 444px && x < 760px && y >= 148px && y < 444px {
+            let col = floor((x - 444px) / 108px);
+            let row = floor((y - 148px) / 76px);
+            if col >= 0 && col < 3 && row >= 0 && row < 4 {
+                if x < 444px + col * 108px + 100px && y < 148px + row * 76px + 68px {
+                    handle-key(row * 3 + col);
+                }
+            }
+        }
+    }
+}

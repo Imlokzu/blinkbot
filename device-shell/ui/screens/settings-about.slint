@@ -1,0 +1,19 @@
+import { SettingsShell } from "../widgets/settings/shell.slint";
+
+// Screen 43, Settings -> About: design/device-ui/screens/dark-43-settings-about.webp.
+export component SettingsAboutScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    shell := SettingsShell {
+        width: 100%;
+        height: 100%;
+        plate: root.plate;
+        initial-section: 7;
+        back => { root.back(); }
+    }
+
+    public function tapped(x: length, y: length) {
+        shell.tapped(x, y);
+    }
+}

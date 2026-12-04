@@ -1,0 +1,401 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { GlassPanel } from "../glass.slint";
+import {
+    AppsBackdropScrim,
+    AppIconDisc,
+    AppsGlassButton,
+    AppsSolidButton,
+} from "../widgets/apps/controls.slint";
+import { AppsIcon, AppsIconKind } from "../widgets/apps/icon.slint";
+
+// Screen 28, Store: design/device-ui/screens/dark-28-store.webp.
+// Featured card + 2x2 popular rows matching build_prototypes.py store(), with
+// "Get" -> circular progress -> "Open" morph on install (MOTION.md §4).
+export component StoreScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    // 0 = Install/Get, 1 = downloading/installing, 2 = Open
+    property <int> featured-state: 0;
+    property <float> featured-prog: 0.0;
+    property <int> radio-state: 0;
+    property <float> radio-prog: 0.0;
+    property <int> calendar-state: 0;
+    property <float> calendar-prog: 0.0;
+    property <bool> mic-pressed: false;
+
+    mic-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.mic-pressed = false;
+        }
+    }
+
+    install-timer := Timer {
+        interval: 40ms;
+        running: root.featured-state == 1 || root.radio-state == 1 || root.calendar-state == 1;
+        triggered => {
+            if root.featured-state == 1 {
+                root.featured-prog = min(1.0, root.featured-prog + 0.07);
+                if root.featured-prog >= 1.0 {
+                    root.featured-state = 2;
+                }
+            }
+            if root.radio-state == 1 {
+                root.radio-prog = min(1.0, root.radio-prog + 0.07);
+                if root.radio-prog >= 1.0 {
+                    root.radio-state = 2;
+                }
+            }
+            if root.calendar-state == 1 {
+                root.calendar-prog = min(1.0, root.calendar-prog + 0.07);
+                if root.calendar-prog >= 1.0 {
+                    root.calendar-state = 2;
+                }
+            }
+        }
+    }
+
+    AppsBackdropScrim {
+        plate: root.plate;
+        scrim-alpha: 0.55;
+    }
+
+    Text {
+        x: 40px;
+        y: 34px;
+        text: @tr("store" => "Store");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    // Search pill (440, 26, 320, 52, r=26).
+    search-pill := GlassPanel {
+        x: 440px;
+        y: 26px;
+        width: 320px;
+        height: 52px;
+        radius: 26px;
+        depth: false;
+        plate: root.plate;
+
+        AppsIcon {
+            x: 18px;
+            y: 14px;
+            kind: AppsIconKind.search;
+            color: Theme.fg-muted;
+            weight: 1.8px;
+        }
+
+        Text {
+            x: 52px;
+            y: 15px;
+            width: 212px;
+            text: @tr("store" => "Find an app");
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+
+        Rectangle {
+            x: 274px;
+            y: 6px;
+            width: 40px;
+            height: 40px;
+
+            Rectangle {
+                property <length> inset: (root.mic-pressed && !Motion.reduced-motion) ? 2px : 0px;
+                x: inset;
+                y: inset;
+                width: 40px - inset * 2;
+                height: 40px - inset * 2;
+                border-radius: self.width / 2;
+                background: Theme.solid;
+
+                animate inset {
+                    duration: Motion.micro;
+                    easing: Motion.ease-snappy;
+                }
+
+                Image {
+                    width: 100%;
+                    height: 100%;
+                    image-fit: fill;
+                    source: Theme.dark
+                        ? @image-url("../../../design/device-ui/assets/metal/chrome-e-40x40-r0.png")
+                        : @image-url("../../../design/device-ui/assets/metal/gunmetal-e-40x40-r0.png");
+                }
+
+                AppsIcon {
+                    x: (parent.width - 24px) / 2;
+                    y: (parent.height - 24px) / 2;
+                    kind: AppsIconKind.mic;
+                    color: Theme.on-solid;
+                    weight: 1.9px;
+                }
+            }
+        }
+    }
+
+    // Featured app card (40, 92, 720, 150, r=32).
+    GlassPanel {
+        x: 40px;
+        y: 92px;
+        width: 720px;
+        height: 150px;
+        radius: 32px;
+        plate: root.plate;
+
+        AppIconDisc {
+            x: 24px;
+            y: 27px;
+            size: 96px;
+            icon-source: @image-url("../assets/app-icons/tomato.png");
+        }
+
+        Text {
+            x: 144px;
+            y: 26px;
+            text: @tr("store" => "PICK OF THE WEEK");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 1.4px;
+            color: Theme.fg-muted;
+        }
+
+        Text {
+            x: 144px;
+            y: 52px;
+            text: @tr("store" => "Focus");
+            font-family: "Inter";
+            font-size: 26px;
+            font-weight: 600;
+            letter-spacing: -0.6px;
+            color: Theme.fg;
+        }
+
+        Text {
+            x: 144px;
+            y: 88px;
+            width: 380px;
+            text: @tr("store" => "Pomodoro timer that silences alerts and quietly keeps track of time.");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            wrap: word-wrap;
+        }
+
+        featured-btn := AppsSolidButton {
+            x: 560px;
+            y: 48px;
+            width: 136px;
+            height: 52px;
+            font-size: 16px;
+            metal-dark: @image-url("../../../design/device-ui/assets/metal/chrome-r-136x52-r26.png");
+            metal-light: @image-url("../../../design/device-ui/assets/metal/gunmetal-r-136x52-r26.png");
+            label: root.featured-state == 2 ? @tr("store" => "Open") : @tr("store" => "Install");
+            loading: root.featured-state == 1;
+            progress: root.featured-prog;
+        }
+    }
+
+    Text {
+        x: 40px;
+        y: 264px;
+        text: @tr("store" => "POPULAR");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.4px;
+        color: Theme.fg-muted;
+    }
+
+    // Row 0, Col 0: Shopping list (Open)
+    AppIconDisc {
+        x: 40px;
+        y: 294px;
+        size: 64px;
+        icon-source: @image-url("../assets/app-icons/checklist.png");
+    }
+    Text {
+        x: 120px;
+        y: 304px;
+        text: @tr("store" => "Shopping list");
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 600;
+        color: Theme.fg;
+    }
+    Text {
+        x: 120px;
+        y: 328px;
+        text: @tr("store" => "Utilities");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+    }
+    btn-0 := AppsGlassButton {
+        x: 280px;
+        y: 306px;
+        width: 112px;
+        height: 40px;
+        plate: root.plate;
+        label: @tr("store" => "Open");
+        font-size: 15px;
+    }
+
+    // Row 0, Col 1: Converter (Open)
+    AppIconDisc {
+        x: 408px;
+        y: 294px;
+        size: 64px;
+        icon-source: @image-url("../assets/app-icons/convert.png");
+    }
+    Text {
+        x: 488px;
+        y: 304px;
+        text: @tr("store" => "Converter");
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 600;
+        color: Theme.fg;
+    }
+    Text {
+        x: 488px;
+        y: 328px;
+        text: @tr("store" => "Utilities");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+    }
+    btn-1 := AppsGlassButton {
+        x: 648px;
+        y: 306px;
+        width: 112px;
+        height: 40px;
+        plate: root.plate;
+        label: @tr("store" => "Open");
+        font-size: 15px;
+    }
+
+    // Row 1, Col 0: Radio (Get -> progress -> Open)
+    AppIconDisc {
+        x: 40px;
+        y: 378px;
+        size: 64px;
+        icon-source: @image-url("../assets/app-icons/radio.png");
+    }
+    Text {
+        x: 120px;
+        y: 388px;
+        text: @tr("store" => "Radio");
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 600;
+        color: Theme.fg;
+    }
+    Text {
+        x: 120px;
+        y: 412px;
+        text: @tr("store" => "Music");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+    }
+    btn-2 := AppsGlassButton {
+        x: 280px;
+        y: 390px;
+        width: 112px;
+        height: 40px;
+        plate: root.plate;
+        label: root.radio-state == 2 ? @tr("store" => "Open") : @tr("store" => "Get");
+        font-size: 15px;
+        loading: root.radio-state == 1;
+        progress: root.radio-prog;
+    }
+
+    // Row 1, Col 1: Calendar (Get -> progress -> Open)
+    AppIconDisc {
+        x: 408px;
+        y: 378px;
+        size: 64px;
+        icon-source: @image-url("../assets/app-icons/calendar.png");
+    }
+    Text {
+        x: 488px;
+        y: 388px;
+        text: @tr("store" => "Calendar");
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 600;
+        color: Theme.fg;
+    }
+    Text {
+        x: 488px;
+        y: 412px;
+        text: @tr("store" => "Productivity");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+    }
+    btn-3 := AppsGlassButton {
+        x: 648px;
+        y: 390px;
+        width: 112px;
+        height: 40px;
+        plate: root.plate;
+        label: root.calendar-state == 2 ? @tr("store" => "Open") : @tr("store" => "Get");
+        font-size: 15px;
+        loading: root.calendar-state == 1;
+        progress: root.calendar-prog;
+    }
+
+    function hit(x: length, y: length, rx: length, ry: length, rw: length, rh: length) -> bool {
+        x >= rx && x < rx + rw && y >= ry && y < ry + rh
+    }
+
+    public function tapped(x: length, y: length) {
+        if hit(x, y, 714px, 32px, 40px, 40px) {
+            if !Motion.reduced-motion {
+                root.mic-pressed = true;
+                mic-timer.running = true;
+            }
+        } else if hit(x, y, 600px, 140px, 136px, 52px) {
+            featured-btn.pulse();
+            if root.featured-state == 0 {
+                root.featured-prog = 0.0;
+                root.featured-state = Motion.reduced-motion ? 2 : 1;
+            }
+        } else if hit(x, y, btn-0.x, btn-0.y, btn-0.width, btn-0.height) {
+            btn-0.pulse();
+        } else if hit(x, y, btn-1.x, btn-1.y, btn-1.width, btn-1.height) {
+            btn-1.pulse();
+        } else if hit(x, y, btn-2.x, btn-2.y, btn-2.width, btn-2.height) {
+            btn-2.pulse();
+            if root.radio-state == 0 {
+                root.radio-prog = 0.0;
+                root.radio-state = Motion.reduced-motion ? 2 : 1;
+            }
+        } else if hit(x, y, btn-3.x, btn-3.y, btn-3.width, btn-3.height) {
+            btn-3.pulse();
+            if root.calendar-state == 0 {
+                root.calendar-prog = 0.0;
+                root.calendar-state = Motion.reduced-motion ? 2 : 1;
+            }
+        }
+    }
+}

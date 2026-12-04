@@ -1,0 +1,932 @@
+import { Theme } from "../../theme.slint";
+import { Motion } from "../../motion.slint";
+import { GlassPanel } from "../../glass.slint";
+import { Shell } from "../../shell.slint";
+import { Face, FaceState } from "../../face.slint";
+import { SettingsIcon, SettingsIconKind } from "icon.slint";
+import { SettingsState } from "state.slint";
+import {
+    SettingsSwitch,
+    SettingsEyebrow,
+    SettingsRow,
+    SettingsRowKind,
+    SettingsSlider,
+    SettingsSegmented,
+} from "controls.slint";
+
+// Section 0: Wi-Fi (dark-36-settings-wifi.webp).
+export component SettingsWifiPane inherits Rectangle {
+    in property <image> plate;
+
+    width: 444px;
+    height: 480px;
+
+    Text {
+        x: 0;
+        y: 34px;
+        text: @tr("settings" => "Wi-Fi");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    SettingsSwitch {
+        x: 384px;
+        y: 36px;
+        on: SettingsState.wifi-on;
+    }
+
+    SettingsEyebrow {
+        x: 0;
+        y: 86px;
+        text: @tr("settings-wifi" => "CONNECTED");
+    }
+
+    row-connected := SettingsRow {
+        x: 0;
+        y: 112px;
+        plate: root.plate;
+        has-icon: true;
+        icon: SettingsIconKind.wifi;
+        label: !SettingsState.wifi-on ? @tr("settings-wifi" => "Wi-Fi is off")
+            : SettingsState.wifi-network == 1 ? @tr("settings-wifi" => "Neighbors_2.4")
+            : SettingsState.wifi-network == 2 ? @tr("settings-wifi" => "Cafe Light")
+            : @tr("settings-wifi" => "Home 5G");
+        sub: !SettingsState.wifi-on ? @tr("settings-wifi" => "Turn on Wi-Fi to connect")
+            : SettingsState.wifi-network == 0 ? @tr("settings-wifi" => "Strong signal · blink.local")
+            : @tr("settings-wifi" => "Connected · blink.local");
+        kind: SettingsState.wifi-on ? SettingsRowKind.check : SettingsRowKind.chevron;
+        dimmed: !SettingsState.wifi-on;
+    }
+
+    SettingsEyebrow {
+        x: 0;
+        y: 186px;
+        text: @tr("settings-wifi" => "OTHER NETWORKS");
+    }
+
+    row-net1 := SettingsRow {
+        x: 0;
+        y: 212px;
+        plate: root.plate;
+        has-icon: true;
+        icon: SettingsState.wifi-network == 1 ? SettingsIconKind.wifi : SettingsIconKind.lock;
+        label: SettingsState.wifi-network == 1 ? @tr("settings-wifi" => "Home 5G") : @tr("settings-wifi" => "Neighbors_2.4");
+        sub: @tr("settings-wifi" => "Secured");
+        kind: SettingsRowKind.chevron;
+        dimmed: !SettingsState.wifi-on;
+    }
+
+    row-net2 := SettingsRow {
+        x: 0;
+        y: 278px;
+        plate: root.plate;
+        has-icon: true;
+        icon: SettingsIconKind.wifi;
+        label: SettingsState.wifi-network == 2 ? @tr("settings-wifi" => "Home 5G") : @tr("settings-wifi" => "Cafe Light");
+        sub: SettingsState.wifi-network == 2 ? @tr("settings-wifi" => "Secured") : @tr("settings-wifi" => "Open");
+        kind: SettingsRowKind.chevron;
+        dimmed: !SettingsState.wifi-on;
+    }
+
+    row-qr := SettingsRow {
+        x: 0;
+        y: 344px;
+        plate: root.plate;
+        label: @tr("settings-wifi" => "Connect from phone");
+        sub: @tr("settings-wifi" => "I'll show a QR code to enter the password there");
+        kind: SettingsRowKind.chevron;
+    }
+
+    public function tapped(lx: length, ly: length) {
+        if lx >= 364px && lx <= 444px && ly >= 24px && ly < 78px {
+            SettingsState.wifi-on = !SettingsState.wifi-on;
+        } else if ly >= 112px && ly < 170px {
+            row-connected.pulse();
+            if !SettingsState.wifi-on {
+                SettingsState.wifi-on = true;
+            }
+        } else if ly >= 212px && ly < 270px {
+            row-net1.pulse();
+            if SettingsState.wifi-on {
+                SettingsState.wifi-network = SettingsState.wifi-network == 1 ? 0 : 1;
+            }
+        } else if ly >= 278px && ly < 336px {
+            row-net2.pulse();
+            if SettingsState.wifi-on {
+                SettingsState.wifi-network = SettingsState.wifi-network == 2 ? 0 : 2;
+            }
+        } else if ly >= 344px && ly < 402px {
+            row-qr.pulse();
+            SettingsState.qr-open = true;
+        }
+    }
+}
+
+// Section 1: Sound (dark-37-settings-sound.webp).
+export component SettingsSoundPane inherits Rectangle {
+    in property <image> plate;
+
+    width: 444px;
+    height: 480px;
+
+    Text {
+        x: 0;
+        y: 34px;
+        text: @tr("settings" => "Sound");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    SettingsSlider {
+        x: 0;
+        y: 86px;
+        plate: root.plate;
+        label: @tr("settings-sound" => "Volume");
+        icon: SettingsIconKind.volume;
+        value: SettingsState.volume;
+        note: @tr("settings-sound" => "Say \"quieter\"");
+    }
+
+    SettingsSlider {
+        x: 0;
+        y: 164px;
+        plate: root.plate;
+        label: @tr("settings-sound" => "Alarm");
+        icon: SettingsIconKind.alarm;
+        value: SettingsState.alarm-volume;
+        note: @tr("settings-sound" => "Separate from music");
+    }
+
+    row-quiet := SettingsRow {
+        x: 0;
+        y: 242px;
+        plate: root.plate;
+        label: @tr("settings-sound" => "Quiet hours");
+        sub: @tr("settings-sound" => "23:00 to 07:00 — alarm only");
+        kind: SettingsRowKind.toggle;
+        switch-on: SettingsState.quiet-hours;
+    }
+
+    row-touch := SettingsRow {
+        x: 0;
+        y: 308px;
+        plate: root.plate;
+        label: @tr("settings-sound" => "Touch sounds");
+        kind: SettingsRowKind.toggle;
+        switch-on: SettingsState.touch-sounds;
+    }
+
+    row-output := SettingsRow {
+        x: 0;
+        y: 374px;
+        plate: root.plate;
+        label: @tr("settings-sound" => "Output");
+        kind: SettingsRowKind.chevron;
+        value: SettingsState.output-idx == 0 ? @tr("settings-sound" => "Bot speaker")
+            : SettingsState.output-idx == 1 ? @tr("settings-sound" => "Bluetooth")
+            : @tr("settings-sound" => "USB-C DAC");
+    }
+
+    public function tapped(lx: length, ly: length) {
+        if ly >= 86px && ly < 156px {
+            SettingsState.volume = clamp((lx - 58px) / 364px, 0.05, 1.0);
+        } else if ly >= 164px && ly < 234px {
+            SettingsState.alarm-volume = clamp((lx - 58px) / 364px, 0.05, 1.0);
+        } else if ly >= 242px && ly < 300px {
+            row-quiet.pulse();
+            SettingsState.quiet-hours = !SettingsState.quiet-hours;
+        } else if ly >= 308px && ly < 366px {
+            row-touch.pulse();
+            SettingsState.touch-sounds = !SettingsState.touch-sounds;
+        } else if ly >= 374px && ly < 432px {
+            row-output.pulse();
+            SettingsState.output-idx = mod(SettingsState.output-idx + 1, 3);
+        }
+    }
+}
+
+// Section 2: Display (dark-38-settings-display.webp).
+export component SettingsDisplayPane inherits Rectangle {
+    in property <image> plate;
+
+    width: 444px;
+    height: 480px;
+
+    Text {
+        x: 0;
+        y: 34px;
+        text: @tr("settings" => "Display");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    SettingsEyebrow {
+        x: 0;
+        y: 86px;
+        text: @tr("settings-display" => "THEME");
+    }
+
+    SettingsSegmented {
+        x: 0;
+        y: 114px;
+        plate: root.plate;
+        opt0: @tr("settings-display" => "Auto");
+        opt1: @tr("settings-display" => "Light");
+        opt2: @tr("settings-display" => "Dark");
+        active: SettingsState.theme-mode;
+    }
+
+    Text {
+        x: 0;
+        y: 174px;
+        width: 444px;
+        text: SettingsState.theme-mode == 0 ? @tr("settings-display" => "Light by day, dark after sunset")
+            : SettingsState.theme-mode == 1 ? @tr("settings-display" => "Always light")
+            : @tr("settings-display" => "Always dark");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+
+    row-bright := SettingsRow {
+        x: 0;
+        y: 206px;
+        plate: root.plate;
+        label: @tr("settings-display" => "Auto-brightness");
+        sub: @tr("settings-display" => "By ambient light sensor");
+        kind: SettingsRowKind.toggle;
+        switch-on: SettingsState.auto-brightness;
+    }
+
+    row-night := SettingsRow {
+        x: 0;
+        y: 272px;
+        plate: root.plate;
+        label: @tr("settings-display" => "Night clock");
+        sub: @tr("settings-display" => "22:00 to 07:00");
+        kind: SettingsRowKind.toggle;
+        switch-on: SettingsState.night-clock;
+    }
+
+    row-bg := SettingsRow {
+        x: 0;
+        y: 338px;
+        plate: root.plate;
+        label: @tr("settings-display" => "Backdrop");
+        kind: SettingsRowKind.chevron;
+        value: SettingsState.backdrop-idx == 0 ? @tr("settings-display" => "Mountains")
+            : SettingsState.backdrop-idx == 1 ? @tr("settings-display" => "Mist")
+            : @tr("settings-display" => "Minimal");
+    }
+
+    public function tapped(lx: length, ly: length) {
+        if ly >= 114px && ly < 166px {
+            if lx < 149px {
+                SettingsState.theme-mode = 0;
+            } else if lx < 295px {
+                SettingsState.theme-mode = 1;
+                Theme.dark = false;
+            } else {
+                SettingsState.theme-mode = 2;
+                Theme.dark = true;
+            }
+        } else if ly >= 206px && ly < 264px {
+            row-bright.pulse();
+            SettingsState.auto-brightness = !SettingsState.auto-brightness;
+        } else if ly >= 272px && ly < 330px {
+            row-night.pulse();
+            SettingsState.night-clock = !SettingsState.night-clock;
+        } else if ly >= 338px && ly < 396px {
+            row-bg.pulse();
+            SettingsState.backdrop-idx = mod(SettingsState.backdrop-idx + 1, 3);
+        }
+    }
+}
+
+// Section 3: Voice (dark-39-settings-voice.webp).
+export component SettingsVoicePane inherits Rectangle {
+    in property <image> plate;
+
+    width: 444px;
+    height: 480px;
+
+    Text {
+        x: 0;
+        y: 34px;
+        text: @tr("settings" => "Voice");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    SettingsEyebrow {
+        x: 0;
+        y: 86px;
+        text: @tr("settings-voice" => "HOW TO CALL ME");
+    }
+
+    SettingsSegmented {
+        x: 0;
+        y: 114px;
+        plate: root.plate;
+        opt0: @tr("settings-voice" => "\"Blink\"");
+        opt1: @tr("settings-voice" => "\"Hey, bot\"");
+        opt2: @tr("settings-voice" => "Button only");
+        active: SettingsState.wake-idx;
+    }
+
+    row-voice := SettingsRow {
+        x: 0;
+        y: 178px;
+        plate: root.plate;
+        label: @tr("settings-voice" => "My voice");
+        sub: SettingsState.voice-idx == 0 ? @tr("settings-voice" => "Oksana · works offline")
+            : SettingsState.voice-idx == 1 ? @tr("settings-voice" => "Taras · works offline")
+            : @tr("settings-voice" => "Emma · online");
+        kind: SettingsRowKind.chevron;
+    }
+
+    row-lang := SettingsRow {
+        x: 0;
+        y: 244px;
+        plate: root.plate;
+        label: @tr("settings-voice" => "Language");
+        sub: @tr("settings-voice" => "I reply in the language you ask");
+        kind: SettingsRowKind.chevron;
+        value: SettingsState.lang-idx == 0 ? @tr("settings-voice" => "Ukrainian") : @tr("settings-voice" => "English");
+    }
+
+    row-rate := SettingsRow {
+        x: 0;
+        y: 310px;
+        plate: root.plate;
+        label: @tr("settings-voice" => "Speech rate");
+        kind: SettingsRowKind.chevron;
+        value: SettingsState.rate-idx == 0 ? @tr("settings-voice" => "0.9×")
+            : SettingsState.rate-idx == 1 ? @tr("settings-voice" => "1.0×")
+            : SettingsState.rate-idx == 2 ? @tr("settings-voice" => "1.15×")
+            : @tr("settings-voice" => "1.3×");
+    }
+
+    row-followup := SettingsRow {
+        x: 0;
+        y: 376px;
+        plate: root.plate;
+        label: @tr("settings-voice" => "Keep listening after reply");
+        sub: @tr("settings-voice" => "Follow up without \"Blink\"");
+        kind: SettingsRowKind.toggle;
+        switch-on: SettingsState.follow-up;
+    }
+
+    public function tapped(lx: length, ly: length) {
+        if ly >= 114px && ly < 166px {
+            if lx < 149px {
+                SettingsState.wake-idx = 0;
+            } else if lx < 295px {
+                SettingsState.wake-idx = 1;
+            } else {
+                SettingsState.wake-idx = 2;
+            }
+        } else if ly >= 178px && ly < 236px {
+            row-voice.pulse();
+            SettingsState.voice-idx = mod(SettingsState.voice-idx + 1, 3);
+        } else if ly >= 244px && ly < 302px {
+            row-lang.pulse();
+            SettingsState.lang-idx = mod(SettingsState.lang-idx + 1, 2);
+        } else if ly >= 310px && ly < 368px {
+            row-rate.pulse();
+            SettingsState.rate-idx = mod(SettingsState.rate-idx + 1, 4);
+        } else if ly >= 376px && ly < 434px {
+            row-followup.pulse();
+            SettingsState.follow-up = !SettingsState.follow-up;
+        }
+    }
+}
+
+// Section 4: Privacy (dark-40-settings-privacy.webp).
+export component SettingsPrivacyPane inherits Rectangle {
+    in property <image> plate;
+
+    width: 444px;
+    height: 480px;
+
+    Text {
+        x: 0;
+        y: 34px;
+        text: @tr("settings" => "Privacy");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    // Microphone status card: solid liquid-metal when live, glass when muted.
+    Rectangle {
+        x: 0;
+        y: 86px;
+        width: 444px;
+        height: 92px;
+
+        GlassPanel {
+            width: 444px;
+            height: 92px;
+            radius: 24px;
+            depth: false;
+            plate: root.plate;
+            opacity: SettingsState.mic-on ? 0.0 : 1.0;
+            visible: self.opacity > 0.01;
+            animate opacity {
+                duration: Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        Rectangle {
+            width: 444px;
+            height: 92px;
+            border-radius: 24px;
+            clip: true;
+            background: Theme.solid;
+            opacity: SettingsState.mic-on ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate opacity {
+                duration: Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+
+            Image {
+                width: 100%;
+                height: 100%;
+                image-fit: fill;
+                source: Theme.dark
+                    ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-444x92-r24.png")
+                    : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-444x92-r24.png");
+            }
+        }
+
+        SettingsIcon {
+            x: 24px;
+            y: 34px;
+            kind: SettingsIconKind.mic;
+            color: SettingsState.mic-on ? Theme.on-solid : Theme.fg;
+            weight: 2.0px;
+        }
+
+        Text {
+            x: 62px;
+            y: 18px;
+            width: 360px;
+            text: SettingsState.mic-on ? @tr("settings-privacy" => "Microphone is on") : @tr("settings-privacy" => "Microphone is muted");
+            font-family: "Inter";
+            font-size: 19px;
+            font-weight: 600;
+            color: SettingsState.mic-on ? Theme.on-solid : Theme.fg;
+            overflow: elide;
+        }
+
+        Text {
+            x: 62px;
+            y: 46px;
+            width: 360px;
+            text: SettingsState.mic-on
+                ? @tr("settings-privacy" => "Listening only after \"Blink\". Audio is not saved.")
+                : @tr("settings-privacy" => "Wake word disabled. Press to talk.");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: SettingsState.mic-on ? Theme.on-solid.with-alpha(0.7) : Theme.fg-muted;
+            overflow: elide;
+        }
+    }
+
+    row-cam := SettingsRow {
+        x: 0;
+        y: 188px;
+        plate: root.plate;
+        label: @tr("settings-privacy" => "Camera");
+        sub: @tr("settings-privacy" => "Only when you ask for a photo");
+        kind: SettingsRowKind.toggle;
+        switch-on: SettingsState.camera-on;
+    }
+
+    row-mem := SettingsRow {
+        x: 0;
+        y: 254px;
+        plate: root.plate;
+        label: @tr("settings-privacy" => "What I remember");
+        sub: SettingsState.memory-facts > 0
+            ? @tr("settings-privacy" => "34 facts about you — view and edit")
+            : @tr("settings-privacy" => "No saved facts yet");
+        kind: SettingsRowKind.chevron;
+    }
+
+    row-hist := SettingsRow {
+        x: 0;
+        y: 320px;
+        plate: root.plate;
+        label: @tr("settings-privacy" => "Chat history");
+        kind: SettingsRowKind.chevron;
+        value: SettingsState.history-idx == 0 ? @tr("settings-privacy" => "7 days")
+            : SettingsState.history-idx == 1 ? @tr("settings-privacy" => "30 days")
+            : @tr("settings-privacy" => "Off");
+    }
+
+    row-forget := SettingsRow {
+        x: 0;
+        y: 386px;
+        plate: root.plate;
+        label: @tr("settings-privacy" => "Forget everything");
+        sub: @tr("settings-privacy" => "Memory and history, permanently");
+        kind: SettingsRowKind.button;
+        value: SettingsState.memory-facts == 0 ? @tr("settings-privacy" => "Erased")
+            : SettingsState.forget-confirm ? @tr("settings-privacy" => "Confirm?")
+            : @tr("settings-privacy" => "Erase");
+    }
+
+    public function tapped(lx: length, ly: length) {
+        if ly >= 86px && ly < 178px {
+            SettingsState.mic-on = !SettingsState.mic-on;
+        } else if ly >= 188px && ly < 246px {
+            row-cam.pulse();
+            SettingsState.camera-on = !SettingsState.camera-on;
+        } else if ly >= 254px && ly < 312px {
+            row-mem.pulse();
+        } else if ly >= 320px && ly < 378px {
+            row-hist.pulse();
+            SettingsState.history-idx = mod(SettingsState.history-idx + 1, 3);
+        } else if ly >= 386px && ly < 444px {
+            row-forget.pulse();
+            if SettingsState.memory-facts > 0 {
+                if SettingsState.forget-confirm {
+                    SettingsState.memory-facts = 0;
+                    SettingsState.forget-confirm = false;
+                } else {
+                    SettingsState.forget-confirm = true;
+                }
+            }
+        }
+    }
+}
+
+// Section 5: Accounts (dark-41-settings-accounts.webp).
+export component SettingsAccountsPane inherits Rectangle {
+    in property <image> plate;
+
+    width: 444px;
+    height: 480px;
+
+    Text {
+        x: 0;
+        y: 34px;
+        text: @tr("settings" => "Accounts");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    Text {
+        x: 0;
+        y: 82px;
+        width: 444px;
+        text: @tr("settings-accounts" => "Sign in with a code on your phone, no keyboard.");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+
+    row-yt := SettingsRow {
+        x: 0;
+        y: 112px;
+        plate: root.plate;
+        has-icon: true;
+        icon: SettingsIconKind.play;
+        label: "YouTube";
+        sub: SettingsState.yt-connected ? @tr("settings-accounts" => "Subscriptions, likes, playlists") : @tr("settings-accounts" => "Not connected");
+        kind: SettingsRowKind.button;
+        value: SettingsState.yt-connected ? @tr("settings-accounts" => "Sign out") : @tr("settings-accounts" => "Connect");
+    }
+
+    row-ytm := SettingsRow {
+        x: 0;
+        y: 178px;
+        plate: root.plate;
+        has-icon: true;
+        icon: SettingsIconKind.music;
+        label: "YouTube Music";
+        sub: SettingsState.ytm-connected ? @tr("settings-accounts" => "Your mixes and library") : @tr("settings-accounts" => "Not connected");
+        kind: SettingsRowKind.button;
+        value: SettingsState.ytm-connected ? @tr("settings-accounts" => "Sign out") : @tr("settings-accounts" => "Connect");
+    }
+
+    row-tg := SettingsRow {
+        x: 0;
+        y: 244px;
+        plate: root.plate;
+        has-icon: true;
+        icon: SettingsIconKind.comment;
+        label: "Telegram";
+        sub: SettingsState.tg-connected ? @tr("settings-accounts" => "I read and reply by voice") : @tr("settings-accounts" => "Not connected");
+        kind: SettingsRowKind.button;
+        value: SettingsState.tg-connected ? @tr("settings-accounts" => "Sign out") : @tr("settings-accounts" => "Connect");
+    }
+
+    row-cal := SettingsRow {
+        x: 0;
+        y: 310px;
+        plate: root.plate;
+        has-icon: true;
+        icon: SettingsIconKind.calendar;
+        label: @tr("settings-accounts" => "Calendar");
+        sub: SettingsState.cal-connected ? @tr("settings-accounts" => "Next events and reminders") : @tr("settings-accounts" => "Not connected");
+        kind: SettingsRowKind.button;
+        value: SettingsState.cal-connected ? @tr("settings-accounts" => "Sign out") : @tr("settings-accounts" => "Connect");
+    }
+
+    row-phone := SettingsRow {
+        x: 0;
+        y: 376px;
+        plate: root.plate;
+        has-icon: true;
+        icon: SettingsIconKind.globe;
+        label: @tr("settings-accounts" => "Phone");
+        sub: @tr("settings-accounts" => "Lists and reminders");
+        kind: SettingsRowKind.button;
+        value: SettingsState.phone-connected ? @tr("settings-accounts" => "Sign out") : @tr("settings-accounts" => "Connect");
+    }
+
+    public function tapped(lx: length, ly: length) {
+        if ly >= 112px && ly < 170px {
+            row-yt.pulse();
+            SettingsState.yt-connected = !SettingsState.yt-connected;
+        } else if ly >= 178px && ly < 236px {
+            row-ytm.pulse();
+            SettingsState.ytm-connected = !SettingsState.ytm-connected;
+        } else if ly >= 244px && ly < 302px {
+            row-tg.pulse();
+            SettingsState.tg-connected = !SettingsState.tg-connected;
+        } else if ly >= 310px && ly < 368px {
+            row-cal.pulse();
+            SettingsState.cal-connected = !SettingsState.cal-connected;
+        } else if ly >= 376px && ly < 434px {
+            row-phone.pulse();
+            SettingsState.phone-connected = !SettingsState.phone-connected;
+        }
+    }
+}
+
+// Section 6: Video (dark-42-settings-video.webp).
+export component SettingsVideoPane inherits Rectangle {
+    in property <image> plate;
+
+    width: 444px;
+    height: 480px;
+
+    Text {
+        x: 0;
+        y: 34px;
+        text: @tr("settings" => "Video");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    row-skip := SettingsRow {
+        x: 0;
+        y: 86px;
+        plate: root.plate;
+        label: @tr("settings-video" => "Skip segments");
+        sub: @tr("settings-video" => "Sponsors, self-promo, \"subscribe\"");
+        kind: SettingsRowKind.toggle;
+        switch-on: SettingsState.skip-segments;
+    }
+
+    row-cats := SettingsRow {
+        x: 0;
+        y: 152px;
+        plate: root.plate;
+        label: @tr("settings-video" => "What to skip");
+        kind: SettingsRowKind.chevron;
+        value: SettingsState.skip-cats == 2 ? @tr("settings-video" => "2 categories")
+            : SettingsState.skip-cats == 3 ? @tr("settings-video" => "3 categories")
+            : SettingsState.skip-cats == 4 ? @tr("settings-video" => "4 categories")
+            : @tr("settings-video" => "5 categories");
+    }
+
+    row-announce := SettingsRow {
+        x: 0;
+        y: 218px;
+        plate: root.plate;
+        label: @tr("settings-video" => "Announce what was skipped");
+        kind: SettingsRowKind.toggle;
+        switch-on: SettingsState.announce-skip;
+    }
+
+    row-dislikes := SettingsRow {
+        x: 0;
+        y: 284px;
+        plate: root.plate;
+        label: @tr("settings-video" => "Show dislikes");
+        sub: @tr("settings-video" => "RYD service sees what you watch");
+        kind: SettingsRowKind.toggle;
+        switch-on: SettingsState.show-dislikes;
+    }
+
+    row-thumbs := SettingsRow {
+        x: 0;
+        y: 350px;
+        plate: root.plate;
+        label: @tr("settings-video" => "Thumbnails via bot");
+        sub: @tr("settings-video" => "YouTube doesn't see your device");
+        kind: SettingsRowKind.toggle;
+        switch-on: SettingsState.proxy-thumbs;
+    }
+
+    public function tapped(lx: length, ly: length) {
+        if ly >= 86px && ly < 144px {
+            row-skip.pulse();
+            SettingsState.skip-segments = !SettingsState.skip-segments;
+        } else if ly >= 152px && ly < 210px {
+            row-cats.pulse();
+            SettingsState.skip-cats = SettingsState.skip-cats >= 5 ? 2 : SettingsState.skip-cats + 1;
+        } else if ly >= 218px && ly < 276px {
+            row-announce.pulse();
+            SettingsState.announce-skip = !SettingsState.announce-skip;
+        } else if ly >= 284px && ly < 342px {
+            row-dislikes.pulse();
+            SettingsState.show-dislikes = !SettingsState.show-dislikes;
+        } else if ly >= 350px && ly < 408px {
+            row-thumbs.pulse();
+            SettingsState.proxy-thumbs = !SettingsState.proxy-thumbs;
+        }
+    }
+}
+
+// Section 7: About (dark-43-settings-about.webp).
+export component SettingsAboutPane inherits Rectangle {
+    in property <image> plate;
+
+    width: 444px;
+    height: 480px;
+
+    Text {
+        x: 0;
+        y: 34px;
+        text: @tr("settings" => "About");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    // Device identity + storage card (444x96 at y=86).
+    GlassPanel {
+        x: 0;
+        y: 86px;
+        width: 444px;
+        height: 96px;
+        radius: 24px;
+        depth: false;
+        plate: root.plate;
+
+        // Idle face centred at (62, 48), scale 0.42.
+        Face {
+            x: 30px;
+            y: 24px;
+            width: 64px;
+            height: 48px;
+            scale: 0.42;
+            state: FaceState.idle;
+            eye-open: Shell.eye-open;
+        }
+
+        Text {
+            x: 116px;
+            y: 18px;
+            text: "Blink";
+            font-family: "Inter";
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: -0.4px;
+            color: Theme.fg;
+        }
+
+        Text {
+            x: 116px;
+            y: 50px;
+            width: 180px;
+            text: @tr("settings-about" => "Orange Pi 5 · 8 GB");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+
+        Text {
+            x: 302px;
+            y: 22px;
+            width: 120px;
+            text: @tr("settings-about" => "12 of 64 GB");
+            horizontal-alignment: right;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+
+        Rectangle {
+            x: 302px;
+            y: 54px;
+            width: 120px;
+            height: 6px;
+            border-radius: 3px;
+            background: Theme.fg.with-alpha(0.15);
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: 120px * 0.19;
+                height: 6px;
+                border-radius: 3px;
+                background: Theme.solid;
+            }
+        }
+    }
+
+    row-ver := SettingsRow {
+        x: 0;
+        y: 192px;
+        plate: root.plate;
+        label: @tr("settings-about" => "Version 0.4.9");
+        sub: SettingsState.update-checked
+            ? @tr("settings-about" => "Up to date · checked just now")
+            : @tr("settings-about" => "Latest, checked today");
+        kind: SettingsRowKind.button;
+        value: @tr("settings-about" => "Check");
+    }
+
+    row-net := SettingsRow {
+        x: 0;
+        y: 258px;
+        plate: root.plate;
+        label: @tr("settings-about" => "Network");
+        sub: "192.168.1.42 · blink.local";
+        kind: SettingsRowKind.chevron;
+    }
+
+    row-restart := SettingsRow {
+        x: 0;
+        y: 324px;
+        plate: root.plate;
+        label: @tr("settings-about" => "Restart");
+        sub: SettingsState.restarting ? @tr("settings-about" => "Restarting...") : "";
+        kind: SettingsRowKind.chevron;
+    }
+
+    row-reset := SettingsRow {
+        x: 0;
+        y: 390px;
+        plate: root.plate;
+        label: @tr("settings-about" => "Factory reset");
+        sub: SettingsState.reset-confirm
+            ? @tr("settings-about" => "Tap again to confirm")
+            : @tr("settings-about" => "Erase everything and start over");
+        kind: SettingsRowKind.chevron;
+    }
+
+    public function tapped(lx: length, ly: length) {
+        if ly >= 192px && ly < 250px {
+            row-ver.pulse();
+            SettingsState.update-checked = true;
+        } else if ly >= 258px && ly < 316px {
+            row-net.pulse();
+        } else if ly >= 324px && ly < 382px {
+            row-restart.pulse();
+            SettingsState.restarting = !SettingsState.restarting;
+        } else if ly >= 390px && ly < 448px {
+            row-reset.pulse();
+            SettingsState.reset-confirm = !SettingsState.reset-confirm;
+        }
+    }
+}

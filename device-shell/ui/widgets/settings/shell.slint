@@ -1,0 +1,286 @@
+import { Theme } from "../../theme.slint";
+import { Motion } from "../../motion.slint";
+import { GlassPanel } from "../../glass.slint";
+import { MusicBackdropScrim } from "../music/controls.slint";
+import { SettingsIcon, SettingsIconKind } from "icon.slint";
+import { SettingsState } from "state.slint";
+import { SettingsWifiQrOverlay } from "controls.slint";
+import {
+    SettingsWifiPane,
+    SettingsSoundPane,
+    SettingsDisplayPane,
+    SettingsVoicePane,
+    SettingsPrivacyPane,
+    SettingsAccountsPane,
+    SettingsVideoPane,
+    SettingsAboutPane,
+} from "panes.slint";
+
+// Shared settings shell (screens 36-43, design/device-ui/DESIGN.md §35):
+// static left glass section column + animated liquid-metal active pill (180 ms
+// snappy) + right detail area that cross-fades and nudges +10 px -> 0 (160 ms).
+export component SettingsShell inherits Rectangle {
+    in property <image> plate;
+    in property <int> initial-section: 0;
+    callback back();
+
+    property <int> selected-section: -1;
+    property <int> current-section: root.selected-section >= 0 ? root.selected-section : root.initial-section;
+    property <int> pressed-nav: -1;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed-nav = -1;
+        }
+    }
+
+    MusicBackdropScrim {
+        plate: root.plate;
+        scrim-alpha: 0.55;
+    }
+
+    // Left glass section rail: never moves while switching sections.
+    GlassPanel {
+        x: 40px;
+        y: 32px;
+        width: 248px;
+        height: 416px;
+        radius: 32px;
+        depth: true;
+        plate: root.plate;
+
+        // 90 ms micro press highlight for tapped section row.
+        Rectangle {
+            x: 10px;
+            y: 10px + max(0, root.pressed-nav) * 50px;
+            width: 228px;
+            height: 46px;
+            border-radius: 18px;
+            background: Theme.fg;
+            opacity: root.pressed-nav >= 0 ? 0.12 : 0.0;
+            visible: self.opacity > 0.01;
+
+            animate opacity {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        // Gliding liquid-metal active pill (228x46, r=18).
+        Rectangle {
+            x: 10px;
+            y: 10px + clamp(root.current-section, 0, 7) * 50px;
+            width: 228px;
+            height: 46px;
+            border-radius: 18px;
+            clip: true;
+            background: Theme.solid;
+
+            animate y {
+                duration: Motion.reduced-motion ? 0ms : 180ms;
+                easing: Motion.ease-snappy;
+            }
+
+            Image {
+                width: 100%;
+                height: 100%;
+                image-fit: fill;
+                source: Theme.dark
+                    ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-228x46-r18.png")
+                    : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-228x46-r18.png");
+            }
+        }
+
+        for item[i] in [
+            { icon: SettingsIconKind.wifi, label: @tr("settings" => "Wi-Fi") },
+            { icon: SettingsIconKind.volume, label: @tr("settings" => "Sound") },
+            { icon: SettingsIconKind.screen, label: @tr("settings" => "Display") },
+            { icon: SettingsIconKind.mic, label: @tr("settings" => "Voice") },
+            { icon: SettingsIconKind.shield, label: @tr("settings" => "Privacy") },
+            { icon: SettingsIconKind.user, label: @tr("settings" => "Accounts") },
+            { icon: SettingsIconKind.play, label: @tr("settings" => "Video") },
+            { icon: SettingsIconKind.info, label: @tr("settings" => "About") },
+        ]: Rectangle {
+            x: 0;
+            y: 10px + i * 50px;
+            width: 248px;
+            height: 46px;
+
+            SettingsIcon {
+                x: 30px;
+                y: 11px;
+                kind: item.icon;
+                color: root.current-section == i ? Theme.on-solid : Theme.fg;
+                weight: 1.8px;
+            }
+
+            Text {
+                x: 66px;
+                y: 12px;
+                width: 162px;
+                text: item.label;
+                font-family: "Inter";
+                font-size: 17px;
+                font-weight: root.current-section == i ? 600 : 500;
+                color: root.current-section == i ? Theme.on-solid : Theme.fg;
+                overflow: elide;
+
+                animate color {
+                    duration: Motion.snappy;
+                    easing: Motion.ease-snappy;
+                }
+            }
+        }
+    }
+
+    // Right detail area (SX=316, SW=444): cross-fades + nudges +10 px -> 0 in 160 ms.
+    Rectangle {
+        x: 316px;
+        y: 0;
+        width: 454px;
+        height: 480px;
+
+        Rectangle {
+            x: root.current-section == 0 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+            y: 0;
+            width: 444px;
+            height: 480px;
+            opacity: root.current-section == 0 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
+            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
+            pane0 := SettingsWifiPane { plate: root.plate; }
+        }
+
+        Rectangle {
+            x: root.current-section == 1 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+            y: 0;
+            width: 444px;
+            height: 480px;
+            opacity: root.current-section == 1 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
+            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
+            pane1 := SettingsSoundPane { plate: root.plate; }
+        }
+
+        Rectangle {
+            x: root.current-section == 2 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+            y: 0;
+            width: 444px;
+            height: 480px;
+            opacity: root.current-section == 2 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
+            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
+            pane2 := SettingsDisplayPane { plate: root.plate; }
+        }
+
+        Rectangle {
+            x: root.current-section == 3 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+            y: 0;
+            width: 444px;
+            height: 480px;
+            opacity: root.current-section == 3 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
+            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
+            pane3 := SettingsVoicePane { plate: root.plate; }
+        }
+
+        Rectangle {
+            x: root.current-section == 4 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+            y: 0;
+            width: 444px;
+            height: 480px;
+            opacity: root.current-section == 4 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
+            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
+            pane4 := SettingsPrivacyPane { plate: root.plate; }
+        }
+
+        Rectangle {
+            x: root.current-section == 5 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+            y: 0;
+            width: 444px;
+            height: 480px;
+            opacity: root.current-section == 5 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
+            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
+            pane5 := SettingsAccountsPane { plate: root.plate; }
+        }
+
+        Rectangle {
+            x: root.current-section == 6 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+            y: 0;
+            width: 444px;
+            height: 480px;
+            opacity: root.current-section == 6 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
+            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
+            pane6 := SettingsVideoPane { plate: root.plate; }
+        }
+
+        Rectangle {
+            x: root.current-section == 7 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+            y: 0;
+            width: 444px;
+            height: 480px;
+            opacity: root.current-section == 7 ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
+            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
+            pane7 := SettingsAboutPane { plate: root.plate; }
+        }
+    }
+
+    SettingsWifiQrOverlay {
+        open: SettingsState.qr-open && root.current-section == 0;
+    }
+
+    public function tapped(x: length, y: length) {
+        if SettingsState.qr-open && root.current-section == 0 {
+            if (x >= 320px && x < 480px && y >= 362px && y < 408px)
+                || x < 248px || x >= 552px || y < 44px || y >= 436px {
+                SettingsState.qr-open = false;
+            }
+            return;
+        }
+        if x >= 40px && x < 288px && y >= 42px && y < 442px {
+            let idx = floor((y - 42px) / 50px);
+            if idx >= 0 && idx < 8 {
+                if !Motion.reduced-motion {
+                    root.pressed-nav = idx;
+                    press-timer.running = true;
+                }
+                root.selected-section = idx;
+                SettingsState.qr-open = false;
+            }
+        } else if x >= 316px && x < 760px {
+            let lx = x - 316px;
+            if root.current-section == 0 {
+                pane0.tapped(lx, y);
+            } else if root.current-section == 1 {
+                pane1.tapped(lx, y);
+            } else if root.current-section == 2 {
+                pane2.tapped(lx, y);
+            } else if root.current-section == 3 {
+                pane3.tapped(lx, y);
+            } else if root.current-section == 4 {
+                pane4.tapped(lx, y);
+            } else if root.current-section == 5 {
+                pane5.tapped(lx, y);
+            } else if root.current-section == 6 {
+                pane6.tapped(lx, y);
+            } else if root.current-section == 7 {
+                pane7.tapped(lx, y);
+            }
+        }
+    }
+}

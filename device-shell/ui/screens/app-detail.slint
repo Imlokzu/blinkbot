@@ -1,0 +1,243 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { GlassPanel } from "../glass.slint";
+import {
+    AppsBackdropScrim,
+    AppIconDisc,
+    AppsGlassButton,
+    AppsSolidButton,
+} from "../widgets/apps/controls.slint";
+import { AppsIcon, AppsIconKind } from "../widgets/apps/icon.slint";
+
+// Screen 29, App detail: design/device-ui/screens/dark-29-app-detail.webp.
+// Icon, description, screenshots and plain-sentence permissions ("what the app
+// can see") matching build_prototypes.py app_detail().
+export component AppDetailScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    // 0 = Install, 1 = installing, 2 = Open
+    property <int> install-state: 0;
+    property <float> install-prog: 0.0;
+
+    install-timer := Timer {
+        interval: 40ms;
+        running: root.install-state == 1;
+        triggered => {
+            root.install-prog = min(1.0, root.install-prog + 0.07);
+            if root.install-prog >= 1.0 {
+                root.install-state = 2;
+            }
+        }
+    }
+
+    AppsBackdropScrim {
+        plate: root.plate;
+        scrim-alpha: 0.55;
+    }
+
+    back-btn := AppsGlassButton {
+        x: 40px;
+        y: 24px;
+        width: 44px;
+        height: 44px;
+        plate: root.plate;
+        has-icon: true;
+        icon: AppsIconKind.back;
+    }
+
+    AppIconDisc {
+        x: 40px;
+        y: 92px;
+        size: 104px;
+        icon-source: @image-url("../assets/app-icons/checklist.png");
+    }
+
+    Text {
+        x: 164px;
+        y: 98px;
+        text: @tr("app-detail" => "Shopping list");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
+    }
+
+    Text {
+        x: 164px;
+        y: 138px;
+        text: @tr("app-detail" => "Blink · Utilities · 120 KB");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+    }
+
+    install-btn := AppsSolidButton {
+        x: 164px;
+        y: 164px;
+        width: 140px;
+        height: 48px;
+        font-size: 16px;
+        metal-dark: @image-url("../../../design/device-ui/assets/metal/chrome-r-140x48-r24.png");
+        metal-light: @image-url("../../../design/device-ui/assets/metal/gunmetal-r-140x48-r24.png");
+        label: root.install-state == 2 ? @tr("app-detail" => "Open") : @tr("app-detail" => "Install");
+        loading: root.install-state == 1;
+        progress: root.install-prog;
+    }
+
+    Text {
+        x: 40px;
+        y: 228px;
+        width: 340px;
+        text: @tr("app-detail" => "A list managed by the bot. Say \"add milk\" and it's already there. Check off items with your finger, synced with your phone.");
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 400;
+        color: Theme.fg-muted;
+        wrap: word-wrap;
+    }
+
+    // Right column: Screenshots
+    Text {
+        x: 416px;
+        y: 40px;
+        text: @tr("app-detail" => "SCREENSHOTS");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.4px;
+        color: Theme.fg-muted;
+    }
+
+    for shot[i] in [
+        { filled: 2, w0: 70px, w1: 93px, w2: 116px, w3: 89px },
+        { filled: 1, w0: 87px, w1: 110px, w2: 83px, w3: 106px },
+    ]: GlassPanel {
+        x: 416px + i * 176px;
+        y: 68px;
+        width: 164px;
+        height: 98px;
+        radius: 14px;
+        depth: false;
+        plate: root.plate;
+
+        for row[r] in [
+            { w: shot.w0 },
+            { w: shot.w1 },
+            { w: shot.w2 },
+            { w: shot.w3 },
+        ]: Rectangle {
+            x: 14px;
+            y: 14px + r * 20px;
+            width: 136px;
+            height: 10px;
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: r < shot.filled ? Theme.fg : transparent;
+                border-width: r < shot.filled ? 0px : 1.5px;
+                border-color: Theme.fg-muted;
+            }
+
+            Rectangle {
+                x: 18px;
+                y: 3px;
+                width: row.w;
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.fg-faint;
+            }
+        }
+    }
+
+    // Right column: Permissions
+    Text {
+        x: 416px;
+        y: 196px;
+        text: @tr("app-detail" => "WHAT THE APP CAN SEE");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.4px;
+        color: Theme.fg-muted;
+    }
+
+    for perm[i] in [
+        {
+            icon: AppsIconKind.mic,
+            name: @tr("app-detail" => "Microphone"),
+            note: @tr("app-detail" => "No — commands go through the bot"),
+        },
+        {
+            icon: AppsIconKind.globe,
+            name: @tr("app-detail" => "Internet"),
+            note: @tr("app-detail" => "Phone sync only"),
+        },
+        {
+            icon: AppsIconKind.alarm,
+            name: @tr("app-detail" => "Reminders"),
+            note: @tr("app-detail" => "Yes, when you ask"),
+        },
+    ]: GlassPanel {
+        x: 416px;
+        y: 228px + i * 72px;
+        width: 344px;
+        height: 62px;
+        radius: 20px;
+        depth: false;
+        plate: root.plate;
+
+        AppsIcon {
+            x: 18px;
+            y: 19px;
+            kind: perm.icon;
+            color: Theme.fg;
+            weight: 1.7px;
+        }
+
+        Text {
+            x: 56px;
+            y: 9px;
+            width: 272px;
+            text: perm.name;
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 600;
+            color: Theme.fg;
+            overflow: elide;
+        }
+
+        Text {
+            x: 56px;
+            y: 32px;
+            width: 272px;
+            text: perm.note;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+    }
+
+    public function tapped(x: length, y: length) {
+        if x >= back-btn.x && x < back-btn.x + back-btn.width
+            && y >= back-btn.y && y < back-btn.y + back-btn.height {
+            back-btn.pulse();
+            root.back();
+        } else if x >= install-btn.x && x < install-btn.x + install-btn.width
+            && y >= install-btn.y && y < install-btn.y + install-btn.height {
+            install-btn.pulse();
+            if root.install-state == 0 {
+                root.install-prog = 0.0;
+                root.install-state = Motion.reduced-motion ? 2 : 1;
+            }
+        }
+    }
+}

@@ -1,0 +1,837 @@
+import { Theme } from "../../theme.slint";
+import { Motion } from "../../motion.slint";
+import { VideoIcon, VideoIconKind } from "icon.slint";
+import { VideoAssets } from "assets.slint";
+import { VideoTheme, VideoState } from "state.slint";
+
+// Dark pill badge on thumbnails (duration, seek feedback). Always dark over media.
+export component VideoBadge inherits Rectangle {
+    in property <string> label;
+
+    height: 24px;
+    width: lbl.preferred-width + 12px;
+    border-radius: 8px;
+    background: #000000b3;
+
+    lbl := Text {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        text: root.label;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: #ffffff;
+    }
+}
+
+// Rounded video thumbnail with optional duration badge and watched progress bar.
+export component VideoThumb inherits Rectangle {
+    in property <string> vid;
+    in property <length> radius: 16px;
+    in property <string> duration-text: "";
+    in property <bool> show-badge: true;
+    in property <bool> has-progress: false;
+    in property <float> progress: 0.0;
+    in property <bool> pressed: false;
+
+    border-radius: root.radius;
+    background: #111111;
+    clip: true;
+
+    Image {
+        width: 100%;
+        height: 100%;
+        source: VideoAssets.thumb(root.vid);
+        image-fit: cover;
+    }
+
+    if root.show-badge && root.duration-text != "": VideoBadge {
+        x: parent.width - 8px - self.width;
+        y: parent.height - 32px;
+        label: root.duration-text;
+    }
+
+    if root.has-progress: Rectangle {
+        x: root.radius * 0.6;
+        y: parent.height - 4px;
+        width: parent.width - root.radius * 1.2;
+        height: 3px;
+        border-radius: 1.5px;
+        background: #ffffff59;
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width * clamp(root.progress, 0.0, 1.0);
+            height: 100%;
+            border-radius: 1.5px;
+            background: #ffffff;
+        }
+    }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: Theme.fg;
+        opacity: root.pressed ? 0.18 : 0.0;
+        animate opacity { duration: Motion.micro; easing: Motion.ease-snappy; }
+    }
+}
+
+// Circular channel avatar from CC asset directory.
+export component VideoAvatar inherits Rectangle {
+    in property <string> cid;
+    in property <length> size: 36px;
+
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: #777777;
+    clip: true;
+
+    Image {
+        width: 100%;
+        height: 100%;
+        source: VideoAssets.avatar(root.cid);
+        image-fit: cover;
+    }
+}
+
+// Circular monogram avatar for profile badge and comment authors.
+export component VideoInitialAvatar inherits Rectangle {
+    in property <length> size: 48px;
+    in property <string> letter: "Y";
+    in property <color> tone-top: #9a9a98;
+    in property <color> tone-bottom: #4a4a4c;
+
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: @linear-gradient(180deg, root.tone-top 0%, root.tone-bottom 100%);
+
+    Text {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        text: root.letter;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-family: "Inter";
+        font-size: root.size * 0.42;
+        font-weight: 600;
+        color: #ffffff;
+    }
+}
+
+// Flat video card: 16:9 thumbnail + optional avatar, 2-line bold title, and meta.
+export component VideoCard inherits Rectangle {
+    in property <length> card-width: 352px;
+    in property <string> vid;
+    in property <string> cid;
+    in property <string> title;
+    in property <string> meta-text;
+    in property <string> duration-text;
+    in property <bool> show-meta: true;
+    in property <bool> pressed: false;
+
+    property <length> thumb-h: round(root.card-width / 1px * 9.0 / 16.0) * 1px;
+
+    width: root.card-width;
+    height: root.show-meta ? (root.thumb-h + 78px) : root.thumb-h;
+
+    VideoThumb {
+        x: 0;
+        y: 0;
+        width: root.card-width;
+        height: root.thumb-h;
+        radius: 16px;
+        vid: root.vid;
+        duration-text: root.duration-text;
+        pressed: root.pressed;
+    }
+
+    if root.show-meta: VideoAvatar {
+        x: 0;
+        y: root.thumb-h + 12px;
+        size: 36px;
+        cid: root.cid;
+    }
+
+    if root.show-meta: Rectangle {
+        x: 48px;
+        y: root.thumb-h + 10px;
+        width: root.card-width - 48px;
+        height: 44px;
+        clip: true;
+
+        Text {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            text: root.title;
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+            wrap: word-wrap;
+            color: Theme.fg;
+        }
+    }
+
+    if root.show-meta: Text {
+        x: 48px;
+        y: root.thumb-h + 56px;
+        width: root.card-width - 48px;
+        text: root.meta-text;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+}
+
+// Flat solid pill button (replaces glass_button() in flat video screens).
+export component VideoFlatButton inherits Rectangle {
+    in property <VideoIconKind> icon;
+    in property <bool> has-icon: true;
+    in property <string> label: "";
+    in property <length> font-size: 16px;
+    in property <length> icon-weight: 1.9px;
+    in property <bool> active: false;
+
+    property <bool> pressed: false;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed = false;
+        }
+    }
+
+    public function pulse() {
+        if !Motion.reduced-motion {
+            root.pressed = true;
+            press-timer.running = true;
+        }
+    }
+
+    border-radius: root.height / 2;
+    background: root.pressed ? VideoTheme.surface2
+        : root.active ? Theme.fg.with-alpha(0.16)
+        : VideoTheme.surface;
+    border-width: root.active ? 1px : 0px;
+    border-color: root.active ? Theme.fg.with-alpha(0.45) : transparent;
+    animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+    if root.has-icon && root.label == "": VideoIcon {
+        x: (parent.width - 24px) / 2;
+        y: (parent.height - 24px) / 2;
+        kind: root.icon;
+        color: Theme.fg;
+        weight: root.icon-weight;
+    }
+
+    if root.has-icon && root.label != "": VideoIcon {
+        x: 20px;
+        y: (parent.height - 24px) / 2;
+        kind: root.icon;
+        color: Theme.fg;
+        weight: root.icon-weight;
+    }
+
+    if root.has-icon && root.label != "": Text {
+        x: 52px;
+        y: 0;
+        height: parent.height;
+        text: root.label;
+        vertical-alignment: center;
+        font-family: "Inter";
+        font-size: root.font-size;
+        font-weight: 500;
+        color: Theme.fg;
+    }
+
+    if !root.has-icon && root.label != "": Text {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        text: root.label;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-family: "Inter";
+        font-size: root.font-size;
+        font-weight: 500;
+        color: Theme.fg;
+    }
+}
+
+// Primary liquid-metal action pill with 90 ms press squash.
+export component VideoSolidButton inherits Rectangle {
+    in property <VideoIconKind> icon;
+    in property <bool> has-icon: false;
+    in property <string> label: "";
+    in property <length> font-size: 16px;
+    in property <bool> flat-toggled: false;
+
+    property <bool> squashed: false;
+
+    squash-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.squashed = false;
+        }
+    }
+
+    public function pulse() {
+        if !Motion.reduced-motion {
+            root.squashed = true;
+            squash-timer.running = true;
+        }
+    }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.squashed ? root.width * 0.95 : root.width;
+        height: root.squashed ? root.height * 0.92 : root.height;
+        border-radius: self.height / 2;
+        clip: true;
+        background: root.flat-toggled ? VideoTheme.surface : Theme.solid;
+        drop-shadow-color: root.flat-toggled ? transparent : Theme.shadow;
+        drop-shadow-blur: root.flat-toggled ? 0px : 20px;
+        drop-shadow-offset-y: root.flat-toggled ? 0px : 8px;
+
+        animate width, height, border-radius {
+            duration: Motion.micro;
+            easing: Motion.ease-snappy;
+        }
+
+        if !root.flat-toggled: Image {
+            width: 100%;
+            height: 100%;
+            image-fit: fill;
+            source: root.width >= 300px
+                ? (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-348x48-r24.png")
+                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-348x48-r24.png"))
+                : root.height <= 42px
+                ? (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-140x40-r20.png")
+                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-140x40-r20.png"))
+                : (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-140x48-r24.png")
+                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-140x48-r24.png"));
+        }
+
+        if root.has-icon: VideoIcon {
+            x: 22px;
+            y: (parent.height - 24px) / 2;
+            kind: root.icon;
+            color: root.flat-toggled ? Theme.fg : Theme.on-solid;
+            weight: 2.0px;
+        }
+
+        if root.has-icon: Text {
+            x: 54px;
+            y: 0;
+            height: parent.height;
+            text: root.label;
+            vertical-alignment: center;
+            font-family: "Inter";
+            font-size: root.font-size;
+            font-weight: 600;
+            color: root.flat-toggled ? Theme.fg : Theme.on-solid;
+        }
+
+        if !root.has-icon: Text {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            text: root.label;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            font-family: "Inter";
+            font-size: root.font-size;
+            font-weight: 600;
+            color: root.flat-toggled ? Theme.fg : Theme.on-solid;
+        }
+    }
+}
+
+// Flat / liquid-metal filter chip for video feeds and search.
+export component VideoChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    in property <length> chip-height: 40px;
+
+    height: root.chip-height;
+    width: max(50px, lbl.preferred-width + 28px);
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: parent.height / 2;
+        background: VideoTheme.surface;
+        opacity: root.active ? 0.0 : 1.0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: parent.height / 2;
+        clip: true;
+        background: Theme.solid;
+        opacity: root.active ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
+
+        Image {
+            width: 100%;
+            height: 100%;
+            image-fit: fill;
+            source: root.chip-height >= 42px
+                ? (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-56x44-r22.png")
+                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-56x44-r22.png"))
+                : root.chip-height <= 36px
+                ? (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-111x34-r17.png")
+                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-111x34-r17.png"))
+                : root.width <= 84px
+                ? (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-74x40-r20.png")
+                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-74x40-r20.png"))
+                : (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-140x40-r20.png")
+                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-140x40-r20.png"));
+        }
+    }
+
+    lbl := Text {
+        x: (parent.width - self.width) / 2;
+        y: 0;
+        height: parent.height;
+        text: root.label;
+        vertical-alignment: center;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: root.active ? 600 : 500;
+        color: root.active ? Theme.on-solid : Theme.fg;
+    }
+}
+
+// Flat search pill with a liquid-metal voice mic button on the right.
+export component VideoSearchPill inherits Rectangle {
+    in property <string> text;
+    in property <bool> placeholder: false;
+
+    property <bool> mic-squashed: false;
+    property <bool> pill-pressed: false;
+    property <length> mic-d: root.height - 12px;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.mic-squashed = false;
+            root.pill-pressed = false;
+        }
+    }
+
+    public function pulse-mic() {
+        if !Motion.reduced-motion {
+            root.mic-squashed = true;
+            press-timer.running = true;
+        }
+    }
+
+    public function pulse-pill() {
+        if !Motion.reduced-motion {
+            root.pill-pressed = true;
+            press-timer.running = true;
+        }
+    }
+
+    border-radius: root.height / 2;
+    background: root.pill-pressed ? VideoTheme.surface2 : VideoTheme.surface;
+    animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+    VideoIcon {
+        x: 18px;
+        y: (parent.height - 24px) / 2;
+        kind: VideoIconKind.search;
+        color: Theme.fg-muted;
+        weight: 1.8px;
+    }
+
+    Text {
+        x: 52px;
+        y: 0;
+        width: parent.width - parent.height - 56px;
+        height: parent.height;
+        text: root.text;
+        vertical-alignment: center;
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 500;
+        color: root.placeholder ? Theme.fg-muted : Theme.fg;
+        overflow: elide;
+    }
+
+    Rectangle {
+        x: parent.width - root.height + 6px;
+        y: 6px;
+        width: root.mic-d;
+        height: root.mic-d;
+
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: root.mic-squashed ? root.mic-d - 4px : root.mic-d;
+            height: root.mic-squashed ? root.mic-d - 4px : root.mic-d;
+            border-radius: self.width / 2;
+            clip: true;
+            background: Theme.solid;
+
+            animate width, height, border-radius {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+
+            Image {
+                width: 100%;
+                height: 100%;
+                image-fit: fill;
+                source: root.height <= 54px
+                    ? (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-e-40x40-r0.png")
+                                  : @image-url("../../../../design/device-ui/assets/metal/gunmetal-e-40x40-r0.png"))
+                    : (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-e-48x48-r0.png")
+                                  : @image-url("../../../../design/device-ui/assets/metal/gunmetal-e-48x48-r0.png"));
+            }
+
+            VideoIcon {
+                x: (parent.width - 24px) / 2;
+                y: (parent.height - 24px) / 2;
+                kind: VideoIconKind.mic;
+                color: Theme.on-solid;
+                weight: 1.9px;
+            }
+        }
+    }
+}
+
+// Translucent dark disc control drawn directly on video (no blur).
+export component VideoOverlayIcon inherits Rectangle {
+    in property <VideoIconKind> kind;
+    in property <length> size: 48px;
+    in property <length> weight: 2.2px;
+    in property <bool> active: false;
+
+    property <bool> pressed: false;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed = false;
+        }
+    }
+
+    public function pulse() {
+        if !Motion.reduced-motion {
+            root.pressed = true;
+            press-timer.running = true;
+        }
+    }
+
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: root.pressed ? #ffffff40 : root.active ? #ffffff33 : #00000073;
+    border-width: root.active ? 1px : 0px;
+    border-color: root.active ? #ffffff88 : transparent;
+    animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+    VideoIcon {
+        x: (parent.width - 24px) / 2;
+        y: (parent.height - 24px) / 2;
+        kind: root.kind;
+        color: #ffffff;
+        weight: root.weight;
+    }
+}
+
+// 60x34 liquid-metal toggle switch (160 ms snappy knob slide).
+export component VideoSwitch inherits Rectangle {
+    in property <bool> on: true;
+
+    width: 60px;
+    height: 34px;
+    border-radius: 17px;
+    clip: true;
+    background: #ffffff26;
+
+    Image {
+        width: 100%;
+        height: 100%;
+        image-fit: fill;
+        source: Theme.dark
+            ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-60x34-r17.png")
+            : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-60x34-r17.png");
+        opacity: root.on ? 1.0 : 0.0;
+        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
+    }
+
+    Rectangle {
+        x: root.on ? 29px : 3px;
+        y: 3px;
+        width: 28px;
+        height: 28px;
+        border-radius: 14px;
+        background: root.on ? Theme.on-solid : #ffffff;
+        drop-shadow-color: root.on ? transparent : #00000040;
+        drop-shadow-blur: root.on ? 0px : 6px;
+        drop-shadow-offset-y: root.on ? 0px : 2px;
+
+        animate x { duration: Motion.snappy; easing: Motion.ease-snappy; }
+    }
+}
+
+// Inset dark bottom capsule shared by VideoPlayerScreen (22) and VideoSettingsScreen (23).
+// Always dark with white controls regardless of Theme.dark.
+export component VideoPlayerBar inherits Rectangle {
+    in property <float> progress: 0.38;
+    in property <float> buffered: 0.52;
+    in property <int> duration-secs: 1079;
+    in property <bool> sponsorblock-on: true;
+    in property <bool> captions-on: true;
+    in property <string> speed-label: "1.0×";
+    in property <bool> scrub-active: false;
+
+    property <float> p: clamp(root.progress, 0.0, 1.0);
+    property <float> b: clamp(root.buffered, 0.0, 1.0);
+    property <length> knob-d: root.scrub-active ? 22px : 16px;
+    property <bool> next-pressed: false;
+    property <bool> speed-pressed: false;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.next-pressed = false;
+            root.speed-pressed = false;
+        }
+    }
+
+    public function pulse-next() {
+        if !Motion.reduced-motion {
+            root.next-pressed = true;
+            press-timer.running = true;
+        }
+    }
+
+    public function pulse-speed() {
+        if !Motion.reduced-motion {
+            root.speed-pressed = true;
+            press-timer.running = true;
+        }
+    }
+
+    width: 752px;
+    height: 68px;
+    border-radius: 34px;
+    background: #000000b8;
+
+    // Next video disc (x=10, y=10 in bar -> x=34, y=402 on screen).
+    Rectangle {
+        x: 10px;
+        y: 10px;
+        width: 48px;
+        height: 48px;
+        border-radius: 24px;
+        background: root.next-pressed ? #ffffff44 : #ffffff24;
+        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+        VideoIcon {
+            x: 12px;
+            y: 12px;
+            kind: VideoIconKind.next;
+            color: #ffffff;
+            weight: 2.2px;
+        }
+    }
+
+    // Elapsed time (x=70, y=24 -> x=94, y=416).
+    Text {
+        x: 70px;
+        y: 24px;
+        text: VideoState.format-time(round(root.p * root.duration-secs));
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        color: #ffffff;
+    }
+
+    // Continuous scrubber track (x=126, y=32, w=330 -> x=150, y=424).
+    Rectangle {
+        x: 126px;
+        y: 32px;
+        width: 330px;
+        height: 4px;
+        border-radius: 2px;
+        background: #ffffff33;
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width * root.b;
+            height: 100%;
+            border-radius: 2px;
+            background: #ffffff59;
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width * root.p;
+            height: 100%;
+            border-radius: 2px;
+            background: @linear-gradient(90deg, VideoTheme.player-red 0%, #ffffff 100%);
+            animate width { duration: Motion.snappy; easing: Motion.ease-snappy; }
+        }
+    }
+
+    // SponsorBlock skipped segments (0.07..0.11 and 0.71..0.75) drawn as dashed outlines.
+    if root.sponsorblock-on: Rectangle {
+        x: 126px + 330px * 0.07;
+        y: 31px;
+        width: 330px * 0.04;
+        height: 6px;
+        border-radius: 2px;
+        background: #000000;
+        clip: true;
+
+        for d in 4: Rectangle {
+            x: d * 4px;
+            y: 0;
+            width: 2px;
+            height: 1px;
+            background: #ffffffb3;
+        }
+        for d in 4: Rectangle {
+            x: d * 4px;
+            y: 5px;
+            width: 2px;
+            height: 1px;
+            background: #ffffffb3;
+        }
+    }
+
+    if root.sponsorblock-on: Rectangle {
+        x: 126px + 330px * 0.71;
+        y: 31px;
+        width: 330px * 0.04;
+        height: 6px;
+        border-radius: 2px;
+        background: #000000;
+        clip: true;
+
+        for d in 4: Rectangle {
+            x: d * 4px;
+            y: 0;
+            width: 2px;
+            height: 1px;
+            background: #ffffffb3;
+        }
+        for d in 4: Rectangle {
+            x: d * 4px;
+            y: 5px;
+            width: 2px;
+            height: 1px;
+            background: #ffffffb3;
+        }
+    }
+
+    // Scrubber knob (expands 16 -> 22 px for 90 ms on scrub).
+    Rectangle {
+        x: 126px + 330px * root.p - self.width / 2;
+        y: 34px - self.height / 2;
+        width: root.knob-d;
+        height: root.knob-d;
+        border-radius: self.width / 2;
+        background: #ffffff;
+
+        animate x, y { duration: Motion.snappy; easing: Motion.ease-snappy; }
+        animate width, height, border-radius { duration: Motion.micro; easing: Motion.ease-snappy; }
+    }
+
+    // Duration text (x=468, y=24 -> x=492, y=416).
+    Text {
+        x: 468px;
+        y: 24px;
+        text: VideoState.format-time(root.duration-secs);
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        color: #ffffffa8;
+    }
+
+    // Right-hand controls: volume (532, 22), captions (578, 22), speed pill (620, 18), sliders (694, 22).
+    VideoIcon {
+        x: 532px;
+        y: 22px;
+        kind: VideoIconKind.volume;
+        color: #ffffff;
+        weight: 2.0px;
+    }
+
+    VideoIcon {
+        x: 578px;
+        y: 22px;
+        kind: VideoIconKind.captions;
+        color: root.captions-on ? #ffffff : #ffffff66;
+        weight: 2.0px;
+    }
+
+    Rectangle {
+        x: 620px;
+        y: 18px;
+        width: 52px;
+        height: 32px;
+        border-radius: 16px;
+        background: root.speed-pressed ? #ffffff44 : #ffffff24;
+        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+        Text {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            text: root.speed-label;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+    }
+
+    VideoIcon {
+        x: 694px;
+        y: 22px;
+        kind: VideoIconKind.sliders;
+        color: #ffffff;
+        weight: 2.0px;
+    }
+}

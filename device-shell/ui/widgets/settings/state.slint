@@ -1,0 +1,54 @@
+// Shared interactive sample state across all eight settings sections so
+// changes persist while switching sections or reopening a settings route.
+export global SettingsState {
+    // Wi-Fi
+    in-out property <bool> wifi-on: true;
+    in-out property <int> wifi-network: 0;      // 0=Home 5G, 1=Neighbors_2.4, 2=Cafe Light
+    in-out property <bool> qr-open: false;
+
+    // Sound
+    in-out property <float> volume: 0.6;
+    in-out property <float> alarm-volume: 0.8;
+    in-out property <bool> quiet-hours: true;
+    in-out property <bool> touch-sounds: false;
+    in-out property <int> output-idx: 0;        // 0=Bot speaker, 1=Bluetooth, 2=USB-C DAC
+
+    // Display
+    in-out property <int> theme-mode: 0;        // 0=Auto, 1=Light, 2=Dark
+    in-out property <bool> auto-brightness: true;
+    in-out property <bool> night-clock: true;
+    in-out property <int> backdrop-idx: 0;      // 0=Mountains, 1=Mist, 2=Minimal
+
+    // Voice
+    in-out property <int> wake-idx: 0;          // 0="Blink", 1="Hey, bot", 2=Button only
+    in-out property <int> voice-idx: 0;         // 0=Oksana, 1=Taras, 2=Emma
+    in-out property <int> lang-idx: 0;          // 0=Ukrainian, 1=English
+    in-out property <int> rate-idx: 1;          // 0=0.9x, 1=1.0x, 2=1.15x, 3=1.3x
+    in-out property <bool> follow-up: true;
+
+    // Privacy
+    in-out property <bool> mic-on: true;
+    in-out property <bool> camera-on: false;
+    in-out property <int> memory-facts: 34;
+    in-out property <int> history-idx: 1;       // 0=7 days, 1=30 days, 2=Off
+    in-out property <bool> forget-confirm: false;
+
+    // Accounts
+    in-out property <bool> yt-connected: true;
+    in-out property <bool> ytm-connected: true;
+    in-out property <bool> tg-connected: true;
+    in-out property <bool> cal-connected: false;
+    in-out property <bool> phone-connected: false;
+
+    // Video
+    in-out property <bool> skip-segments: true;
+    in-out property <int> skip-cats: 4;         // 2..5 categories
+    in-out property <bool> announce-skip: true;
+    in-out property <bool> show-dislikes: false;
+    in-out property <bool> proxy-thumbs: true;
+
+    // About
+    in-out property <bool> update-checked: false;
+    in-out property <bool> restarting: false;
+    in-out property <bool> reset-confirm: false;
+}

@@ -13,6 +13,33 @@ import { AlbumScreen } from "screens/album.slint";
 import { QueueScreen } from "screens/queue.slint";
 import { LyricsScreen } from "screens/lyrics.slint";
 import { MusicSearchScreen } from "screens/music-search.slint";
+import { VideoHomeScreen } from "screens/video-home.slint";
+import { VideoSearchScreen } from "screens/video-search.slint";
+import { VideoSubscriptionsScreen } from "screens/video-subscriptions.slint";
+import { VideoChannelScreen } from "screens/video-channel.slint";
+import { VideoShortsScreen } from "screens/video-shorts.slint";
+import { VideoLibraryScreen } from "screens/video-library.slint";
+import { VideoPlayerScreen } from "screens/video-player.slint";
+import { VideoSettingsScreen } from "screens/video-settings.slint";
+import { VideoWatchScreen } from "screens/video-watch.slint";
+import { VideoCommentsScreen } from "screens/video-comments.slint";
+import { VideoSummaryScreen } from "screens/video-summary.slint";
+import { AppsScreen } from "screens/apps.slint";
+import { StoreScreen } from "screens/store.slint";
+import { AppDetailScreen } from "screens/app-detail.slint";
+import { ShoppingListScreen } from "screens/shopping-list.slint";
+import { ConverterScreen } from "screens/converter.slint";
+import { MessageScreen } from "screens/message.slint";
+import { OfflineScreen } from "screens/offline.slint";
+import { SetupScreen } from "screens/setup.slint";
+import { SettingsWifiScreen } from "screens/settings-wifi.slint";
+import { SettingsSoundScreen } from "screens/settings-sound.slint";
+import { SettingsDisplayScreen } from "screens/settings-display.slint";
+import { SettingsVoiceScreen } from "screens/settings-voice.slint";
+import { SettingsPrivacyScreen } from "screens/settings-privacy.slint";
+import { SettingsAccountsScreen } from "screens/settings-accounts.slint";
+import { SettingsVideoScreen } from "screens/settings-video.slint";
+import { SettingsAboutScreen } from "screens/settings-about.slint";
 
 // Pushed screens. Every route is pre-registered here with its own screen file
 // in ui/screens/; workers edit only their screen file, never this one.
@@ -33,6 +60,33 @@ export component Router inherits Rectangle {
         if Shell.route == Route.queue { queue.tapped(x, y); }
         if Shell.route == Route.lyrics { lyrics.tapped(x, y); }
         if Shell.route == Route.music_search { music-search.tapped(x, y); }
+        if Shell.route == Route.video_home { video-home.tapped(x, y); }
+        if Shell.route == Route.video_search { video-search.tapped(x, y); }
+        if Shell.route == Route.video_subscriptions { video-subscriptions.tapped(x, y); }
+        if Shell.route == Route.video_channel { video-channel.tapped(x, y); }
+        if Shell.route == Route.video_shorts { video-shorts.tapped(x, y); }
+        if Shell.route == Route.video_library { video-library.tapped(x, y); }
+        if Shell.route == Route.video_player { video-player.tapped(x, y); }
+        if Shell.route == Route.video_settings { video-settings.tapped(x, y); }
+        if Shell.route == Route.video_watch { video-watch.tapped(x, y); }
+        if Shell.route == Route.video_comments { video-comments.tapped(x, y); }
+        if Shell.route == Route.video_summary { video-summary.tapped(x, y); }
+        if Shell.route == Route.apps { apps.tapped(x, y); }
+        if Shell.route == Route.store { store.tapped(x, y); }
+        if Shell.route == Route.app_detail { app-detail.tapped(x, y); }
+        if Shell.route == Route.shopping_list { shopping-list.tapped(x, y); }
+        if Shell.route == Route.converter { converter.tapped(x, y); }
+        if Shell.route == Route.message { message.tapped(x, y); }
+        if Shell.route == Route.offline { offline.tapped(x, y); }
+        if Shell.route == Route.setup { setup.tapped(x, y); }
+        if Shell.route == Route.settings_wifi { settings-wifi.tapped(x, y); }
+        if Shell.route == Route.settings_sound { settings-sound.tapped(x, y); }
+        if Shell.route == Route.settings_display { settings-display.tapped(x, y); }
+        if Shell.route == Route.settings_voice { settings-voice.tapped(x, y); }
+        if Shell.route == Route.settings_privacy { settings-privacy.tapped(x, y); }
+        if Shell.route == Route.settings_accounts { settings-accounts.tapped(x, y); }
+        if Shell.route == Route.settings_video { settings-video.tapped(x, y); }
+        if Shell.route == Route.settings_about { settings-about.tapped(x, y); }
     }
 
     music := MusicScreen {
@@ -114,6 +168,195 @@ export component Router inherits Rectangle {
 
     music-search := MusicSearchScreen {
         visible: Shell.route == Route.music_search;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    video-home := VideoHomeScreen {
+        visible: Shell.route == Route.video_home;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    video-search := VideoSearchScreen {
+        visible: Shell.route == Route.video_search;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    video-subscriptions := VideoSubscriptionsScreen {
+        visible: Shell.route == Route.video_subscriptions;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    video-channel := VideoChannelScreen {
+        visible: Shell.route == Route.video_channel;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    video-shorts := VideoShortsScreen {
+        visible: Shell.route == Route.video_shorts;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    video-library := VideoLibraryScreen {
+        visible: Shell.route == Route.video_library;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    video-player := VideoPlayerScreen {
+        visible: Shell.route == Route.video_player;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    video-settings := VideoSettingsScreen {
+        visible: Shell.route == Route.video_settings;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    video-watch := VideoWatchScreen {
+        visible: Shell.route == Route.video_watch;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    video-comments := VideoCommentsScreen {
+        visible: Shell.route == Route.video_comments;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    video-summary := VideoSummaryScreen {
+        visible: Shell.route == Route.video_summary;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    apps := AppsScreen {
+        visible: Shell.route == Route.apps;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    store := StoreScreen {
+        visible: Shell.route == Route.store;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    app-detail := AppDetailScreen {
+        visible: Shell.route == Route.app_detail;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    shopping-list := ShoppingListScreen {
+        visible: Shell.route == Route.shopping_list;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    converter := ConverterScreen {
+        visible: Shell.route == Route.converter;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    message := MessageScreen {
+        visible: Shell.route == Route.message;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    offline := OfflineScreen {
+        visible: Shell.route == Route.offline;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    setup := SetupScreen {
+        visible: Shell.route == Route.setup;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    settings-wifi := SettingsWifiScreen {
+        visible: Shell.route == Route.settings_wifi;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    settings-sound := SettingsSoundScreen {
+        visible: Shell.route == Route.settings_sound;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    settings-display := SettingsDisplayScreen {
+        visible: Shell.route == Route.settings_display;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    settings-voice := SettingsVoiceScreen {
+        visible: Shell.route == Route.settings_voice;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    settings-privacy := SettingsPrivacyScreen {
+        visible: Shell.route == Route.settings_privacy;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    settings-accounts := SettingsAccountsScreen {
+        visible: Shell.route == Route.settings_accounts;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    settings-video := SettingsVideoScreen {
+        visible: Shell.route == Route.settings_video;
+        width: 100%; height: 100%;
+        plate: root.plate;
+        back => { root.back(); }
+    }
+
+    settings-about := SettingsAboutScreen {
+        visible: Shell.route == Route.settings_about;
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }

@@ -1,0 +1,19 @@
+import { SettingsShell } from "../widgets/settings/shell.slint";
+
+// Screen 42, Settings -> Video: design/device-ui/screens/dark-42-settings-video.webp.
+export component SettingsVideoScreen inherits Rectangle {
+    in property <image> plate;
+    callback back();
+
+    shell := SettingsShell {
+        width: 100%;
+        height: 100%;
+        plate: root.plate;
+        initial-section: 6;
+        back => { root.back(); }
+    }
+
+    public function tapped(x: length, y: length) {
+        shell.tapped(x, y);
+    }
+}
