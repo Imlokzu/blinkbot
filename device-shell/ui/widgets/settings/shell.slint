@@ -4,7 +4,11 @@ import { GlassPanel } from "../../glass.slint";
 import { MusicBackdropScrim } from "../music/controls.slint";
 import { SettingsIcon, SettingsIconKind } from "icon.slint";
 import { SettingsState } from "state.slint";
-import { SettingsWifiQrOverlay } from "controls.slint";
+import {
+    SettingsWifiQrOverlay,
+    SettingsPairOverlay,
+    SettingsNetworkOverlay,
+} from "controls.slint";
 import {
     SettingsWifiPane,
     SettingsSoundPane,
@@ -34,6 +38,20 @@ export component SettingsShell inherits Rectangle {
         triggered => {
             self.running = false;
             root.pressed-nav = -1;
+        }
+    }
+
+    changed visible => {
+        if !root.visible {
+            root.selected-section = -1;
+            SettingsState.qr-open = false;
+            SettingsState.memory-open = false;
+            SettingsState.pair-account = -1;
+            SettingsState.net-open = false;
+            SettingsState.forget-confirm = false;
+            SettingsState.reset-confirm = false;
+            SettingsState.reset-done = false;
+            SettingsState.restarting = false;
         }
     }
 
@@ -244,11 +262,45 @@ export component SettingsShell inherits Rectangle {
         open: SettingsState.qr-open && root.current-section == 0;
     }
 
+    SettingsPairOverlay {
+        open: SettingsState.pair-account >= 0 && root.current-section == 5;
+        account-idx: SettingsState.pair-account;
+    }
+
+    SettingsNetworkOverlay {
+        open: SettingsState.net-open && root.current-section == 7;
+        wifi-on: SettingsState.wifi-on;
+        wifi-name: SettingsState.wifi-network == 1 ? @tr("settings-wifi" => "Neighbors_2.4")
+            : SettingsState.wifi-network == 2 ? @tr("settings-wifi" => "Cafe Light")
+            : @tr("settings-wifi" => "Home 5G");
+    }
+
     public function tapped(x: length, y: length) {
         if SettingsState.qr-open && root.current-section == 0 {
             if (x >= 320px && x < 480px && y >= 362px && y < 408px)
                 || x < 248px || x >= 552px || y < 44px || y >= 436px {
                 SettingsState.qr-open = false;
+            }
+            return;
+        }
+        if SettingsState.pair-account >= 0 && root.current-section == 5 {
+            if x >= 408px && x < 552px && y >= 344px && y < 390px {
+                if SettingsState.pair-account == 0 { SettingsState.yt-connected = true; }
+                else if SettingsState.pair-account == 1 { SettingsState.ytm-connected = true; }
+                else if SettingsState.pair-account == 2 { SettingsState.tg-connected = true; }
+                else if SettingsState.pair-account == 3 { SettingsState.cal-connected = true; }
+                else if SettingsState.pair-account == 4 { SettingsState.phone-connected = true; }
+                SettingsState.pair-account = -1;
+            } else if (x >= 248px && x < 392px && y >= 344px && y < 390px)
+                || x < 220px || x >= 580px || y < 64px || y >= 416px {
+                SettingsState.pair-account = -1;
+            }
+            return;
+        }
+        if SettingsState.net-open && root.current-section == 7 {
+            if (x >= 320px && x < 480px && y >= 344px && y < 390px)
+                || x < 220px || x >= 580px || y < 64px || y >= 416px {
+                SettingsState.net-open = false;
             }
             return;
         }
@@ -261,6 +313,11 @@ export component SettingsShell inherits Rectangle {
                 }
                 root.selected-section = idx;
                 SettingsState.qr-open = false;
+                SettingsState.memory-open = false;
+                SettingsState.pair-account = -1;
+                SettingsState.net-open = false;
+                SettingsState.forget-confirm = false;
+                SettingsState.reset-confirm = false;
             }
         } else if x >= 316px && x < 760px {
             let lx = x - 316px;

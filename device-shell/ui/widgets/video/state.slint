@@ -26,11 +26,13 @@ export global VideoState {
     in-out property <bool> subscribed: false;
 
     in-out property <bool> captions-on: true;
+    in-out property <bool> muted: false;
     in-out property <bool> sponsorblock-on: true;
     in-out property <bool> audio-only: false;
     in-out property <int> quality-idx: 0;       // 0=1080p, 1=720p, 2=480p, 3=360p
     in-out property <int> speed-idx: 1;         // 0=0.75x, 1=1.0x, 2=1.25x, 3=1.5x, 4=2.0x
     in-out property <int> subtitle-idx: 0;      // 0=Ukrainian auto, 1=Ukrainian, 2=English, 3=Off
+    in-out property <int> last-subtitle-idx: 0;
 
     public pure function quality-label() -> string {
         if (quality-idx == 0) { return "1080p"; }
@@ -67,6 +69,21 @@ export global VideoState {
         speed-idx = speed-idx >= 4 ? 0 : speed-idx + 1;
     }
 
+    public function toggle-captions() {
+        if captions-on {
+            if subtitle-idx != 3 {
+                last-subtitle-idx = subtitle-idx;
+            }
+            captions-on = false;
+            subtitle-idx = 3;
+        } else {
+            captions-on = true;
+            if subtitle-idx == 3 {
+                subtitle-idx = last-subtitle-idx;
+            }
+        }
+    }
+
     public function select-player-video(vid: string, title: string, channel: string, secs: int) {
         current-vid = vid;
         current-title = title;
@@ -74,5 +91,15 @@ export global VideoState {
         duration-secs = secs;
         progress = 0.38;
         playing = true;
+    }
+
+    public function next-sample-video() {
+        if current-vid == "t5-NlTpmOhw" {
+            select-player-video("gwOrbr8KWDs", "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators", "Improbable Matter", 1435);
+        } else if current-vid == "gwOrbr8KWDs" {
+            select-player-video("ROYk9_7Dyrk", "Rust for Dummies in 7 Minutes", "The Coding Gopher", 429);
+        } else {
+            select-player-video("t5-NlTpmOhw", "Beautiful mountain systems of the Carpathians. 4k Video.", "space to live", 1079);
+        }
     }
 }

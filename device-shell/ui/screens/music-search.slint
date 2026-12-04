@@ -72,6 +72,7 @@ export component MusicSearchScreen inherits Rectangle {
     property <int> active-song: -1;
     property <int> pressed-song: -1;
     property <bool> mic-squashed: false;
+    property <bool> pill-pressed: false;
     property <bool> top-playing: false;
 
     press-timer := Timer {
@@ -81,6 +82,7 @@ export component MusicSearchScreen inherits Rectangle {
             self.running = false;
             root.pressed-song = -1;
             root.mic-squashed = false;
+            root.pill-pressed = false;
         }
     }
 
@@ -118,6 +120,14 @@ export component MusicSearchScreen inherits Rectangle {
         radius: 30px;
         depth: false;
         plate: root.plate;
+
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            border-radius: 30px;
+            background: root.pill-pressed ? Theme.fg.with-alpha(0.10) : transparent;
+            animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+        }
 
         MusicIcon {
             x: 18px;
@@ -204,6 +214,8 @@ export component MusicSearchScreen inherits Rectangle {
         radius: 32px;
         depth: true;
         plate: root.plate;
+        opacity: (root.active-chip == 0 || root.active-chip == 3) ? 1.0 : 0.35;
+        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
 
         Text {
             x: 24px;
@@ -286,10 +298,12 @@ export component MusicSearchScreen inherits Rectangle {
         width: 412px;
         height: 56px;
         border-radius: 18px;
+        opacity: (root.active-chip == 0 || root.active-chip == 1 || root.active-chip == 2) ? 1.0 : 0.35;
         background: root.pressed-song == i ? Theme.fg.with-alpha(0.14)
             : root.active-song == i ? Theme.fg.with-alpha(0.08)
             : transparent;
         animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
 
         MusicArt {
             x: 8px;
@@ -344,6 +358,11 @@ export component MusicSearchScreen inherits Rectangle {
                 root.mic-squashed = true;
                 press-timer.running = true;
             }
+        } else if x >= 40px && x < 700px && y >= 28px && y < 88px {
+            if !Motion.reduced-motion {
+                root.pill-pressed = true;
+                press-timer.running = true;
+            }
         } else if y >= 104px && y < 144px {
             if x >= chips-row.x + chip0.x && x < chips-row.x + chip0.x + chip0.width {
                 root.active-chip = 0;
@@ -358,9 +377,15 @@ export component MusicSearchScreen inherits Rectangle {
             }
         } else if x >= 260px && x < 332px && y >= 220px && y < 292px {
             top-play-btn.trigger-morph();
-            root.top-playing = !root.top-playing;
-            MusicState.select-track(1, "Says", "Nils Frahm", "Spaces", "8:19", 499, 0, 0);
-            MusicState.playing = root.top-playing;
+            if MusicState.track-title == "Says" {
+                if root.top-playing || !MusicState.playing {
+                    MusicState.toggle-play();
+                }
+                root.top-playing = MusicState.playing;
+            } else {
+                MusicState.select-track(1, "Says", "Nils Frahm", "Spaces", "8:19", 499, 0, 0);
+                root.top-playing = true;
+            }
         } else if x >= 356px && x < 768px && y >= 196px && y < 196px + 4 * 62px {
             select-song(floor((y - 196px) / 62px));
         }

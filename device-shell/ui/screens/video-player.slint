@@ -24,6 +24,18 @@ export component VideoPlayerScreen inherits Rectangle {
     property <bool> scrub-active: false;
     property <int> seek-pulse-dir: 0; // -1 = -10s, +1 = +10s, 0 = none
 
+    // Advance playback progress once per second while playing and visible.
+    playback-timer := Timer {
+        interval: 1000ms;
+        running: root.visible && VideoState.playing && VideoState.duration-secs > 0;
+        triggered => {
+            VideoState.seek-seconds(1);
+            if VideoState.progress >= 1.0 {
+                VideoState.playing = false;
+            }
+        }
+    }
+
     // Auto-hide HUD after 3.5 s (7 x 500 ms) while visible.
     hud-timer := Timer {
         interval: 500ms;
@@ -84,16 +96,6 @@ export component VideoPlayerScreen inherits Rectangle {
         if VideoState.sponsorblock-on && ((VideoState.progress >= 0.05 && VideoState.progress <= 0.13) || (VideoState.progress >= 0.69 && VideoState.progress <= 0.77)) {
             root.skip-chip-visible = true;
             root.skip-ticks = 0;
-        }
-    }
-
-    function next-sample-video() {
-        if VideoState.current-vid == "t5-NlTpmOhw" {
-            VideoState.select-player-video("gwOrbr8KWDs", "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators", "Improbable Matter", 1435);
-        } else if VideoState.current-vid == "gwOrbr8KWDs" {
-            VideoState.select-player-video("ROYk9_7Dyrk", "Rust for Dummies in 7 Minutes", "The Coding Gopher", 429);
-        } else {
-            VideoState.select-player-video("t5-NlTpmOhw", "Beautiful mountain systems of the Carpathians. 4k Video.", "space to live", 1079);
         }
     }
 
@@ -336,6 +338,7 @@ export component VideoPlayerScreen inherits Rectangle {
             duration-secs: VideoState.duration-secs;
             sponsorblock-on: VideoState.sponsorblock-on;
             captions-on: VideoState.captions-on;
+            muted: VideoState.muted;
             speed-label: VideoState.speed-label();
             scrub-active: root.scrub-active;
         }
@@ -373,15 +376,18 @@ export component VideoPlayerScreen inherits Rectangle {
         } else if x >= 24px && x < 776px && y >= 392px && y < 460px {
             if x >= 30px && x < 86px {
                 bar.pulse-next();
-                next-sample-video();
+                VideoState.next-sample-video();
             } else if x >= 142px && x < 488px {
                 if !Motion.reduced-motion {
                     root.scrub-active = true;
                     micro-timer.running = true;
                 }
                 VideoState.set-progress((x - 150px) / 330px);
+            } else if x >= 544px && x < 592px {
+                bar.pulse-volume();
+                VideoState.muted = !VideoState.muted;
             } else if x >= 594px && x < 638px {
-                VideoState.captions-on = !VideoState.captions-on;
+                VideoState.toggle-captions();
             } else if x >= 640px && x < 700px {
                 bar.pulse-speed();
                 VideoState.cycle-speed();

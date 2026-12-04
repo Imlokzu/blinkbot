@@ -14,6 +14,7 @@ export component MusicScreen inherits Rectangle {
 
     property <int> pressed-continue: -1;
     property <int> pressed-mix: -1;
+    property <bool> yt-only: false;
 
     press-timer := Timer {
         interval: 90ms;
@@ -37,7 +38,7 @@ export component MusicScreen inherits Rectangle {
         } else if idx == 2 {
             MusicState.select-track(2, @tr("music" => "Silence"), @tr("music" => "Daily Mix"), @tr("music" => "Daily Mix"), "5:08", 308, 15, 3);
         } else if idx == 3 {
-            MusicState.select-track(3, "Focus", @tr("music" => "Playlist"), "Focus", "3:45", 225, 22, 4);
+            MusicState.select-track(3, @tr("music" => "Focus"), @tr("music" => "Playlist"), @tr("music" => "Focus"), "3:45", 225, 22, 4);
         } else if idx == 4 {
             MusicState.select-track(4, @tr("music" => "Lullabies"), @tr("music" => "Playlist"), @tr("music" => "Lullabies"), "4:30", 270, 29, 5);
         }
@@ -98,6 +99,7 @@ export component MusicScreen inherits Rectangle {
         icon: MusicIconKind.music;
         label: @tr("music" => "YT Music");
         font-size: 15px;
+        active: root.yt-only;
     }
 
     search-btn := MusicGlassButton {
@@ -124,7 +126,7 @@ export component MusicScreen inherits Rectangle {
         { name: "Spaces", sub: "Nils Frahm", seed: 1 },
         { name: "Nightfall", sub: @tr("music" => "Untitled"), seed: 8 },
         { name: @tr("music" => "Silence"), sub: @tr("music" => "Daily Mix"), seed: 15 },
-        { name: "Focus", sub: @tr("music" => "Playlist"), seed: 22 },
+        { name: @tr("music" => "Focus"), sub: @tr("music" => "Playlist"), seed: 22 },
         { name: @tr("music" => "Lullabies"), sub: @tr("music" => "Playlist"), seed: 29 },
     ]: Rectangle {
         x: 40px + i * 148px;
@@ -188,30 +190,39 @@ export component MusicScreen inherits Rectangle {
         color: Theme.fg-muted;
     }
 
-    for i in 5: Rectangle {
-        x: 40px + i * 148px;
+    // Clipped at y=464 (MiniPlayer bottom) so the 4 px card tail never pokes underneath.
+    Rectangle {
+        x: 0;
         y: 340px;
-        width: 128px;
-        height: 128px;
+        width: Theme.design-w;
+        height: 124px;
+        clip: true;
 
-        MusicArt {
-            x: 0;
+        for i in 5: Rectangle {
+            x: 40px + i * 148px;
             y: 0;
             width: 128px;
             height: 128px;
-            radius: 22px;
-            seed: i * 5 + 3;
-            depth: true;
-        }
 
-        Rectangle {
-            x: 0;
-            y: 0;
-            width: 128px;
-            height: 128px;
-            border-radius: 22px;
-            background: root.pressed-mix == i ? Theme.fg.with-alpha(0.18) : transparent;
-            animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+            MusicArt {
+                x: 0;
+                y: 0;
+                width: 128px;
+                height: 128px;
+                radius: 22px;
+                seed: i * 5 + 3;
+                depth: true;
+            }
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: 128px;
+                height: 128px;
+                border-radius: 22px;
+                background: root.pressed-mix == i ? Theme.fg.with-alpha(0.18) : transparent;
+                animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+            }
         }
     }
 
@@ -238,9 +249,10 @@ export component MusicScreen inherits Rectangle {
             }
         } else if x >= 560px && x < 712px && y >= 24px && y < 78px {
             yt-btn.pulse();
+            root.yt-only = !root.yt-only;
         } else if x >= 716px && x < 760px && y >= 24px && y < 78px {
             search-btn.pulse();
-        } else if y >= 116px && y < 298px && x >= 40px && x < 760px {
+        } else if y >= 116px && y < 300px && x >= 40px && x < 760px {
             tap-continue(floor((x - 40px) / 148px), x);
         } else if y >= 340px && y < 404px && x >= 40px && x < 760px {
             tap-mix(floor((x - 40px) / 148px), x);

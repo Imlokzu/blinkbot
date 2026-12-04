@@ -219,6 +219,20 @@ export component AppsSolidButton inherits Rectangle {
         easing: Motion.ease-snappy;
     }
 
+    // Static non-animated shadow caster so press-inset animation never re-blurs
+    // a live drop-shadow on the Pi 4 GPU (MOTION.md §7).
+    Rectangle {
+        x: 2px;
+        y: 2px;
+        width: root.width - 4px;
+        height: root.height - 4px;
+        border-radius: self.height / 2;
+        background: Theme.solid;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: 20px;
+        drop-shadow-offset-y: 8px;
+    }
+
     Rectangle {
         x: root.inset;
         y: root.inset;
@@ -226,9 +240,6 @@ export component AppsSolidButton inherits Rectangle {
         height: root.height - root.inset * 2;
         border-radius: self.height / 2;
         background: Theme.solid;
-        drop-shadow-color: Theme.shadow;
-        drop-shadow-blur: 20px;
-        drop-shadow-offset-y: 8px;
 
         Image {
             width: 100%;

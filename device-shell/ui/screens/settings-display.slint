@@ -6,6 +6,7 @@ export component SettingsDisplayScreen inherits Rectangle {
     callback back();
 
     shell := SettingsShell {
+        visible: root.visible;
         width: 100%;
         height: 100%;
         plate: root.plate;

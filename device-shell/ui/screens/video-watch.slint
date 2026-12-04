@@ -259,24 +259,18 @@ export component VideoWatchScreen inherits Rectangle {
             duration-text: row.dur;
         }
 
-        Rectangle {
+        Text {
             x: 156px;
             y: 4px;
             width: 140px;
-            height: 40px;
-            clip: true;
-
-            Text {
-                x: 0;
-                y: 0;
-                width: 140px;
-                text: row.title;
-                font-family: "Inter";
-                font-size: 15px;
-                font-weight: 600;
-                wrap: word-wrap;
-                color: Theme.fg;
-            }
+            height: 37px;
+            text: row.title;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            wrap: word-wrap;
+            overflow: elide;
+            color: Theme.fg;
         }
 
         Text {
@@ -318,7 +312,10 @@ export component VideoWatchScreen inherits Rectangle {
                 VideoState.bookmarked = !VideoState.bookmarked;
             }
         } else if x >= 464px && x < 768px && y >= 60px && y < 452px {
-            pick-next(floor((y - 60px) / 98px));
+            let row = floor((y - 60px) / 98px);
+            if y < 60px + row * 98px + 85px {
+                pick-next(row);
+            }
         }
     }
 }

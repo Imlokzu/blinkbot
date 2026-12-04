@@ -37,6 +37,70 @@ export component VideoHomeScreen inherits Rectangle {
         VideoState.select-player-video(vid, title, ch, secs);
     }
 
+    function tap-row1(col: int) {
+        if col == 0 {
+            if root.active-chip == 1 {
+                flash-card(0, "NHeOE4-3BZI", "How the tokamak became king of fusion - Thomson Scattering and the Cold War", "Improbable Matter", 987);
+            } else if root.active-chip == 2 {
+                flash-card(0, "pEK4Xjxs2Bg", "Constructing The World Largest Telescope - Space Documentary", "DEEP SPACE TV", 379);
+            } else if root.active-chip == 3 {
+                flash-card(0, "7_eajtCx36I", "Carpathian Dreams. Cinematic Drone Film 4K", "Mike on Tour", 604);
+            } else if root.active-chip == 4 {
+                flash-card(0, "tCY7p6dVAGE", "impl Rust: One Billion Row Challenge", "Jon Gjengset", 38217);
+            } else if root.active-chip == 5 {
+                flash-card(0, "E-b1-2OJu-g", "Smooth Piano Jazz Relaxing Music at Cofee Shop", "Harmony Jazz Relax", 1810);
+            } else {
+                flash-card(0, "gwOrbr8KWDs", "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators", "Improbable Matter", 1435);
+            }
+        } else if col == 1 {
+            if root.active-chip == 1 {
+                flash-card(1, "mh6T_SEDN3Q", "VLA on Raspberry Pi?", "Hardware.ai", 402);
+            } else if root.active-chip == 2 {
+                flash-card(1, "E7r0wUHrgjM", "Lecture 09: Memories and Consciousness", "caltech", 3355);
+            } else if root.active-chip == 3 {
+                flash-card(1, "t5-NlTpmOhw", "Beautiful mountain systems of the Carpathians. 4k Video.", "space to live", 1079);
+            } else if root.active-chip == 4 {
+                flash-card(1, "ROYk9_7Dyrk", "Rust for Dummies in 7 Minutes", "The Coding Gopher", 429);
+            } else if root.active-chip == 5 {
+                flash-card(1, "L2B_g3Y505s", "CHILL COFFEE SHOP MUSIC - Jazz Piano, Slow Bossanova", "Music For The Soul", 3626);
+            } else {
+                flash-card(1, "t5-NlTpmOhw", "Beautiful mountain systems of the Carpathians. 4k Video.", "space to live", 1079);
+            }
+        }
+    }
+
+    function tap-row2(col: int) {
+        if col == 0 {
+            if root.active-chip == 1 {
+                flash-card(2, "evLObxKOiEQ", "Lviv city center walk", "Fragmenta Vitae", 400);
+            } else if root.active-chip == 2 {
+                flash-card(2, "mxmxZI2Ltvs", "How nuclear fusion works (2) - confinement, stars, nukes, inertial fusion energy", "Improbable Matter", 1415);
+            } else if root.active-chip == 3 {
+                flash-card(2, "ydyOKIzOp5I", "Walking in LVIV / Ukraine - 4K 60fps (UHD)", "POPtravel", 3447);
+            } else if root.active-chip == 4 {
+                flash-card(2, "FUFWGhuHwh8", "How To Run AI On Raspberry Pi 5 With Ollama", "Jake Grim", 640);
+            } else if root.active-chip == 5 {
+                flash-card(2, "L2B_g3Y505s", "CHILL COFFEE SHOP MUSIC - Jazz Piano, Slow Bossanova", "Music For The Soul", 3626);
+            } else {
+                flash-card(2, "ROYk9_7Dyrk", "Rust for Dummies in 7 Minutes", "The Coding Gopher", 429);
+            }
+        } else if col == 1 {
+            if root.active-chip == 1 {
+                flash-card(3, "2DzKXN1pcwY", "How nuclear fusion works (1) - fusors, thermonuclear reactions, lattice fusion", "Improbable Matter", 884);
+            } else if root.active-chip == 2 {
+                flash-card(3, "ZHmHBMaS6Sw", "How nuclear fusion (maybe) works (4) - reactor practicalities", "Improbable Matter", 1812);
+            } else if root.active-chip == 3 {
+                flash-card(3, "evLObxKOiEQ", "Lviv city center walk", "Fragmenta Vitae", 400);
+            } else if root.active-chip == 4 {
+                flash-card(3, "mh6T_SEDN3Q", "VLA on Raspberry Pi?", "Hardware.ai", 402);
+            } else if root.active-chip == 5 {
+                flash-card(3, "E-b1-2OJu-g", "Smooth Piano Jazz Relaxing Music at Cofee Shop", "Harmony Jazz Relax", 1810);
+            } else {
+                flash-card(3, "FUFWGhuHwh8", "How To Run AI On Raspberry Pi 5 With Ollama", "Jake Grim", 640);
+            }
+        }
+    }
+
     background: VideoTheme.bg;
 
     // Scrollable feed area behind the fixed header bar.
@@ -135,11 +199,36 @@ export component VideoHomeScreen inherits Rectangle {
                 x: 40px;
                 y: 300px;
                 card-width: 352px;
-                vid: "ROYk9_7Dyrk";
-                cid: "UC-mTIBh__DzAqW495JHXy5A";
-                title: "Rust for Dummies in 7 Minutes";
-                meta-text: "The Coding Gopher · " + @tr("video-home" => "17K");
-                duration-text: "7:09";
+                vid: root.active-chip == 1 ? "evLObxKOiEQ"
+                    : root.active-chip == 2 ? "mxmxZI2Ltvs"
+                    : root.active-chip == 3 ? "ydyOKIzOp5I"
+                    : root.active-chip == 4 ? "FUFWGhuHwh8"
+                    : root.active-chip == 5 ? "L2B_g3Y505s"
+                    : "ROYk9_7Dyrk";
+                cid: root.active-chip == 1 ? "UCv6k5WVENPhHXosNoPBlMXA"
+                    : root.active-chip == 2 ? "UCXKouECowMMRtZBm0SxLwZA"
+                    : root.active-chip == 3 ? "UClODDXeUIz1-FaKyN8dsNrA"
+                    : root.active-chip == 4 ? "UC46Kc-aOIqLJ0YR6w8i7mcg"
+                    : root.active-chip == 5 ? "UC5KRzaMZFsf4FIhD-3hpCYQ"
+                    : "UC-mTIBh__DzAqW495JHXy5A";
+                title: root.active-chip == 1 ? "Lviv city center walk"
+                    : root.active-chip == 2 ? "How nuclear fusion works (2) - confinement, stars, nukes, inertial fusion energy"
+                    : root.active-chip == 3 ? "Walking in LVIV / Ukraine - 4K 60fps (UHD)"
+                    : root.active-chip == 4 ? "How To Run AI On Raspberry Pi 5 With Ollama"
+                    : root.active-chip == 5 ? "CHILL COFFEE SHOP MUSIC - Jazz Piano, Slow Bossanova"
+                    : "Rust for Dummies in 7 Minutes";
+                meta-text: root.active-chip == 1 ? "Fragmenta Vitae · 115"
+                    : root.active-chip == 2 ? "Improbable Matter · " + @tr("video-home" => "144K")
+                    : root.active-chip == 3 ? "POPtravel · " + @tr("video-home" => "19K")
+                    : root.active-chip == 4 ? "Jake Grim · " + @tr("video-home" => "57K")
+                    : root.active-chip == 5 ? "Music For The Soul · 102"
+                    : "The Coding Gopher · " + @tr("video-home" => "17K");
+                duration-text: root.active-chip == 1 ? "6:40"
+                    : root.active-chip == 2 ? "23:35"
+                    : root.active-chip == 3 ? "57:27"
+                    : root.active-chip == 4 ? "10:40"
+                    : root.active-chip == 5 ? "1:00:26"
+                    : "7:09";
                 show-meta: root.scrolled-down;
                 pressed: root.pressed-card == 2;
             }
@@ -148,11 +237,36 @@ export component VideoHomeScreen inherits Rectangle {
                 x: 408px;
                 y: 300px;
                 card-width: 352px;
-                vid: "FUFWGhuHwh8";
-                cid: "UC46Kc-aOIqLJ0YR6w8i7mcg";
-                title: "How To Run AI On Raspberry Pi 5 With Ollama";
-                meta-text: "Jake Grim · " + @tr("video-home" => "57K");
-                duration-text: "10:40";
+                vid: root.active-chip == 1 ? "2DzKXN1pcwY"
+                    : root.active-chip == 2 ? "ZHmHBMaS6Sw"
+                    : root.active-chip == 3 ? "evLObxKOiEQ"
+                    : root.active-chip == 4 ? "mh6T_SEDN3Q"
+                    : root.active-chip == 5 ? "E-b1-2OJu-g"
+                    : "FUFWGhuHwh8";
+                cid: root.active-chip == 1 ? "UCXKouECowMMRtZBm0SxLwZA"
+                    : root.active-chip == 2 ? "UCXKouECowMMRtZBm0SxLwZA"
+                    : root.active-chip == 3 ? "UCv6k5WVENPhHXosNoPBlMXA"
+                    : root.active-chip == 4 ? "UCCBSoR9ZO0Uj7W6jH9Y317g"
+                    : root.active-chip == 5 ? "UCFDGPQ06YvJNOal6G_-WBTw"
+                    : "UC46Kc-aOIqLJ0YR6w8i7mcg";
+                title: root.active-chip == 1 ? "How nuclear fusion works (1) - fusors, thermonuclear reactions, lattice fusion"
+                    : root.active-chip == 2 ? "How nuclear fusion (maybe) works (4) - reactor practicalities"
+                    : root.active-chip == 3 ? "Lviv city center walk"
+                    : root.active-chip == 4 ? "VLA on Raspberry Pi?"
+                    : root.active-chip == 5 ? "Smooth Piano Jazz Relaxing Music at Cofee Shop"
+                    : "How To Run AI On Raspberry Pi 5 With Ollama";
+                meta-text: root.active-chip == 1 ? "Improbable Matter · " + @tr("video-home" => "144K")
+                    : root.active-chip == 2 ? "Improbable Matter · " + @tr("video-home" => "19K")
+                    : root.active-chip == 3 ? "Fragmenta Vitae · 115"
+                    : root.active-chip == 4 ? "Hardware.ai · 734"
+                    : root.active-chip == 5 ? "Harmony Jazz Relax · " + @tr("video-home" => "1.5K")
+                    : "Jake Grim · " + @tr("video-home" => "57K");
+                duration-text: root.active-chip == 1 ? "14:44"
+                    : root.active-chip == 2 ? "30:12"
+                    : root.active-chip == 3 ? "6:40"
+                    : root.active-chip == 4 ? "6:42"
+                    : root.active-chip == 5 ? "30:10"
+                    : "10:40";
                 show-meta: root.scrolled-down;
                 pressed: root.pressed-card == 3;
             }
@@ -165,7 +279,71 @@ export component VideoHomeScreen inherits Rectangle {
         y: 0;
         width: Theme.design-w;
         height: 144px;
-        background: VideoTheme.bg;
+        function tap-row1(col: int) {
+        if col == 0 {
+            if root.active-chip == 1 {
+                flash-card(0, "NHeOE4-3BZI", "How the tokamak became king of fusion - Thomson Scattering and the Cold War", "Improbable Matter", 987);
+            } else if root.active-chip == 2 {
+                flash-card(0, "pEK4Xjxs2Bg", "Constructing The World Largest Telescope - Space Documentary", "DEEP SPACE TV", 379);
+            } else if root.active-chip == 3 {
+                flash-card(0, "7_eajtCx36I", "Carpathian Dreams. Cinematic Drone Film 4K", "Mike on Tour", 604);
+            } else if root.active-chip == 4 {
+                flash-card(0, "tCY7p6dVAGE", "impl Rust: One Billion Row Challenge", "Jon Gjengset", 38217);
+            } else if root.active-chip == 5 {
+                flash-card(0, "E-b1-2OJu-g", "Smooth Piano Jazz Relaxing Music at Cofee Shop", "Harmony Jazz Relax", 1810);
+            } else {
+                flash-card(0, "gwOrbr8KWDs", "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators", "Improbable Matter", 1435);
+            }
+        } else if col == 1 {
+            if root.active-chip == 1 {
+                flash-card(1, "mh6T_SEDN3Q", "VLA on Raspberry Pi?", "Hardware.ai", 402);
+            } else if root.active-chip == 2 {
+                flash-card(1, "E7r0wUHrgjM", "Lecture 09: Memories and Consciousness", "caltech", 3355);
+            } else if root.active-chip == 3 {
+                flash-card(1, "t5-NlTpmOhw", "Beautiful mountain systems of the Carpathians. 4k Video.", "space to live", 1079);
+            } else if root.active-chip == 4 {
+                flash-card(1, "ROYk9_7Dyrk", "Rust for Dummies in 7 Minutes", "The Coding Gopher", 429);
+            } else if root.active-chip == 5 {
+                flash-card(1, "L2B_g3Y505s", "CHILL COFFEE SHOP MUSIC - Jazz Piano, Slow Bossanova", "Music For The Soul", 3626);
+            } else {
+                flash-card(1, "t5-NlTpmOhw", "Beautiful mountain systems of the Carpathians. 4k Video.", "space to live", 1079);
+            }
+        }
+    }
+
+    function tap-row2(col: int) {
+        if col == 0 {
+            if root.active-chip == 1 {
+                flash-card(2, "evLObxKOiEQ", "Lviv city center walk", "Fragmenta Vitae", 400);
+            } else if root.active-chip == 2 {
+                flash-card(2, "mxmxZI2Ltvs", "How nuclear fusion works (2) - confinement, stars, nukes, inertial fusion energy", "Improbable Matter", 1415);
+            } else if root.active-chip == 3 {
+                flash-card(2, "ydyOKIzOp5I", "Walking in LVIV / Ukraine - 4K 60fps (UHD)", "POPtravel", 3447);
+            } else if root.active-chip == 4 {
+                flash-card(2, "FUFWGhuHwh8", "How To Run AI On Raspberry Pi 5 With Ollama", "Jake Grim", 640);
+            } else if root.active-chip == 5 {
+                flash-card(2, "L2B_g3Y505s", "CHILL COFFEE SHOP MUSIC - Jazz Piano, Slow Bossanova", "Music For The Soul", 3626);
+            } else {
+                flash-card(2, "ROYk9_7Dyrk", "Rust for Dummies in 7 Minutes", "The Coding Gopher", 429);
+            }
+        } else if col == 1 {
+            if root.active-chip == 1 {
+                flash-card(3, "2DzKXN1pcwY", "How nuclear fusion works (1) - fusors, thermonuclear reactions, lattice fusion", "Improbable Matter", 884);
+            } else if root.active-chip == 2 {
+                flash-card(3, "ZHmHBMaS6Sw", "How nuclear fusion (maybe) works (4) - reactor practicalities", "Improbable Matter", 1812);
+            } else if root.active-chip == 3 {
+                flash-card(3, "evLObxKOiEQ", "Lviv city center walk", "Fragmenta Vitae", 400);
+            } else if root.active-chip == 4 {
+                flash-card(3, "mh6T_SEDN3Q", "VLA on Raspberry Pi?", "Hardware.ai", 402);
+            } else if root.active-chip == 5 {
+                flash-card(3, "E-b1-2OJu-g", "Smooth Piano Jazz Relaxing Music at Cofee Shop", "Harmony Jazz Relax", 1810);
+            } else {
+                flash-card(3, "FUFWGhuHwh8", "How To Run AI On Raspberry Pi 5 With Ollama", "Jake Grim", 640);
+            }
+        }
+    }
+
+    background: VideoTheme.bg;
 
         Text {
             x: 40px;
@@ -235,17 +413,17 @@ export component VideoHomeScreen inherits Rectangle {
             root.scrolled-down = false;
         } else if !root.scrolled-down && y >= 152px && y < 430px {
             if x >= 40px && x < 392px {
-                flash-card(0, "gwOrbr8KWDs", "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators", "Improbable Matter", 1435);
+                tap-row1(0);
             } else if x >= 408px && x < 760px {
-                flash-card(1, "t5-NlTpmOhw", "Beautiful mountain systems of the Carpathians. 4k Video.", "space to live", 1079);
+                tap-row1(1);
             }
         } else if !root.scrolled-down && y >= 436px && x >= 40px && x < 760px {
             root.scrolled-down = true;
         } else if root.scrolled-down && y >= 152px && y < 430px {
             if x >= 40px && x < 392px {
-                flash-card(2, "ROYk9_7Dyrk", "Rust for Dummies in 7 Minutes", "The Coding Gopher", 429);
+                tap-row2(0);
             } else if x >= 408px && x < 760px {
-                flash-card(3, "FUFWGhuHwh8", "How To Run AI On Raspberry Pi 5 With Ollama", "Jake Grim", 640);
+                tap-row2(1);
             }
         }
     }

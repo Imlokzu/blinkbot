@@ -18,6 +18,12 @@ export component AppsScreen inherits Rectangle {
     property <int> active-page: 0;
     property <int> pressed-idx: -1;
 
+    changed visible => {
+        if !self.visible {
+            root.close-launch();
+        }
+    }
+
     // App launch zoom-from-icon state (340 ms deliberate expand, 260 ms reverse).
     property <bool> launching: false;
     property <bool> launched-content: false;
@@ -283,6 +289,7 @@ export component AppsScreen inherits Rectangle {
             width: Theme.design-w;
             height: Theme.design-h;
             opacity: root.launched-content ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
 
             animate opacity {
                 duration: Motion.reduced-motion ? 120ms : 220ms;
@@ -385,9 +392,32 @@ export component AppsScreen inherits Rectangle {
         }
     }
 
+    function trigger-page1(idx: int) {
+        if idx == 0 {
+            open-app(100, 40px, 104px, @tr("apps" => "Store"), @image-url("../assets/app-icons/home.png"));
+        } else if idx == 1 {
+            open-app(101, 164.8px, 104px, @tr("apps" => "Shopping"), @image-url("../assets/app-icons/checklist.png"));
+        } else if idx == 2 {
+            open-app(102, 289.6px, 104px, @tr("apps" => "Converter"), @image-url("../assets/app-icons/convert.png"));
+        } else if idx == 3 {
+            open-app(103, 414.4px, 104px, @tr("apps" => "Focus"), @image-url("../assets/app-icons/tomato.png"));
+        }
+    }
+
+    function trigger-page2(idx: int) {
+        if idx == 0 {
+            open-app(200, 40px, 104px, @tr("apps" => "Weather"), @image-url("../assets/app-icons/weather.png"));
+        } else if idx == 1 {
+            open-app(201, 164.8px, 104px, @tr("apps" => "Radio"), @image-url("../assets/app-icons/radio.png"));
+        }
+    }
+
     public function tapped(x: length, y: length) {
         if root.launching {
-            close-launch();
+            if x >= 28px && x < 96px && y >= 16px && y < 84px {
+                launch-back.pulse();
+                close-launch();
+            }
             return;
         }
         if x >= store-btn.x && x < store-btn.x + store-btn.width
@@ -401,14 +431,20 @@ export component AppsScreen inherits Rectangle {
             } else {
                 root.active-page = 2;
             }
-        } else if root.active-page == 0 && x >= 40px && x < 760px && y >= 104px && y < 424px {
+        } else if x >= 40px && x < 760px && y >= 104px && y < 424px {
             let col = floor((x - 40px) / 124.8px);
             let row = floor((y - 104px) / 168px);
             if col >= 0 && col < 6 && row >= 0 && row < 2 {
                 let cell-x = 40px + col * 124.8px;
                 let cell-y = 104px + row * 168px;
                 if x < cell-x + 96px && y < cell-y + 132px {
-                    trigger-page0(row * 6 + col);
+                    if root.active-page == 0 {
+                        trigger-page0(row * 6 + col);
+                    } else if root.active-page == 1 && row == 0 && col < 4 {
+                        trigger-page1(col);
+                    } else if root.active-page == 2 && row == 0 && col < 2 {
+                        trigger-page2(col);
+                    }
                 }
             }
         }

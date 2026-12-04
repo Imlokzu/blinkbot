@@ -12,7 +12,8 @@ export component AlbumScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
-    property <int> active-track: 1;
+    property <int> local-track: 1;
+    property <int> active-track: MusicState.track-album == "Spaces" ? clamp(MusicState.track-index, 0, 6) : root.local-track;
     property <int> pressed-track: -1;
     property <bool> play-squashed: false;
 
@@ -28,7 +29,7 @@ export component AlbumScreen inherits Rectangle {
 
     function select-album-track(idx: int) {
         if idx >= 0 && idx < 7 {
-            root.active-track = idx;
+            root.local-track = idx;
             if !Motion.reduced-motion {
                 root.pressed-track = idx;
                 press-timer.running = true;
@@ -93,7 +94,7 @@ export component AlbumScreen inherits Rectangle {
         x: 40px;
         y: 360px;
         width: 232px;
-        text: @tr("album" => "Nils Frahm · 2013 · 9 tracks");
+        text: @tr("album" => "Nils Frahm · 2013 · 7 tracks");
         font-family: "Inter";
         font-size: 15px;
         font-weight: 500;
@@ -108,6 +109,19 @@ export component AlbumScreen inherits Rectangle {
         width: 140px;
         height: 56px;
 
+        // Static shadow caster kept smaller than the squashed pill so blur never re-renders on tap.
+        Rectangle {
+            x: 6px;
+            y: 4px;
+            width: 128px;
+            height: 48px;
+            border-radius: 24px;
+            background: Theme.solid;
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-blur: 20px;
+            drop-shadow-offset-y: 8px;
+        }
+
         Rectangle {
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
@@ -115,9 +129,6 @@ export component AlbumScreen inherits Rectangle {
             height: root.play-squashed ? 52px : 56px;
             border-radius: self.height / 2;
             background: Theme.solid;
-            drop-shadow-color: Theme.shadow;
-            drop-shadow-blur: 20px;
-            drop-shadow-offset-y: 8px;
             clip: true;
 
             animate width, height, border-radius {
@@ -279,7 +290,11 @@ export component AlbumScreen inherits Rectangle {
                 root.play-squashed = true;
                 press-timer.running = true;
             }
-            select-album-track(root.active-track);
+            if MusicState.track-album == "Spaces" && MusicState.track-index == root.active-track {
+                MusicState.toggle-play();
+            } else {
+                select-album-track(root.active-track);
+            }
         } else if x >= 192px && x < 248px && y >= 396px && y < 452px {
             shuffle-btn.pulse();
             MusicState.shuffle-on = !MusicState.shuffle-on;

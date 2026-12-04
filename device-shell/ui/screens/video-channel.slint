@@ -44,6 +44,20 @@ export component VideoChannelScreen inherits Rectangle {
         }
     }
 
+    function flash-playlist(idx: int) {
+        if idx >= 0 && idx < 2 {
+            if !Motion.reduced-motion {
+                root.pressed-item = 10 + idx;
+                press-timer.running = true;
+            }
+            if idx == 0 {
+                VideoState.select-player-video("gwOrbr8KWDs", "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators", "Improbable Matter", 1435);
+            } else {
+                VideoState.select-player-video("NHeOE4-3BZI", "How the tokamak became king of fusion - Thomson Scattering and the Cold War", "Improbable Matter", 987);
+            }
+        }
+    }
+
     background: VideoTheme.bg;
 
     // Banner image (0..132) fading smoothly into the flat page background.
@@ -230,24 +244,18 @@ export component VideoChannelScreen inherits Rectangle {
                 pressed: root.pressed-item == i;
             }
 
-            Rectangle {
+            Text {
                 x: 0;
                 y: 136px;
                 width: 224px;
-                height: 42px;
-                clip: true;
-
-                Text {
-                    x: 0;
-                    y: 0;
-                    width: 224px;
-                    text: item.title;
-                    font-family: "Inter";
-                    font-size: 15px;
-                    font-weight: 600;
-                    wrap: word-wrap;
-                    color: Theme.fg;
-                }
+                height: 38px;
+                text: item.title;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                wrap: word-wrap;
+                overflow: elide;
+                color: Theme.fg;
             }
         }
     }
@@ -276,6 +284,7 @@ export component VideoChannelScreen inherits Rectangle {
                 radius: 16px;
                 vid: pl.vid;
                 show-badge: false;
+                pressed: root.pressed-item == 10 + i;
             }
 
             Text {
@@ -347,13 +356,24 @@ export component VideoChannelScreen inherits Rectangle {
         } else if y >= 210px && y < 248px {
             if x >= tabs-row.x + tab0.x && x < tabs-row.x + tab0.x + tab0.width {
                 root.active-tab = 0;
+                root.pressed-item = -1;
             } else if x >= tabs-row.x + tab1.x && x < tabs-row.x + tab1.x + tab1.width {
                 root.active-tab = 1;
+                root.pressed-item = -1;
             } else if x >= tabs-row.x + tab2.x && x < tabs-row.x + tab2.x + tab2.width {
                 root.active-tab = 2;
+                root.pressed-item = -1;
             }
         } else if root.active-tab == 0 && y >= 266px && y < 448px && x >= 40px && x < 760px {
-            flash-upload(floor((x - 40px) / 248px));
+            let col = floor((x - 40px) / 248px);
+            if x < 40px + col * 248px + 224px {
+                flash-upload(col);
+            }
+        } else if root.active-tab == 1 && y >= 266px && y < 448px && x >= 40px && x < 512px {
+            let col = floor((x - 40px) / 248px);
+            if x < 40px + col * 248px + 224px {
+                flash-playlist(col);
+            }
         }
     }
 }

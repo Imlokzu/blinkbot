@@ -20,6 +20,15 @@ export component VideoCommentsScreen inherits Rectangle {
     property <bool> liked-1: false;
     property <bool> liked-2: false;
     property <int> pressed-row: -1;
+    property <int> replying-to: -1;
+    property <bool> voice-listening: false;
+
+    changed visible => {
+        if !self.visible {
+            root.replying-to = -1;
+            root.voice-listening = false;
+        }
+    }
 
     press-timer := Timer {
         interval: 90ms;
@@ -56,24 +65,18 @@ export component VideoCommentsScreen inherits Rectangle {
         duration-text: "23:55";
     }
 
-    Rectangle {
+    Text {
         x: 40px;
         y: 214px;
         width: 300px;
-        height: 44px;
-        clip: true;
-
-        Text {
-            x: 0;
-            y: 0;
-            width: 300px;
-            text: "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators";
-            font-family: "Inter";
-            font-size: 16px;
-            font-weight: 600;
-            wrap: word-wrap;
-            color: Theme.fg;
-        }
+        height: 40px;
+        text: "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators";
+        font-family: "Inter";
+        font-size: 16px;
+        font-weight: 600;
+        wrap: word-wrap;
+        overflow: elide;
+        color: Theme.fg;
     }
 
     Text {
@@ -108,7 +111,7 @@ export component VideoCommentsScreen inherits Rectangle {
                 x: 0;
                 y: 0;
                 width: 260px;
-                text: "A look at the magnetic approach to achieving controlled thermonuclear fusion as a viable energy source.";
+                text: @tr("video-comments" => "A look at the magnetic approach to achieving controlled thermonuclear fusion as a viable energy source.");
                 font-family: "Inter";
                 font-size: 15px;
                 font-weight: 400;
@@ -138,7 +141,8 @@ export component VideoCommentsScreen inherits Rectangle {
         }
 
         sort-row := HorizontalLayout {
-            x: 196px;
+            width: self.preferred-width;
+            x: min(196px, 396px - 20px - self.preferred-width);
             y: 16px;
             height: 34px;
             spacing: 8px;
@@ -160,9 +164,9 @@ export component VideoCommentsScreen inherits Rectangle {
             },
             {
                 idx: 1,
-                letter: "M",
-                name: "Marta",
-                body: "Can you do one on stellarators next?",
+                letter: @tr("video-comments" => "M"),
+                name: @tr("video-comments" => "Marta"),
+                body: @tr("video-comments" => "Can you do one on stellarators next?"),
                 likes: 86,
                 liked: root.liked-1,
                 top: #8e8e90,
@@ -257,7 +261,7 @@ export component VideoCommentsScreen inherits Rectangle {
                 font-family: "Inter";
                 font-size: 15px;
                 font-weight: 600;
-                color: Theme.fg-muted;
+                color: root.replying-to == c.idx ? Theme.fg : Theme.fg-muted;
             }
         }
 
@@ -268,25 +272,39 @@ export component VideoCommentsScreen inherits Rectangle {
             height: 48px;
             has-icon: true;
             icon: VideoIconKind.mic;
-            label: @tr("video-comments" => "Comment by voice");
+            flat-toggled: root.voice-listening;
+            label: root.voice-listening
+                ? @tr("video-comments" => "Listening...")
+                : @tr("video-comments" => "Comment by voice");
             font-size: 16px;
         }
     }
 
     public function tapped(x: length, y: length) {
-        if y >= 40px && y < 74px && x >= 560px && x < 740px {
-            if x < 364px + sort-row.x + chip-top.x + chip-top.width {
+        let sort-x = 364px + sort-row.x;
+        if y >= 40px && y < 74px && x >= sort-x && x < sort-x + sort-row.width {
+            if x < sort-x + chip-top.x + chip-top.width {
                 root.sort-idx = 0;
             } else {
                 root.sort-idx = 1;
             }
         } else if x >= 388px && x < 736px && y >= 392px && y < 440px {
             voice-btn.pulse();
+            root.voice-listening = !root.voice-listening;
+            if !root.voice-listening {
+                root.replying-to = -1;
+            }
         } else if x >= 380px && x < 744px && y >= 90px && y < 384px {
-            if root.sort-idx == 0 {
-                toggle-like(floor((y - 90px) / 98px));
-            } else {
-                toggle-like(2 - floor((y - 90px) / 98px));
+            let slot = floor((y - 90px) / 98px);
+            let local-y = (y - 90px) - slot * 98px;
+            let idx = root.sort-idx == 0 ? slot : (2 - slot);
+            if local-y < 92px {
+                if local-y >= 64px && x >= 508px && x < 620px {
+                    root.replying-to = root.replying-to == idx ? -1 : idx;
+                    root.voice-listening = root.replying-to >= 0;
+                } else {
+                    toggle-like(idx);
+                }
             }
         }
     }

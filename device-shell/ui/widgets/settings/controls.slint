@@ -74,7 +74,7 @@ export component SettingsRow inherits Rectangle {
     property <length> lx: root.has-icon ? 58px : 22px;
     property <length> btn-w: max(76px, val-lbl.preferred-width + 28px);
     property <length> val-reserve: root.value != "" ? max(96px, val-lbl.preferred-width + 36px) : 44px;
-    property <length> text-w: root.kind == SettingsRowKind.button ? (408px - root.btn-w - root.lx)
+    property <length> text-w: root.kind == SettingsRowKind.button ? (420px - root.btn-w - root.lx)
         : root.kind == SettingsRowKind.toggle ? (348px - root.lx)
         : root.kind == SettingsRowKind.check ? (380px - root.lx)
         : (424px - root.val-reserve - root.lx);
@@ -507,6 +507,249 @@ export component SettingsWifiQrOverlay inherits Rectangle {
                 font-size: 16px;
                 font-weight: 600;
                 color: #0b0b0c;
+            }
+        }
+    }
+}
+
+// Device-flow pairing code modal for Accounts "Connect" (DESIGN.md §35).
+export component SettingsPairOverlay inherits Rectangle {
+    in property <bool> open: false;
+    in property <int> account-idx: -1;
+
+    width: Theme.design-w;
+    height: Theme.design-h;
+    opacity: root.open ? 1.0 : 0.0;
+    visible: self.opacity > 0.01;
+
+    animate opacity {
+        duration: Motion.standard;
+        easing: Motion.ease-standard;
+    }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: Theme.dark ? #00000099 : #00000059;
+    }
+
+    Rectangle {
+        x: 220px;
+        y: 64px;
+        width: 360px;
+        height: 352px;
+        border-radius: 34px;
+        background: Theme.dark ? #1c1c1f : #ffffff;
+        border-width: 1px;
+        border-color: Theme.glass-rim;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: 40px;
+        drop-shadow-offset-y: 16px;
+
+        Text {
+            x: 24px;
+            y: 28px;
+            width: 312px;
+            text: root.account-idx == 0 ? @tr("settings-accounts" => "YouTube")
+                : root.account-idx == 1 ? @tr("settings-accounts" => "YouTube Music")
+                : root.account-idx == 2 ? @tr("settings-accounts" => "Telegram")
+                : root.account-idx == 3 ? @tr("settings-accounts" => "Calendar")
+                : @tr("settings-accounts" => "Phone");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 22px;
+            font-weight: 600;
+            color: Theme.fg;
+        }
+
+        SettingsEyebrow {
+            x: 24px;
+            y: 78px;
+            width: 312px;
+            text: @tr("settings-accounts" => "PAIRING CODE");
+            horizontal-alignment: center;
+        }
+
+        Text {
+            x: 24px;
+            y: 112px;
+            width: 312px;
+            text: "BLNK-7492";
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 36px;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            color: Theme.fg;
+        }
+
+        Text {
+            x: 28px;
+            y: 178px;
+            width: 304px;
+            text: @tr("settings-accounts" => "Open blink.local/pair on your phone and enter this code.");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 400;
+            color: Theme.fg-muted;
+            wrap: word-wrap;
+        }
+
+        Rectangle {
+            x: 28px;
+            y: 280px;
+            width: 144px;
+            height: 46px;
+            border-radius: 23px;
+            background: Theme.fg.with-alpha(0.10);
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: @tr("settings-accounts" => "Cancel");
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: 600;
+                color: Theme.fg;
+            }
+        }
+
+        Rectangle {
+            x: 188px;
+            y: 280px;
+            width: 144px;
+            height: 46px;
+            border-radius: 23px;
+            background: Theme.solid;
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: @tr("settings-accounts" => "Done");
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: 600;
+                color: Theme.on-solid;
+            }
+        }
+    }
+}
+
+// Network details modal for Settings -> About -> Network.
+export component SettingsNetworkOverlay inherits Rectangle {
+    in property <bool> open: false;
+    in property <bool> wifi-on: true;
+    in property <string> wifi-name: "";
+
+    width: Theme.design-w;
+    height: Theme.design-h;
+    opacity: root.open ? 1.0 : 0.0;
+    visible: self.opacity > 0.01;
+
+    animate opacity {
+        duration: Motion.standard;
+        easing: Motion.ease-standard;
+    }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: Theme.dark ? #00000099 : #00000059;
+    }
+
+    Rectangle {
+        x: 220px;
+        y: 64px;
+        width: 360px;
+        height: 352px;
+        border-radius: 34px;
+        background: Theme.dark ? #1c1c1f : #ffffff;
+        border-width: 1px;
+        border-color: Theme.glass-rim;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: 40px;
+        drop-shadow-offset-y: 16px;
+
+        Text {
+            x: 24px;
+            y: 26px;
+            width: 312px;
+            text: @tr("settings-about" => "Network");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 22px;
+            font-weight: 600;
+            color: Theme.fg;
+        }
+
+        for row[i] in [
+            { k: @tr("settings-about" => "Wi-Fi"), v: root.wifi-on ? root.wifi-name : @tr("settings-about" => "Disconnected") },
+            { k: @tr("settings-about" => "IP address"), v: root.wifi-on ? "192.168.1.42" : "—" },
+            { k: @tr("settings-about" => "Hostname"), v: "blink.local" },
+            { k: @tr("settings-about" => "MAC"), v: "e4:5f:01:2a:8c:10" },
+        ]: Rectangle {
+            x: 28px;
+            y: 78px + i * 48px;
+            width: 304px;
+            height: 44px;
+
+            Text {
+                x: 0;
+                y: 10px;
+                width: 118px;
+                text: row.k;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+
+            Text {
+                x: 124px;
+                y: 10px;
+                width: 180px;
+                text: row.v;
+                horizontal-alignment: right;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.fg;
+                overflow: elide;
+            }
+
+            if i < 3: Rectangle {
+                x: 0;
+                y: 43px;
+                width: 304px;
+                height: 1px;
+                background: Theme.fg.with-alpha(0.08);
+            }
+        }
+
+        Rectangle {
+            x: 100px;
+            y: 280px;
+            width: 160px;
+            height: 46px;
+            border-radius: 23px;
+            background: Theme.fg.with-alpha(0.10);
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: @tr("settings-about" => "Close");
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: 600;
+                color: Theme.fg;
             }
         }
     }

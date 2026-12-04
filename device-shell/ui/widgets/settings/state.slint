@@ -30,6 +30,11 @@ export global SettingsState {
     in-out property <bool> mic-on: true;
     in-out property <bool> camera-on: false;
     in-out property <int> memory-facts: 34;
+    in-out property <bool> memory-open: false;
+    in-out property <bool> fact0-deleted: false;
+    in-out property <bool> fact1-deleted: false;
+    in-out property <bool> fact2-deleted: false;
+    in-out property <bool> fact3-deleted: false;
     in-out property <int> history-idx: 1;       // 0=7 days, 1=30 days, 2=Off
     in-out property <bool> forget-confirm: false;
 
@@ -39,6 +44,7 @@ export global SettingsState {
     in-out property <bool> tg-connected: true;
     in-out property <bool> cal-connected: false;
     in-out property <bool> phone-connected: false;
+    in-out property <int> pair-account: -1;     // -1=none, 0..4=account index
 
     // Video
     in-out property <bool> skip-segments: true;
@@ -49,6 +55,8 @@ export global SettingsState {
 
     // About
     in-out property <bool> update-checked: false;
+    in-out property <bool> net-open: false;
     in-out property <bool> restarting: false;
     in-out property <bool> reset-confirm: false;
+    in-out property <bool> reset-done: false;
 }

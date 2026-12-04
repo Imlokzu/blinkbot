@@ -89,6 +89,7 @@ component TimerRow inherits GlassPanel {
         text: root.label;
         font-family: "Inter"; font-size: 18px; font-weight: 500;
         color: Theme.fg;
+        overflow: elide;
     }
     Text {
         x: 220px; y: 20px;
@@ -105,23 +106,105 @@ export component TimersScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
-    property <bool> paused: false;
-    property <bool> stopped: false;
-    property <int> extra-mins: 0;
-    property <float> base-progress: 0.62;
+    // Slot 0 is the active ring timer; slots 1 and 2 are the secondary rows.
+    property <string> t0-label: @tr("timers" => "Pasta");
+    property <int> t0-rem: 760;
+    property <int> t0-total: 1226;
+    property <bool> t0-paused: false;
+    property <bool> t0-stopped: false;
+
+    property <string> t1-label: @tr("timers" => "Washing machine");
+    property <int> t1-rem: 2290;
+    property <int> t1-total: 3600;
+    property <bool> t1-paused: false;
+    property <bool> t1-stopped: false;
+
+    property <string> t2-label: @tr("timers" => "Tea");
+    property <int> t2-rem: 175;
+    property <int> t2-total: 300;
+    property <bool> t2-paused: false;
+    property <bool> t2-stopped: false;
+
     property <bool> ring-pulsing: false;
     property <int> flash-btn: -1;
 
-    property <float> progress: root.stopped ? 0.0 : clamp(root.base-progress + root.extra-mins * 0.05, 0.02, 0.999);
-    // Display digits for 12:40 + extra minutes (12..19 min sample range).
-    property <int> total-mins: root.stopped ? 0 : (12 + root.extra-mins);
-    property <string> h0: root.stopped ? "0" : (root.total-mins >= 20 ? "2" : (root.total-mins >= 10 ? "1" : "0"));
-    property <string> h1: root.stopped ? "0" : (root.total-mins >= 20 ? (root.total-mins - 20) + "" : (root.total-mins >= 10 ? (root.total-mins - 10) + "" : root.total-mins + ""));
-    property <string> m0: root.stopped ? "0" : "4";
-    property <string> m1: "0";
+    property <float> progress: root.t0-stopped || root.t0-total <= 0 ? 0.0 : clamp((root.t0-rem * 1.0) / root.t0-total, 0.02, 0.999);
+    property <int> display-mins: root.t0-stopped ? 0 : floor(root.t0-rem / 60);
+    property <int> display-secs: root.t0-stopped ? 0 : (root.t0-rem - root.display-mins * 60);
+    property <string> h0: floor(root.display-mins / 10) + "";
+    property <string> h1: (root.display-mins - floor(root.display-mins / 10) * 10) + "";
+    property <string> m0: floor(root.display-secs / 10) + "";
+    property <string> m1: (root.display-secs - floor(root.display-secs / 10) * 10) + "";
+
+    pure function format-mmss(secs: int) -> string {
+        (floor(floor(secs / 60) / 10) + "")
+            + ((floor(secs / 60) - floor(floor(secs / 60) / 10) * 10) + "")
+            + ":"
+            + (floor((secs - floor(secs / 60) * 60) / 10) + "")
+            + (((secs - floor(secs / 60) * 60) - floor((secs - floor(secs / 60) * 60) / 10) * 10) + "")
+    }
+
+    function swap-row(row: int) {
+        if row == 0 {
+            let lbl = root.t0-label;
+            let rem = root.t0-rem;
+            let tot = root.t0-total;
+            let p = root.t0-paused;
+            let s = root.t0-stopped;
+            root.t0-label = root.t1-label;
+            root.t0-rem = root.t1-rem;
+            root.t0-total = root.t1-total;
+            root.t0-paused = root.t1-paused;
+            root.t0-stopped = root.t1-stopped;
+            root.t1-label = lbl;
+            root.t1-rem = rem;
+            root.t1-total = tot;
+            root.t1-paused = p;
+            root.t1-stopped = s;
+        } else if row == 1 {
+            let lbl = root.t0-label;
+            let rem = root.t0-rem;
+            let tot = root.t0-total;
+            let p = root.t0-paused;
+            let s = root.t0-stopped;
+            root.t0-label = root.t2-label;
+            root.t0-rem = root.t2-rem;
+            root.t0-total = root.t2-total;
+            root.t0-paused = root.t2-paused;
+            root.t0-stopped = root.t2-stopped;
+            root.t2-label = lbl;
+            root.t2-rem = rem;
+            root.t2-total = tot;
+            root.t2-paused = p;
+            root.t2-stopped = s;
+        }
+    }
+
+    tick-timer := Timer {
+        interval: 1000ms;
+        running: root.visible && (
+            (!root.t0-paused && !root.t0-stopped && root.t0-rem > 0)
+            || (!root.t1-paused && !root.t1-stopped && root.t1-rem > 0)
+            || (!root.t2-paused && !root.t2-stopped && root.t2-rem > 0)
+        );
+        triggered => {
+            if !root.t0-paused && !root.t0-stopped && root.t0-rem > 0 {
+                root.t0-rem -= 1;
+                if root.t0-rem <= 0 { root.t0-stopped = true; }
+            }
+            if !root.t1-paused && !root.t1-stopped && root.t1-rem > 0 {
+                root.t1-rem -= 1;
+                if root.t1-rem <= 0 { root.t1-stopped = true; }
+            }
+            if !root.t2-paused && !root.t2-stopped && root.t2-rem > 0 {
+                root.t2-rem -= 1;
+                if root.t2-rem <= 0 { root.t2-stopped = true; }
+            }
+        }
+    }
 
     pulse-timer := Timer {
-        interval: Motion.snappy;
+        interval: Motion.micro;
         running: root.ring-pulsing;
         triggered => {
             root.ring-pulsing = false;
@@ -157,10 +240,10 @@ export component TimersScreen inherits Rectangle {
     }
 
     // Main timer ring: centred at (210, 270), diameter 300 px, inner ratio 0.93.
-    // Pulses briefly (1.0 -> 1.03 -> 1.0) on +1 min per MOTION.md §4.
+    // Pulses briefly (1.0 -> 1.03 -> 1.0) in 180 ms (90 ms out, 90 ms back) on +1 min.
     property <length> ring-pad: (root.ring-pulsing && !Motion.reduced-motion) ? -4px : 0px;
     animate ring-pad {
-        duration: 180ms;
+        duration: Motion.micro;
         easing: Motion.ease-snappy;
     }
 
@@ -213,25 +296,39 @@ export component TimersScreen inherits Rectangle {
     Text {
         x: 70px; y: 298px;
         width: 280px;
-        text: @tr("timers" => "Pasta");
+        text: root.t0-label;
         horizontal-alignment: center;
         font-family: "Inter"; font-size: 19px; font-weight: 500;
         color: Theme.fg-muted;
+        overflow: elide;
     }
 
     row-0 := TimerRow {
         x: 400px; y: 96px;
         plate: root.plate;
-        label: @tr("timers" => "Washing machine");
-        left: "38:10";
+        label: root.t1-label;
+        left: root.t1-stopped ? "00:00" : format-mmss(root.t1-rem);
         pressed: root.flash-btn == 10;
     }
     row-1 := TimerRow {
         x: 400px; y: 184px;
         plate: root.plate;
-        label: @tr("timers" => "Tea");
-        left: "02:55";
+        label: root.t2-label;
+        left: root.t2-stopped ? "00:00" : format-mmss(root.t2-rem);
         pressed: root.flash-btn == 11;
+    }
+
+    // Static shadow caster kept smaller than the squashed pause disc so blur never re-renders on tap.
+    Rectangle {
+        x: 404px;
+        y: 304px;
+        width: 76px;
+        height: 76px;
+        border-radius: 38px;
+        background: Theme.solid;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: 20px;
+        drop-shadow-offset-y: 8px;
     }
 
     // Primary pause/resume metal disc (400, 300, 84x84).
@@ -241,25 +338,22 @@ export component TimersScreen inherits Rectangle {
         width: 84px - (root.flash-btn == 0 ? 4px : 0px);
         height: 84px - (root.flash-btn == 0 ? 4px : 0px);
         border-radius: self.width / 2;
-        drop-shadow-color: Theme.shadow;
-        drop-shadow-blur: 20px;
-        drop-shadow-offset-y: 8px;
         background: Theme.solid;
 
         Image {
             width: 100%; height: 100%;
             source: Theme.dark
-                ? @image-url("../assets/metal/chrome-e-64x64-r0.png")
-                : @image-url("../assets/metal/gunmetal-e-64x64-r0.png");
+                ? @image-url("../../../design/device-ui/assets/metal/chrome-e-84x84-r0.png")
+                : @image-url("../../../design/device-ui/assets/metal/gunmetal-e-84x84-r0.png");
         }
-        if !root.paused: LocalIcon {
+        if !root.t0-paused && !root.t0-stopped: LocalIcon {
             x: (parent.width - 24px) / 2;
             y: (parent.height - 24px) / 2;
             name: "pause";
             color: Theme.on-solid;
             weight: 3.0px;
         }
-        if root.paused: Icon {
+        if root.t0-paused || root.t0-stopped: Icon {
             x: (parent.width - 24px) / 2;
             y: (parent.height - 24px) / 2;
             kind: IconKind.play;
@@ -341,24 +435,33 @@ export component TimersScreen inherits Rectangle {
 
     public function tapped(x: length, y: length) {
         if hit(x, y, pause-btn.x, pause-btn.y, pause-btn.width, pause-btn.height) {
-            root.paused = !root.paused;
+            if !root.t0-stopped {
+                root.t0-paused = !root.t0-paused;
+            }
             root.flash-btn = 0;
         } else if hit(x, y, plus-btn.x, plus-btn.y, plus-btn.width, plus-btn.height) {
-            if root.stopped {
-                root.stopped = false;
-                root.extra-mins = 0;
+            if root.t0-stopped {
+                root.t0-stopped = false;
+                root.t0-paused = false;
+                root.t0-rem = 60;
+                root.t0-total = 60;
             } else {
-                root.extra-mins = min(root.extra-mins + 1, 15);
+                root.t0-rem = min(root.t0-rem + 60, 5940);
+                root.t0-total = max(root.t0-total, root.t0-rem);
             }
             root.ring-pulsing = true;
             root.flash-btn = 1;
         } else if hit(x, y, stop-btn.x, stop-btn.y, stop-btn.width, stop-btn.height) {
-            root.stopped = !root.stopped;
+            root.t0-stopped = true;
+            root.t0-paused = false;
+            root.t0-rem = 0;
             root.flash-btn = 2;
         } else if hit(x, y, row-0.x, row-0.y, row-0.width, row-0.height) {
             root.flash-btn = 10;
+            swap-row(0);
         } else if hit(x, y, row-1.x, row-1.y, row-1.width, row-1.height) {
             root.flash-btn = 11;
+            swap-row(1);
         }
     }
 }

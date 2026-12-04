@@ -26,6 +26,12 @@ export component MessageScreen inherits Rectangle {
         }
     }
 
+    changed visible => {
+        if !root.visible {
+            root.replying = false;
+        }
+    }
+
     AppsBackdropScrim {
         plate: root.plate;
         scrim-alpha: 0.3;

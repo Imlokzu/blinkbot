@@ -300,6 +300,19 @@ export component VideoSolidButton inherits Rectangle {
         }
     }
 
+    // Static shadow caster kept smaller than the squashed pill so the blur stays static.
+    if !root.flat-toggled: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.width * 0.90;
+        height: root.height * 0.88;
+        border-radius: self.height / 2;
+        background: Theme.solid;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: 20px;
+        drop-shadow-offset-y: 8px;
+    }
+
     Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
@@ -308,9 +321,6 @@ export component VideoSolidButton inherits Rectangle {
         border-radius: self.height / 2;
         clip: true;
         background: root.flat-toggled ? VideoTheme.surface : Theme.solid;
-        drop-shadow-color: root.flat-toggled ? transparent : Theme.shadow;
-        drop-shadow-blur: root.flat-toggled ? 0px : 20px;
-        drop-shadow-offset-y: root.flat-toggled ? 0px : 8px;
 
         animate width, height, border-radius {
             duration: Motion.micro;
@@ -614,6 +624,7 @@ export component VideoPlayerBar inherits Rectangle {
     in property <int> duration-secs: 1079;
     in property <bool> sponsorblock-on: true;
     in property <bool> captions-on: true;
+    in property <bool> muted: false;
     in property <string> speed-label: "1.0×";
     in property <bool> scrub-active: false;
 
@@ -621,7 +632,9 @@ export component VideoPlayerBar inherits Rectangle {
     property <float> b: clamp(root.buffered, 0.0, 1.0);
     property <length> knob-d: root.scrub-active ? 22px : 16px;
     property <bool> next-pressed: false;
+    property <bool> volume-pressed: false;
     property <bool> speed-pressed: false;
+    property <bool> sliders-pressed: false;
 
     press-timer := Timer {
         interval: 90ms;
@@ -629,7 +642,9 @@ export component VideoPlayerBar inherits Rectangle {
         triggered => {
             self.running = false;
             root.next-pressed = false;
+            root.volume-pressed = false;
             root.speed-pressed = false;
+            root.sliders-pressed = false;
         }
     }
 
@@ -640,9 +655,23 @@ export component VideoPlayerBar inherits Rectangle {
         }
     }
 
+    public function pulse-volume() {
+        if !Motion.reduced-motion {
+            root.volume-pressed = true;
+            press-timer.running = true;
+        }
+    }
+
     public function pulse-speed() {
         if !Motion.reduced-motion {
             root.speed-pressed = true;
+            press-timer.running = true;
+        }
+    }
+
+    public function pulse-sliders() {
+        if !Motion.reduced-motion {
+            root.sliders-pressed = true;
             press-timer.running = true;
         }
     }
@@ -787,12 +816,22 @@ export component VideoPlayerBar inherits Rectangle {
     }
 
     // Right-hand controls: volume (532, 22), captions (578, 22), speed pill (620, 18), sliders (694, 22).
-    VideoIcon {
-        x: 532px;
-        y: 22px;
-        kind: VideoIconKind.volume;
-        color: #ffffff;
-        weight: 2.0px;
+    Rectangle {
+        x: 526px;
+        y: 16px;
+        width: 36px;
+        height: 36px;
+        border-radius: 18px;
+        background: root.volume-pressed ? #ffffff33 : transparent;
+        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+        VideoIcon {
+            x: 6px;
+            y: 6px;
+            kind: VideoIconKind.volume;
+            color: root.muted ? #ffffff66 : #ffffff;
+            weight: 2.0px;
+        }
     }
 
     VideoIcon {
@@ -827,11 +866,21 @@ export component VideoPlayerBar inherits Rectangle {
         }
     }
 
-    VideoIcon {
-        x: 694px;
-        y: 22px;
-        kind: VideoIconKind.sliders;
-        color: #ffffff;
-        weight: 2.0px;
+    Rectangle {
+        x: 688px;
+        y: 16px;
+        width: 36px;
+        height: 36px;
+        border-radius: 18px;
+        background: root.sliders-pressed ? #ffffff33 : transparent;
+        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+        VideoIcon {
+            x: 6px;
+            y: 6px;
+            kind: VideoIconKind.sliders;
+            color: #ffffff;
+            weight: 2.0px;
+        }
     }
 }

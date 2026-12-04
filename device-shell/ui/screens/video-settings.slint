@@ -17,7 +17,14 @@ export component VideoSettingsScreen inherits Rectangle {
     // 0 = main list, 1 = quality, 2 = speed, 3 = subtitles.
     property <int> sub-page: 0;
     property <int> pressed-row: -1;
+    property <int> pressed-sub: -1;
     property <bool> scrub-active: false;
+
+    changed visible => {
+        if !self.visible {
+            root.sub-page = 0;
+        }
+    }
 
     press-timer := Timer {
         interval: 90ms;
@@ -25,6 +32,7 @@ export component VideoSettingsScreen inherits Rectangle {
         triggered => {
             self.running = false;
             root.pressed-row = -1;
+            root.pressed-sub = -1;
             root.scrub-active = false;
         }
     }
@@ -32,6 +40,13 @@ export component VideoSettingsScreen inherits Rectangle {
     function flash-row(idx: int) {
         if !Motion.reduced-motion {
             root.pressed-row = idx;
+            press-timer.running = true;
+        }
+    }
+
+    function flash-sub(idx: int) {
+        if !Motion.reduced-motion {
+            root.pressed-sub = idx;
             press-timer.running = true;
         }
     }
@@ -76,11 +91,12 @@ export component VideoSettingsScreen inherits Rectangle {
         duration-secs: VideoState.duration-secs;
         sponsorblock-on: VideoState.sponsorblock-on;
         captions-on: VideoState.captions-on;
+        muted: VideoState.muted;
         speed-label: VideoState.speed-label();
         scrub-active: root.scrub-active;
     }
 
-    // Settings sheet (368x352 at x=392, y=32, r=28).
+    // Static shadow caster kept separate from the clipped sheet so 40 px blur never re-renders on sub-page slide.
     Rectangle {
         x: 392px;
         y: 32px;
@@ -91,6 +107,16 @@ export component VideoSettingsScreen inherits Rectangle {
         drop-shadow-color: #00000099;
         drop-shadow-blur: 40px;
         drop-shadow-offset-y: 16px;
+    }
+
+    // Settings sheet (368x352 at x=392, y=32, r=28).
+    Rectangle {
+        x: 392px;
+        y: 32px;
+        width: 368px;
+        height: 352px;
+        border-radius: 28px;
+        background: #1c1c1f;
         clip: true;
 
         // Main settings page.
@@ -136,10 +162,10 @@ export component VideoSettingsScreen inherits Rectangle {
                 },
                 {
                     label: @tr("video-settings" => "Subtitles"),
-                    sub: VideoState.subtitle-idx == 0 ? @tr("video-settings" => "Ukrainian, auto-translate")
+                    sub: (!VideoState.captions-on || VideoState.subtitle-idx == 3) ? @tr("video-settings" => "Off")
+                        : VideoState.subtitle-idx == 0 ? @tr("video-settings" => "Ukrainian, auto-translate")
                         : VideoState.subtitle-idx == 1 ? @tr("video-settings" => "Ukrainian")
-                        : VideoState.subtitle-idx == 2 ? @tr("video-settings" => "English")
-                        : @tr("video-settings" => "Off"),
+                        : @tr("video-settings" => "English"),
                     is-switch: false,
                     on: false,
                 },
@@ -260,6 +286,8 @@ export component VideoSettingsScreen inherits Rectangle {
                     y: i * 56px;
                     width: 368px;
                     height: 52px;
+                    background: root.pressed-sub == i ? #ffffff18 : transparent;
+                    animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
                     Text {
                         x: 24px;
@@ -300,6 +328,8 @@ export component VideoSettingsScreen inherits Rectangle {
                     y: i * 54px;
                     width: 368px;
                     height: 50px;
+                    background: root.pressed-sub == i ? #ffffff18 : transparent;
+                    animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
                     Text {
                         x: 24px;
@@ -345,6 +375,8 @@ export component VideoSettingsScreen inherits Rectangle {
                     y: i * 56px;
                     width: 368px;
                     height: 52px;
+                    background: root.pressed-sub == i ? #ffffff18 : transparent;
+                    animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
                     Text {
                         x: 24px;
@@ -403,32 +435,52 @@ export component VideoSettingsScreen inherits Rectangle {
                 if y < 94px && x < 540px {
                     root.sub-page = 0;
                 } else if root.sub-page == 1 && y >= 94px && y < 318px {
-                    VideoState.quality-idx = clamp(floor((y - 94px) / 56px), 0, 3);
+                    let pick = clamp(floor((y - 94px) / 56px), 0, 3);
+                    flash-sub(pick);
+                    VideoState.quality-idx = pick;
                     root.sub-page = 0;
                 } else if root.sub-page == 2 && y >= 94px && y < 364px {
-                    VideoState.speed-idx = clamp(floor((y - 94px) / 54px), 0, 4);
+                    let pick = clamp(floor((y - 94px) / 54px), 0, 4);
+                    flash-sub(pick);
+                    VideoState.speed-idx = pick;
                     root.sub-page = 0;
                 } else if root.sub-page == 3 && y >= 94px && y < 318px {
-                    VideoState.subtitle-idx = clamp(floor((y - 94px) / 56px), 0, 3);
-                    VideoState.captions-on = VideoState.subtitle-idx != 3;
+                    let pick = clamp(floor((y - 94px) / 56px), 0, 3);
+                    flash-sub(pick);
+                    VideoState.subtitle-idx = pick;
+                    if pick != 3 {
+                        VideoState.last-subtitle-idx = pick;
+                    }
+                    VideoState.captions-on = pick != 3;
                     root.sub-page = 0;
                 }
             }
         } else if x >= 24px && x < 776px && y >= 392px && y < 460px {
-            if x >= 142px && x < 488px {
+            if x >= 30px && x < 86px {
+                bar.pulse-next();
+                VideoState.next-sample-video();
+            } else if x >= 142px && x < 488px {
                 if !Motion.reduced-motion {
                     root.scrub-active = true;
                     press-timer.running = true;
                 }
                 VideoState.set-progress((x - 150px) / 330px);
+            } else if x >= 544px && x < 592px {
+                bar.pulse-volume();
+                VideoState.muted = !VideoState.muted;
             } else if x >= 594px && x < 638px {
-                VideoState.captions-on = !VideoState.captions-on;
+                VideoState.toggle-captions();
             } else if x >= 640px && x < 700px {
                 bar.pulse-speed();
                 VideoState.cycle-speed();
+            } else if x >= 704px && x < 756px {
+                bar.pulse-sliders();
+                root.back();
             }
         } else if root.sub-page > 0 {
             root.sub-page = 0;
+        } else {
+            root.back();
         }
     }
 }

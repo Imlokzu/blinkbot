@@ -149,6 +149,19 @@ export component PlayPauseMetalButton inherits Rectangle {
         }
     }
 
+    // Static shadow caster kept smaller than the squashed disc so the blur never re-renders on tap.
+    if root.shadow-blur > 0px: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.diameter * 0.88;
+        height: root.diameter * 0.88;
+        border-radius: self.width / 2;
+        background: Theme.solid;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: root.shadow-blur;
+        drop-shadow-offset-y: root.shadow-y;
+    }
+
     Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
@@ -156,9 +169,6 @@ export component PlayPauseMetalButton inherits Rectangle {
         height: root.disc-d;
         border-radius: self.width / 2;
         background: Theme.solid;
-        drop-shadow-color: Theme.shadow;
-        drop-shadow-blur: root.shadow-blur;
-        drop-shadow-offset-y: root.shadow-y;
 
         animate width, height, border-radius {
             duration: Motion.micro;

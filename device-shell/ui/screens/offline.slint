@@ -30,6 +30,12 @@ export component OfflineScreen inherits Rectangle {
         }
     }
 
+    changed visible => {
+        if !root.visible {
+            root.probing = false;
+        }
+    }
+
     AppsBackdropScrim {
         plate: root.plate;
         scrim-alpha: 0.5;
@@ -136,37 +142,52 @@ export component OfflineScreen inherits Rectangle {
             width: 210px;
             height: 60px;
             font-size: 17px;
-            label: @tr("offline" => "Try again");
+            label: root.probing ? "" : @tr("offline" => "Try again");
             metal-dark: @image-url("../../../design/device-ui/assets/metal/chrome-r-210x60-r30.png");
             metal-light: @image-url("../../../design/device-ui/assets/metal/gunmetal-r-210x60-r30.png");
-            loading: root.probing;
-            progress: 0.72;
         }
 
-        // Spinning overlay arc while probing (1000 ms linear loop per MOTION.md §4).
+        // Single spinning arc while probing (1000 ms linear loop per MOTION.md §4).
         if root.probing: Rectangle {
             x: 56px + (210px - 24px) / 2;
             y: 304px + (60px - 24px) / 2;
             width: 24px;
             height: 24px;
-            transform-rotation: root.probe-phase * 360deg;
 
             Path {
                 width: 100%;
                 height: 100%;
                 viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
                 fill: transparent;
-                stroke: Theme.on-solid;
+                stroke: Theme.on-solid.with-alpha(0.28);
                 stroke-width: 2.6px;
-                stroke-line-cap: round;
                 MoveTo { x: 12; y: 2; }
-                ArcTo {
-                    radius-x: 10;
-                    radius-y: 10;
-                    sweep: true;
-                    large-arc: true;
-                    x: 2;
-                    y: 12;
+                ArcTo { radius-x: 10; radius-y: 10; sweep: true; large-arc: true; x: 12; y: 22; }
+                ArcTo { radius-x: 10; radius-y: 10; sweep: true; large-arc: true; x: 12; y: 2; }
+            }
+
+            Rectangle {
+                width: 100%;
+                height: 100%;
+                transform-rotation: root.probe-phase * 360deg;
+
+                Path {
+                    width: 100%;
+                    height: 100%;
+                    viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+                    fill: transparent;
+                    stroke: Theme.on-solid;
+                    stroke-width: 2.6px;
+                    stroke-line-cap: round;
+                    MoveTo { x: 12; y: 2; }
+                    ArcTo {
+                        radius-x: 10;
+                        radius-y: 10;
+                        sweep: true;
+                        large-arc: true;
+                        x: 2;
+                        y: 12;
+                    }
                 }
             }
         }

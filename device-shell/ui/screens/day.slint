@@ -2,6 +2,7 @@ import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
 import { GlassPanel, FrostPlate } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
+import { HomeData } from "home.slint";
 
 // Single timeline event row inside the right agenda card.
 component AgendaRow inherits Rectangle {
@@ -55,11 +56,12 @@ component AgendaRow inherits Rectangle {
     }
     Text {
         x: 124px; y: 0px + root.dy;
-        width: 140px;
+        width: root.is-next ? 100px : 200px;
         text: root.title;
         font-family: "Inter"; font-size: 19px; font-weight: 600;
         letter-spacing: -0.3px;
         color: Theme.fg;
+        overflow: elide;
     }
     if root.place != "": Text {
         x: 124px; y: 28px + root.dy;
@@ -241,7 +243,7 @@ export component DayScreen inherits Rectangle {
 
         Text {
             x: 24px; y: 24px;
-            text: @tr("day" => "Thursday, 4 December");
+            text: HomeData.date-line;
             font-family: "Inter"; font-size: 15px; font-weight: 500;
             color: Theme.fg-muted;
         }

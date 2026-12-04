@@ -14,9 +14,10 @@ component ShoppingRow inherits Rectangle {
     in property <string> qty: "";
     in-out property <bool> done: false;
     in property <bool> show-divider: true;
+    in property <length> row-height: 48px;
 
     width: 456px;
-    height: 48px;
+    height: root.row-height;
 
     property <float> row-opacity: root.done ? 0.45 : 1.0;
     animate row-opacity {
@@ -24,10 +25,10 @@ component ShoppingRow inherits Rectangle {
         easing: Motion.ease-snappy;
     }
 
-    // Unchecked ring (28x28 at x=20, y=6).
+    // Unchecked ring (28x28 at x=20, y=6 when row-height=48px).
     Rectangle {
         x: 20px;
-        y: 6px;
+        y: (root.row-height - 28px) / 2 - 4px;
         width: 28px;
         height: 28px;
         border-radius: 14px;
@@ -44,7 +45,7 @@ component ShoppingRow inherits Rectangle {
     // Checked liquid-metal disc.
     Rectangle {
         x: 20px;
-        y: 6px;
+        y: (root.row-height - 28px) / 2 - 4px;
         width: 28px;
         height: 28px;
         border-radius: 14px;
@@ -76,7 +77,7 @@ component ShoppingRow inherits Rectangle {
 
     lbl := Text {
         x: 64px;
-        y: 8px;
+        y: (root.row-height - 28px) / 2 - 2px;
         text: root.name;
         font-family: "Inter";
         font-size: 19px;
@@ -88,7 +89,7 @@ component ShoppingRow inherits Rectangle {
     // Sweeping strikethrough (160 ms snappy per MOTION.md §4).
     Rectangle {
         x: 64px;
-        y: 19px;
+        y: (root.row-height - 28px) / 2 + 9px;
         width: root.done ? lbl.preferred-width : 0px;
         height: 1.5px;
         background: Theme.fg-muted;
@@ -106,7 +107,7 @@ component ShoppingRow inherits Rectangle {
 
     if root.qty != "": Text {
         x: 340px;
-        y: 10px;
+        y: (root.row-height - 28px) / 2;
         width: 96px;
         text: root.qty;
         horizontal-alignment: right;
@@ -119,7 +120,7 @@ component ShoppingRow inherits Rectangle {
 
     if root.show-divider: Rectangle {
         x: 64px;
-        y: 44px;
+        y: root.row-height - 4px;
         width: 372px;
         height: 1px;
         background: Theme.fg.with-alpha(0.08);
@@ -135,6 +136,7 @@ export component ShoppingListScreen inherits Rectangle {
     property <bool> voice-listening: false;
     property <bool> extra-visible: false;
     property <bool> extra-done: false;
+    property <length> row-pitch: root.extra-visible ? 42px : 48px;
 
     property <int> bought-count: (r0.done ? 1 : 0) + (r1.done ? 1 : 0) + (r2.done ? 1 : 0)
         + (r3.done ? 1 : 0) + (r4.done ? 1 : 0) + (r5.done ? 1 : 0) + (r6.done ? 1 : 0)
@@ -148,6 +150,13 @@ export component ShoppingListScreen inherits Rectangle {
             self.running = false;
             root.voice-listening = false;
             root.extra-visible = true;
+        }
+    }
+
+    changed visible => {
+        if !root.visible {
+            root.voice-listening = false;
+            voice-timer.running = false;
         }
     }
 
@@ -188,48 +197,72 @@ export component ShoppingListScreen inherits Rectangle {
 
         Rectangle {
             x: 0;
-            y: 16px;
+            y: root.extra-visible ? 10px : 16px;
             width: 456px;
-            height: 332px;
+            height: root.extra-visible ? 336px : 332px;
             clip: true;
 
             r0 := ShoppingRow {
                 x: 0; y: 0px;
+                row-height: root.row-pitch;
                 name: @tr("shopping-list" => "Eggs");
                 qty: @tr("shopping-list" => "10 pcs");
                 done: false;
             }
             r1 := ShoppingRow {
-                x: 0; y: 48px;
+                x: 0; y: root.row-pitch;
+                row-height: root.row-pitch;
                 name: @tr("shopping-list" => "Cheese");
                 done: false;
+                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
             }
             r2 := ShoppingRow {
-                x: 0; y: 96px;
+                x: 0; y: 2 * root.row-pitch;
+                row-height: root.row-pitch;
                 name: @tr("shopping-list" => "Apples");
                 qty: @tr("shopping-list" => "1 kg");
                 done: false;
+                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
             }
             r3 := ShoppingRow {
-                x: 0; y: 144px;
+                x: 0; y: 3 * root.row-pitch;
+                row-height: root.row-pitch;
                 name: @tr("shopping-list" => "Buckwheat");
                 done: false;
+                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
             }
             r4 := ShoppingRow {
-                x: 0; y: 192px;
+                x: 0; y: 4 * root.row-pitch;
+                row-height: root.row-pitch;
                 name: @tr("shopping-list" => "Milk");
                 done: true;
+                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
             }
             r5 := ShoppingRow {
-                x: 0; y: 240px;
+                x: 0; y: 5 * root.row-pitch;
+                row-height: root.row-pitch;
                 name: @tr("shopping-list" => "Bread");
                 done: true;
+                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
             }
             r6 := ShoppingRow {
-                x: 0; y: 288px;
+                x: 0; y: 6 * root.row-pitch;
+                row-height: root.row-pitch;
                 name: @tr("shopping-list" => "Coffee");
                 done: true;
                 show-divider: root.extra-visible;
+                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
+            }
+            r7 := ShoppingRow {
+                x: 0; y: 7 * root.row-pitch;
+                row-height: root.row-pitch;
+                name: @tr("shopping-list" => "Tomatoes");
+                done <=> root.extra-done;
+                show-divider: false;
+                opacity: root.extra-visible ? 1.0 : 0.0;
+                visible: self.opacity > 0.01;
+                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
+                animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
             }
         }
     }
@@ -314,6 +347,7 @@ export component ShoppingListScreen inherits Rectangle {
         else if idx == 4 { r4.done = !r4.done; }
         else if idx == 5 { r5.done = !r5.done; }
         else if idx == 6 { r6.done = !r6.done; }
+        else if idx == 7 && root.extra-visible { root.extra-done = !root.extra-done; }
     }
 
     public function tapped(x: length, y: length) {
@@ -325,10 +359,14 @@ export component ShoppingListScreen inherits Rectangle {
             } else {
                 voice-timer.running = false;
             }
-        } else if x >= 40px && x < 496px && y >= 108px && y < 444px {
-            let row = floor((y - 108px) / 48px);
-            if row >= 0 && row < 7 {
-                toggle-row(row);
+        } else {
+            let list-top = root.extra-visible ? 102px : 108px;
+            let max-rows = root.extra-visible ? 8 : 7;
+            if x >= 40px && x < 496px && y >= list-top && y < list-top + root.row-pitch * max-rows {
+                let row = floor((y - list-top) / root.row-pitch);
+                if row >= 0 && row < max-rows {
+                    toggle-row(row);
+                }
             }
         }
     }

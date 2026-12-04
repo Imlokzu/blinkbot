@@ -11,22 +11,45 @@ export component VideoShortsScreen inherits Rectangle {
     callback back();
 
     property <int> clip-idx: 0;
-    property <bool> liked: false;
-    property <bool> disliked: false;
+    property <bool> paused: false;
+    // Per-clip reaction: 0 = none, 1 = liked, -1 = disliked.
+    property <int> react-0: 0;
+    property <int> react-1: 0;
+    property <int> react-2: 0;
+
+    property <int> active-react: root.clip-idx == 0 ? root.react-0
+        : root.clip-idx == 1 ? root.react-1
+        : root.react-2;
+    property <bool> liked: root.active-react == 1;
+    property <bool> disliked: root.active-react == -1;
 
     property <string> current-vid: root.clip-idx == 0 ? "ftkazAeQWXU"
         : root.clip-idx == 1 ? "9efT-kbclyE"
         : "tAjjJtN7wj4";
 
+    changed visible => {
+        if !self.visible {
+            root.paused = false;
+        }
+    }
+
+    function set-active-react(val: int) {
+        if root.clip-idx == 0 {
+            root.react-0 = val;
+        } else if root.clip-idx == 1 {
+            root.react-1 = val;
+        } else {
+            root.react-2 = val;
+        }
+    }
+
     function step-clip(delta: int) {
         if delta < 0 && root.clip-idx > 0 {
             root.clip-idx -= 1;
-            root.liked = false;
-            root.disliked = false;
+            root.paused = false;
         } else if delta > 0 && root.clip-idx < 2 {
             root.clip-idx += 1;
-            root.liked = false;
-            root.disliked = false;
+            root.paused = false;
         }
     }
 
@@ -75,7 +98,7 @@ export component VideoShortsScreen inherits Rectangle {
         opacity: root.clip-idx < 2 ? 1.0 : 0.45;
     }
 
-    // Center portrait clip viewport (256x456 at x=266, y=12) with 220 ms vertical paging.
+    // Static shadow caster kept separate from the clipped strip so 40 px blur never re-renders on step.
     Rectangle {
         x: 266px;
         y: 12px;
@@ -86,6 +109,16 @@ export component VideoShortsScreen inherits Rectangle {
         drop-shadow-color: #00000099;
         drop-shadow-blur: 40px;
         drop-shadow-offset-y: 16px;
+    }
+
+    // Center portrait clip viewport (256x456 at x=266, y=12) with 220 ms vertical paging.
+    Rectangle {
+        x: 266px;
+        y: 12px;
+        width: 256px;
+        height: 456px;
+        border-radius: 24px;
+        background: #000000;
         clip: true;
 
         Rectangle {
@@ -179,6 +212,17 @@ export component VideoShortsScreen inherits Rectangle {
                 }
             }
         }
+
+        VideoOverlayIcon {
+            x: (parent.width - 56px) / 2;
+            y: (parent.height - 56px) / 2;
+            size: 56px;
+            weight: 2.2px;
+            kind: VideoIconKind.play;
+            opacity: root.paused ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate opacity { duration: Motion.micro; easing: Motion.ease-snappy; }
+        }
     }
 
     // Right action column (x=548, y=120 + i * 84).
@@ -259,15 +303,15 @@ export component VideoShortsScreen inherits Rectangle {
         } else if x >= 40px && x < 104px && y >= 248px && y < 312px {
             down-btn.pulse();
             step-clip(1);
+        } else if x >= 266px && x < 522px && y >= 12px && y < 468px {
+            root.paused = !root.paused;
         } else if x >= 548px && x < 740px {
             if y >= 120px && y < 176px {
                 like-btn.pulse();
-                root.liked = !root.liked;
-                if root.liked { root.disliked = false; }
+                set-active-react(root.liked ? 0 : 1);
             } else if y >= 204px && y < 260px {
                 dislike-btn.pulse();
-                root.disliked = !root.disliked;
-                if root.disliked { root.liked = false; }
+                set-active-react(root.disliked ? 0 : -1);
             } else if y >= 288px && y < 344px {
                 comment-btn.pulse();
             } else if y >= 372px && y < 428px {

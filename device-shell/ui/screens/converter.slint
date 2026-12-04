@@ -125,12 +125,21 @@ export component ConverterScreen inherits Rectangle {
     property <int> pressed-key: -1;
     property <bool> digit-rolling: false;
 
-    // Input value stored in hundredths (x100) or integer input state for clean
-    // Slint arithmetic without float formatting drift.
-    property <string> input-text: "250";
-    property <float> input-num: 250.0;
+    // Input value stored in integer/decimal parts so Slint can perform exact
+    // single-character backspace without string slicing or float formatting drift.
+    property <string> sep: @tr("converter" => ".");
+    property <int> input-whole: 250;
     property <bool> has-decimal: false;
     property <int> decimal-places: 0;
+    property <int> dec-1: 0;
+    property <int> dec-2: 0;
+    property <string> input-text: "" + root.input-whole
+        + (root.has-decimal ? root.sep : "")
+        + (root.decimal-places >= 1 ? ("" + root.dec-1) : "")
+        + (root.decimal-places >= 2 ? ("" + root.dec-2) : "");
+    property <float> input-num: root.input-whole * 1.0
+        + (root.decimal-places >= 1 ? root.dec-1 / 10.0 : 0.0)
+        + (root.decimal-places >= 2 ? root.dec-2 / 100.0 : 0.0);
 
     key-timer := Timer {
         interval: 80ms;
@@ -195,25 +204,25 @@ export component ConverterScreen inherits Rectangle {
     property <int> conv-whole: floor(abs(conv-scaled) / 100);
     property <int> conv-frac: mod(abs(conv-scaled), 100);
     property <string> conv-sign: conv-scaled < 0 ? "-" : "";
-    property <string> sep: @tr("converter" => ".");
-    property <string> conv-text: conv-sign + conv-whole + sep
+    property <string> conv-text: conv-sign + conv-whole + root.sep
         + (conv-frac < 10 ? "0" + conv-frac : conv-frac + "");
 
     function press-digit(d: int) {
         if root.has-decimal {
-            if root.decimal-places < 2 {
-                root.decimal-places += 1;
-                root.input-text = root.input-text + d;
-                root.input-num = root.input-num + d / (root.decimal-places == 1 ? 10.0 : 100.0);
+            if root.decimal-places == 0 {
+                root.dec-1 = d;
+                root.decimal-places = 1;
+                trigger-roll();
+            } else if root.decimal-places == 1 {
+                root.dec-2 = d;
+                root.decimal-places = 2;
                 trigger-roll();
             }
-        } else if root.input-text == "0" {
-            root.input-text = "" + d;
-            root.input-num = d * 1.0;
+        } else if root.input-whole == 0 {
+            root.input-whole = d;
             trigger-roll();
-        } else if root.input-num < 99999 {
-            root.input-text = root.input-text + d;
-            root.input-num = root.input-num * 10.0 + d;
+        } else if root.input-whole < 99999 {
+            root.input-whole = root.input-whole * 10 + d;
             trigger-roll();
         }
     }
@@ -221,16 +230,26 @@ export component ConverterScreen inherits Rectangle {
     function press-decimal() {
         if !root.has-decimal {
             root.has-decimal = true;
-            root.input-text = root.input-text + root.sep;
         }
     }
 
-    function press-clear-step() {
-        root.input-text = "0";
-        root.input-num = 0.0;
-        root.has-decimal = false;
-        root.decimal-places = 0;
-        trigger-roll();
+    function press-backspace() {
+        if root.has-decimal {
+            if root.decimal-places == 2 {
+                root.decimal-places = 1;
+                root.dec-2 = 0;
+                trigger-roll();
+            } else if root.decimal-places == 1 {
+                root.decimal-places = 0;
+                root.dec-1 = 0;
+                trigger-roll();
+            } else {
+                root.has-decimal = false;
+            }
+        } else if root.input-whole > 0 {
+            root.input-whole = floor(root.input-whole / 10);
+            trigger-roll();
+        }
     }
 
     function set-category(cat: int) {
@@ -238,18 +257,16 @@ export component ConverterScreen inherits Rectangle {
         root.swapped = false;
         root.has-decimal = false;
         root.decimal-places = 0;
+        root.dec-1 = 0;
+        root.dec-2 = 0;
         if cat == 0 {
-            root.input-text = "250";
-            root.input-num = 250.0;
+            root.input-whole = 250;
         } else if cat == 1 {
-            root.input-text = "100";
-            root.input-num = 100.0;
+            root.input-whole = 100;
         } else if cat == 2 {
-            root.input-text = "500";
-            root.input-num = 500.0;
+            root.input-whole = 500;
         } else {
-            root.input-text = "20";
-            root.input-num = 20.0;
+            root.input-whole = 20;
         }
         trigger-roll();
     }
@@ -303,6 +320,19 @@ export component ConverterScreen inherits Rectangle {
         rolling: root.digit-rolling;
     }
 
+    // Static shadow caster so pressing swap-btn never re-blurs a live shadow on Pi 4.
+    Rectangle {
+        x: 346px;
+        y: 270px;
+        width: 52px;
+        height: 52px;
+        border-radius: 26px;
+        background: Theme.solid;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: 16px;
+        drop-shadow-offset-y: 6px;
+    }
+
     // Floating swap disc (344, 268, 56, 56).
     swap-btn := Rectangle {
         x: 344px + (root.pressed-key == 99 && !Motion.reduced-motion ? 2px : 0px);
@@ -311,9 +341,6 @@ export component ConverterScreen inherits Rectangle {
         height: 56px - (root.pressed-key == 99 && !Motion.reduced-motion ? 4px : 0px);
         border-radius: self.width / 2;
         background: Theme.solid;
-        drop-shadow-color: Theme.shadow;
-        drop-shadow-blur: 16px;
-        drop-shadow-offset-y: 6px;
 
         animate x, y, width, height {
             duration: Motion.micro;
@@ -423,7 +450,7 @@ export component ConverterScreen inherits Rectangle {
         else if idx == 8 { press-digit(3); }
         else if idx == 9 { press-decimal(); }
         else if idx == 10 { press-digit(0); }
-        else if idx == 11 { press-clear-step(); }
+        else if idx == 11 { press-backspace(); }
     }
 
     public function tapped(x: length, y: length) {
@@ -432,6 +459,9 @@ export component ConverterScreen inherits Rectangle {
                 root.pressed-key = 99;
                 key-timer.running = true;
             }
+            root.swapped = !root.swapped;
+            trigger-roll();
+        } else if x >= 40px && x < 420px && y >= 304px && y < 444px {
             root.swapped = !root.swapped;
             trigger-roll();
         } else if y >= 88px && y < 128px {
