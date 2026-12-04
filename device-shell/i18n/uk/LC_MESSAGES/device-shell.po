@@ -37,3 +37,1774 @@ msgstr "Погода"
 msgctxt "placeholder"
 msgid "Not built yet. Swipe right from the left edge to go back."
 msgstr "Ще не зроблено. Проведіть вправо від лівого краю, щоб повернутись."
+
+# --- alarm ---
+msgctxt "alarm"
+msgid "Alarm"
+msgstr "Будильник"
+
+msgctxt "alarm"
+msgid "Good morning. Outside +1°, cloudy."
+msgstr "Доброго ранку. Надворі +1°, хмарно."
+
+msgctxt "alarm"
+msgid "Slide to stop"
+msgstr "Проведи, щоб вимкнути"
+
+msgctxt "alarm"
+msgid "Snooze 10 min"
+msgstr "Ще 10 хвилин"
+
+
+# --- album ---
+msgctxt "album"
+msgid "Nils Frahm · 2013 · 9 tracks"
+msgstr "Nils Frahm · 2013 · 9 треків"
+
+msgctxt "album"
+msgid "Play"
+msgstr "Слухати"
+
+
+# --- app-detail ---
+msgctxt "app-detail"
+msgid "A list managed by the bot. Say \"add milk\" and it's already there. Check off items with your finger, synced with your phone."
+msgstr "Список, який веде бот. Скажи «додай молоко» — і воно вже там. Відмічай куплене пальцем, список синхронізується з телефоном."
+
+msgctxt "app-detail"
+msgid "Blink · Utilities · 120 KB"
+msgstr "Blink · Утиліти · 120 КБ"
+
+msgctxt "app-detail"
+msgid "Install"
+msgstr "Встановити"
+
+msgctxt "app-detail"
+msgid "Internet"
+msgstr "Інтернет"
+
+msgctxt "app-detail"
+msgid "Microphone"
+msgstr "Мікрофон"
+
+msgctxt "app-detail"
+msgid "No — commands go through the bot"
+msgstr "Ні — команди йдуть через бота"
+
+msgctxt "app-detail"
+msgid "Open"
+msgstr "Відкрити"
+
+msgctxt "app-detail"
+msgid "Phone sync only"
+msgstr "Лише синхронізація з телефоном"
+
+msgctxt "app-detail"
+msgid "Reminders"
+msgstr "Нагадування"
+
+msgctxt "app-detail"
+msgid "SCREENSHOTS"
+msgstr "ЗНІМКИ"
+
+msgctxt "app-detail"
+msgid "Shopping list"
+msgstr "Список покупок"
+
+msgctxt "app-detail"
+msgid "WHAT THE APP CAN SEE"
+msgstr "ЩО БАЧИТЬ ЗАСТОСУНОК"
+
+msgctxt "app-detail"
+msgid "Yes, when you ask"
+msgstr "Так, коли ти попросиш"
+
+
+# --- apps ---
+msgctxt "apps"
+msgid "Alarm"
+msgstr "Будильник"
+
+msgctxt "apps"
+msgid "Apps"
+msgstr "Застосунки"
+
+msgctxt "apps"
+msgid "Calendar"
+msgstr "Календар"
+
+msgctxt "apps"
+msgid "Converter"
+msgstr "Конвертер"
+
+msgctxt "apps"
+msgid "Focus"
+msgstr "Фокус"
+
+msgctxt "apps"
+msgid "Home"
+msgstr "Дім"
+
+msgctxt "apps"
+msgid "Music"
+msgstr "Музика"
+
+msgctxt "apps"
+msgid "Notes"
+msgstr "Нотатки"
+
+msgctxt "apps"
+msgid "Radio"
+msgstr "Радіо"
+
+msgctxt "apps"
+msgid "Settings"
+msgstr "Налаштування"
+
+msgctxt "apps"
+msgid "Shopping"
+msgstr "Покупки"
+
+msgctxt "apps"
+msgid "Store"
+msgstr "Магазин"
+
+msgctxt "apps"
+msgid "Tap back to return to apps"
+msgstr "Натисни назад, щоб повернутися"
+
+msgctxt "apps"
+msgid "Timer"
+msgstr "Таймер"
+
+msgctxt "apps"
+msgid "Weather"
+msgstr "Погода"
+
+
+# --- controls ---
+msgctxt "controls"
+msgid "Controls"
+msgstr "Керування"
+
+msgctxt "controls"
+msgid "Do not disturb"
+msgstr "Не турбувати"
+
+msgctxt "controls"
+msgid "Home"
+msgstr "Домашня"
+
+msgctxt "controls"
+msgid "Mute"
+msgstr "Без звуку"
+
+msgctxt "controls"
+msgid "Night mode"
+msgstr "Нічний режим"
+
+msgctxt "controls"
+msgid "Off"
+msgstr "Вимкнено"
+
+msgctxt "controls"
+msgid "On"
+msgstr "Увімкнено"
+
+msgctxt "controls"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgctxt "controls"
+msgid "from 22:00"
+msgstr "з 22:00"
+
+
+# --- converter ---
+msgctxt "converter"
+msgid "."
+msgstr ","
+
+msgctxt "converter"
+msgid "Celsius"
+msgstr "Цельсій"
+
+msgctxt "converter"
+msgid "Converter"
+msgstr "Конвертер"
+
+msgctxt "converter"
+msgid "Fahrenheit"
+msgstr "Фаренгейт"
+
+msgctxt "converter"
+msgid "Length"
+msgstr "Довжина"
+
+msgctxt "converter"
+msgid "Temperature"
+msgstr "Температура"
+
+msgctxt "converter"
+msgid "Volume"
+msgstr "Обʼєм"
+
+msgctxt "converter"
+msgid "Weight"
+msgstr "Вага"
+
+msgctxt "converter"
+msgid "centimetres"
+msgstr "сантиметри"
+
+msgctxt "converter"
+msgid "cups"
+msgstr "склянки"
+
+msgctxt "converter"
+msgid "grams"
+msgstr "грам"
+
+msgctxt "converter"
+msgid "inches"
+msgstr "дюйми"
+
+msgctxt "converter"
+msgid "millilitres"
+msgstr "мілілітри"
+
+msgctxt "converter"
+msgid "ounces"
+msgstr "унції"
+
+
+# --- day ---
+msgctxt "day"
+msgid "+4° cloudy"
+msgstr "+4° хмарно"
+
+msgctxt "day"
+msgid "Call Mom"
+msgstr "Подзвонити мамі"
+
+msgctxt "day"
+msgid "Good morning"
+msgstr "Доброго ранку"
+
+msgctxt "day"
+msgid "Gym"
+msgstr "Спортзал"
+
+msgctxt "day"
+msgid "Lunch with Olia"
+msgstr "Обід з Олею"
+
+msgctxt "day"
+msgid "Market Square Cafe"
+msgstr "Кавʼярня на Ринку"
+
+msgctxt "day"
+msgid "Online"
+msgstr "Онлайн"
+
+msgctxt "day"
+msgid "Rain at 18:00"
+msgstr "Дощ о 18:00"
+
+msgctxt "day"
+msgid "Standup"
+msgstr "Стендап"
+
+msgctxt "day"
+msgid "Three events today, +4° and rain tonight. First one in 20 minutes."
+msgstr "Сьогодні три події, +4° і дощ увечері. Перша — за 20 хвилин."
+
+msgctxt "day"
+msgid "Thursday, 4 December"
+msgstr "Четвер, 4 грудня"
+
+msgctxt "day"
+msgid "Workout"
+msgstr "Тренування"
+
+msgctxt "day"
+msgid "in 20 min"
+msgstr "за 20 хв"
+
+
+# --- face ---
+msgctxt "face"
+msgid "ASLEEP"
+msgstr "СПИТЬ"
+
+msgctxt "face"
+msgid "CONFUSED"
+msgstr "НЕ ЗРОЗУМІВ"
+
+msgctxt "face"
+msgid "Checking forecast for Lviv"
+msgstr "Шукаю прогноз для Львова"
+
+msgctxt "face"
+msgid "Cloudy, evening rain"
+msgstr "Хмарно, дощ увечері"
+
+msgctxt "face"
+msgid "Cool week, showers Friday"
+msgstr "Прохолодний тиждень, у пʼятницю дощ"
+
+msgctxt "face"
+msgid "Fri"
+msgstr "Пт"
+
+msgctxt "face"
+msgid "HAPPY"
+msgstr "РАДІЄ"
+
+msgctxt "face"
+msgid "High +5° · Low −2°"
+msgstr "Вдень +5° · Вночі −2°"
+
+msgctxt "face"
+msgid "Hourly"
+msgstr "Погодинно"
+
+msgctxt "face"
+msgid "Lviv · this week"
+msgstr "Львів · на тиждень"
+
+msgctxt "face"
+msgid "Lviv · tomorrow"
+msgstr "Львів · завтра"
+
+msgctxt "face"
+msgid "MIC MUTED"
+msgstr "МІКРОФОН ВИМКНЕНО"
+
+msgctxt "face"
+msgid "Mon"
+msgstr "Пн"
+
+msgctxt "face"
+msgid "READY"
+msgstr "ЧЕКАЄ"
+
+msgctxt "face"
+msgid "Sat"
+msgstr "Сб"
+
+msgctxt "face"
+msgid "Sun"
+msgstr "Нд"
+
+msgctxt "face"
+msgid "THINKING"
+msgstr "ДУМАЮ"
+
+msgctxt "face"
+msgid "This week"
+msgstr "На тиждень"
+
+msgctxt "face"
+msgid "Tomorrow in Lviv up to +4°, cloudy. Evening rain — take an umbrella."
+msgstr "Завтра у Львові до +4°, хмарно. Увечері дощ — візьми парасолю."
+
+msgctxt "face"
+msgid "Tue"
+msgstr "Вт"
+
+msgctxt "face"
+msgid "What's the weather in Lviv tomorrow?"
+msgstr "Яка завтра погода у Львові?"
+
+msgctxt "face"
+msgid "Wind 4 m/s · Humidity 81%"
+msgstr "Вітер 4 м/с · Вологість 81%"
+
+msgctxt "face"
+msgid "z"
+msgstr "z"
+
+
+# --- lyrics ---
+msgctxt "lyrics"
+msgid "Lights run past the window,"
+msgstr "За вікном біжать вогні,"
+
+msgctxt "lyrics"
+msgid "Night Train"
+msgstr "Нічний поїзд"
+
+msgctxt "lyrics"
+msgid "Only rails hum softly in the dark,"
+msgstr "Тільки рейки тихо гудуть у темряві,"
+
+msgctxt "lyrics"
+msgid "Untitled"
+msgstr "Без назви"
+
+msgctxt "lyrics"
+msgid "and we keep riding further — there,"
+msgstr "а ми їдемо далі — туди,"
+
+msgctxt "lyrics"
+msgid "carrying us toward morning light."
+msgstr "несучи нас до ранкового світла."
+
+msgctxt "lyrics"
+msgid "the city falls asleep in fog,"
+msgstr "місто засинає в тумані,"
+
+msgctxt "lyrics"
+msgid "where dawn is waiting for us,"
+msgstr "де світанок чекає на нас,"
+
+msgctxt "lyrics"
+msgid "where no one asks who we are."
+msgstr "де ніхто не спитає, хто ми."
+
+
+# --- message ---
+msgctxt "message"
+msgid "Are you coming to lunch at 13:00?"
+msgstr "Будеш на обіді о 13:00?"
+
+msgctxt "message"
+msgid "Listening"
+msgstr "Слухаю"
+
+msgctxt "message"
+msgid "Listening for reply..."
+msgstr "Слухаю відповідь..."
+
+msgctxt "message"
+msgid "O"
+msgstr "О"
+
+msgctxt "message"
+msgid "Olia"
+msgstr "Оля"
+
+msgctxt "message"
+msgid "Reply"
+msgstr "Відповісти"
+
+msgctxt "message"
+msgid "· Telegram · now"
+msgstr "· Telegram · зараз"
+
+
+# --- music ---
+msgctxt "music"
+msgid "CONTINUE"
+msgstr "ПРОДОВЖИТИ"
+
+msgctxt "music"
+msgid "Daily Mix"
+msgstr "Мікс дня"
+
+msgctxt "music"
+msgid "Lullabies"
+msgstr "Колискові"
+
+msgctxt "music"
+msgid "MIXES FOR YOU"
+msgstr "МІКСИ ДЛЯ ТЕБЕ"
+
+msgctxt "music"
+msgid "Mix 1"
+msgstr "Мікс 1"
+
+msgctxt "music"
+msgid "Mix 2"
+msgstr "Мікс 2"
+
+msgctxt "music"
+msgid "Mix 3"
+msgstr "Мікс 3"
+
+msgctxt "music"
+msgid "Mix 5"
+msgstr "Мікс 5"
+
+msgctxt "music"
+msgid "Mixes for you"
+msgstr "Мікси для тебе"
+
+msgctxt "music"
+msgid "Music"
+msgstr "Музика"
+
+msgctxt "music"
+msgid "Playlist"
+msgstr "Плейлист"
+
+msgctxt "music"
+msgid "Silence"
+msgstr "Тиша"
+
+msgctxt "music"
+msgid "Untitled"
+msgstr "Без назви"
+
+msgctxt "music"
+msgid "YT Music"
+msgstr "YT Music"
+
+
+# --- music-search ---
+msgctxt "music-search"
+msgid "Albums"
+msgstr "Альбоми"
+
+msgctxt "music-search"
+msgid "All"
+msgstr "Усе"
+
+msgctxt "music-search"
+msgid "Artist · 2.1M listeners"
+msgstr "Виконавець · 2,1 млн слухачів"
+
+msgctxt "music-search"
+msgid "Artists"
+msgstr "Виконавці"
+
+msgctxt "music-search"
+msgid "Playlists"
+msgstr "Плейлисти"
+
+msgctxt "music-search"
+msgid "SONGS"
+msgstr "ПІСНІ"
+
+msgctxt "music-search"
+msgid "Song"
+msgstr "Пісня"
+
+msgctxt "music-search"
+msgid "Songs"
+msgstr "Пісні"
+
+msgctxt "music-search"
+msgid "TOP RESULT"
+msgstr "НАЙКРАЩИЙ ЗБІГ"
+
+msgctxt "music-search"
+msgid "nils frahm"
+msgstr "нільс фрам"
+
+
+# --- night-clock ---
+msgctxt "night-clock"
+msgid "Friday, 5 December"
+msgstr "Пʼятниця, 5 грудня"
+
+
+# --- now-playing ---
+msgctxt "now-playing"
+msgid "NOW PLAYING"
+msgstr "ЗАРАЗ ГРАЄ"
+
+
+# --- offline ---
+msgctxt "offline"
+msgid "Alarms"
+msgstr "Будильники"
+
+msgctxt "offline"
+msgid "Clock"
+msgstr "Годинник"
+
+msgctxt "offline"
+msgid "No internet"
+msgstr "Немає інтернету"
+
+msgctxt "offline"
+msgid "Saved music"
+msgstr "Музика з пам'яті"
+
+msgctxt "offline"
+msgid "Timers"
+msgstr "Таймери"
+
+msgctxt "offline"
+msgid "Try again"
+msgstr "Спробувати ще"
+
+msgctxt "offline"
+msgid "While offline, I can't answer questions. Everything else works:"
+msgstr "Поки зв'язку немає, я не відповідаю на запитання. Решта працює:"
+
+msgctxt "offline"
+msgid "Wi-Fi settings"
+msgstr "Налаштувати Wi-Fi"
+
+
+# --- queue ---
+msgctxt "queue"
+msgid "Daily Mix"
+msgstr "Мікс дня"
+
+msgctxt "queue"
+msgid "Dream"
+msgstr "Сон"
+
+msgctxt "queue"
+msgid "Now"
+msgstr "Зараз"
+
+msgctxt "queue"
+msgid "Queue"
+msgstr "Черга"
+
+msgctxt "queue"
+msgid "Repeat"
+msgstr "Повтор"
+
+msgctxt "queue"
+msgid "Shuffle"
+msgstr "Змішати"
+
+msgctxt "queue"
+msgid "Still Water"
+msgstr "Тиха вода"
+
+msgctxt "queue"
+msgid "Untitled"
+msgstr "Без назви"
+
+
+# --- settings ---
+msgctxt "settings"
+msgid "About"
+msgstr "Про пристрій"
+
+msgctxt "settings"
+msgid "Accounts"
+msgstr "Акаунти"
+
+msgctxt "settings"
+msgid "Display"
+msgstr "Екран"
+
+msgctxt "settings"
+msgid "Privacy"
+msgstr "Приватність"
+
+msgctxt "settings"
+msgid "Sound"
+msgstr "Звук"
+
+msgctxt "settings"
+msgid "Video"
+msgstr "Відео"
+
+msgctxt "settings"
+msgid "Voice"
+msgstr "Голос"
+
+msgctxt "settings"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+
+# --- settings-about ---
+msgctxt "settings-about"
+msgid "12 of 64 GB"
+msgstr "12 з 64 ГБ"
+
+msgctxt "settings-about"
+msgid "Check"
+msgstr "Перевірити"
+
+msgctxt "settings-about"
+msgid "Erase everything and start over"
+msgstr "Стерти все й почати знову"
+
+msgctxt "settings-about"
+msgid "Factory reset"
+msgstr "Скинути до заводських"
+
+msgctxt "settings-about"
+msgid "Latest, checked today"
+msgstr "Остання, перевірено сьогодні"
+
+msgctxt "settings-about"
+msgid "Network"
+msgstr "Мережа"
+
+msgctxt "settings-about"
+msgid "Orange Pi 5 · 8 GB"
+msgstr "Orange Pi 5 · 8 ГБ"
+
+msgctxt "settings-about"
+msgid "Restart"
+msgstr "Перезапустити"
+
+msgctxt "settings-about"
+msgid "Restarting..."
+msgstr "Перезапускаю..."
+
+msgctxt "settings-about"
+msgid "Tap again to confirm"
+msgstr "Натисни ще раз для підтвердження"
+
+msgctxt "settings-about"
+msgid "Up to date · checked just now"
+msgstr "Оновлень немає · перевірено щойно"
+
+msgctxt "settings-about"
+msgid "Version 0.4.9"
+msgstr "Версія 0.4.9"
+
+
+# --- settings-accounts ---
+msgctxt "settings-accounts"
+msgid "Calendar"
+msgstr "Календар"
+
+msgctxt "settings-accounts"
+msgid "Connect"
+msgstr "Підключити"
+
+msgctxt "settings-accounts"
+msgid "I read and reply by voice"
+msgstr "Читаю й відповідаю голосом"
+
+msgctxt "settings-accounts"
+msgid "Lists and reminders"
+msgstr "Списки й нагадування"
+
+msgctxt "settings-accounts"
+msgid "Next events and reminders"
+msgstr "Найближчі події й нагадування"
+
+msgctxt "settings-accounts"
+msgid "Not connected"
+msgstr "Не підключено"
+
+msgctxt "settings-accounts"
+msgid "Phone"
+msgstr "Телефон"
+
+msgctxt "settings-accounts"
+msgid "Sign in with a code on your phone, no keyboard."
+msgstr "Вхід — кодом на телефоні, без клавіатури."
+
+msgctxt "settings-accounts"
+msgid "Sign out"
+msgstr "Вийти"
+
+msgctxt "settings-accounts"
+msgid "Subscriptions, likes, playlists"
+msgstr "Підписки, лайки, плейлисти"
+
+msgctxt "settings-accounts"
+msgid "Your mixes and library"
+msgstr "Твої мікси й бібліотека"
+
+
+# --- settings-display ---
+msgctxt "settings-display"
+msgid "22:00 to 07:00"
+msgstr "З 22:00 до 07:00"
+
+msgctxt "settings-display"
+msgid "Always dark"
+msgstr "Завжди темна"
+
+msgctxt "settings-display"
+msgid "Always light"
+msgstr "Завжди світла"
+
+msgctxt "settings-display"
+msgid "Auto"
+msgstr "Авто"
+
+msgctxt "settings-display"
+msgid "Auto-brightness"
+msgstr "Автояскравість"
+
+msgctxt "settings-display"
+msgid "Backdrop"
+msgstr "Фон"
+
+msgctxt "settings-display"
+msgid "By ambient light sensor"
+msgstr "За датчиком світла"
+
+msgctxt "settings-display"
+msgid "Dark"
+msgstr "Темна"
+
+msgctxt "settings-display"
+msgid "Light"
+msgstr "Світла"
+
+msgctxt "settings-display"
+msgid "Light by day, dark after sunset"
+msgstr "Світла вдень, темна після заходу сонця"
+
+msgctxt "settings-display"
+msgid "Minimal"
+msgstr "Мінімал"
+
+msgctxt "settings-display"
+msgid "Mist"
+msgstr "Туман"
+
+msgctxt "settings-display"
+msgid "Mountains"
+msgstr "Гори"
+
+msgctxt "settings-display"
+msgid "Night clock"
+msgstr "Нічний годинник"
+
+msgctxt "settings-display"
+msgid "THEME"
+msgstr "ТЕМА"
+
+
+# --- settings-privacy ---
+msgctxt "settings-privacy"
+msgid "30 days"
+msgstr "30 днів"
+
+msgctxt "settings-privacy"
+msgid "34 facts about you — view and edit"
+msgstr "34 факти про тебе — переглянь і виправ"
+
+msgctxt "settings-privacy"
+msgid "7 days"
+msgstr "7 днів"
+
+msgctxt "settings-privacy"
+msgid "Camera"
+msgstr "Камера"
+
+msgctxt "settings-privacy"
+msgid "Chat history"
+msgstr "Історія розмов"
+
+msgctxt "settings-privacy"
+msgid "Confirm?"
+msgstr "Точно?"
+
+msgctxt "settings-privacy"
+msgid "Erase"
+msgstr "Стерти"
+
+msgctxt "settings-privacy"
+msgid "Erased"
+msgstr "Стерто"
+
+msgctxt "settings-privacy"
+msgid "Forget everything"
+msgstr "Забути все"
+
+msgctxt "settings-privacy"
+msgid "Listening only after \"Blink\". Audio is not saved."
+msgstr "Слухаю лише після «Блінк». Звук не зберігаю."
+
+msgctxt "settings-privacy"
+msgid "Memory and history, permanently"
+msgstr "Пам'ять і історію, назавжди"
+
+msgctxt "settings-privacy"
+msgid "Microphone is muted"
+msgstr "Мікрофон вимкнено"
+
+msgctxt "settings-privacy"
+msgid "Microphone is on"
+msgstr "Мікрофон увімкнено"
+
+msgctxt "settings-privacy"
+msgid "No saved facts yet"
+msgstr "Поки немає збережених фактів"
+
+msgctxt "settings-privacy"
+msgid "Off"
+msgstr "Вимкнено"
+
+msgctxt "settings-privacy"
+msgid "Only when you ask for a photo"
+msgstr "Лише коли ти просиш фото"
+
+msgctxt "settings-privacy"
+msgid "Wake word disabled. Press to talk."
+msgstr "Ключове слово вимкнено. Натисни, щоб говорити."
+
+msgctxt "settings-privacy"
+msgid "What I remember"
+msgstr "Що я пам'ятаю"
+
+
+# --- settings-sound ---
+msgctxt "settings-sound"
+msgid "23:00 to 07:00 — alarm only"
+msgstr "З 23:00 до 07:00 — лише будильник"
+
+msgctxt "settings-sound"
+msgid "Alarm"
+msgstr "Будильник"
+
+msgctxt "settings-sound"
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgctxt "settings-sound"
+msgid "Bot speaker"
+msgstr "Динамік бота"
+
+msgctxt "settings-sound"
+msgid "Output"
+msgstr "Вихід"
+
+msgctxt "settings-sound"
+msgid "Quiet hours"
+msgstr "Тиха година"
+
+msgctxt "settings-sound"
+msgid "Say \"quieter\""
+msgstr "Скажи «тихіше»"
+
+msgctxt "settings-sound"
+msgid "Separate from music"
+msgstr "Окремо від музики"
+
+msgctxt "settings-sound"
+msgid "Touch sounds"
+msgstr "Звук дотиків"
+
+msgctxt "settings-sound"
+msgid "USB-C DAC"
+msgstr "USB-C ЦАП"
+
+msgctxt "settings-sound"
+msgid "Volume"
+msgstr "Гучність"
+
+
+# --- settings-video ---
+msgctxt "settings-video"
+msgid "2 categories"
+msgstr "2 категорії"
+
+msgctxt "settings-video"
+msgid "3 categories"
+msgstr "3 категорії"
+
+msgctxt "settings-video"
+msgid "4 categories"
+msgstr "4 категорії"
+
+msgctxt "settings-video"
+msgid "5 categories"
+msgstr "5 категорій"
+
+msgctxt "settings-video"
+msgid "Announce what was skipped"
+msgstr "Казати, що пропустив"
+
+msgctxt "settings-video"
+msgid "RYD service sees what you watch"
+msgstr "Сервіс RYD бачить, що ти дивишся"
+
+msgctxt "settings-video"
+msgid "Show dislikes"
+msgstr "Показувати дизлайки"
+
+msgctxt "settings-video"
+msgid "Skip segments"
+msgstr "Пропускати вставки"
+
+msgctxt "settings-video"
+msgid "Sponsors, self-promo, \"subscribe\""
+msgstr "Спонсори, самопіар, «підпишись»"
+
+msgctxt "settings-video"
+msgid "Thumbnails via bot"
+msgstr "Прев'ю через бота"
+
+msgctxt "settings-video"
+msgid "What to skip"
+msgstr "Що пропускати"
+
+msgctxt "settings-video"
+msgid "YouTube doesn't see your device"
+msgstr "YouTube не бачить твій пристрій"
+
+
+# --- settings-voice ---
+msgctxt "settings-voice"
+msgid "0.9×"
+msgstr "0,9×"
+
+msgctxt "settings-voice"
+msgid "1.0×"
+msgstr "1,0×"
+
+msgctxt "settings-voice"
+msgid "1.15×"
+msgstr "1,15×"
+
+msgctxt "settings-voice"
+msgid "1.3×"
+msgstr "1,3×"
+
+msgctxt "settings-voice"
+msgid "Button only"
+msgstr "Лише кнопка"
+
+msgctxt "settings-voice"
+msgid "Emma · online"
+msgstr "Емма · онлайн"
+
+msgctxt "settings-voice"
+msgid "English"
+msgstr "Англійська"
+
+msgctxt "settings-voice"
+msgid "Follow up without \"Blink\""
+msgstr "Уточнюй без «Блінк»"
+
+msgctxt "settings-voice"
+msgid "HOW TO CALL ME"
+msgstr "ЯК МЕНЕ ПОКЛИКАТИ"
+
+msgctxt "settings-voice"
+msgid "I reply in the language you ask"
+msgstr "Відповідаю мовою питання"
+
+msgctxt "settings-voice"
+msgid "Keep listening after reply"
+msgstr "Слухати після відповіді"
+
+msgctxt "settings-voice"
+msgid "Language"
+msgstr "Мова"
+
+msgctxt "settings-voice"
+msgid "My voice"
+msgstr "Мій голос"
+
+msgctxt "settings-voice"
+msgid "Oksana · works offline"
+msgstr "Оксана · працює без інтернету"
+
+msgctxt "settings-voice"
+msgid "Speech rate"
+msgstr "Швидкість мови"
+
+msgctxt "settings-voice"
+msgid "Taras · works offline"
+msgstr "Тарас · працює без інтернету"
+
+msgctxt "settings-voice"
+msgid "Ukrainian"
+msgstr "Українська"
+
+msgctxt "settings-voice"
+msgid "\"Blink\""
+msgstr "«Блінк»"
+
+msgctxt "settings-voice"
+msgid "\"Hey, bot\""
+msgstr "«Гей, бот»"
+
+
+# --- settings-wifi ---
+msgctxt "settings-wifi"
+msgid "CONNECTED"
+msgstr "ПІДКЛЮЧЕНО"
+
+msgctxt "settings-wifi"
+msgid "Cafe Light"
+msgstr "Кафе Light"
+
+msgctxt "settings-wifi"
+msgid "Close"
+msgstr "Закрити"
+
+msgctxt "settings-wifi"
+msgid "Connect from phone"
+msgstr "Підключити з телефону"
+
+msgctxt "settings-wifi"
+msgid "Connected · blink.local"
+msgstr "Підключено · blink.local"
+
+msgctxt "settings-wifi"
+msgid "Home 5G"
+msgstr "Домашня 5G"
+
+msgctxt "settings-wifi"
+msgid "I'll show a QR code to enter the password there"
+msgstr "Покажу QR-код, введеш пароль там"
+
+msgctxt "settings-wifi"
+msgid "Neighbors_2.4"
+msgstr "Сусіди_2.4"
+
+msgctxt "settings-wifi"
+msgid "OTHER NETWORKS"
+msgstr "ІНШІ МЕРЕЖІ"
+
+msgctxt "settings-wifi"
+msgid "Open"
+msgstr "Відкрита"
+
+msgctxt "settings-wifi"
+msgid "Scan with your phone"
+msgstr "Скануй телефоном"
+
+msgctxt "settings-wifi"
+msgid "Secured"
+msgstr "Захищена"
+
+msgctxt "settings-wifi"
+msgid "Strong signal · blink.local"
+msgstr "Сильний сигнал · blink.local"
+
+msgctxt "settings-wifi"
+msgid "Turn on Wi-Fi to connect"
+msgstr "Увімкни Wi-Fi, щоб підключитись"
+
+msgctxt "settings-wifi"
+msgid "Wi-Fi is off"
+msgstr "Wi-Fi вимкнено"
+
+msgctxt "settings-wifi"
+msgid "or open blink.local"
+msgstr "або відкрий blink.local"
+
+
+# --- setup ---
+msgctxt "setup"
+msgid "Hi! I'm Blink."
+msgstr "Привіт! Я Blink."
+
+msgctxt "setup"
+msgid "Scan the code with your phone to connect me to Wi-Fi."
+msgstr "Відскануй код телефоном, щоб під'єднати мене до Wi-Fi."
+
+msgctxt "setup"
+msgid "Step {0} of 3"
+msgstr "Крок {0} з 3"
+
+msgctxt "setup"
+msgid "or open blink.local"
+msgstr "або відкрий blink.local"
+
+
+# --- shopping-list ---
+msgctxt "shopping-list"
+msgid "1 kg"
+msgstr "1 кг"
+
+msgctxt "shopping-list"
+msgid "10 pcs"
+msgstr "10 шт"
+
+msgctxt "shopping-list"
+msgid "Add by voice"
+msgstr "Додати голосом"
+
+msgctxt "shopping-list"
+msgid "Apples"
+msgstr "Яблука"
+
+msgctxt "shopping-list"
+msgid "Bread"
+msgstr "Хліб"
+
+msgctxt "shopping-list"
+msgid "Buckwheat"
+msgstr "Гречка"
+
+msgctxt "shopping-list"
+msgid "Cheese"
+msgstr "Сир"
+
+msgctxt "shopping-list"
+msgid "Coffee"
+msgstr "Кава"
+
+msgctxt "shopping-list"
+msgid "Eggs"
+msgstr "Яйця"
+
+msgctxt "shopping-list"
+msgid "Listening..."
+msgstr "Слухаю..."
+
+msgctxt "shopping-list"
+msgid "Milk"
+msgstr "Молоко"
+
+msgctxt "shopping-list"
+msgid "Say what to add"
+msgstr "Скажи, що додати"
+
+msgctxt "shopping-list"
+msgid "Shopping list"
+msgstr "Список покупок"
+
+msgctxt "shopping-list"
+msgid "\"Add tomatoes and two kilos of potatoes\""
+msgstr "«Додай помідори і два кілограми картоплі»"
+
+msgctxt "shopping-list"
+msgid "{0} of {1} bought"
+msgstr "{0} з {1} куплено"
+
+
+# --- store ---
+msgctxt "store"
+msgid "Calendar"
+msgstr "Календар"
+
+msgctxt "store"
+msgid "Converter"
+msgstr "Конвертер"
+
+msgctxt "store"
+msgid "Find an app"
+msgstr "Знайти застосунок"
+
+msgctxt "store"
+msgid "Focus"
+msgstr "Фокус"
+
+msgctxt "store"
+msgid "Get"
+msgstr "Отримати"
+
+msgctxt "store"
+msgid "Install"
+msgstr "Встановити"
+
+msgctxt "store"
+msgid "Music"
+msgstr "Музика"
+
+msgctxt "store"
+msgid "Open"
+msgstr "Відкрити"
+
+msgctxt "store"
+msgid "PICK OF THE WEEK"
+msgstr "ВИБІР ТИЖНЯ"
+
+msgctxt "store"
+msgid "POPULAR"
+msgstr "ПОПУЛЯРНЕ"
+
+msgctxt "store"
+msgid "Pomodoro timer that silences alerts and quietly keeps track of time."
+msgstr "Таймер помодоро, який вимикає сповіщення і тихо стежить за часом."
+
+msgctxt "store"
+msgid "Productivity"
+msgstr "Організація"
+
+msgctxt "store"
+msgid "Radio"
+msgstr "Радіо"
+
+msgctxt "store"
+msgid "Shopping list"
+msgstr "Список покупок"
+
+msgctxt "store"
+msgid "Store"
+msgstr "Магазин"
+
+msgctxt "store"
+msgid "Utilities"
+msgstr "Утиліти"
+
+
+# --- timers ---
+msgctxt "timers"
+msgid "+1 min"
+msgstr "+1 хв"
+
+msgctxt "timers"
+msgid "Pasta"
+msgstr "Паста"
+
+msgctxt "timers"
+msgid "Tea"
+msgstr "Чай"
+
+msgctxt "timers"
+msgid "Timers"
+msgstr "Таймери"
+
+msgctxt "timers"
+msgid "Washing machine"
+msgstr "Пральна машина"
+
+
+# --- video-channel ---
+msgctxt "video-channel"
+msgid "2 videos"
+msgstr "2 відео"
+
+msgctxt "video-channel"
+msgid "4 videos"
+msgstr "4 відео"
+
+msgctxt "video-channel"
+msgid "6 CC-licensed videos"
+msgstr "6 відео з ліцензією CC"
+
+msgctxt "video-channel"
+msgid "6 videos · 541K total views · Creative Commons"
+msgstr "6 відео · 541 тис. переглядів · Creative Commons"
+
+msgctxt "video-channel"
+msgid "About"
+msgstr "Про канал"
+
+msgctxt "video-channel"
+msgid "Fusion history & astrophysics"
+msgstr "Історія синтезу та астрофізика"
+
+msgctxt "video-channel"
+msgid "How nuclear fusion works"
+msgstr "Як працює термоядерний синтез"
+
+msgctxt "video-channel"
+msgid "Independent science explainers on thermonuclear fusion, plasma physics, tokamaks, and stellarators. All featured episodes are published under Creative Commons."
+msgstr "Незалежні наукові пояснення про термоядерний синтез, фізику плазми, токамаки та стеларатори. Усі випуски опубліковані під ліцензією Creative Commons."
+
+msgctxt "video-channel"
+msgid "Playlists"
+msgstr "Плейлисти"
+
+msgctxt "video-channel"
+msgid "Subscribe"
+msgstr "Підписатися"
+
+msgctxt "video-channel"
+msgid "Subscribed"
+msgstr "Підписано"
+
+msgctxt "video-channel"
+msgid "Videos"
+msgstr "Відео"
+
+
+# --- video-comments ---
+msgctxt "video-comments"
+msgid "144K views"
+msgstr "144 тис. переглядів"
+
+msgctxt "video-comments"
+msgid "A"
+msgstr "А"
+
+msgctxt "video-comments"
+msgid "Andriy"
+msgstr "Андрій"
+
+msgctxt "video-comments"
+msgid "Clearest explanation of a tokamak I have ever seen. Thank you!"
+msgstr "Найзрозуміліше пояснення токамака, яке я бачив. Дякую!"
+
+msgctxt "video-comments"
+msgid "Comment by voice"
+msgstr "Прокоментувати голосом"
+
+msgctxt "video-comments"
+msgid "Comments"
+msgstr "Коментарі"
+
+msgctxt "video-comments"
+msgid "Newest"
+msgstr "Нові"
+
+msgctxt "video-comments"
+msgid "O"
+msgstr "О"
+
+msgctxt "video-comments"
+msgid "Oleh"
+msgstr "Олег"
+
+msgctxt "video-comments"
+msgid "Reply"
+msgstr "Відповісти"
+
+msgctxt "video-comments"
+msgid "Top"
+msgstr "Популярні"
+
+msgctxt "video-comments"
+msgid "Watched all parts back to back, waiting for part four."
+msgstr "Переглянув усі частини поспіль, чекаю четверту."
+
+
+# --- video-home ---
+msgctxt "video-home"
+msgid "1.5K"
+msgstr "1,5 тис."
+
+msgctxt "video-home"
+msgid "1.7K"
+msgstr "1,7 тис."
+
+msgctxt "video-home"
+msgid "13K"
+msgstr "13 тис."
+
+msgctxt "video-home"
+msgid "144K"
+msgstr "144 тис."
+
+msgctxt "video-home"
+msgid "155K"
+msgstr "155 тис."
+
+msgctxt "video-home"
+msgid "17K"
+msgstr "17 тис."
+
+msgctxt "video-home"
+msgid "19K"
+msgstr "19 тис."
+
+msgctxt "video-home"
+msgid "57K"
+msgstr "57 тис."
+
+msgctxt "video-home"
+msgid "All"
+msgstr "Усе"
+
+msgctxt "video-home"
+msgid "Code"
+msgstr "Код"
+
+msgctxt "video-home"
+msgid "Music"
+msgstr "Музика"
+
+msgctxt "video-home"
+msgid "Nature"
+msgstr "Природа"
+
+msgctxt "video-home"
+msgid "Science"
+msgstr "Наука"
+
+msgctxt "video-home"
+msgid "Search or speak"
+msgstr "Пошук або скажи вголос"
+
+msgctxt "video-home"
+msgid "Subscriptions"
+msgstr "Підписки"
+
+msgctxt "video-home"
+msgid "Video"
+msgstr "Відео"
+
+msgctxt "video-home"
+msgid "Y"
+msgstr "Я"
+
+
+# --- video-library ---
+msgctxt "video-library"
+msgid "12 videos"
+msgstr "12 відео"
+
+msgctxt "video-library"
+msgid "230 videos"
+msgstr "230 відео"
+
+msgctxt "video-library"
+msgid "8 videos"
+msgstr "8 відео"
+
+msgctxt "video-library"
+msgid "CONTINUE WATCHING"
+msgstr "ПРОДОВЖИТИ ПЕРЕГЛЯД"
+
+msgctxt "video-library"
+msgid "For bot: tonight"
+msgstr "Для бота: на вечір"
+
+msgctxt "video-library"
+msgid "Library"
+msgstr "Бібліотека"
+
+msgctxt "video-library"
+msgid "Liked"
+msgstr "Сподобалися"
+
+msgctxt "video-library"
+msgid "PLAYLISTS"
+msgstr "ПЛЕЙЛИСТИ"
+
+msgctxt "video-library"
+msgid "Watch later"
+msgstr "Переглянути пізніше"
+
+
+# --- video-player ---
+msgctxt "video-player"
+msgid "Skipped 2 segments"
+msgstr "Пропущено 2 вставки"
+
+
+# --- video-search ---
+msgctxt "video-search"
+msgid "115 views"
+msgstr "115 переглядів"
+
+msgctxt "video-search"
+msgid "33K views"
+msgstr "33 тис. переглядів"
+
+msgctxt "video-search"
+msgid "4K"
+msgstr "4K"
+
+msgctxt "video-search"
+msgid "6.8K views"
+msgstr "6,8 тис. переглядів"
+
+msgctxt "video-search"
+msgid "Channels"
+msgstr "Канали"
+
+msgctxt "video-search"
+msgid "Longest: 57 min, 4K"
+msgstr "Найдовша: 57 хв, 4K"
+
+msgctxt "video-search"
+msgid "Over 20 min"
+msgstr "Понад 20 хв"
+
+msgctxt "video-search"
+msgid "Playlists"
+msgstr "Плейлисти"
+
+msgctxt "video-search"
+msgid "Videos"
+msgstr "Відео"
+
+msgctxt "video-search"
+msgid "lviv walking tour"
+msgstr "прогулянка львовом"
+
+
+# --- video-settings ---
+msgctxt "video-settings"
+msgid "Audio only"
+msgstr "Лише звук"
+
+msgctxt "video-settings"
+msgid "English"
+msgstr "Англійська"
+
+msgctxt "video-settings"
+msgid "Off"
+msgstr "Вимкнено"
+
+msgctxt "video-settings"
+msgid "Quality"
+msgstr "Якість"
+
+msgctxt "video-settings"
+msgid "Screen turns off"
+msgstr "Екран гасне"
+
+msgctxt "video-settings"
+msgid "Skip segments"
+msgstr "Пропускати вставки"
+
+msgctxt "video-settings"
+msgid "Speed"
+msgstr "Швидкість"
+
+msgctxt "video-settings"
+msgid "SponsorBlock"
+msgstr "SponsorBlock"
+
+msgctxt "video-settings"
+msgid "Subtitles"
+msgstr "Субтитри"
+
+msgctxt "video-settings"
+msgid "Ukrainian"
+msgstr "Українська"
+
+msgctxt "video-settings"
+msgid "Ukrainian, auto-translate"
+msgstr "Українська, автопереклад"
+
+msgctxt "video-settings"
+msgid "Video settings"
+msgstr "Налаштування відео"
+
+
+# --- video-shorts ---
+msgctxt "video-shorts"
+msgid "Comments"
+msgstr "Коментарі"
+
+msgctxt "video-shorts"
+msgid "Like"
+msgstr "Подобається"
+
+msgctxt "video-shorts"
+msgid "Not for me"
+msgstr "Не моє"
+
+msgctxt "video-shorts"
+msgid "SHORTS"
+msgstr "SHORTS"
+
+msgctxt "video-shorts"
+msgid "Share"
+msgstr "Поділитися"
+
+
+# --- video-subs ---
+msgctxt "video-subs"
+msgid "19K"
+msgstr "19 тис."
+
+msgctxt "video-subs"
+msgid "All"
+msgstr "Усі"
+
+msgctxt "video-subs"
+msgid "NEW TODAY"
+msgstr "НОВЕ СЬОГОДНІ"
+
+msgctxt "video-subs"
+msgid "Subscriptions"
+msgstr "Підписки"
+
+
+# --- video-summary ---
+msgctxt "video-summary"
+msgid "Full series"
+msgstr "Увесь цикл"
+
+msgctxt "video-summary"
+msgid "Part four examines tritium breeding, neutron shielding, and the economics of future fusion plants."
+msgstr "Четверта частина розглядає виробництво тритію, нейтронний захист та економіку майбутніх електростанцій."
+
+msgctxt "video-summary"
+msgid "Part four walks through practical power-plant engineering: tritium breeding blankets, radiation-hard materials, and net electricity output."
+msgstr "Четверта частина про практику електростанцій: бланкети для тритію, радіаційностійкі матеріали та вихід чистої електроенергії."
+
+msgctxt "video-summary"
+msgid "Part one introduces nuclear fusion reactions and why beam-target fusors lose more energy than they gain."
+msgstr "Перша частина знайомить із реакціями синтезу й пояснює, чому фузори втрачають більше енергії, ніж дають."
+
+msgctxt "video-summary"
+msgid "Part one of the fusion series covers basic thermonuclear reactions, why electrostatic fusors fall short, and what lattice confinement attempts."
+msgstr "Перша частина циклу про синтез — базові термоядерні реакції, обмеження електростатичних фузорів та спроби ґраткового утримання."
+
+msgctxt "video-summary"
+msgid "Part three of the nuclear fusion series covers magnetic confinement: how a magnetic field holds hot plasma, and compares tokamaks with stellarators."
+msgstr "Третя частина циклу про термоядерний синтез — магнітний підхід. Як магнітне поле утримує гарячу плазму, і порівняння токамаків зі стелараторами."
+
+msgctxt "video-summary"
+msgid "Part three shows how tokamaks and stellarators trap hot plasma inside magnetic cages."
+msgstr "Третя частина показує, як токамаки та стеларатори утримують гарячу плазму в магнітному полі."
+
+msgctxt "video-summary"
+msgid "Part two compares gravity confinement in stars with inertial fusion using high-power lasers."
+msgstr "Друга частина порівнює гравітаційне утримання в зорях з інерційним синтезом за допомогою потужних лазерів."
+
+msgctxt "video-summary"
+msgid "Part two explains plasma confinement: how stars use gravity, how weapons bypass it, and how laser inertial fusion compresses fuel pellets."
+msgstr "Друга частина пояснює утримання плазми: гравітація у зорях, вибуховий підхід та лазерне стиснення паливних капсул."
+
+msgctxt "video-summary"
+msgid "SHORT · 14:44 → 15 S"
+msgstr "КОРОТКО · 14:44 → 15 С"
+
+msgctxt "video-summary"
+msgid "SHORT · 14:44 → 30 S"
+msgstr "КОРОТКО · 14:44 → 30 С"
+
+msgctxt "video-summary"
+msgid "SHORT · 23:35 → 20 S"
+msgstr "КОРОТКО · 23:35 → 20 С"
+
+msgctxt "video-summary"
+msgid "SHORT · 23:35 → 40 S"
+msgstr "КОРОТКО · 23:35 → 40 С"
+
+msgctxt "video-summary"
+msgid "SHORT · 23:55 → 15 S"
+msgstr "КОРОТКО · 23:55 → 15 С"
+
+msgctxt "video-summary"
+msgid "SHORT · 23:55 → 40 S"
+msgstr "КОРОТКО · 23:55 → 40 С"
+
+msgctxt "video-summary"
+msgid "SHORT · 30:12 → 20 S"
+msgstr "КОРОТКО · 30:12 → 20 С"
+
+msgctxt "video-summary"
+msgid "SHORT · 30:12 → 45 S"
+msgstr "КОРОТКО · 30:12 → 45 С"
+
+msgctxt "video-summary"
+msgid "Shorter"
+msgstr "Коротше"
+
+msgctxt "video-summary"
+msgid "Watch video"
+msgstr "Дивитися відео"
+
+
+# --- video-watch ---
+msgctxt "video-watch"
+msgid "1.7K views"
+msgstr "1,7 тис. переглядів"
+
+msgctxt "video-watch"
+msgid "102K views"
+msgstr "102 тис. переглядів"
+
+msgctxt "video-watch"
+msgid "13K views"
+msgstr "13 тис. переглядів"
+
+msgctxt "video-watch"
+msgid "144K views"
+msgstr "144 тис. переглядів"
+
+msgctxt "video-watch"
+msgid "19K views"
+msgstr "19 тис. переглядів"
+
+msgctxt "video-watch"
+msgid "Subscribe"
+msgstr "Підписатися"
+
+msgctxt "video-watch"
+msgid "Subscribed"
+msgstr "Підписано"
+
+msgctxt "video-watch"
+msgid "Summarize"
+msgstr "Переказати"
+
+msgctxt "video-watch"
+msgid "UP NEXT"
+msgstr "ДАЛІ"

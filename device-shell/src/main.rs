@@ -12,9 +12,12 @@ slint::include_modules!();
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let opt = app::Options::parse(std::env::args().skip(1))
         .map_err(|msg| std::io::Error::new(std::io::ErrorKind::InvalidInput, msg))?;
-    let _ = slint::select_bundled_translation(opt.lang.translation_code());
-
+    // The bundled translations are registered when the first component is
+    // created, so the language can only be selected after AppWindow::new().
     let ui = AppWindow::new()?;
+    if let Err(err) = slint::select_bundled_translation(opt.lang.translation_code()) {
+        eprintln!("device-shell: translation not selected: {err}");
+    }
     let _app = app::wire(&ui, &opt);
 
     let screenshot_result = Rc::new(RefCell::new(None));
