@@ -4,6 +4,7 @@ use std::rc::Rc;
 mod app;
 mod bench;
 mod clock;
+mod drive;
 mod gesture;
 mod nav;
 mod spring;
@@ -14,6 +15,7 @@ slint::include_modules!();
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut walk_dir: Option<std::path::PathBuf> = None;
     let mut bench = false;
+    let mut drive_dir: Option<std::path::PathBuf> = None;
     let mut remaining_args = Vec::new();
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -25,6 +27,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 )
             })?;
             walk_dir = Some(std::path::PathBuf::from(dir));
+        } else if arg == "--drive" {
+            let dir = args.next().ok_or_else(|| {
+                std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    "missing <out-dir> after --drive",
+                )
+            })?;
+            drive_dir = Some(std::path::PathBuf::from(dir));
         } else if arg == "--bench" {
             bench = true;
         } else {
@@ -106,6 +116,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .map(|dir| walk::start(&ui, dir.clone(), Rc::clone(&walk_result)));
 
     let _bench_handle = bench.then(|| bench::start(&ui));
+
+    if let Some(dir) = drive_dir {
+        drive::start(&ui, dir).map_err(std::io::Error::other)?;
+    }
 
     ui.run()?;
 

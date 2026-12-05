@@ -1,0 +1,275 @@
+//! Interactive driver (`--drive <out-dir>`): lets a tester, human or agent,
+//! use the real app with a finger from a script or a terminal.
+//!
+//! Commands are read from stdin, one per line. Each one is executed on the UI
+//! thread with real window pointer events (the same path as the touch panel),
+//! the app is given time to settle, a screenshot is saved to
+//! `<out-dir>/NNN-<command>.png`, and one JSON line is printed to stdout:
+//!
+//! ```text
+//! {"n":3,"cmd":"tap 120 400","ok":true,"shot":"/out/003-tap.png","route":"music","page":"home",...}
+//! ```
+//!
+//! Coordinates are logical pixels of the 800x480 screen, origin top-left.
+//! Type `help` for the command list. stdin EOF or `quit` closes the app.
+
+use std::collections::VecDeque;
+use std::io::{BufRead, Write};
+use std::path::PathBuf;
+use std::sync::mpsc;
+use std::time::Duration;
+
+use slint::platform::{PointerEventButton, WindowEvent};
+use slint::{ComponentHandle, LogicalPosition, Timer, Weak};
+
+use crate::walk::{face_slug, route_slug};
+use crate::{AppWindow, MusicState, Route, SettingsState, Shell, Theme};
+
+const HELP: &str = "\
+commands (x y in logical px of the 800x480 screen, ms optional):
+  tap X Y                 press and release (a normal finger tap)
+  long X Y [MS]           long press, default 700 ms
+  swipe X0 Y0 X1 Y1 [MS]  drag in a straight line, default 220 ms
+  back                    edge swipe from the left edge (system back)
+  rail                    edge swipe from the right edge (opens the rail)
+  wait MS                 let time pass (timers, animations)
+  shot [NAME]             screenshot only
+  state                   report state only, no screenshot
+  go ROUTE                jump straight to a screen by slug (debug shortcut)
+  help                    this text
+  quit                    close the app
+every command prints one JSON line and (except state/help) saves a PNG";
+
+const SETTLE_MS: u64 = 450;
+
+/// One input step on the UI thread.
+enum Step {
+    Press(f32, f32),
+    Move(f32, f32),
+    Release(f32, f32),
+    Wait(u64),
+    Navigate(Route),
+}
+
+enum Cmd {
+    Steps { steps: Vec<Step>, shot: Option<String> },
+    State,
+    Help,
+    Quit,
+}
+
+fn parse(line: &str) -> Result<Cmd, String> {
+    let mut it = line.split_whitespace();
+    let word = it.next().unwrap_or("").to_ascii_lowercase();
+    let nums: Vec<f32> = it.clone().filter_map(|s| s.parse().ok()).collect();
+    let need = |n: usize| -> Result<(), String> {
+        if nums.len() < n { Err(format!("`{word}` needs {n} numbers")) } else { Ok(()) }
+    };
+    let drag = |x0: f32, y0: f32, x1: f32, y1: f32, ms: u64| -> Vec<Step> {
+        let n = ((ms / 16).max(4)) as usize;
+        let mut v = vec![Step::Press(x0, y0)];
+        for i in 1..=n {
+            let f = i as f32 / n as f32;
+            v.push(Step::Wait(ms / n as u64));
+            v.push(Step::Move(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f));
+        }
+        v.push(Step::Wait(16));
+        v.push(Step::Release(x1, y1));
+        v
+    };
+    let ms = |i: usize, d: u64| nums.get(i).map_or(d, |v| v.max(0.0) as u64);
+    let with_settle = |mut v: Vec<Step>, settle: u64| {
+        v.push(Step::Wait(settle));
+        v
+    };
+    Ok(match word.as_str() {
+        "tap" => {
+            need(2)?;
+            let (x, y) = (nums[0], nums[1]);
+            Cmd::Steps { steps: with_settle(vec![Step::Press(x, y), Step::Wait(40), Step::Release(x, y)], SETTLE_MS), shot: Some("tap".into()) }
+        }
+        "long" => {
+            need(2)?;
+            let (x, y) = (nums[0], nums[1]);
+            Cmd::Steps { steps: with_settle(vec![Step::Press(x, y), Step::Wait(ms(2, 700)), Step::Release(x, y)], SETTLE_MS), shot: Some("long".into()) }
+        }
+        "swipe" => {
+            need(4)?;
+            Cmd::Steps { steps: with_settle(drag(nums[0], nums[1], nums[2], nums[3], ms(4, 220)), 700), shot: Some("swipe".into()) }
+        }
+        "back" => Cmd::Steps { steps: with_settle(drag(4.0, 240.0, 420.0, 240.0, 220), 700), shot: Some("back".into()) },
+        "rail" => Cmd::Steps { steps: with_settle(drag(797.0, 240.0, 560.0, 240.0, 220), 700), shot: Some("rail".into()) },
+        "wait" => {
+            need(1)?;
+            Cmd::Steps { steps: vec![Step::Wait(ms(0, 0))], shot: Some("wait".into()) }
+        }
+        "shot" => {
+            let name = line.split_whitespace().nth(1).unwrap_or("shot");
+            let clean: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
+            Cmd::Steps { steps: vec![], shot: Some(clean) }
+        }
+        "go" => {
+            let slug = line.split_whitespace().nth(1).ok_or("`go` needs a route slug")?;
+            let route = crate::walk::all_pushed_routes()
+                .iter()
+                .copied()
+                .find(|r| route_slug(*r) == slug)
+                .ok_or_else(|| format!("unknown route `{slug}`"))?;
+            Cmd::Steps { steps: vec![Step::Navigate(route), Step::Wait(700)], shot: Some(format!("go-{slug}")) }
+        }
+        "state" => Cmd::State,
+        "help" | "?" => Cmd::Help,
+        "quit" | "exit" => Cmd::Quit,
+        "" => return Err("empty".into()),
+        other => return Err(format!("unknown command `{other}` (try `help`)")),
+    })
+}
+
+fn esc(s: &str) -> String {
+    s.chars().flat_map(|c| match c {
+        '"' => vec!['\\', '"'],
+        '\\' => vec!['\\', '\\'],
+        '\n' => vec!['\\', 'n'],
+        c => vec![c],
+    }).collect()
+}
+
+/// What a tester needs to know about where they are, as JSON fields.
+fn state_fields(ui: &AppWindow) -> String {
+    let shell = ui.global::<Shell<'_>>();
+    let route = shell.get_route();
+    let page_x = ui.get_page_x();
+    let push_x = ui.get_push_x();
+    let page = if route != Route::None && push_x < 400.0 {
+        "pushed"
+    } else if page_x < -400.0 {
+        "face"
+    } else {
+        "home"
+    };
+    let set = ui.global::<SettingsState<'_>>();
+    let music = ui.global::<MusicState<'_>>();
+    format!(
+        "\"route\":\"{}\",\"page\":\"{page}\",\"face\":\"{}\",\"push_x\":{push_x:.0},\"page_x\":{page_x:.0},\"dark\":{},\"quiet\":{},\"mic_on\":{},\"playing\":{},\"track\":\"{}\"",
+        if route == Route::None { "none" } else { route_slug(route) },
+        face_slug(shell.get_face_state()),
+        ui.global::<Theme<'_>>().get_dark(),
+        set.get_dnd_on(),
+        set.get_mic_on(),
+        music.get_playing(),
+        esc(&music.get_track_title()),
+    )
+}
+
+/// Saves the screen at logical size (800x480), so a pixel in the PNG is the
+/// coordinate to tap. HiDPI snapshots are box-filtered down.
+fn save_logical_png(ui: &AppWindow, path: &std::path::Path) -> Result<(), String> {
+    let buf = ui.window().take_snapshot().map_err(|e| format!("take_snapshot failed: {e}"))?;
+    let (w, h) = (buf.width() as usize, buf.height() as usize);
+    let src = buf.as_bytes();
+    let k = (w / 800).max(1);
+    let (ow, oh) = (w / k, h / k);
+    let mut out = vec![0u8; ow * oh * 4];
+    for y in 0..oh {
+        for x in 0..ow {
+            for c in 0..4 {
+                let mut sum = 0u32;
+                for dy in 0..k {
+                    for dx in 0..k {
+                        sum += u32::from(src[((y * k + dy) * w + (x * k + dx)) * 4 + c]);
+                    }
+                }
+                out[(y * ow + x) * 4 + c] = (sum / (k * k) as u32) as u8;
+            }
+        }
+    }
+    let file = std::fs::File::create(path).map_err(|e| format!("failed to create {}: {e}", path.display()))?;
+    let mut enc = png::Encoder::new(std::io::BufWriter::new(file), ow as u32, oh as u32);
+    enc.set_color(png::ColorType::Rgba);
+    enc.set_depth(png::BitDepth::Eight);
+    enc.write_header().and_then(|mut wr| wr.write_image_data(&out)).map_err(|e| format!("PNG write failed: {e}"))
+}
+
+fn run_steps(ui_weak: Weak<AppWindow>, mut steps: VecDeque<Step>, done: Box<dyn FnOnce(&AppWindow)>) {
+    let Some(ui) = ui_weak.upgrade() else { return };
+    while let Some(step) = steps.pop_front() {
+        let w = ui.window();
+        match step {
+            Step::Press(x, y) => w.dispatch_event(WindowEvent::PointerPressed { position: LogicalPosition::new(x, y), button: PointerEventButton::Left }),
+            Step::Move(x, y) => w.dispatch_event(WindowEvent::PointerMoved { position: LogicalPosition::new(x, y) }),
+            Step::Release(x, y) => {
+                w.dispatch_event(WindowEvent::PointerReleased { position: LogicalPosition::new(x, y), button: PointerEventButton::Left });
+                w.dispatch_event(WindowEvent::PointerExited);
+            }
+            Step::Navigate(r) => ui.invoke_navigate(r),
+            Step::Wait(ms) => {
+                let weak = ui_weak.clone();
+                Timer::single_shot(Duration::from_millis(ms.max(1)), move || run_steps(weak, steps, done));
+                return;
+            }
+        }
+    }
+    done(&ui);
+}
+
+/// Spawns the stdin reader. The app keeps running until `quit` or EOF.
+pub fn start(ui: &AppWindow, out_dir: PathBuf) -> Result<(), String> {
+    std::fs::create_dir_all(&out_dir).map_err(|e| format!("failed to create {}: {e}", out_dir.display()))?;
+    let ui_weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let stdin = std::io::stdin();
+        let mut out = std::io::stdout();
+        let _ = writeln!(out, "{{\"ready\":true,\"screen\":[800,480],\"out\":\"{}\",\"hint\":\"type help\"}}", esc(&out_dir.display().to_string()));
+        let _ = out.flush();
+        let mut n = 0usize;
+        for line in stdin.lock().lines() {
+            let Ok(line) = line else { break };
+            let line = line.trim().to_owned();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            n += 1;
+            let reply = match parse(&line) {
+                Err(e) => format!("{{\"n\":{n},\"cmd\":\"{}\",\"ok\":false,\"error\":\"{}\"}}", esc(&line), esc(&e)),
+                Ok(Cmd::Help) => format!("{{\"n\":{n},\"cmd\":\"help\",\"ok\":true,\"help\":\"{}\"}}", esc(HELP)),
+                Ok(Cmd::Quit) => {
+                    let _ = slint::quit_event_loop();
+                    break;
+                }
+                Ok(cmd) => {
+                    let (tx, rx) = mpsc::channel::<String>();
+                    let dir = out_dir.clone();
+                    let cmd_text = esc(&line);
+                    let posted = ui_weak.upgrade_in_event_loop(move |ui| {
+                        let (steps, shot) = match cmd {
+                            Cmd::Steps { steps, shot } => (steps, shot),
+                            _ => (vec![], None),
+                        };
+                        let weak = ui.as_weak();
+                        run_steps(weak, steps.into(), Box::new(move |ui: &AppWindow| {
+                            let shot_field = match shot {
+                                Some(name) => {
+                                    let path = dir.join(format!("{n:03}-{name}.png"));
+                                    match save_logical_png(ui, &path) {
+                                        Ok(_) => format!(",\"shot\":\"{}\"", esc(&path.display().to_string())),
+                                        Err(e) => format!(",\"shot_error\":\"{}\"", esc(&e)),
+                                    }
+                                }
+                                None => String::new(),
+                            };
+                            let _ = tx.send(format!("{{\"n\":{n},\"cmd\":\"{cmd_text}\",\"ok\":true{shot_field},{}}}", state_fields(ui)));
+                        }));
+                    });
+                    match posted {
+                        Ok(()) => rx.recv_timeout(Duration::from_secs(30)).unwrap_or_else(|_| format!("{{\"n\":{n},\"ok\":false,\"error\":\"timed out\"}}")),
+                        Err(e) => format!("{{\"n\":{n},\"ok\":false,\"error\":\"event loop gone: {e}\"}}"),
+                    }
+                }
+            };
+            let _ = writeln!(out, "{reply}");
+            let _ = out.flush();
+        }
+        let _ = slint::invoke_from_event_loop(|| { let _ = slint::quit_event_loop(); });
+    });
+    Ok(())
+}

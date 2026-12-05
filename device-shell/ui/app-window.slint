@@ -18,6 +18,9 @@ import { Rail } from "widgets/rail/rail.slint";
 
 // Globals Rust writes. One re-export per screen data global.
 export { Theme, Shell, Navigator, HomeData, Route }
+// Exposed to Rust for `--drive` state reports.
+export { SettingsState } from "widgets/settings/state.slint";
+export { MusicState } from "widgets/music/state.slint";
 export { FaceState } from "face.slint";
 
 // The window: a fixed 800x480 design canvas, the static backdrop, the

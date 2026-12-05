@@ -141,7 +141,7 @@ pub fn route_slug(r: Route) -> &'static str {
     }
 }
 
-fn face_slug(f: FaceState) -> &'static str {
+pub(crate) fn face_slug(f: FaceState) -> &'static str {
     match f {
         FaceState::Idle => "idle",
         FaceState::Listening => "listening",
