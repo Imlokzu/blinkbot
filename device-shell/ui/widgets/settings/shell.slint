@@ -266,6 +266,12 @@ export component SettingsShell inherits Rectangle {
             : @tr("settings-wifi" => "Home 5G");
     }
 
+    // Content drag from the window's gesture layer (src/nav.rs): phase 0
+    // start, 1 move, 2 end, 3 cancel; (x0, y0) is where the finger went
+    // down, (x, y) where it is now, both in page coordinates.
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+    }
+
     public function tapped(x: length, y: length) {
         if SettingsState.qr-open && root.current-section == 0 {
             if (x >= 320px && x < 480px && y >= 362px && y < 408px)

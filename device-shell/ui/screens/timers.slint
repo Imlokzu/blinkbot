@@ -469,6 +469,12 @@ export component TimersScreen inherits Rectangle {
         x >= rx && x < rx + rw && y >= ry && y < ry + rh
     }
 
+    // Content drag from the window's gesture layer (src/nav.rs): phase 0
+    // start, 1 move, 2 end, 3 cancel; (x0, y0) is where the finger went
+    // down, (x, y) where it is now, both in page coordinates.
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+    }
+
     public function tapped(x: length, y: length) {
         if hit(x, y, pause-btn.x, pause-btn.y, pause-btn.width, pause-btn.height) {
             if !root.t0-stopped {

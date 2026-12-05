@@ -15,6 +15,11 @@ import { Router } from "router.slint";
 import { HomeScreen, HomeData } from "screens/home.slint";
 import { FaceScreen } from "screens/face-screen.slint";
 import { Rail } from "widgets/rail/rail.slint";
+import { Device } from "device.slint";
+import { HudLayer, Hud, HudKind } from "widgets/hud.slint";
+import { AlarmRing } from "widgets/ringing/alarm-ring.slint";
+import { TimerRing } from "widgets/ringing/timer-ring.slint";
+import { ScreenOff } from "widgets/night/screen-off.slint";
 
 // Globals Rust writes. One re-export per screen data global.
 export { Theme, Shell, Navigator, HomeData, Route }
@@ -22,6 +27,8 @@ export { Theme, Shell, Navigator, HomeData, Route }
 export { SettingsState } from "widgets/settings/state.slint";
 export { MusicState } from "widgets/music/state.slint";
 export { FaceState } from "face.slint";
+export { Device, Hud, HudKind }
+export { TimerItem, AlarmItem } from "device.slint";
 
 // The window: a fixed 800x480 design canvas, the static backdrop, the
 // Home <-> Face pager and the pushed-screen layer.
@@ -42,6 +49,10 @@ export component AppWindow inherits Window {
     callback pointer(kind: int, x: length, y: length);
     // Taps recognised by Rust come back here and go to the visible screen.
     callback tapped(x: length, y: length);
+    // Content drags recognised by Rust (sliders, knobs, scrolling) come back
+    // here and go to the visible screen. phase: 0 start, 1 move, 2 end,
+    // 3 cancel; (x0, y0) is the press point.
+    callback dragged(phase: int, x0: length, y0: length, x: length, y: length);
     callback open-face();
     callback navigate(Route);
     callback cancel();
@@ -78,6 +89,14 @@ export component AppWindow inherits Window {
             home.tapped(x - root.page-x, y);
         } else {
             face-page.tapped(x - root.page-x - Theme.design-w, y);
+        }
+    }
+
+    dragged(phase, x0, y0, x, y) => {
+        if Shell.route != Route.none {
+            router.dragged(phase, x0 - root.push-x, y0, x - root.push-x, y);
+        } else if root.progress >= 0.5 {
+            face-page.dragged(phase, x0 - root.page-x - Theme.design-w, y0, x - root.page-x - Theme.design-w, y);
         }
     }
 
@@ -191,6 +210,19 @@ export component AppWindow inherits Window {
             back => { root.back(); }
             open-face => { root.open-face(); }
             cancel => { root.cancel(); }
+        }
+
+        // Modal overlays (they own their touch input while up), the big
+        // transient confirmation, and the backlight stand-in on top.
+        if Device.timer-ringing && !Device.alarm-ringing: TimerRing { }
+        if Device.alarm-ringing: AlarmRing { }
+        HudLayer { }
+        if Device.screen-off: ScreenOff { }
+        // Software backlight until the Pi drives the real one: dims
+        // everything, overlays included, and takes no input.
+        if Device.brightness < 0.99: Rectangle {
+            background: #000000;
+            opacity: (1 - clamp(Device.brightness, 0.05, 1)) * 0.8;
         }
 
         if root.bench-full-repaint: Rectangle {

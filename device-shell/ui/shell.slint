@@ -1,5 +1,6 @@
 import { FaceState } from "face.slint";
 import { Route } from "routes.slint";
+import { SettingsState } from "widgets/settings/state.slint";
 
 // Live state shared by every screen, written by Rust (src/app.rs, nav.rs).
 // Screens read it; they never write it. Anything that is one screen's own
@@ -17,6 +18,9 @@ export global Shell {
     // under = previous, swap-x 0 -> 800, then route = previous.
     in property <Route> under: Route.none;
     in property <length> swap-x: 0px;
+    // The microphones are off (rail, Privacy, voice). The face shows its
+    // muted state from this; the status bar shows a slashed mic.
+    out property <bool> mic-muted: !SettingsState.mic-on;
 
     // True while the screen for `r` is on the canvas (top or under). Screens
     // bind their Reveal groups to this.

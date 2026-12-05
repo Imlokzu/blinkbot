@@ -119,6 +119,12 @@ export component MessageScreen inherits Rectangle {
         }
     }
 
+    // Content drag from the window's gesture layer (src/nav.rs): phase 0
+    // start, 1 move, 2 end, 3 cancel; (x0, y0) is where the finger went
+    // down, (x, y) where it is now, both in page coordinates.
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+    }
+
     public function tapped(x: length, y: length) {
         if x >= banner.x + reply-btn.x && x < banner.x + reply-btn.x + reply-btn.width
             && y >= banner.y + reply-btn.y && y < banner.y + reply-btn.y + reply-btn.height {

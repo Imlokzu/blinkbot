@@ -1,0 +1,14 @@
+import { Theme } from "../../theme.slint";
+import { Device } from "../../device.slint";
+
+// Full-screen alarm ringing overlay. Mounted by ui/app-window.slint above
+// everything (rail included) while Device.alarm-ringing; it is modal and owns
+// its own touch input. STUB: filled in by the alarm worker.
+export component AlarmRing inherits Rectangle {
+    width: Theme.design-w;
+    height: Theme.design-h;
+    background: #000000;
+    TouchArea {
+        clicked => { Device.alarm-snooze(); }
+    }
+}

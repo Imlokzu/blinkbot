@@ -1,0 +1,14 @@
+import { Theme } from "../../theme.slint";
+import { Device } from "../../device.slint";
+
+// The switched-off screen (night clock in the dark). Black, modal: the first
+// tap only wakes the screen (Device.wake), it never reaches what is below.
+// STUB: filled in by the night worker.
+export component ScreenOff inherits Rectangle {
+    width: Theme.design-w;
+    height: Theme.design-h;
+    background: #000000;
+    TouchArea {
+        clicked => { Device.wake(); }
+    }
+}

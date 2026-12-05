@@ -1,0 +1,14 @@
+import { Theme } from "../../theme.slint";
+import { Device } from "../../device.slint";
+
+// Full-screen "timer done" overlay. Mounted by ui/app-window.slint while
+// Device.timer-ringing; modal, owns its own touch input. STUB: filled in by
+// the timers worker.
+export component TimerRing inherits Rectangle {
+    width: Theme.design-w;
+    height: Theme.design-h;
+    background: #000000;
+    TouchArea {
+        clicked => { Device.timer-silence(); }
+    }
+}
