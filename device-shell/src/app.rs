@@ -13,10 +13,15 @@ use slint::{ComponentHandle, SharedString, Timer, TimerMode, Weak};
 use crate::clock::{self, ClockParts, Lang};
 use crate::gesture::Ev;
 use crate::nav::{Effect, Nav};
-use crate::{AppWindow, FaceState, HomeData, Route, Shell, Theme};
+use crate::{AppWindow, FaceState, HomeData, Navigator, Route, Shell, Theme};
 
 const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
-const SPRING_INTERVAL: Duration = Duration::from_millis(16);
+/// Springs are stepped at 8 ms, faster than the display: each step uses the
+/// real elapsed time, so a value written just before a frame is never more
+/// than 8 ms stale, which removes the beat between a 16 ms timer and vsync.
+const SPRING_INTERVAL: Duration = Duration::from_millis(8);
+/// Remembered screens for back; older ones are forgotten.
+const STACK_MAX: usize = 8;
 const LEVEL_INTERVAL: Duration = Duration::from_millis(100);
 const BLINK_CLOSE_MS: u64 = 120;
 const SCREENSHOT_DELAY: Duration = Duration::from_millis(600);
@@ -25,6 +30,10 @@ const SCREENSHOT_DELAY: Duration = Duration::from_millis(600);
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ScreenshotTarget {
     Home,
+    /// Home with the side rail pulled open.
+    Rail,
+    /// Music, then Timers pushed over it, captured mid-swap.
+    Swap,
     Face(FaceState),
     Route(Route),
 }
@@ -33,6 +42,8 @@ impl ScreenshotTarget {
     fn parse(s: &str) -> Result<Self, String> {
         match s {
             "home" => Ok(Self::Home),
+            "rail" => Ok(Self::Rail),
+            "swap" => Ok(Self::Swap),
             "face" | "face-listening" => Ok(Self::Face(FaceState::Listening)),
             "face-idle" => Ok(Self::Face(FaceState::Idle)),
             "face-thinking" => Ok(Self::Face(FaceState::Thinking)),
@@ -55,7 +66,9 @@ impl ScreenshotTarget {
             "music-search" | "music_search" => Ok(Self::Route(Route::MusicSearch)),
             "video-home" | "video_home" => Ok(Self::Route(Route::VideoHome)),
             "video-search" | "video_search" => Ok(Self::Route(Route::VideoSearch)),
-            "video-subscriptions" | "video_subscriptions" => Ok(Self::Route(Route::VideoSubscriptions)),
+            "video-subscriptions" | "video_subscriptions" => {
+                Ok(Self::Route(Route::VideoSubscriptions))
+            }
             "video-channel" | "video_channel" => Ok(Self::Route(Route::VideoChannel)),
             "video-shorts" | "video_shorts" => Ok(Self::Route(Route::VideoShorts)),
             "video-library" | "video_library" => Ok(Self::Route(Route::VideoLibrary)),
@@ -122,17 +135,19 @@ impl Options {
                 "--mode" => match it.next().as_deref() {
                     Some("dark") => opt.dark = true,
                     Some("light") => opt.dark = false,
-                    other => return Err(format!("invalid --mode: {other:?} (expected dark|light)")),
+                    other => {
+                        return Err(format!("invalid --mode: {other:?} (expected dark|light)"));
+                    }
                 },
                 "--reduced-motion" => opt.reduced_motion = true,
                 "--screenshot" => {
-                    let target_arg = it
-                        .next()
-                        .ok_or_else(|| "missing <route-slug|home|face> after --screenshot".to_owned())?;
+                    let target_arg = it.next().ok_or_else(|| {
+                        "missing <route-slug|home|face> after --screenshot".to_owned()
+                    })?;
                     let target = ScreenshotTarget::parse(&target_arg)?;
-                    let out_arg = it
-                        .next()
-                        .ok_or_else(|| "missing <out.png> after --screenshot <target>".to_owned())?;
+                    let out_arg = it.next().ok_or_else(|| {
+                        "missing <out.png> after --screenshot <target>".to_owned()
+                    })?;
                     opt.screenshot = Some((target, PathBuf::from(out_arg)));
                 }
                 "--help" | "-h" => {
@@ -199,6 +214,10 @@ struct AppState {
     nav: Nav,
     face_state: FaceState,
     route: Route,
+    /// The screen under `route` during a swap (Shell.under).
+    under: Route,
+    /// Screens to go back to, most recent last.
+    stack: Vec<Route>,
     level: f32,
     level_walk: f32,
     last_clock: Option<ClockParts>,
@@ -215,6 +234,8 @@ impl AppState {
             nav: Nav::new(),
             face_state: FaceState::Idle,
             route: Route::None,
+            under: Route::None,
+            stack: Vec::new(),
             level: 0.0,
             level_walk: 0.0,
             last_clock: None,
@@ -228,6 +249,91 @@ impl AppState {
     fn is_away_from_home(&self) -> bool {
         self.nav.page != 0 || self.nav.route_open
     }
+
+    fn sync_history(&mut self) {
+        self.nav.has_history = !self.stack.is_empty();
+    }
+
+    /// Ends a swap that is still running, as if it had settled.
+    fn settle_swap_now(&mut self) {
+        if !self.nav.swapping() {
+            return;
+        }
+        let pops = self.nav.swap_pops();
+        self.nav.finish_swap();
+        self.apply(Effect::SwapDone { popped: pops });
+    }
+
+    /// State changes for the effects that come out of `Nav`.
+    fn apply(&mut self, effect: Effect) {
+        match effect {
+            Effect::RouteClosed => {
+                self.route = Route::None;
+                self.under = Route::None;
+                self.stack.clear();
+            }
+            Effect::PopStarted => {
+                self.under = self.stack.last().copied().unwrap_or(Route::None);
+            }
+            Effect::SwapDone { popped: true } => {
+                if let Some(prev) = self.stack.pop() {
+                    self.route = prev;
+                }
+                self.under = Route::None;
+            }
+            Effect::SwapDone { popped: false } => self.under = Route::None,
+            Effect::None | Effect::Tap { .. } | Effect::Page(_) => {}
+        }
+        self.sync_history();
+    }
+
+    /// Open `route`: from Home the sheet slides in; over another screen the
+    /// new one pushes in on top and the old one is remembered for back.
+    /// `Route::None` goes Home and forgets the history.
+    fn navigate(&mut self, route: Route) {
+        self.settle_swap_now();
+        if route == Route::None {
+            self.stack.clear();
+            self.nav.close_route();
+        } else if !self.nav.route_open || self.nav.closing() {
+            self.stack.clear();
+            self.route = route;
+            self.nav.open_route();
+        } else if route != self.route {
+            self.stack.retain(|r| *r != route);
+            self.stack.push(self.route);
+            if self.stack.len() > STACK_MAX {
+                self.stack.remove(0);
+            }
+            self.under = self.route;
+            self.route = route;
+            self.nav.swap_forward();
+        }
+        self.sync_history();
+    }
+
+    /// Back: to the previous screen if there is one, else Home.
+    fn back(&mut self) {
+        self.settle_swap_now();
+        if let Some(prev) = self.stack.last().copied() {
+            self.under = prev;
+            self.nav.swap_back();
+        } else {
+            self.nav.close_route();
+        }
+    }
+}
+
+/// Writes every navigation value Slint shows. Cheap: Slint ignores sets
+/// that do not change a value.
+fn sync_ui(ui: &AppWindow, st: &AppState) {
+    ui.set_page_x(st.nav.page_x());
+    ui.set_push_x(st.nav.push_x());
+    let shell = ui.global::<Shell<'_>>();
+    shell.set_page_vel(st.nav.pager.vel);
+    shell.set_swap_x(st.nav.swap_x());
+    shell.set_route(st.route);
+    shell.set_under(st.under);
 }
 
 /// Synthetic mic envelope (PLAN §4.2) until real audio DSP replaces it.
@@ -269,45 +375,71 @@ fn sync_spring_timer(
             .spring
             .start(TimerMode::Repeated, SPRING_INTERVAL, move || {
                 let Some(ui) = ui_weak.upgrade() else { return };
-                let (effect, still_animating, away, page_x, push_x, page_vel) = {
+                let (effect, still_animating, away) = {
                     let mut st = state_rc.borrow_mut();
                     let now = Instant::now();
                     let dt = (now - st.last_spring_tick).as_secs_f32();
                     st.last_spring_tick = now;
                     let effect = st.nav.tick(dt);
-                    if effect == Effect::RouteClosed {
-                        st.route = Route::None;
-                    }
-                    (
-                        effect,
-                        st.nav.animating(),
-                        st.is_away_from_home(),
-                        st.nav.page_x(),
-                        st.nav.push_x(),
-                        st.nav.pager.vel,
-                    )
+                    st.apply(effect);
+                    sync_ui(&ui, &st);
+                    (effect, st.nav.animating(), st.is_away_from_home())
                 };
-                ui.set_page_x(page_x);
-                ui.set_push_x(push_x);
-                let shell = ui.global::<Shell<'_>>();
-                shell.set_page_vel(page_vel);
-                if effect == Effect::RouteClosed {
-                    shell.set_route(Route::None);
-                    if !away {
-                        if let Some(t) = timers_weak.upgrade() {
-                            t.idle.stop();
-                        }
-                    }
+                if effect == Effect::RouteClosed
+                    && !away
+                    && let Some(t) = timers_weak.upgrade()
+                {
+                    t.idle.stop();
                 }
-                if !still_animating {
-                    if let Some(t) = timers_weak.upgrade() {
-                        t.spring.stop();
-                    }
+                if !still_animating && let Some(t) = timers_weak.upgrade() {
+                    t.spring.stop();
                 }
             });
     } else if !animating && timers.spring.running() {
         timers.spring.stop();
     }
+}
+
+/// Starts the synthetic level timer when the face needs it; the timer stops
+/// itself once the face is quiet and the level is back at 0.
+fn sync_level_timer(ui_weak: &Weak<AppWindow>, state: &Rc<RefCell<AppState>>, timers: &Rc<Timers>) {
+    let live = matches!(
+        state.borrow().face_state,
+        FaceState::Listening | FaceState::Speaking
+    );
+    if !live || timers.level.running() {
+        return;
+    }
+    let ui_weak = ui_weak.clone();
+    let state_rc = Rc::clone(state);
+    let timers_weak = Rc::downgrade(timers);
+    timers
+        .level
+        .start(TimerMode::Repeated, LEVEL_INTERVAL, move || {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let (next_level, done) = {
+                let mut st = state_rc.borrow_mut();
+                if matches!(st.face_state, FaceState::Listening | FaceState::Speaking) {
+                    let t = st.epoch.elapsed().as_secs_f32();
+                    let mut walk = st.level_walk;
+                    let lvl = synthetic_level(t, &mut walk, &mut st.rng);
+                    st.level_walk = walk;
+                    st.level = lvl;
+                    (Some(lvl), false)
+                } else if st.level != 0.0 {
+                    st.level = 0.0;
+                    (Some(0.0), true)
+                } else {
+                    (None, true)
+                }
+            };
+            if let Some(lvl) = next_level {
+                ui.global::<Shell<'_>>().set_level(lvl);
+            }
+            if done && let Some(t) = timers_weak.upgrade() {
+                t.level.stop();
+            }
+        });
 }
 
 /// Restarts the 30 s idle-return timer whenever the user is off the Home screen.
@@ -332,7 +464,7 @@ fn refresh_idle_timer(
             {
                 let mut st = state_rc.borrow_mut();
                 if st.nav.route_open {
-                    st.nav.close_route();
+                    st.navigate(Route::None);
                 }
                 if st.nav.page != 0 {
                     st.nav.go_to_page(0);
@@ -349,11 +481,7 @@ fn refresh_idle_timer(
         });
 }
 
-fn schedule_blink(
-    ui_weak: &Weak<AppWindow>,
-    state: &Rc<RefCell<AppState>>,
-    timers: &Rc<Timers>,
-) {
+fn schedule_blink(ui_weak: &Weak<AppWindow>, state: &Rc<RefCell<AppState>>, timers: &Rc<Timers>) {
     let wait_ms = 3000 + (state.borrow_mut().rng.next_u64() % 4001);
     let ui_weak_cb = ui_weak.clone();
     let state_rc = Rc::clone(state);
@@ -398,7 +526,12 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
         let mut st = state.borrow_mut();
         if let Some((target, _)) = &opt.screenshot {
             match *target {
-                ScreenshotTarget::Home => {}
+                ScreenshotTarget::Home | ScreenshotTarget::Rail => {}
+                ScreenshotTarget::Swap => {
+                    st.route = Route::Music;
+                    st.nav.open_route();
+                    st.nav.push.pos = 0.0;
+                }
                 ScreenshotTarget::Face(face) => {
                     st.nav.go_to_page(1);
                     st.nav.pager.pos = st.nav.pager.target;
@@ -411,14 +544,11 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
                 }
             }
         }
-        ui.set_page_x(st.nav.page_x());
-        ui.set_push_x(st.nav.push_x());
+        sync_ui(ui, &st);
         let shell = ui.global::<Shell<'_>>();
         shell.set_face_state(st.face_state);
-        shell.set_route(st.route);
         shell.set_eye_open(1.0);
         shell.set_level(0.0);
-        shell.set_page_vel(0.0);
         apply_clock(ui, &mut st)
     };
 
@@ -429,7 +559,7 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
         let timers_rc = Rc::clone(&timers);
         ui.on_pointer(move |kind, x, y| {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let (effect, page_x, push_x, page_vel, face_state, level) = {
+            let (effect, face_state, level) = {
                 let mut st = state_rc.borrow_mut();
                 let t = st.epoch.elapsed().as_secs_f64();
                 let ev = match kind {
@@ -439,6 +569,7 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
                     _ => Ev::Cancel,
                 };
                 let effect = st.nav.pointer(ev);
+                st.apply(effect);
                 if let Effect::Page(page) = effect {
                     if page == 1 && st.face_state == FaceState::Idle {
                         st.face_state = FaceState::Listening;
@@ -447,25 +578,17 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
                         st.level = 0.0;
                     }
                 }
-                (
-                    effect,
-                    st.nav.page_x(),
-                    st.nav.push_x(),
-                    st.nav.pager.vel,
-                    st.face_state,
-                    st.level,
-                )
+                sync_ui(&ui, &st);
+                (effect, st.face_state, st.level)
             };
 
-            ui.set_page_x(page_x);
-            ui.set_push_x(push_x);
             let shell = ui.global::<Shell<'_>>();
-            shell.set_page_vel(page_vel);
             shell.set_face_state(face_state);
             shell.set_level(level);
 
             refresh_idle_timer(&ui_weak, &state_rc, &timers_rc);
             sync_spring_timer(&ui_weak, &state_rc, &timers_rc);
+            sync_level_timer(&ui_weak, &state_rc, &timers_rc);
 
             // Borrow must be dropped before invoke_tapped because Slint routes
             // taps synchronously back into open-face / navigate / cancel / back.
@@ -491,6 +614,7 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
                 .set_face_state(FaceState::Listening);
             refresh_idle_timer(&ui_weak, &state_rc, &timers_rc);
             sync_spring_timer(&ui_weak, &state_rc, &timers_rc);
+            sync_level_timer(&ui_weak, &state_rc, &timers_rc);
         });
     }
 
@@ -518,35 +642,38 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
         let ui_weak = ui_weak.clone();
         let state_rc = Rc::clone(&state);
         let timers_rc = Rc::clone(&timers);
-        ui.on_navigate(move |route| {
+        let navigate = move |route: Route| {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let opening = route != Route::None;
             {
                 let mut st = state_rc.borrow_mut();
-                if opening {
-                    st.route = route;
-                    st.nav.open_route();
-                } else {
-                    st.nav.close_route();
-                }
-            }
-            if opening {
-                ui.global::<Shell<'_>>().set_route(route);
+                st.navigate(route);
+                sync_ui(&ui, &st);
             }
             refresh_idle_timer(&ui_weak, &state_rc, &timers_rc);
             sync_spring_timer(&ui_weak, &state_rc, &timers_rc);
-        });
+        };
+        // Screens deep in the tree reach the same handler via the global.
+        let nav2 = navigate.clone();
+        ui.global::<Navigator<'_>>().on_go(nav2);
+        ui.on_navigate(navigate);
     }
 
     {
         let ui_weak = ui_weak.clone();
         let state_rc = Rc::clone(&state);
         let timers_rc = Rc::clone(&timers);
-        ui.on_back(move || {
-            state_rc.borrow_mut().nav.close_route();
+        let back = move || {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            {
+                let mut st = state_rc.borrow_mut();
+                st.back();
+                sync_ui(&ui, &st);
+            }
             refresh_idle_timer(&ui_weak, &state_rc, &timers_rc);
             sync_spring_timer(&ui_weak, &state_rc, &timers_rc);
-        });
+        };
+        ui.global::<Navigator<'_>>().on_back(back.clone());
+        ui.on_back(back);
     }
 
     // 3. 1 Hz clock timer phase-aligned to the whole second.
@@ -577,46 +704,20 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
     // 4. Blink timer (3-7 s random interval, 120 ms close).
     schedule_blink(&ui_weak, &state, &timers);
 
-    // 5. 100 ms synthetic mic level (only writes to Slint while active).
-    {
-        let ui_weak = ui_weak.clone();
-        let state_rc = Rc::clone(&state);
-        timers
-            .level
-            .start(TimerMode::Repeated, LEVEL_INTERVAL, move || {
-                let Some(ui) = ui_weak.upgrade() else { return };
-                let next_level = {
-                    let mut st = state_rc.borrow_mut();
-                    if matches!(st.face_state, FaceState::Listening | FaceState::Speaking) {
-                        let t = st.epoch.elapsed().as_secs_f32();
-                        let mut walk = st.level_walk;
-                        let lvl = synthetic_level(t, &mut walk, &mut st.rng);
-                        st.level_walk = walk;
-                        st.level = lvl;
-                        Some(lvl)
-                    } else if st.level != 0.0 {
-                        st.level = 0.0;
-                        Some(0.0)
-                    } else {
-                        None
-                    }
-                };
-                if let Some(lvl) = next_level {
-                    ui.global::<Shell<'_>>().set_level(lvl);
-                }
-            });
-    }
+    // 5. 100 ms synthetic mic level: runs only while the face listens or
+    // speaks (started by `sync_level_timer`), so idle Home wakes nobody.
+    sync_level_timer(&ui_weak, &state, &timers);
 
     AppHandle { _timers: timers }
 }
 
 /// Captures the rendered window framebuffer and saves it as an RGBA PNG file.
 fn save_window_snapshot(ui: &AppWindow, path: &Path) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| format!("failed to create {}: {e}", parent.display()))?;
-        }
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("failed to create {}: {e}", parent.display()))?;
     }
     let buf = ui
         .window()
@@ -641,12 +742,20 @@ fn save_window_snapshot(ui: &AppWindow, path: &Path) -> Result<(), String> {
 /// quits the Slint event loop.
 pub fn schedule_screenshot(
     ui: &AppWindow,
+    target: ScreenshotTarget,
     path: PathBuf,
     result: Rc<RefCell<Option<Result<(), String>>>>,
 ) -> Timer {
     let ui_weak = ui.as_weak();
     let timer = Timer::default();
-    timer.start(TimerMode::SingleShot, SCREENSHOT_DELAY, move || {
+    // The swap target is scheduled by main.rs right after it navigates, and
+    // captured ~90 ms in, while both screens are on the canvas.
+    let delay = if target == ScreenshotTarget::Swap {
+        Duration::from_millis(90)
+    } else {
+        SCREENSHOT_DELAY
+    };
+    timer.start(TimerMode::SingleShot, delay, move || {
         let outcome = match ui_weak.upgrade() {
             Some(ui) => save_window_snapshot(&ui, &path),
             None => Err("AppWindow dropped before screenshot timer fired".to_owned()),
@@ -687,7 +796,10 @@ mod tests {
 
     #[test]
     fn options_parse_defaults_and_flags() {
-        assert_eq!(Options::parse(Vec::<String>::new()).unwrap(), Options::default());
+        assert_eq!(
+            Options::parse(Vec::<String>::new()).unwrap(),
+            Options::default()
+        );
         let parsed = Options::parse(
             [
                 "--lang",

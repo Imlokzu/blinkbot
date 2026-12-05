@@ -1,5 +1,9 @@
 import { Theme } from "../theme.slint";
 import { ClockGlyphs } from "../clock-glyphs.slint";
+import { Motion } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
+import { HomeData } from "home.slint";
 
 // Liquid-metal clock scaled to 176 px, always chrome for Night clock.
 component NightMetalClock inherits Rectangle {
@@ -45,7 +49,7 @@ export component NightClockScreen inherits Rectangle {
     NightMetalClock {
         x: (Theme.design-w - self.width) / 2;
         y: 120px;
-        h0: "0"; h1: "2"; m0: "4"; m1: "7";
+        h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
         size: 176;
         tracking: -7px;
         opacity: 0.36;
@@ -54,7 +58,7 @@ export component NightClockScreen inherits Rectangle {
     Text {
         x: 0; y: 330px;
         width: Theme.design-w;
-        text: @tr("night-clock" => "Friday, 5 December");
+        text: HomeData.date-line;
         horizontal-alignment: center;
         font-family: "Inter"; font-size: 18px; font-weight: 500;
         color: #ffffff38;
@@ -90,6 +94,18 @@ export component NightClockScreen inherits Rectangle {
         width: 18px; height: 4px;
         border-radius: 2px;
         background: #ffffff33;
+    }
+
+    // Arrives as an 800 ms slow fade out of black (MOTION §4 Night clock):
+    // a black veil over everything, so nothing else ever animates here.
+    Rectangle {
+        background: #000000;
+        opacity: Shell.on-screen(Route.night-clock) ? 0 : 1;
+        visible: self.opacity > 0.01;
+        animate opacity {
+            duration: Shell.on-screen(Route.night-clock) ? (Motion.reduced-motion ? 120ms : 800ms) : 0ms;
+            easing: Motion.ease-drift;
+        }
     }
 
     public function tapped(x: length, y: length) {

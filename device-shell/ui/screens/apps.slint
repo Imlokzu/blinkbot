@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
-import { Motion } from "../motion.slint";
+import { Motion, Reveal } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { GlassPanel } from "../glass.slint";
 import {
     AppsBackdropScrim,
@@ -79,172 +81,260 @@ export component AppsScreen inherits Rectangle {
         scrim-alpha: 0.5;
     }
 
-    Text {
-        x: 40px;
-        y: 34px;
-        text: @tr("apps" => "Apps");
-        font-family: "Inter";
-        font-size: 28px;
-        font-weight: 600;
-        letter-spacing: -0.8px;
-        color: Theme.fg;
-    }
-
-    store-btn := AppsGlassButton {
-        x: 620px;
+    header-band := Reveal {
+        x: 0px;
         y: 28px;
-        width: 140px;
-        height: 48px;
-        plate: root.plate;
-        has-icon: true;
-        icon: AppsIconKind.bag;
-        label: @tr("apps" => "Store");
-        font-size: 16px;
+        width: Theme.design-w;
+        height: 52px;
+        shown: Shell.on-screen(Route.apps);
+        order: 0;
+
+        Text {
+            x: 40px;
+            y: 6px;
+            text: @tr("apps" => "Apps");
+            font-family: "Inter";
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.8px;
+            color: Theme.fg;
+        }
+
+        store-btn := AppsGlassButton {
+            x: 620px;
+            y: 0px;
+            width: 140px;
+            height: 48px;
+            plate: root.plate;
+            has-icon: true;
+            icon: AppsIconKind.bag;
+            label: @tr("apps" => "Store");
+            font-size: 16px;
+        }
     }
 
     // 6x2 grid: 96x96 icons with 28.8 px horizontal gaps, 168 px row pitch.
-    // Page container slides horizontally across 3 pages on dot tap.
-    Rectangle {
-        x: 0;
+    // Fades in by row (MOTION-PASS.md §2); each row slides across 3 pages.
+    Reveal {
+        x: 0px;
         y: 96px;
         width: Theme.design-w;
-        height: 336px;
-        clip: true;
+        height: 160px;
+        shown: Shell.on-screen(Route.apps);
+        order: 1;
 
         Rectangle {
-            x: -root.active-page * Theme.design-w;
-            y: 0;
-            width: Theme.design-w * 3;
-            height: 336px;
+            width: parent.width;
+            height: parent.height;
+            clip: true;
 
-            animate x {
-                duration: Motion.standard;
-                easing: Motion.ease-standard;
-            }
+            Rectangle {
+                x: -root.active-page * Theme.design-w;
+                y: 0;
+                width: Theme.design-w * 3;
+                height: 160px;
 
-            // Page 0: main 12 apps.
-            for item[i] in [
-                { label: @tr("apps" => "Alarm"), img: @image-url("../assets/app-icons/alarm.png") },
-                { label: @tr("apps" => "Timer"), img: @image-url("../assets/app-icons/hourglass.png") },
-                { label: @tr("apps" => "Music"), img: @image-url("../assets/app-icons/note.png") },
-                { label: @tr("apps" => "Weather"), img: @image-url("../assets/app-icons/weather.png") },
-                { label: @tr("apps" => "Calendar"), img: @image-url("../assets/app-icons/calendar.png") },
-                { label: @tr("apps" => "Notes"), img: @image-url("../assets/app-icons/notebook.png") },
-                { label: @tr("apps" => "Shopping"), img: @image-url("../assets/app-icons/checklist.png") },
-                { label: @tr("apps" => "Converter"), img: @image-url("../assets/app-icons/convert.png") },
-                { label: @tr("apps" => "Radio"), img: @image-url("../assets/app-icons/radio.png") },
-                { label: @tr("apps" => "Focus"), img: @image-url("../assets/app-icons/tomato.png") },
-                { label: @tr("apps" => "Home"), img: @image-url("../assets/app-icons/home.png") },
-                { label: @tr("apps" => "Settings"), img: @image-url("../assets/app-icons/gear.png") },
-            ]: Rectangle {
-                property <int> grid-col: mod(i, 6);
-                property <int> grid-row: floor(i / 6);
-                x: 40px + grid-col * 124.8px;
-                y: 8px + grid-row * 168px;
-                width: 96px;
-                height: 140px;
-
-                AppIconDisc {
-                    x: 0;
-                    y: 0;
-                    size: 96px;
-                    icon-source: item.img;
-                    pressed: root.pressed-idx == i;
+                animate x {
+                    duration: Motion.standard;
+                    easing: Motion.ease-standard;
                 }
 
-                Text {
-                    x: -20px;
-                    y: 108px;
-                    width: 136px;
-                    text: item.label;
-                    horizontal-alignment: center;
-                    font-family: "Inter";
-                    font-size: 15px;
-                    font-weight: 500;
-                    color: Theme.fg;
-                    overflow: elide;
-                }
-            }
+                // Page 0, row 0.
+                for item[i] in [
+                    { label: @tr("apps" => "Alarm"), img: @image-url("../assets/app-icons/alarm.png") },
+                    { label: @tr("apps" => "Timer"), img: @image-url("../assets/app-icons/hourglass.png") },
+                    { label: @tr("apps" => "Music"), img: @image-url("../assets/app-icons/note.png") },
+                    { label: @tr("apps" => "Weather"), img: @image-url("../assets/app-icons/weather.png") },
+                    { label: @tr("apps" => "Calendar"), img: @image-url("../assets/app-icons/calendar.png") },
+                    { label: @tr("apps" => "Notes"), img: @image-url("../assets/app-icons/notebook.png") },
+                ]: Rectangle {
+                    x: 40px + i * 124.8px;
+                    y: 8px;
+                    width: 96px;
+                    height: 140px;
 
-            // Page 1 & Page 2 sample slots so paging dots are interactive.
-            for item[i] in [
-                { label: @tr("apps" => "Store"), img: @image-url("../assets/app-icons/home.png") },
-                { label: @tr("apps" => "Shopping"), img: @image-url("../assets/app-icons/checklist.png") },
-                { label: @tr("apps" => "Converter"), img: @image-url("../assets/app-icons/convert.png") },
-                { label: @tr("apps" => "Focus"), img: @image-url("../assets/app-icons/tomato.png") },
-            ]: Rectangle {
-                x: Theme.design-w + 40px + i * 124.8px;
-                y: 8px;
-                width: 96px;
-                height: 140px;
+                    AppIconDisc {
+                        x: 0;
+                        y: 0;
+                        size: 96px;
+                        icon-source: item.img;
+                        pressed: root.pressed-idx == i;
+                    }
 
-                AppIconDisc {
-                    x: 0;
-                    y: 0;
-                    size: 96px;
-                    icon-source: item.img;
-                    pressed: root.pressed-idx == 100 + i;
-                }
-
-                Text {
-                    x: -20px;
-                    y: 108px;
-                    width: 136px;
-                    text: item.label;
-                    horizontal-alignment: center;
-                    font-family: "Inter";
-                    font-size: 15px;
-                    font-weight: 500;
-                    color: Theme.fg;
-                    overflow: elide;
-                }
-            }
-
-            for item[i] in [
-                { label: @tr("apps" => "Weather"), img: @image-url("../assets/app-icons/weather.png") },
-                { label: @tr("apps" => "Radio"), img: @image-url("../assets/app-icons/radio.png") },
-            ]: Rectangle {
-                x: Theme.design-w * 2 + 40px + i * 124.8px;
-                y: 8px;
-                width: 96px;
-                height: 140px;
-
-                AppIconDisc {
-                    x: 0;
-                    y: 0;
-                    size: 96px;
-                    icon-source: item.img;
-                    pressed: root.pressed-idx == 200 + i;
+                    Text {
+                        x: -20px;
+                        y: 108px;
+                        width: 136px;
+                        text: item.label;
+                        horizontal-alignment: center;
+                        font-family: "Inter";
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: Theme.fg;
+                        overflow: elide;
+                    }
                 }
 
-                Text {
-                    x: -20px;
-                    y: 108px;
-                    width: 136px;
-                    text: item.label;
-                    horizontal-alignment: center;
-                    font-family: "Inter";
-                    font-size: 15px;
-                    font-weight: 500;
-                    color: Theme.fg;
-                    overflow: elide;
+                // Page 1 & Page 2 sample slots so paging dots are interactive.
+                for item[i] in [
+                    { label: @tr("apps" => "Store"), img: @image-url("../assets/app-icons/home.png") },
+                    { label: @tr("apps" => "Shopping"), img: @image-url("../assets/app-icons/checklist.png") },
+                    { label: @tr("apps" => "Converter"), img: @image-url("../assets/app-icons/convert.png") },
+                    { label: @tr("apps" => "Focus"), img: @image-url("../assets/app-icons/tomato.png") },
+                ]: Rectangle {
+                    x: Theme.design-w + 40px + i * 124.8px;
+                    y: 8px;
+                    width: 96px;
+                    height: 140px;
+
+                    AppIconDisc {
+                        x: 0;
+                        y: 0;
+                        size: 96px;
+                        icon-source: item.img;
+                        pressed: root.pressed-idx == 100 + i;
+                    }
+
+                    Text {
+                        x: -20px;
+                        y: 108px;
+                        width: 136px;
+                        text: item.label;
+                        horizontal-alignment: center;
+                        font-family: "Inter";
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: Theme.fg;
+                        overflow: elide;
+                    }
+                }
+
+                for item[i] in [
+                    { label: @tr("apps" => "Weather"), img: @image-url("../assets/app-icons/weather.png") },
+                    { label: @tr("apps" => "Radio"), img: @image-url("../assets/app-icons/radio.png") },
+                ]: Rectangle {
+                    x: Theme.design-w * 2 + 40px + i * 124.8px;
+                    y: 8px;
+                    width: 96px;
+                    height: 140px;
+
+                    AppIconDisc {
+                        x: 0;
+                        y: 0;
+                        size: 96px;
+                        icon-source: item.img;
+                        pressed: root.pressed-idx == 200 + i;
+                    }
+
+                    Text {
+                        x: -20px;
+                        y: 108px;
+                        width: 136px;
+                        text: item.label;
+                        horizontal-alignment: center;
+                        font-family: "Inter";
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: Theme.fg;
+                        overflow: elide;
+                    }
                 }
             }
         }
     }
 
-    // Paging dots at y=446 (384, 398, 412).
-    for i in 3: Rectangle {
-        x: 384px + i * 14px;
-        y: 446px;
-        width: 8px;
-        height: 8px;
-        border-radius: 4px;
-        background: root.active-page == i ? Theme.fg : Theme.fg-faint;
+    Reveal {
+        x: 0px;
+        y: 264px;
+        width: Theme.design-w;
+        height: 168px;
+        shown: Shell.on-screen(Route.apps);
+        order: 2;
 
-        animate background {
-            duration: Motion.snappy;
-            easing: Motion.ease-snappy;
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            clip: true;
+
+            Rectangle {
+                x: -root.active-page * Theme.design-w;
+                y: 0;
+                width: Theme.design-w * 3;
+                height: 168px;
+
+                animate x {
+                    duration: Motion.standard;
+                    easing: Motion.ease-standard;
+                }
+
+                // Page 0, row 1.
+                for item[i] in [
+                    { label: @tr("apps" => "Shopping"), img: @image-url("../assets/app-icons/checklist.png") },
+                    { label: @tr("apps" => "Converter"), img: @image-url("../assets/app-icons/convert.png") },
+                    { label: @tr("apps" => "Radio"), img: @image-url("../assets/app-icons/radio.png") },
+                    { label: @tr("apps" => "Focus"), img: @image-url("../assets/app-icons/tomato.png") },
+                    { label: @tr("apps" => "Home"), img: @image-url("../assets/app-icons/home.png") },
+                    { label: @tr("apps" => "Settings"), img: @image-url("../assets/app-icons/gear.png") },
+                ]: Rectangle {
+                    x: 40px + i * 124.8px;
+                    y: 8px;
+                    width: 96px;
+                    height: 140px;
+
+                    AppIconDisc {
+                        x: 0;
+                        y: 0;
+                        size: 96px;
+                        icon-source: item.img;
+                        pressed: root.pressed-idx == 6 + i;
+                    }
+
+                    Text {
+                        x: -20px;
+                        y: 108px;
+                        width: 136px;
+                        text: item.label;
+                        horizontal-alignment: center;
+                        font-family: "Inter";
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: Theme.fg;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+
+    // Paging dots at y=446 (width/opacity snappy per MOTION.md §4).
+    Reveal {
+        x: 360px;
+        y: 440px;
+        width: 80px;
+        height: 20px;
+        shown: Shell.on-screen(Route.apps);
+        order: 3;
+
+        HorizontalLayout {
+            x: 0px;
+            y: 6px;
+            width: 80px;
+            height: 8px;
+            alignment: center;
+            spacing: 6px;
+
+            for i in 3: Rectangle {
+                width: root.active-page == i ? 16px : 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: Theme.fg;
+                opacity: root.active-page == i ? 1.0 : 0.35;
+
+                animate width, opacity {
+                    duration: Motion.snappy;
+                    easing: Motion.ease-snappy;
+                }
+            }
         }
     }
 
@@ -328,6 +418,7 @@ export component AppsScreen inherits Rectangle {
                 width: 720px;
                 height: 336px;
                 radius: 32px;
+                depth: false;
                 plate: root.plate;
 
                 AppIconDisc {
@@ -420,8 +511,8 @@ export component AppsScreen inherits Rectangle {
             }
             return;
         }
-        if x >= store-btn.x && x < store-btn.x + store-btn.width
-            && y >= store-btn.y && y < store-btn.y + store-btn.height {
+        if x >= header-band.x + store-btn.x && x < header-band.x + store-btn.x + store-btn.width
+            && y >= header-band.y + store-btn.y && y < header-band.y + store-btn.y + store-btn.height {
             store-btn.pulse();
         } else if y >= 430px && y < 476px && x >= 360px && x < 440px {
             if x < 394px {

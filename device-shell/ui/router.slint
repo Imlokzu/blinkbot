@@ -1,5 +1,7 @@
 import { Theme } from "theme.slint";
+import { Motion } from "motion.slint";
 import { Shell } from "shell.slint";
+import { BackdropLayer } from "backdrop.slint";
 import { Route } from "routes.slint";
 import { MusicScreen } from "screens/music.slint";
 import { TimersScreen } from "screens/timers.slint";
@@ -46,6 +48,56 @@ import { SettingsAboutScreen } from "screens/settings-about.slint";
 export component Router inherits Rectangle {
     in property <image> plate;
     callback back();
+
+    // Screen -> screen push (Shell.under / Shell.swap-x, driven by the
+    // `swap` spring in src/nav.rs). The top screen (Shell.route) sits at
+    // swap-x over its own copy of the backdrop; the one underneath drifts at
+    // 0.3x and dims. Reduced motion: no travel, the top screen cross-fades.
+    property <bool> swapping: Shell.under != Route.none;
+    property <float> swap-t: clamp(Shell.swap-x / Theme.design-w, 0, 1); // 0 = top fully in
+    property <bool> fade-only: Motion.reduced-motion;
+
+    pure function sx(r: Route) -> length {
+        if !root.swapping || root.fade-only { return 0px; }
+        if r == Shell.route { return Shell.swap-x; }
+        return (Shell.swap-x - Theme.design-w) * 0.3;
+    }
+    pure function sz(r: Route) -> float {
+        r == Shell.route ? 2 : 0
+    }
+    pure function so(r: Route) -> float {
+        root.swapping && root.fade-only && r == Shell.route ? 1 - root.swap-t : 1
+    }
+
+    // Between the two screens of a swap: the dim over the lower one, the
+    // top screen's opaque backdrop (screens are transparent) and its soft
+    // left edge. Only exists while swapping.
+    if root.swapping: Rectangle {
+        z: 1;
+        width: root.width;
+        height: root.height;
+        Rectangle {
+            visible: !root.fade-only;
+            background: #000000;
+            opacity: 0.35 * (1 - root.swap-t);
+        }
+        Rectangle {
+            x: root.fade-only ? 0px : Shell.swap-x;
+            width: root.width;
+            height: root.height;
+            opacity: root.fade-only ? 1 - root.swap-t : 1;
+            Rectangle {
+                visible: !root.fade-only;
+                x: -32px;
+                width: 32px;
+                background: @linear-gradient(90deg, #00000000 0%, #0000004d 100%);
+            }
+            Rectangle {
+                clip: true;
+                BackdropLayer { x: root.fade-only ? 0px : -Shell.swap-x; }
+            }
+        }
+    }
     // Forwarded from the window's gesture layer (page coordinates).
     public function tapped(x: length, y: length) {
         if Shell.route == Route.music { music.tapped(x, y); }
@@ -90,273 +142,390 @@ export component Router inherits Rectangle {
     }
 
     music := MusicScreen {
-        visible: Shell.route == Route.music;
+        visible: Shell.on-screen(Route.music);
+        x: root.sx(Route.music);
+        z: root.sz(Route.music);
+        opacity: root.so(Route.music);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     timers := TimersScreen {
-        visible: Shell.route == Route.timers;
+        visible: Shell.on-screen(Route.timers);
+        x: root.sx(Route.timers);
+        z: root.sz(Route.timers);
+        opacity: root.so(Route.timers);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     weather := WeatherScreen {
-        visible: Shell.route == Route.weather;
+        visible: Shell.on-screen(Route.weather);
+        x: root.sx(Route.weather);
+        z: root.sz(Route.weather);
+        opacity: root.so(Route.weather);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     alarm := AlarmScreen {
-        visible: Shell.route == Route.alarm;
+        visible: Shell.on-screen(Route.alarm);
+        x: root.sx(Route.alarm);
+        z: root.sz(Route.alarm);
+        opacity: root.so(Route.alarm);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     controls := ControlsScreen {
-        visible: Shell.route == Route.controls;
+        visible: Shell.on-screen(Route.controls);
+        x: root.sx(Route.controls);
+        z: root.sz(Route.controls);
+        opacity: root.so(Route.controls);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     day := DayScreen {
-        visible: Shell.route == Route.day;
+        visible: Shell.on-screen(Route.day);
+        x: root.sx(Route.day);
+        z: root.sz(Route.day);
+        opacity: root.so(Route.day);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     night-clock := NightClockScreen {
-        visible: Shell.route == Route.night_clock;
+        visible: Shell.on-screen(Route.night_clock);
+        x: root.sx(Route.night_clock);
+        z: root.sz(Route.night_clock);
+        opacity: root.so(Route.night_clock);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     now-playing := NowPlayingScreen {
-        visible: Shell.route == Route.now_playing;
+        visible: Shell.on-screen(Route.now_playing);
+        x: root.sx(Route.now_playing);
+        z: root.sz(Route.now_playing);
+        opacity: root.so(Route.now_playing);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     album := AlbumScreen {
-        visible: Shell.route == Route.album;
+        visible: Shell.on-screen(Route.album);
+        x: root.sx(Route.album);
+        z: root.sz(Route.album);
+        opacity: root.so(Route.album);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     queue := QueueScreen {
-        visible: Shell.route == Route.queue;
+        visible: Shell.on-screen(Route.queue);
+        x: root.sx(Route.queue);
+        z: root.sz(Route.queue);
+        opacity: root.so(Route.queue);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     lyrics := LyricsScreen {
-        visible: Shell.route == Route.lyrics;
+        visible: Shell.on-screen(Route.lyrics);
+        x: root.sx(Route.lyrics);
+        z: root.sz(Route.lyrics);
+        opacity: root.so(Route.lyrics);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     music-search := MusicSearchScreen {
-        visible: Shell.route == Route.music_search;
+        visible: Shell.on-screen(Route.music_search);
+        x: root.sx(Route.music_search);
+        z: root.sz(Route.music_search);
+        opacity: root.so(Route.music_search);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     video-home := VideoHomeScreen {
-        visible: Shell.route == Route.video_home;
+        visible: Shell.on-screen(Route.video_home);
+        x: root.sx(Route.video_home);
+        z: root.sz(Route.video_home);
+        opacity: root.so(Route.video_home);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     video-search := VideoSearchScreen {
-        visible: Shell.route == Route.video_search;
+        visible: Shell.on-screen(Route.video_search);
+        x: root.sx(Route.video_search);
+        z: root.sz(Route.video_search);
+        opacity: root.so(Route.video_search);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     video-subscriptions := VideoSubscriptionsScreen {
-        visible: Shell.route == Route.video_subscriptions;
+        visible: Shell.on-screen(Route.video_subscriptions);
+        x: root.sx(Route.video_subscriptions);
+        z: root.sz(Route.video_subscriptions);
+        opacity: root.so(Route.video_subscriptions);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     video-channel := VideoChannelScreen {
-        visible: Shell.route == Route.video_channel;
+        visible: Shell.on-screen(Route.video_channel);
+        x: root.sx(Route.video_channel);
+        z: root.sz(Route.video_channel);
+        opacity: root.so(Route.video_channel);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     video-shorts := VideoShortsScreen {
-        visible: Shell.route == Route.video_shorts;
+        visible: Shell.on-screen(Route.video_shorts);
+        x: root.sx(Route.video_shorts);
+        z: root.sz(Route.video_shorts);
+        opacity: root.so(Route.video_shorts);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     video-library := VideoLibraryScreen {
-        visible: Shell.route == Route.video_library;
+        visible: Shell.on-screen(Route.video_library);
+        x: root.sx(Route.video_library);
+        z: root.sz(Route.video_library);
+        opacity: root.so(Route.video_library);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     video-player := VideoPlayerScreen {
-        visible: Shell.route == Route.video_player;
+        visible: Shell.on-screen(Route.video_player);
+        x: root.sx(Route.video_player);
+        z: root.sz(Route.video_player);
+        opacity: root.so(Route.video_player);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     video-settings := VideoSettingsScreen {
-        visible: Shell.route == Route.video_settings;
+        visible: Shell.on-screen(Route.video_settings);
+        x: root.sx(Route.video_settings);
+        z: root.sz(Route.video_settings);
+        opacity: root.so(Route.video_settings);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     video-watch := VideoWatchScreen {
-        visible: Shell.route == Route.video_watch;
+        visible: Shell.on-screen(Route.video_watch);
+        x: root.sx(Route.video_watch);
+        z: root.sz(Route.video_watch);
+        opacity: root.so(Route.video_watch);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     video-comments := VideoCommentsScreen {
-        visible: Shell.route == Route.video_comments;
+        visible: Shell.on-screen(Route.video_comments);
+        x: root.sx(Route.video_comments);
+        z: root.sz(Route.video_comments);
+        opacity: root.so(Route.video_comments);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     video-summary := VideoSummaryScreen {
-        visible: Shell.route == Route.video_summary;
+        visible: Shell.on-screen(Route.video_summary);
+        x: root.sx(Route.video_summary);
+        z: root.sz(Route.video_summary);
+        opacity: root.so(Route.video_summary);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     apps := AppsScreen {
-        visible: Shell.route == Route.apps;
+        visible: Shell.on-screen(Route.apps);
+        x: root.sx(Route.apps);
+        z: root.sz(Route.apps);
+        opacity: root.so(Route.apps);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     store := StoreScreen {
-        visible: Shell.route == Route.store;
+        visible: Shell.on-screen(Route.store);
+        x: root.sx(Route.store);
+        z: root.sz(Route.store);
+        opacity: root.so(Route.store);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     app-detail := AppDetailScreen {
-        visible: Shell.route == Route.app_detail;
+        visible: Shell.on-screen(Route.app_detail);
+        x: root.sx(Route.app_detail);
+        z: root.sz(Route.app_detail);
+        opacity: root.so(Route.app_detail);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     shopping-list := ShoppingListScreen {
-        visible: Shell.route == Route.shopping_list;
+        visible: Shell.on-screen(Route.shopping_list);
+        x: root.sx(Route.shopping_list);
+        z: root.sz(Route.shopping_list);
+        opacity: root.so(Route.shopping_list);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     converter := ConverterScreen {
-        visible: Shell.route == Route.converter;
+        visible: Shell.on-screen(Route.converter);
+        x: root.sx(Route.converter);
+        z: root.sz(Route.converter);
+        opacity: root.so(Route.converter);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     message := MessageScreen {
-        visible: Shell.route == Route.message;
+        visible: Shell.on-screen(Route.message);
+        x: root.sx(Route.message);
+        z: root.sz(Route.message);
+        opacity: root.so(Route.message);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     offline := OfflineScreen {
-        visible: Shell.route == Route.offline;
+        visible: Shell.on-screen(Route.offline);
+        x: root.sx(Route.offline);
+        z: root.sz(Route.offline);
+        opacity: root.so(Route.offline);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     setup := SetupScreen {
-        visible: Shell.route == Route.setup;
+        visible: Shell.on-screen(Route.setup);
+        x: root.sx(Route.setup);
+        z: root.sz(Route.setup);
+        opacity: root.so(Route.setup);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     settings-wifi := SettingsWifiScreen {
-        visible: Shell.route == Route.settings_wifi;
+        visible: Shell.on-screen(Route.settings_wifi);
+        x: root.sx(Route.settings_wifi);
+        z: root.sz(Route.settings_wifi);
+        opacity: root.so(Route.settings_wifi);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     settings-sound := SettingsSoundScreen {
-        visible: Shell.route == Route.settings_sound;
+        visible: Shell.on-screen(Route.settings_sound);
+        x: root.sx(Route.settings_sound);
+        z: root.sz(Route.settings_sound);
+        opacity: root.so(Route.settings_sound);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     settings-display := SettingsDisplayScreen {
-        visible: Shell.route == Route.settings_display;
+        visible: Shell.on-screen(Route.settings_display);
+        x: root.sx(Route.settings_display);
+        z: root.sz(Route.settings_display);
+        opacity: root.so(Route.settings_display);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     settings-voice := SettingsVoiceScreen {
-        visible: Shell.route == Route.settings_voice;
+        visible: Shell.on-screen(Route.settings_voice);
+        x: root.sx(Route.settings_voice);
+        z: root.sz(Route.settings_voice);
+        opacity: root.so(Route.settings_voice);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     settings-privacy := SettingsPrivacyScreen {
-        visible: Shell.route == Route.settings_privacy;
+        visible: Shell.on-screen(Route.settings_privacy);
+        x: root.sx(Route.settings_privacy);
+        z: root.sz(Route.settings_privacy);
+        opacity: root.so(Route.settings_privacy);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     settings-accounts := SettingsAccountsScreen {
-        visible: Shell.route == Route.settings_accounts;
+        visible: Shell.on-screen(Route.settings_accounts);
+        x: root.sx(Route.settings_accounts);
+        z: root.sz(Route.settings_accounts);
+        opacity: root.so(Route.settings_accounts);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     settings-video := SettingsVideoScreen {
-        visible: Shell.route == Route.settings_video;
+        visible: Shell.on-screen(Route.settings_video);
+        x: root.sx(Route.settings_video);
+        z: root.sz(Route.settings_video);
+        opacity: root.so(Route.settings_video);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
     }
 
     settings-about := SettingsAboutScreen {
-        visible: Shell.route == Route.settings_about;
+        visible: Shell.on-screen(Route.settings_about);
+        x: root.sx(Route.settings_about);
+        z: root.sz(Route.settings_about);
+        opacity: root.so(Route.settings_about);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }

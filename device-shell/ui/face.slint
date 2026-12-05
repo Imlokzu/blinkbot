@@ -32,15 +32,38 @@ component Eye inherits Rectangle {
     in property <length> radius;
     in property <float> glow;          // 0..1, the soft halo of every eye
     in property <image> metal;
-    border-radius: root.radius;
-    background: @linear-gradient(180deg, Theme.eye-top 0%, Theme.eye-bottom 100%);
-    drop-shadow-color: Theme.eye-glow.with-alpha(Theme.eye-glow.alpha * root.glow);
-    drop-shadow-blur: max(8px, root.width * 0.45);
-    Image {
-        width: 100%;
-        height: 100%;
-        source: root.metal;
-        image-fit: fill;
+
+    // The halo is a blurred shadow. Slint caches shadows by size and
+    // colour, and the eye's size changes every frame while it listens, so
+    // the shadow sits on its own pill whose size is snapped to 4 px steps
+    // and whose colour never changes (its opacity carries `glow`). A
+    // handful of cached shadows then cover every eye size (MOTION-PASS §3).
+    property <length> step: 4px;
+    property <length> gw: max(step, round(root.width / step) * step - 2px);
+    property <length> gh: max(step, round(root.height / step) * step - 2px);
+    Rectangle {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        width: root.gw;
+        height: root.gh;
+        border-radius: min(self.width, self.height) / 2;
+        background: Theme.eye-bottom;
+        opacity: root.glow;
+        visible: root.glow > 0.01;
+        drop-shadow-color: Theme.eye-glow;
+        // 0.45 x width like the original halo, snapped to 4 px so a whole
+        // listening session hits a few cache entries.
+        drop-shadow-blur: max(8px, round(root.width * 0.45 / root.step) * root.step);
+    }
+    Rectangle {
+        border-radius: root.radius;
+        background: @linear-gradient(180deg, Theme.eye-top 0%, Theme.eye-bottom 100%);
+        Image {
+            width: 100%;
+            height: 100%;
+            source: root.metal;
+            image-fit: fill;
+        }
     }
 }
 

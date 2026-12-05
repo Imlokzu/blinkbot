@@ -2019,3 +2019,217 @@ msgstr "1,5×"
 msgctxt "video-speed"
 msgid "2.0×"
 msgstr "2,0×"
+
+# --- music redesign ---
+msgctxt "music"
+msgid "Night Tram"
+msgstr "Нічний трамвай"
+
+msgctxt "music"
+msgid "Rain on Glass"
+msgstr "Дощ на склі"
+
+msgctxt "music"
+msgid "Golden Field"
+msgstr "Золоте поле"
+
+msgctxt "music"
+msgid "Late August"
+msgstr "Пізній серпень"
+
+msgctxt "now-playing"
+msgid "UP NEXT"
+msgstr "ДАЛІ В ЧЕРЗІ"
+
+msgctxt "album"
+msgid "Marek Sadowski · 2024"
+msgstr "Marek Sadowski · 2024"
+
+msgctxt "album"
+msgid "Pause"
+msgstr "Пауза"
+
+msgctxt "queue"
+msgid "Night Tram"
+msgstr "Нічний трамвай"
+
+msgctxt "queue"
+msgid "Golden Field"
+msgstr "Золоте поле"
+
+msgctxt "music-search"
+msgid "marek sadowski"
+msgstr "марек садовський"
+
+msgctxt "music-search"
+msgid "Artist · 480K listeners"
+msgstr "Виконавець · 480 тис. слухачів"
+
+msgctxt "lyrics"
+msgid "Rain draws lines along the glass,"
+msgstr "Дощ малює лінії на склі,"
+
+msgctxt "lyrics"
+msgid "neon melts into the wet street,"
+msgstr "неон тане в мокрому провулку,"
+
+msgctxt "lyrics"
+msgid "last tram hums as shadows pass,"
+msgstr "останній трамвай гуде в імлі,"
+
+msgctxt "lyrics"
+msgid "counting stops where two paths meet."
+msgstr "лічить тихі зупинки без гулку."
+
+msgctxt "lyrics"
+msgid "Amber windows drift into the night,"
+msgstr "Теплі вікна пливуть у пітьму,"
+
+msgctxt "lyrics"
+msgid "cold hands warm around a paper cup,"
+msgstr "гріє руки паперове горня,"
+
+msgctxt "lyrics"
+msgid "daytime noise recedes out of sight,"
+msgstr "денний гамір зникає без сліду,"
+
+msgctxt "lyrics"
+msgid "only bells and puddles keep the beat."
+msgstr "тільки дзвін і краплі тримають ритм."
+
+msgctxt "lyrics"
+msgid "Past the bridge the sky turns grey,"
+msgstr "За мостом вже світлішає дах,"
+
+msgctxt "lyrics"
+msgid "wet rails carry sparks into the fog,"
+msgstr "мокрі рейки несуть іскри в дим,"
+
+msgctxt "lyrics"
+msgid "we step off before the break of day,"
+msgstr "ми зійдемо ще до перших променів,"
+
+msgctxt "lyrics"
+msgid "leaving fading steps upon the stone."
+msgstr "залишивши кроки на бруківці."
+
+msgctxt "lyrics"
+msgid "Fold a sheet of yesterday in two,"
+msgstr "Fold a sheet of yesterday in two,"
+
+msgctxt "lyrics"
+msgid "smooth the crease along the table,"
+msgstr "smooth the crease along the table,"
+
+msgctxt "lyrics"
+msgid "open up the window to the blue,"
+msgstr "open up the window to the blue,"
+
+msgctxt "lyrics"
+msgid "let the evening air be able."
+msgstr "let the evening air be able."
+
+msgctxt "lyrics"
+msgid "Higher than the chimney and the wire,"
+msgstr "Higher than the chimney and the wire,"
+
+msgctxt "lyrics"
+msgid "catching pink reflections from the west,"
+msgstr "catching pink reflections from the west,"
+
+msgctxt "lyrics"
+msgid "small enough to rise above the choir"
+msgstr "small enough to rise above the choir"
+
+msgctxt "lyrics"
+msgid "of the swallows going home to rest."
+msgstr "of the swallows going home to rest."
+
+msgctxt "lyrics"
+msgid "Nothing written on its narrow side,"
+msgstr "Nothing written on its narrow side,"
+
+msgctxt "lyrics"
+msgid "only sky and quiet underneath,"
+msgstr "only sky and quiet underneath,"
+
+msgctxt "lyrics"
+msgid "drifting till the clouds begin to hide"
+msgstr "drifting till the clouds begin to hide"
+
+msgctxt "lyrics"
+msgid "every roof and garden down beneath."
+msgstr "every roof and garden down beneath."
+
+msgctxt "lyrics"
+msgid "Warm wind bends the heavy grain,"
+msgstr "Теплий вітер гне важке колосся,"
+
+msgctxt "lyrics"
+msgid "late sun spills across the quiet hill,"
+msgstr "пізнє сонце ллється на схили,"
+
+msgctxt "lyrics"
+msgid "dust hangs gold above the lane,"
+msgstr "золотий пилок висить над стежкою,"
+
+msgctxt "lyrics"
+msgid "evening settles slow and very still."
+msgstr "вечір сідає повільно й тихо."
+
+msgctxt "lyrics"
+msgid "Every stalk remembers summer rain,"
+msgstr "Кожен стебель памʼятає зливу,"
+
+msgctxt "lyrics"
+msgid "every shadow reaches toward the east,"
+msgstr "кожна тінь лягає на схід,"
+
+msgctxt "lyrics"
+msgid "crickets start their silver refrain,"
+msgstr "цвіркуни заводять срібну пісню,"
+
+msgctxt "lyrics"
+msgid "hour of harvest, calmest and the least."
+msgstr "тиха година серпневих жнив."
+
+msgctxt "lyrics"
+msgid "Hold this light before it slips away,"
+msgstr "Втримай світло, поки не погасло,"
+
+msgctxt "lyrics"
+msgid "breathe the cedar smoke beyond the trees,"
+msgstr "вдихни кедровий дим за гаєм,"
+
+msgctxt "lyrics"
+msgid "morning brings another busy day,"
+msgstr "ранок принесе нові турботи,"
+
+msgctxt "lyrics"
+msgid "tonight the field is ours in the breeze."
+msgstr "та сьогодні поле належить нам."
+
+# --- rail (shortcuts, motion pass) ---
+msgctxt "rail"
+msgid "Settings"
+msgstr "Параметри"
+
+msgctxt "rail"
+msgid "Controls"
+msgstr "Керування"
+
+msgctxt "rail"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgctxt "rail"
+msgid "Night clock"
+msgstr "Нічний"
+
+msgctxt "rail"
+msgid "Timers"
+msgstr "Таймери"
+
+msgctxt "rail"
+msgid "Apps"
+msgstr "Програми"

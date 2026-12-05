@@ -1,6 +1,7 @@
 import { Theme } from "../theme.slint";
-import { Motion } from "../motion.slint";
+import { Motion, Reveal } from "../motion.slint";
 import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { Face, FaceState } from "../face.slint";
 import { VideoTheme, VideoState } from "../widgets/video/state.slint";
 import { VideoIconKind } from "../widgets/video/icon.slint";
@@ -17,9 +18,23 @@ export component VideoSummaryScreen inherits Rectangle {
 
     property <int> active-idx: 2;
     property <bool> concise: false;
+    property <int> pressed-ep: -1;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed-ep = -1;
+        }
+    }
 
     function select-part(idx: int) {
         if idx >= 0 && idx < 4 {
+            if !Motion.reduced-motion {
+                root.pressed-ep = idx;
+                press-timer.running = true;
+            }
             root.active-idx = idx;
         }
     }
@@ -27,175 +42,213 @@ export component VideoSummaryScreen inherits Rectangle {
     background: VideoTheme.bg;
 
     // Top-left speaking face capsule (104x60 at x=40, y=40, r=30).
-    Rectangle {
+    Reveal {
         x: 40px;
         y: 40px;
-        width: 104px;
+        width: 360px;
         height: 60px;
-        border-radius: 30px;
-        background: VideoTheme.surface;
+        shown: Shell.on-screen(Route.video_summary);
+        order: 0;
 
-        Face {
+        Rectangle {
             x: 0;
             y: 0;
             width: 104px;
             height: 60px;
-            state: FaceState.speaking;
-            scale: 0.62;
-            level: 0.35;
-            eye-open: Shell.eye-open;
-            halo: true;
+            border-radius: 30px;
+            background: VideoTheme.surface;
+
+            Face {
+                x: 0;
+                y: 0;
+                width: 104px;
+                height: 60px;
+                state: FaceState.speaking;
+                scale: 0.62;
+                level: 0.35;
+                eye-open: Shell.eye-open;
+                halo: true;
+            }
+        }
+
+        Text {
+            x: 120px;
+            y: 22px;
+            width: 240px;
+            text: root.active-idx == 0
+                ? (root.concise ? @tr("video-summary" => "SHORT · 14:44 → 15 S") : @tr("video-summary" => "SHORT · 14:44 → 30 S"))
+                : root.active-idx == 1
+                ? (root.concise ? @tr("video-summary" => "SHORT · 23:35 → 20 S") : @tr("video-summary" => "SHORT · 23:35 → 40 S"))
+                : root.active-idx == 2
+                ? (root.concise ? @tr("video-summary" => "SHORT · 23:55 → 15 S") : @tr("video-summary" => "SHORT · 23:55 → 40 S"))
+                : (root.concise ? @tr("video-summary" => "SHORT · 30:12 → 20 S") : @tr("video-summary" => "SHORT · 30:12 → 45 S"));
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 1.4px;
+            color: Theme.fg-muted;
+            overflow: elide;
         }
     }
 
-    Text {
-        x: 160px;
-        y: 62px;
-        width: 240px;
-        text: root.active-idx == 0
-            ? (root.concise ? @tr("video-summary" => "SHORT · 14:44 → 15 S") : @tr("video-summary" => "SHORT · 14:44 → 30 S"))
-            : root.active-idx == 1
-            ? (root.concise ? @tr("video-summary" => "SHORT · 23:35 → 20 S") : @tr("video-summary" => "SHORT · 23:35 → 40 S"))
-            : root.active-idx == 2
-            ? (root.concise ? @tr("video-summary" => "SHORT · 23:55 → 15 S") : @tr("video-summary" => "SHORT · 23:55 → 40 S"))
-            : (root.concise ? @tr("video-summary" => "SHORT · 30:12 → 20 S") : @tr("video-summary" => "SHORT · 30:12 → 45 S"));
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: 1.4px;
-        color: Theme.fg-muted;
-        overflow: elide;
-    }
-
-    Text {
+    Reveal {
         x: 40px;
         y: 126px;
         width: 350px;
-        text: root.active-idx == 0
-            ? (root.concise
-                ? @tr("video-summary" => "Part one introduces nuclear fusion reactions and why beam-target fusors lose more energy than they gain.")
-                : @tr("video-summary" => "Part one of the fusion series covers basic thermonuclear reactions, why electrostatic fusors fall short, and what lattice confinement attempts."))
-            : root.active-idx == 1
-            ? (root.concise
-                ? @tr("video-summary" => "Part two compares gravity confinement in stars with inertial fusion using high-power lasers.")
-                : @tr("video-summary" => "Part two explains plasma confinement: how stars use gravity, how weapons bypass it, and how laser inertial fusion compresses fuel pellets."))
-            : root.active-idx == 2
-            ? (root.concise
-                ? @tr("video-summary" => "Part three shows how tokamaks and stellarators trap hot plasma inside magnetic cages.")
-                : @tr("video-summary" => "Part three of the nuclear fusion series covers magnetic confinement: how a magnetic field holds hot plasma, and compares tokamaks with stellarators."))
-            : (root.concise
-                ? @tr("video-summary" => "Part four examines tritium breeding, neutron shielding, and the economics of future fusion plants.")
-                : @tr("video-summary" => "Part four walks through practical power-plant engineering: tritium breeding blankets, radiation-hard materials, and net electricity output."));
-        font-family: "Inter";
-        font-size: 19px;
-        font-weight: 400;
-        wrap: word-wrap;
-        color: Theme.fg;
+        height: 250px;
+        shown: Shell.on-screen(Route.video_summary);
+        order: 1;
+
+        Text {
+            x: 0;
+            y: 0;
+            width: 350px;
+            text: root.active-idx == 0
+                ? (root.concise
+                    ? @tr("video-summary" => "Part one introduces nuclear fusion reactions and why beam-target fusors lose more energy than they gain.")
+                    : @tr("video-summary" => "Part one of the fusion series covers basic thermonuclear reactions, why electrostatic fusors fall short, and what lattice confinement attempts."))
+                : root.active-idx == 1
+                ? (root.concise
+                    ? @tr("video-summary" => "Part two compares gravity confinement in stars with inertial fusion using high-power lasers.")
+                    : @tr("video-summary" => "Part two explains plasma confinement: how stars use gravity, how weapons bypass it, and how laser inertial fusion compresses fuel pellets."))
+                : root.active-idx == 2
+                ? (root.concise
+                    ? @tr("video-summary" => "Part three shows how tokamaks and stellarators trap hot plasma inside magnetic cages.")
+                    : @tr("video-summary" => "Part three of the nuclear fusion series covers magnetic confinement: how a magnetic field holds hot plasma, and compares tokamaks with stellarators."))
+                : (root.concise
+                    ? @tr("video-summary" => "Part four examines tritium breeding, neutron shielding, and the economics of future fusion plants.")
+                    : @tr("video-summary" => "Part four walks through practical power-plant engineering: tritium breeding blankets, radiation-hard materials, and net electricity output."));
+            font-family: "Inter";
+            font-size: 19px;
+            font-weight: 400;
+            wrap: word-wrap;
+            color: Theme.fg;
+        }
     }
 
-    watch-btn := VideoFlatButton {
+    Reveal {
         x: 40px;
         y: 392px;
-        width: 186px;
+        width: 328px;
         height: 52px;
-        has-icon: true;
-        icon: VideoIconKind.play;
-        label: @tr("video-summary" => "Watch video");
-        font-size: 16px;
-    }
+        shown: Shell.on-screen(Route.video_summary);
+        order: 2;
 
-    shorter-btn := VideoFlatButton {
-        x: 236px;
-        y: 392px;
-        width: 132px;
-        height: 52px;
-        has-icon: false;
-        label: @tr("video-summary" => "Shorter");
-        font-size: 16px;
-        active: root.concise;
+        watch-btn := VideoFlatButton {
+            x: 0;
+            y: 0;
+            width: 186px;
+            height: 52px;
+            has-icon: true;
+            icon: VideoIconKind.play;
+            label: @tr("video-summary" => "Watch video");
+            font-size: 16px;
+        }
+
+        shorter-btn := VideoFlatButton {
+            x: 196px;
+            y: 0;
+            width: 132px;
+            height: 52px;
+            has-icon: false;
+            label: @tr("video-summary" => "Shorter");
+            font-size: 16px;
+            active: root.concise;
+        }
     }
 
     // Series card (344x404 at x=416, y=40, r=34).
-    Rectangle {
+    Reveal {
         x: 416px;
         y: 40px;
         width: 344px;
         height: 404px;
-        border-radius: 34px;
-        background: VideoTheme.surface;
+        shown: Shell.on-screen(Route.video_summary);
+        order: 3;
 
-        Text {
-            x: 24px;
-            y: 22px;
-            text: @tr("video-summary" => "Full series");
-            font-family: "Inter";
-            font-size: 17px;
-            font-weight: 600;
-            color: Theme.fg;
-        }
-
-        // Gliding active row pill (160 ms snappy per MOTION.md).
         Rectangle {
-            x: 12px;
-            y: 52px + root.active-idx * 82px;
-            width: 320px;
-            height: 76px;
-            border-radius: 18px;
-            background: Theme.fg.with-alpha(0.08);
-
-            animate y { duration: Motion.snappy; easing: Motion.ease-snappy; }
-        }
-
-        for ep[i] in [
-            { vid: "2DzKXN1pcwY", head: "How nuclear fusion works (1)", sub: "fusors, thermonuclear reactions, lattice fusion" },
-            { vid: "mxmxZI2Ltvs", head: "How nuclear fusion works (2)", sub: "confinement, stars, nukes, inertial fusion energy" },
-            { vid: "gwOrbr8KWDs", head: "How nuclear fusion works (3)", sub: "magnetic confinement, tokamaks, stellarators" },
-            { vid: "ZHmHBMaS6Sw", head: "How nuclear fusion (maybe) works (4)", sub: "reactor practicalities" },
-        ]: Rectangle {
-            x: 24px;
-            y: 60px + i * 82px;
-            width: 300px;
-            height: 60px;
-
-            VideoThumb {
-                x: 0;
-                y: 0;
-                width: 104px;
-                height: 58px;
-                radius: 10px;
-                vid: ep.vid;
-                show-badge: false;
-            }
+            x: 0;
+            y: 0;
+            width: 344px;
+            height: 404px;
+            border-radius: 34px;
+            background: VideoTheme.surface;
 
             Text {
-                x: 116px;
-                y: 0;
-                width: 180px;
-                text: ep.head;
+                x: 24px;
+                y: 22px;
+                text: @tr("video-summary" => "Full series");
                 font-family: "Inter";
-                font-size: 15px;
-                font-weight: root.active-idx == i ? 600 : 500;
+                font-size: 17px;
+                font-weight: 600;
                 color: Theme.fg;
-                overflow: elide;
             }
 
+            // Gliding active row pill (160 ms snappy per MOTION.md).
             Rectangle {
-                x: 116px;
-                y: 22px;
-                width: 180px;
-                height: 38px;
-                clip: true;
+                x: 12px;
+                y: 52px + root.active-idx * 82px;
+                width: 320px;
+                height: 76px;
+                border-radius: 18px;
+                background: Theme.fg.with-alpha(0.08);
 
-                Text {
+                animate y { duration: Motion.snappy; easing: Motion.ease-snappy; }
+            }
+
+            for ep[i] in [
+                { vid: "2DzKXN1pcwY", head: "How nuclear fusion works (1)", sub: "fusors, thermonuclear reactions, lattice fusion" },
+                { vid: "mxmxZI2Ltvs", head: "How nuclear fusion works (2)", sub: "confinement, stars, nukes, inertial fusion energy" },
+                { vid: "gwOrbr8KWDs", head: "How nuclear fusion works (3)", sub: "magnetic confinement, tokamaks, stellarators" },
+                { vid: "ZHmHBMaS6Sw", head: "How nuclear fusion (maybe) works (4)", sub: "reactor practicalities" },
+            ]: Rectangle {
+                x: 24px;
+                y: 60px + i * 82px;
+                width: 300px;
+                height: 60px;
+                transform-scale: root.pressed-ep == i && !Motion.reduced-motion ? 0.97 : 1.0;
+                animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+                VideoThumb {
                     x: 0;
                     y: 0;
+                    width: 104px;
+                    height: 58px;
+                    radius: 10px;
+                    vid: ep.vid;
+                    show-badge: false;
+                }
+
+                Text {
+                    x: 116px;
+                    y: 0;
                     width: 180px;
-                    text: ep.sub;
+                    text: ep.head;
                     font-family: "Inter";
                     font-size: 15px;
-                    font-weight: 500;
-                    wrap: word-wrap;
-                    color: Theme.fg-muted;
+                    font-weight: root.active-idx == i ? 600 : 500;
+                    color: Theme.fg;
+                    overflow: elide;
+                }
+
+                Rectangle {
+                    x: 116px;
+                    y: 22px;
+                    width: 180px;
+                    height: 38px;
+                    clip: true;
+
+                    Text {
+                        x: 0;
+                        y: 0;
+                        width: 180px;
+                        text: ep.sub;
+                        font-family: "Inter";
+                        font-size: 15px;
+                        font-weight: 500;
+                        wrap: word-wrap;
+                        color: Theme.fg-muted;
+                    }
                 }
             }
         }

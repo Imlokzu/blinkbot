@@ -1,5 +1,45 @@
 import { Theme } from "theme.slint";
 import { ClockGlyphs } from "clock-glyphs.slint";
+import { Motion } from "motion.slint";
+
+// One metal digit. On a change it jumps to +8 px / transparent for one
+// frame, then eases back (a property cannot be both set and animated from
+// a new start value in one handler, hence the one-frame kick timer).
+component Glyph inherits Image {
+    in property <string> c;
+    in property <length> at;
+    property <bool> jump: false;
+    property <length> dy: 0px;
+
+    x: root.at - ClockGlyphs.pad;
+    y: root.dy;
+    height: ClockGlyphs.line-height;
+    // Sprites are 2x renders: show them at half their pixel size.
+    width: self.source.width / 2 * 1px;
+    source: Theme.dark ? ClockGlyphs.dark(root.c) : ClockGlyphs.light(root.c);
+    image-fit: fill;
+    opacity: root.dy == 0px ? 1 : 0.2;
+
+    animate y { duration: root.jump ? 0ms : 140ms; easing: Motion.ease-standard; }
+    animate opacity { duration: root.jump ? 0ms : 140ms; easing: Motion.ease-snappy; }
+
+    changed c => {
+        if !Motion.reduced-motion {
+            root.jump = true;
+            root.dy = 8px;
+            kick.running = true;
+        }
+    }
+    kick := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.jump = false;
+            root.dy = 0px;
+        }
+    }
+}
 
 // A live clock in liquid metal. Each glyph is a pre-rendered sprite (see
 // scripts/gen_assets.py), laid out with Inter's own advances and the
@@ -22,13 +62,11 @@ export component MetalClock inherits Rectangle {
     height: ClockGlyphs.line-height;
     width: floor(ink-w / 1px) * 1px + 8px;
 
-    for g in [{ c: h0, x: x0 }, { c: h1, x: x1 }, { c: ":", x: x2 }, { c: m0, x: x3 }, { c: m1, x: x4 }]: Image {
-        x: g.x - ClockGlyphs.pad;
-        y: 0px;
-        height: ClockGlyphs.line-height;
-        // Sprites are 2x renders: show them at half their pixel size.
-        width: self.source.width / 2 * 1px;
-        source: Theme.dark ? ClockGlyphs.dark(g.c) : ClockGlyphs.light(g.c);
-        image-fit: fill;
-    }
+    // Each digit slides up from +8 px and fades in when it changes (140 ms,
+    // MOTION §4 Home). The colon never moves.
+    Glyph { c: root.h0; at: root.x0; }
+    Glyph { c: root.h1; at: root.x1; }
+    Glyph { c: ":"; at: root.x2; }
+    Glyph { c: root.m0; at: root.x3; }
+    Glyph { c: root.m1; at: root.x4; }
 }

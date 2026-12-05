@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
-import { Motion } from "../motion.slint";
+import { Motion, Reveal } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { GlassPanel } from "../glass.slint";
 import { AppsBackdropScrim } from "../widgets/apps/controls.slint";
 import { AppsIcon, AppsIconKind } from "../widgets/apps/icon.slint";
@@ -8,9 +10,16 @@ component CategoryChip inherits Rectangle {
     in property <image> plate;
     in property <string> label;
     in property <bool> active: false;
+    in property <bool> pressed: false;
 
     height: 40px;
     width: max(56px, lbl.preferred-width + 28px);
+    transform-scale: (root.pressed && !Motion.reduced-motion) ? 0.96 : 1.0;
+
+    animate transform-scale {
+        duration: Motion.micro;
+        easing: Motion.ease-snappy;
+    }
 
     GlassPanel {
         width: parent.width;
@@ -58,10 +67,25 @@ component ValueCard inherits GlassPanel {
     in property <string> val;
     in property <bool> focused: false;
     in property <bool> rolling: false;
+    in property <bool> pressed: false;
+    in property <length> swap-offset: 0px;
 
     width: 380px;
     height: 140px;
     radius: 30px;
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 30px;
+        background: Theme.fg;
+        opacity: root.pressed ? 0.10 : 0.0;
+
+        animate opacity {
+            duration: Motion.micro;
+            easing: Motion.ease-snappy;
+        }
+    }
 
     if root.focused: Rectangle {
         width: 100%;
@@ -73,19 +97,25 @@ component ValueCard inherits GlassPanel {
 
     Text {
         x: 24px;
-        y: 24px;
+        y: 24px + (Motion.reduced-motion ? 0px : root.swap-offset * 0.5);
         width: 332px;
         text: root.unit;
         font-family: "Inter";
         font-size: 16px;
         font-weight: 500;
         color: Theme.fg-muted;
+        opacity: (root.swap-offset != 0px && !Motion.reduced-motion) ? 0.35 : 1.0;
+
+        animate y, opacity {
+            duration: Motion.reduced-motion ? 90ms : 220ms;
+            easing: Motion.ease-standard;
+        }
     }
 
-    // Subtle digit roll settle on keypad input / swap.
+    // Subtle digit roll settle on keypad input, and vertical cross-swap on unit flip.
     Text {
         x: 22px;
-        y: (root.rolling && !Motion.reduced-motion) ? 55px : 50px;
+        y: 50px + (Motion.reduced-motion ? 0px : (root.swap-offset != 0px ? root.swap-offset : (root.rolling ? 5px : 0px)));
         width: 336px;
         text: root.val;
         font-family: "Inter";
@@ -93,12 +123,12 @@ component ValueCard inherits GlassPanel {
         font-weight: 300;
         letter-spacing: -2px;
         color: Theme.fg;
-        opacity: (root.rolling && !Motion.reduced-motion) ? 0.55 : 1.0;
+        opacity: Motion.reduced-motion ? 1.0 : (root.swap-offset != 0px ? 0.35 : (root.rolling ? 0.55 : 1.0));
         overflow: elide;
 
         animate y, opacity {
-            duration: Motion.snappy;
-            easing: Motion.ease-snappy;
+            duration: root.swap-offset != 0px ? (Motion.reduced-motion ? 90ms : 220ms) : Motion.snappy;
+            easing: root.swap-offset != 0px ? Motion.ease-standard : Motion.ease-snappy;
         }
     }
 }
@@ -113,6 +143,7 @@ export component ConverterScreen inherits Rectangle {
     property <bool> swapped: false;
     property <int> pressed-key: -1;
     property <bool> digit-rolling: false;
+    property <bool> swap-rolling: false;
 
     // Input value stored in integer/decimal parts so Slint can perform exact
     // single-character backspace without string slicing or float formatting drift.
@@ -148,10 +179,27 @@ export component ConverterScreen inherits Rectangle {
         }
     }
 
+    swap-timer := Timer {
+        interval: 80ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.swap-rolling = false;
+        }
+    }
+
     function trigger-roll() {
         if !Motion.reduced-motion {
             root.digit-rolling = true;
             roll-timer.running = true;
+        }
+    }
+
+    function trigger-swap() {
+        root.swapped = !root.swapped;
+        if !Motion.reduced-motion {
+            root.swap-rolling = true;
+            swap-timer.running = true;
         }
     }
 
@@ -242,6 +290,10 @@ export component ConverterScreen inherits Rectangle {
     }
 
     function set-category(cat: int) {
+        if !Motion.reduced-motion {
+            root.pressed-key = 200 + cat;
+            key-timer.running = true;
+        }
         root.category = cat;
         root.swapped = false;
         root.has-decimal = false;
@@ -265,152 +317,184 @@ export component ConverterScreen inherits Rectangle {
         scrim-alpha: 0.5;
     }
 
-    Text {
+    header-band := Reveal {
         x: 40px;
         y: 34px;
-        text: @tr("converter" => "Converter");
-        font-family: "Inter";
-        font-size: 28px;
-        font-weight: 600;
-        letter-spacing: -0.8px;
-        color: Theme.fg;
-    }
+        width: 720px;
+        height: 94px;
+        shown: Shell.on-screen(Route.converter);
+        order: 0;
 
-    chips-row := HorizontalLayout {
-        x: 40px;
-        y: 88px;
-        height: 40px;
-        spacing: 8px;
-
-        c0 := CategoryChip { plate: root.plate; label: @tr("converter" => "Weight"); active: root.category == 0; }
-        c1 := CategoryChip { plate: root.plate; label: @tr("converter" => "Length"); active: root.category == 1; }
-        c2 := CategoryChip { plate: root.plate; label: @tr("converter" => "Volume"); active: root.category == 2; }
-        c3 := CategoryChip { plate: root.plate; label: @tr("converter" => "Temperature"); active: root.category == 3; }
-    }
-
-    // Two value cards (x=40, y=148 and y=304).
-    card-top := ValueCard {
-        x: 40px;
-        y: 148px;
-        plate: root.plate;
-        unit: top-unit();
-        val: root.input-text;
-        focused: true;
-        rolling: root.digit-rolling;
-    }
-
-    card-bottom := ValueCard {
-        x: 40px;
-        y: 304px;
-        plate: root.plate;
-        unit: bottom-unit();
-        val: root.conv-text;
-        focused: false;
-        rolling: root.digit-rolling;
-    }
-
-    // Static shadow caster so pressing swap-btn never re-blurs a live shadow on Pi 4.
-    Rectangle {
-        x: 346px;
-        y: 270px;
-        width: 52px;
-        height: 52px;
-        border-radius: 26px;
-        background: Theme.solid;
-        drop-shadow-color: Theme.shadow;
-        drop-shadow-blur: 16px;
-        drop-shadow-offset-y: 6px;
-    }
-
-    // Floating swap disc (344, 268, 56, 56).
-    swap-btn := Rectangle {
-        x: 344px + (root.pressed-key == 99 && !Motion.reduced-motion ? 2px : 0px);
-        y: 268px + (root.pressed-key == 99 && !Motion.reduced-motion ? 2px : 0px);
-        width: 56px - (root.pressed-key == 99 && !Motion.reduced-motion ? 4px : 0px);
-        height: 56px - (root.pressed-key == 99 && !Motion.reduced-motion ? 4px : 0px);
-        border-radius: self.width / 2;
-        background: Theme.solid;
-
-        animate x, y, width, height {
-            duration: Motion.micro;
-            easing: Motion.ease-snappy;
+        Text {
+            x: 0px;
+            y: 0px;
+            text: @tr("converter" => "Converter");
+            font-family: "Inter";
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.8px;
+            color: Theme.fg;
         }
 
-        AppsIcon {
-            x: (parent.width - 24px) / 2;
-            y: (parent.height - 24px) / 2;
-            kind: AppsIconKind.convert;
-            color: Theme.on-solid;
-            weight: 2.0px;
-            transform-rotation: root.swapped ? 180deg : 0deg;
+        chips-row := HorizontalLayout {
+            x: 0px;
+            y: 54px;
+            height: 40px;
+            spacing: 8px;
 
-            animate transform-rotation {
-                duration: Motion.reduced-motion ? 0ms : 220ms;
-                easing: Motion.ease-standard;
+            c0 := CategoryChip { plate: root.plate; label: @tr("converter" => "Weight"); active: root.category == 0; pressed: root.pressed-key == 200; }
+            c1 := CategoryChip { plate: root.plate; label: @tr("converter" => "Length"); active: root.category == 1; pressed: root.pressed-key == 201; }
+            c2 := CategoryChip { plate: root.plate; label: @tr("converter" => "Volume"); active: root.category == 2; pressed: root.pressed-key == 202; }
+            c3 := CategoryChip { plate: root.plate; label: @tr("converter" => "Temperature"); active: root.category == 3; pressed: root.pressed-key == 203; }
+        }
+    }
+
+    // Two value cards (x=40, y=148 and y=304) and swap disc.
+    cards-band := Reveal {
+        x: 40px;
+        y: 148px;
+        width: 380px;
+        height: 296px;
+        shown: Shell.on-screen(Route.converter);
+        order: 1;
+
+        card-top := ValueCard {
+            x: 0px;
+            y: 0px;
+            plate: root.plate;
+            unit: top-unit();
+            val: root.input-text;
+            focused: true;
+            rolling: root.digit-rolling;
+            swap-offset: root.swap-rolling ? 18px : 0px;
+        }
+
+        card-bottom := ValueCard {
+            x: 0px;
+            y: 156px;
+            plate: root.plate;
+            unit: bottom-unit();
+            val: root.conv-text;
+            focused: false;
+            rolling: root.digit-rolling;
+            pressed: root.pressed-key == 98;
+            swap-offset: root.swap-rolling ? -18px : 0px;
+        }
+
+        // Static shadow caster kept smaller than the 0.96 pressed scale so
+        // pressing swap-btn never re-blurs a live shadow on Pi 4.
+        Rectangle {
+            x: 306px;
+            y: 122px;
+            width: 52px;
+            height: 52px;
+            border-radius: 26px;
+            background: Theme.solid;
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-blur: 16px;
+            drop-shadow-offset-y: 6px;
+        }
+
+        // Floating swap disc (344, 268, 56, 56).
+        swap-btn := Rectangle {
+            x: 304px;
+            y: 120px;
+            width: 56px;
+            height: 56px;
+            border-radius: 28px;
+            background: Theme.solid;
+            transform-scale: (root.pressed-key == 99 && !Motion.reduced-motion) ? 0.96 : 1.0;
+
+            animate transform-scale {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+
+            AppsIcon {
+                x: (parent.width - 24px) / 2;
+                y: (parent.height - 24px) / 2;
+                kind: AppsIconKind.convert;
+                color: Theme.on-solid;
+                weight: 2.0px;
+                transform-rotation: root.swapped ? 180deg : 0deg;
+
+                animate transform-rotation {
+                    duration: Motion.reduced-motion ? 0ms : 220ms;
+                    easing: Motion.ease-standard;
+                }
             }
         }
     }
 
     // 3x4 keypad (444 + col*108, 148 + row*76, 100x68, r=22).
-    for key[i] in [
-        "7", "8", "9",
-        "4", "5", "6",
-        "1", "2", "3",
-        @tr("converter" => "."), "0", "bs",
-    ]: Rectangle {
-        property <int> grid-col: mod(i, 3);
-        property <int> grid-row: floor(i / 3);
-        property <bool> is-pressed: root.pressed-key == i;
-        property <length> inset: (is-pressed && !Motion.reduced-motion) ? 3px : 0px;
+    keypad-band := Reveal {
+        x: 444px;
+        y: 148px;
+        width: 316px;
+        height: 296px;
+        shown: Shell.on-screen(Route.converter);
+        order: 2;
 
-        x: 444px + grid-col * 108px + inset;
-        y: 148px + grid-row * 76px + inset;
-        width: 100px - inset * 2;
-        height: 68px - inset * 2;
+        for key[i] in [
+            "7", "8", "9",
+            "4", "5", "6",
+            "1", "2", "3",
+            @tr("converter" => "."), "0", "bs",
+        ]: Rectangle {
+            property <int> grid-col: mod(i, 3);
+            property <int> grid-row: floor(i / 3);
+            property <bool> is-pressed: root.pressed-key == i;
 
-        animate x, y, width, height {
-            duration: Motion.reduced-motion ? 0ms : 80ms;
-            easing: Motion.ease-snappy;
-        }
+            x: grid-col * 108px;
+            y: grid-row * 76px;
+            width: 100px;
+            height: 68px;
+            transform-scale: (is-pressed && !Motion.reduced-motion) ? 0.94 : 1.0;
 
-        GlassPanel {
-            width: parent.width;
-            height: parent.height;
-            radius: 22px;
-            depth: false;
-            plate: root.plate;
-        }
-
-        Rectangle {
-            width: 100%;
-            height: 100%;
-            border-radius: 22px;
-            background: Theme.fg;
-            opacity: is-pressed ? 0.14 : 0.0;
-            animate opacity {
-                duration: Motion.micro;
+            animate transform-scale {
+                duration: Motion.reduced-motion ? 0ms : 80ms;
                 easing: Motion.ease-snappy;
             }
-        }
 
-        if key == "bs": AppsIcon {
-            x: (parent.width - 24px) / 2;
-            y: (parent.height - 24px) / 2;
-            kind: AppsIconKind.backspace;
-            color: Theme.fg;
-            weight: 1.8px;
-        }
+            GlassPanel {
+                width: parent.width;
+                height: parent.height;
+                radius: 22px;
+                depth: false;
+                plate: root.plate;
+            }
 
-        if key != "bs": Text {
-            x: 0;
-            y: (parent.height - 32px) / 2;
-            width: parent.width;
-            text: key;
-            horizontal-alignment: center;
-            font-family: "Inter";
-            font-size: 26px;
-            font-weight: 300;
-            color: Theme.fg;
+            Rectangle {
+                width: 100%;
+                height: 100%;
+                border-radius: 22px;
+                background: Theme.fg;
+                opacity: is-pressed ? 0.14 : 0.0;
+                animate opacity {
+                    duration: Motion.micro;
+                    easing: Motion.ease-snappy;
+                }
+            }
+
+            if key == "bs": AppsIcon {
+                x: (parent.width - 24px) / 2;
+                y: (parent.height - 24px) / 2;
+                kind: AppsIconKind.backspace;
+                color: Theme.fg;
+                weight: 1.8px;
+            }
+
+            if key != "bs": Text {
+                x: 0;
+                y: (parent.height - 32px) / 2;
+                width: parent.width;
+                text: key;
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 26px;
+                font-weight: 300;
+                color: Theme.fg;
+            }
         }
     }
 
@@ -434,26 +518,32 @@ export component ConverterScreen inherits Rectangle {
     }
 
     public function tapped(x: length, y: length) {
-        if x >= 344px && x < 400px && y >= 268px && y < 324px {
+        if x >= cards-band.x + swap-btn.x && x < cards-band.x + swap-btn.x + swap-btn.width
+            && y >= cards-band.y + swap-btn.y && y < cards-band.y + swap-btn.y + swap-btn.height {
             if !Motion.reduced-motion {
                 root.pressed-key = 99;
                 key-timer.running = true;
             }
-            root.swapped = !root.swapped;
-            trigger-roll();
-        } else if x >= 40px && x < 420px && y >= 304px && y < 444px {
-            root.swapped = !root.swapped;
-            trigger-roll();
-        } else if y >= 88px && y < 128px {
-            if x >= chips-row.x + c0.x && x < chips-row.x + c0.x + c0.width { set-category(0); }
-            else if x >= chips-row.x + c1.x && x < chips-row.x + c1.x + c1.width { set-category(1); }
-            else if x >= chips-row.x + c2.x && x < chips-row.x + c2.x + c2.width { set-category(2); }
-            else if x >= chips-row.x + c3.x && x < chips-row.x + c3.x + c3.width { set-category(3); }
-        } else if x >= 444px && x < 760px && y >= 148px && y < 444px {
-            let col = floor((x - 444px) / 108px);
-            let row = floor((y - 148px) / 76px);
+            trigger-swap();
+        } else if x >= cards-band.x + card-bottom.x && x < cards-band.x + card-bottom.x + card-bottom.width
+            && y >= cards-band.y + card-bottom.y && y < cards-band.y + card-bottom.y + card-bottom.height {
+            if !Motion.reduced-motion {
+                root.pressed-key = 98;
+                key-timer.running = true;
+            }
+            trigger-swap();
+        } else if y >= header-band.y + chips-row.y && y < header-band.y + chips-row.y + chips-row.height {
+            let cx = header-band.x + chips-row.x;
+            if x >= cx + c0.x && x < cx + c0.x + c0.width { set-category(0); }
+            else if x >= cx + c1.x && x < cx + c1.x + c1.width { set-category(1); }
+            else if x >= cx + c2.x && x < cx + c2.x + c2.width { set-category(2); }
+            else if x >= cx + c3.x && x < cx + c3.x + c3.width { set-category(3); }
+        } else if x >= keypad-band.x && x < keypad-band.x + keypad-band.width
+            && y >= keypad-band.y && y < keypad-band.y + keypad-band.height {
+            let col = floor((x - keypad-band.x) / 108px);
+            let row = floor((y - keypad-band.y) / 76px);
             if col >= 0 && col < 3 && row >= 0 && row < 4 {
-                if x < 444px + col * 108px + 100px && y < 148px + row * 76px + 68px {
+                if x < keypad-band.x + col * 108px + 100px && y < keypad-band.y + row * 76px + 68px {
                     handle-key(row * 3 + col);
                 }
             }

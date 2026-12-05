@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
-import { Motion } from "../motion.slint";
+import { Motion, Reveal } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { VideoTheme, VideoState } from "../widgets/video/state.slint";
 import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
 import {
@@ -47,72 +49,122 @@ export component VideoSearchScreen inherits Rectangle {
 
     background: VideoTheme.bg;
 
-    search-pill := VideoSearchPill {
+    Reveal {
         x: 40px;
         y: 28px;
         width: 720px;
         height: 60px;
-        text: @tr("video-search" => "lviv walking tour");
-        placeholder: false;
+        shown: Shell.on-screen(Route.video_search);
+        order: 0;
+
+        search-pill := VideoSearchPill {
+            x: 0;
+            y: 0;
+            width: 720px;
+            height: 60px;
+            text: @tr("video-search" => "lviv walking tour");
+            placeholder: false;
+        }
     }
 
-    chips-row := HorizontalLayout {
+    chips-band := Reveal {
         x: 40px;
         y: 104px;
+        width: 720px;
         height: 40px;
-        spacing: 8px;
+        shown: Shell.on-screen(Route.video_search);
+        order: 1;
 
-        chip0 := VideoChip { chip-height: 40px; label: @tr("video-search" => "Videos"); active: root.active-chip == 0; }
-        chip1 := VideoChip { chip-height: 40px; label: @tr("video-search" => "Channels"); active: root.active-chip == 1; }
-        chip2 := VideoChip { chip-height: 40px; label: @tr("video-search" => "Playlists"); active: root.active-chip == 2; }
-        chip3 := VideoChip { chip-height: 40px; label: @tr("video-search" => "Over 20 min"); active: root.active-chip == 3; }
-        chip4 := VideoChip { chip-height: 40px; label: @tr("video-search" => "4K"); active: root.active-chip == 4; }
+        Rectangle {
+            x: chips-row.x + (root.active-chip == 0 ? chip0.x
+                : root.active-chip == 1 ? chip1.x
+                : root.active-chip == 2 ? chip2.x
+                : root.active-chip == 3 ? chip3.x
+                : chip4.x);
+            y: chips-row.y;
+            width: root.active-chip == 0 ? chip0.width
+                : root.active-chip == 1 ? chip1.width
+                : root.active-chip == 2 ? chip2.width
+                : root.active-chip == 3 ? chip3.width
+                : chip4.width;
+            height: chips-row.height;
+            border-radius: self.height / 2;
+            background: Theme.solid;
+
+            animate x, width {
+                duration: Motion.reduced-motion ? 0ms : Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        chips-row := HorizontalLayout {
+            x: 0;
+            y: 0;
+            height: 40px;
+            spacing: 8px;
+
+            chip0 := VideoChip { chip-height: 40px; sliding-pill: true; label: @tr("video-search" => "Videos"); active: root.active-chip == 0; }
+            chip1 := VideoChip { chip-height: 40px; sliding-pill: true; label: @tr("video-search" => "Channels"); active: root.active-chip == 1; }
+            chip2 := VideoChip { chip-height: 40px; sliding-pill: true; label: @tr("video-search" => "Playlists"); active: root.active-chip == 2; }
+            chip3 := VideoChip { chip-height: 40px; sliding-pill: true; label: @tr("video-search" => "Over 20 min"); active: root.active-chip == 3; }
+            chip4 := VideoChip { chip-height: 40px; sliding-pill: true; label: @tr("video-search" => "4K"); active: root.active-chip == 4; }
+        }
     }
 
-    for row[r] in [
-        {
-            vid: "ydyOKIzOp5I",
-            cid: "UClODDXeUIz1-FaKyN8dsNrA",
-            title: "Walking in LVIV / Ukraine - 4K 60fps (UHD)",
-            views: @tr("video-search" => "33K views"),
-            channel: "POPtravel",
-            dur: "57:27",
-            long: true,
-            is-4k: true,
-        },
-        {
-            vid: "evLObxKOiEQ",
-            cid: "UCv6k5WVENPhHXosNoPBlMXA",
-            title: "Lviv city center walk",
-            views: @tr("video-search" => "115 views"),
-            channel: "Fragmenta Vitae",
-            dur: "6:40",
-            long: false,
-            is-4k: false,
-        },
-        {
-            vid: "FdRN-LZIZrw",
-            cid: "UCFdjVmQMOaKP2nCUlZKt7Qw",
-            title: "11 Dishes to try in UKRAINE | SO DELICIOUS!",
-            views: @tr("video-search" => "6.8K views"),
-            channel: "Peregrination",
-            dur: "13:43",
-            long: false,
-            is-4k: false,
-        },
-    ]: Rectangle {
+    Reveal {
         x: 32px;
-        y: 160px + r * 102px;
+        y: 160px;
         width: 736px;
-        height: 98px;
-        border-radius: 18px;
-        background: root.pressed-row == r ? VideoTheme.surface2
-            : root.active-row == r ? VideoTheme.surface.with-alpha(0.6)
-            : transparent;
-        opacity: (root.active-chip == 3 && !row.long) || (root.active-chip == 4 && !row.is-4k) ? 0.35 : 1.0;
+        height: 302px;
+        shown: Shell.on-screen(Route.video_search);
+        order: 2;
 
-        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
-        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
+        for row[r] in [
+            {
+                vid: "ydyOKIzOp5I",
+                cid: "UClODDXeUIz1-FaKyN8dsNrA",
+                title: "Walking in LVIV / Ukraine - 4K 60fps (UHD)",
+                views: @tr("video-search" => "33K views"),
+                channel: "POPtravel",
+                dur: "57:27",
+                long: true,
+                is-4k: true,
+            },
+            {
+                vid: "evLObxKOiEQ",
+                cid: "UCv6k5WVENPhHXosNoPBlMXA",
+                title: "Lviv city center walk",
+                views: @tr("video-search" => "115 views"),
+                channel: "Fragmenta Vitae",
+                dur: "6:40",
+                long: false,
+                is-4k: false,
+            },
+            {
+                vid: "FdRN-LZIZrw",
+                cid: "UCFdjVmQMOaKP2nCUlZKt7Qw",
+                title: "11 Dishes to try in UKRAINE | SO DELICIOUS!",
+                views: @tr("video-search" => "6.8K views"),
+                channel: "Peregrination",
+                dur: "13:43",
+                long: false,
+                is-4k: false,
+            },
+        ]: Rectangle {
+            x: 0;
+            y: r * 102px;
+            width: 736px;
+            height: 98px;
+            border-radius: 18px;
+            background: root.pressed-row == r ? VideoTheme.surface2
+                : root.active-row == r ? VideoTheme.surface.with-alpha(0.6)
+                : transparent;
+            opacity: (root.active-chip == 3 && !row.long) || (root.active-chip == 4 && !row.is-4k) ? 0.35 : 1.0;
+            transform-scale: root.pressed-row == r && !Motion.reduced-motion ? 0.97 : 1.0;
+
+            animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+            animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
+            animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
 
         VideoThumb {
             x: 8px;
@@ -196,6 +248,7 @@ export component VideoSearchScreen inherits Rectangle {
                 color: Theme.fg;
                 overflow: elide;
             }
+            }
         }
     }
 
@@ -207,15 +260,21 @@ export component VideoSearchScreen inherits Rectangle {
                 search-pill.pulse-pill();
             }
         } else if y >= 104px && y < 144px {
-            if x >= chips-row.x + chip0.x && x < chips-row.x + chip0.x + chip0.width {
+            let cx = chips-band.x + chips-row.x;
+            if x >= cx + chip0.x && x < cx + chip0.x + chip0.width {
+                chip0.pulse();
                 root.active-chip = 0;
-            } else if x >= chips-row.x + chip1.x && x < chips-row.x + chip1.x + chip1.width {
+            } else if x >= cx + chip1.x && x < cx + chip1.x + chip1.width {
+                chip1.pulse();
                 root.active-chip = 1;
-            } else if x >= chips-row.x + chip2.x && x < chips-row.x + chip2.x + chip2.width {
+            } else if x >= cx + chip2.x && x < cx + chip2.x + chip2.width {
+                chip2.pulse();
                 root.active-chip = 2;
-            } else if x >= chips-row.x + chip3.x && x < chips-row.x + chip3.x + chip3.width {
+            } else if x >= cx + chip3.x && x < cx + chip3.x + chip3.width {
+                chip3.pulse();
                 root.active-chip = 3;
-            } else if x >= chips-row.x + chip4.x && x < chips-row.x + chip4.x + chip4.width {
+            } else if x >= cx + chip4.x && x < cx + chip4.x + chip4.width {
+                chip4.pulse();
                 root.active-chip = 4;
             }
         } else if x >= 32px && x < 768px && y >= 160px && y < 466px {

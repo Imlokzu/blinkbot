@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
-import { Motion } from "../motion.slint";
+import { Motion, Reveal } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { VideoTheme, VideoState } from "../widgets/video/state.slint";
 import { VideoThumb } from "../widgets/video/controls.slint";
 
@@ -51,137 +53,168 @@ export component VideoLibraryScreen inherits Rectangle {
 
     background: VideoTheme.bg;
 
-    Text {
+    Reveal {
         x: 40px;
         y: 30px;
-        text: @tr("video-library" => "Library");
-        font-family: "Inter";
-        font-size: 32px;
-        font-weight: 600;
-        letter-spacing: -1.2px;
-        color: Theme.fg;
+        width: 200px;
+        height: 40px;
+        shown: Shell.on-screen(Route.video_library);
+        order: 0;
+
+        Text {
+            x: 0;
+            y: 0;
+            text: @tr("video-library" => "Library");
+            font-family: "Inter";
+            font-size: 32px;
+            font-weight: 600;
+            letter-spacing: -1.2px;
+            color: Theme.fg;
+        }
     }
 
-    Text {
+    Reveal {
         x: 40px;
         y: 88px;
-        text: @tr("video-library" => "CONTINUE WATCHING");
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: 1.4px;
-        color: Theme.fg-muted;
-    }
-
-    for item[i] in [
-        { vid: "tCY7p6dVAGE", title: "impl Rust: One Billion Row Challenge", dur: "10:36:57", prog: 0.42 },
-        { vid: "E7r0wUHrgjM", title: "Lecture 09: Memories and Consciousness", dur: "55:55", prog: 0.77 },
-        { vid: "xpfGkudyhhE", title: "New Budget Espresso King!? - HiBrew H13 Review", dur: "12:19", prog: 0.20 },
-        { vid: "E-b1-2OJu-g", title: "Smooth Piano Jazz Relaxing Music at Cofee Shop", dur: "30:10", prog: 0.60 },
-    ]: Rectangle {
-        x: 40px + i * 184px;
-        y: 116px;
-        width: 168px;
-        height: 126px;
-
-        VideoThumb {
-            x: 0;
-            y: 0;
-            width: 168px;
-            height: 94px;
-            radius: 14px;
-            vid: item.vid;
-            duration-text: item.dur;
-            has-progress: true;
-            progress: item.prog;
-            pressed: root.pressed-continue == i;
-        }
+        width: 720px;
+        height: 154px;
+        shown: Shell.on-screen(Route.video_library);
+        order: 1;
 
         Text {
             x: 0;
-            y: 104px;
-            width: 168px;
-            text: item.title;
-            font-family: "Inter";
-            font-size: 15px;
-            font-weight: 500;
-            color: Theme.fg;
-            overflow: elide;
-        }
-    }
-
-    Text {
-        x: 40px;
-        y: 270px;
-        text: @tr("video-library" => "PLAYLISTS");
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: 1.4px;
-        color: Theme.fg-muted;
-    }
-
-    for pl[i] in [
-        { name: @tr("video-library" => "Watch later"), count: @tr("video-library" => "12 videos"), vid: "pEK4Xjxs2Bg" },
-        { name: @tr("video-library" => "Liked"), count: @tr("video-library" => "230 videos"), vid: "t5-NlTpmOhw" },
-        { name: @tr("video-library" => "For bot: tonight"), count: @tr("video-library" => "8 videos"), vid: "L2B_g3Y505s" },
-    ]: Rectangle {
-        x: 40px + i * 248px;
-        y: 296px;
-        width: 224px;
-        height: 158px;
-
-        Rectangle {
-            x: 16px;
             y: 0;
-            width: 192px;
-            height: 108px;
-            border-radius: 14px;
-            background: Theme.fg.with-alpha(0.12);
-        }
-
-        Rectangle {
-            x: 8px;
-            y: 6px;
-            width: 208px;
-            height: 112px;
-            border-radius: 14px;
-            background: Theme.fg.with-alpha(0.20);
-        }
-
-        VideoThumb {
-            x: 0;
-            y: 12px;
-            width: 224px;
-            height: 116px;
-            radius: 14px;
-            vid: pl.vid;
-            show-badge: false;
-            pressed: root.pressed-playlist == i;
-        }
-
-        Text {
-            x: 0;
-            y: 136px;
-            width: 144px;
-            text: pl.name;
+            text: @tr("video-library" => "CONTINUE WATCHING");
             font-family: "Inter";
             font-size: 15px;
             font-weight: 600;
-            color: Theme.fg;
-            overflow: elide;
+            letter-spacing: 1.4px;
+            color: Theme.fg-muted;
         }
 
+        for item[i] in [
+            { vid: "tCY7p6dVAGE", title: "impl Rust: One Billion Row Challenge", dur: "10:36:57", prog: 0.42 },
+            { vid: "E7r0wUHrgjM", title: "Lecture 09: Memories and Consciousness", dur: "55:55", prog: 0.77 },
+            { vid: "xpfGkudyhhE", title: "New Budget Espresso King!? - HiBrew H13 Review", dur: "12:19", prog: 0.20 },
+            { vid: "E-b1-2OJu-g", title: "Smooth Piano Jazz Relaxing Music at Cofee Shop", dur: "30:10", prog: 0.60 },
+        ]: Rectangle {
+            x: i * 184px;
+            y: 28px;
+            width: 168px;
+            height: 126px;
+            transform-scale: root.pressed-continue == i && !Motion.reduced-motion ? 0.97 : 1.0;
+            animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+            VideoThumb {
+                x: 0;
+                y: 0;
+                width: 168px;
+                height: 94px;
+                radius: 14px;
+                vid: item.vid;
+                duration-text: item.dur;
+                has-progress: true;
+                progress: item.prog;
+                pressed: root.pressed-continue == i;
+            }
+
+            Text {
+                x: 0;
+                y: 104px;
+                width: 168px;
+                text: item.title;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg;
+                overflow: elide;
+            }
+        }
+    }
+
+    Reveal {
+        x: 40px;
+        y: 270px;
+        width: 720px;
+        height: 184px;
+        shown: Shell.on-screen(Route.video_library);
+        order: 2;
+
         Text {
-            x: 144px;
-            y: 136px;
-            width: 80px;
-            text: pl.count;
-            horizontal-alignment: right;
+            x: 0;
+            y: 0;
+            text: @tr("video-library" => "PLAYLISTS");
             font-family: "Inter";
             font-size: 15px;
-            font-weight: 500;
+            font-weight: 600;
+            letter-spacing: 1.4px;
             color: Theme.fg-muted;
+        }
+
+        for pl[i] in [
+            { name: @tr("video-library" => "Watch later"), count: @tr("video-library" => "12 videos"), vid: "pEK4Xjxs2Bg" },
+            { name: @tr("video-library" => "Liked"), count: @tr("video-library" => "230 videos"), vid: "t5-NlTpmOhw" },
+            { name: @tr("video-library" => "For bot: tonight"), count: @tr("video-library" => "8 videos"), vid: "L2B_g3Y505s" },
+        ]: Rectangle {
+            x: i * 248px;
+            y: 26px;
+            width: 224px;
+            height: 158px;
+            transform-scale: root.pressed-playlist == i && !Motion.reduced-motion ? 0.97 : 1.0;
+            animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+            Rectangle {
+                x: 16px;
+                y: 0;
+                width: 192px;
+                height: 108px;
+                border-radius: 14px;
+                background: Theme.fg.with-alpha(0.12);
+            }
+
+            Rectangle {
+                x: 8px;
+                y: 6px;
+                width: 208px;
+                height: 112px;
+                border-radius: 14px;
+                background: Theme.fg.with-alpha(0.20);
+            }
+
+            VideoThumb {
+                x: 0;
+                y: 12px;
+                width: 224px;
+                height: 116px;
+                radius: 14px;
+                vid: pl.vid;
+                show-badge: false;
+                pressed: root.pressed-playlist == i;
+            }
+
+            Text {
+                x: 0;
+                y: 136px;
+                width: 144px;
+                text: pl.name;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.fg;
+                overflow: elide;
+            }
+
+            Text {
+                x: 144px;
+                y: 136px;
+                width: 80px;
+                text: pl.count;
+                horizontal-alignment: right;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+            }
         }
     }
 

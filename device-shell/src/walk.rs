@@ -155,7 +155,6 @@ fn face_slug(f: FaceState) -> &'static str {
 }
 
 /// All pushed routes defined in `ui/routes.slint` (excluding `Route::None`).
-#[cfg(test)]
 pub fn all_pushed_routes() -> &'static [Route] {
     &[
         Route::Music,
@@ -888,7 +887,7 @@ fn save_png(ui: &AppWindow, path: &Path) -> Result<bool, String> {
         .take_snapshot()
         .map_err(|e| format!("Window::take_snapshot failed: {e}"))?;
     let bytes = buf.as_bytes();
-    let uniform = bytes.chunks_exact(4).all(|px| px == &bytes[..4]);
+    let uniform = bytes.as_chunks::<4>().0.iter().all(|px| px == &bytes[..4]);
 
     let file =
         File::create(path).map_err(|e| format!("failed to create {}: {e}", path.display()))?;
@@ -1030,11 +1029,8 @@ impl Runner {
                         .take()
                         .map_or_else(|| "unknown".to_owned(), |b| b.route_label());
                     let after_label = after.route_label();
-                    let filename = format!(
-                        "{idx:03}-{}-{}.png",
-                        after.file_route_slug(),
-                        spec.action
-                    );
+                    let filename =
+                        format!("{idx:03}-{}-{}.png", after.file_route_slug(), spec.action);
                     let png_path = r.out_dir.join(&filename);
                     let mut odd_notes = Vec::new();
 
@@ -1092,10 +1088,8 @@ pub fn start(
     let log_file = match File::create(&log_path) {
         Ok(f) => BufWriter::new(f),
         Err(e) => {
-            *result.borrow_mut() = Some(Err(format!(
-                "failed to create {}: {e}",
-                log_path.display()
-            )));
+            *result.borrow_mut() =
+                Some(Err(format!("failed to create {}: {e}", log_path.display())));
             let _ = slint::quit_event_loop();
             return WalkHandle {
                 _timer: Timer::default(),
@@ -1117,11 +1111,15 @@ pub fn start(
 
     let timer = Timer::default();
     let weak_runner = Rc::downgrade(&runner);
-    timer.start(TimerMode::SingleShot, Duration::from_millis(50), move || {
-        if let Some(r) = weak_runner.upgrade() {
-            Runner::pump(&r);
-        }
-    });
+    timer.start(
+        TimerMode::SingleShot,
+        Duration::from_millis(50),
+        move || {
+            if let Some(r) = weak_runner.upgrade() {
+                Runner::pump(&r);
+            }
+        },
+    );
 
     WalkHandle {
         _timer: timer,
@@ -1185,16 +1183,24 @@ mod tests {
     // Real window pointer events (not the Rust gesture callback), so the
     // Slint-side rail TouchAreas are exercised exactly as on the panel.
     fn real_drag(ui: &AppWindow, x0: f32, y0: f32, x1: f32, y1: f32) {
-        use slint::platform::{PointerEventButton, WindowEvent};
         use slint::LogicalPosition;
+        use slint::platform::{PointerEventButton, WindowEvent};
         let w = ui.window();
-        w.dispatch_event(WindowEvent::PointerPressed { position: LogicalPosition::new(x0, y0), button: PointerEventButton::Left });
+        w.dispatch_event(WindowEvent::PointerPressed {
+            position: LogicalPosition::new(x0, y0),
+            button: PointerEventButton::Left,
+        });
         for i in 1..=8 {
             advance_ms(16, true);
             let f = i as f32 / 8.0;
-            w.dispatch_event(WindowEvent::PointerMoved { position: LogicalPosition::new(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f) });
+            w.dispatch_event(WindowEvent::PointerMoved {
+                position: LogicalPosition::new(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f),
+            });
         }
-        w.dispatch_event(WindowEvent::PointerReleased { position: LogicalPosition::new(x1, y1), button: PointerEventButton::Left });
+        w.dispatch_event(WindowEvent::PointerReleased {
+            position: LogicalPosition::new(x1, y1),
+            button: PointerEventButton::Left,
+        });
         advance_ms(600, true);
     }
 
@@ -1207,39 +1213,65 @@ mod tests {
         run_on_large_stack(|| {
             let (ui, _app) = make_app();
             let route = |ui: &AppWindow| ui.global::<Shell<'_>>().get_route();
+            // Panel at x 680..800. Button centres (rail.slint): Back (713, 79),
+            // Home (767, 79); shortcuts Settings (712, 136), Controls
+            // (768, 136), Wi-Fi (712, 198), Night clock (768, 198), Timers
+            // (712, 260), Apps (768, 260).
+            const APPS: (f32, f32) = (768.0, 260.0);
 
-            // Closed: tapping where the All apps tile would be does nothing.
-            real_tap(&ui, 767.0, 221.0);
+            // Closed: tapping where the Apps shortcut would be does nothing.
+            real_tap(&ui, APPS.0, APPS.1);
             assert_eq!(route(&ui), Route::None);
 
-            // Edge swipe right-to-left opens the rail; All apps opens Apps.
+            // Edge swipe right-to-left opens the rail; Apps opens Apps.
             real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
-            real_tap(&ui, 767.0, 221.0);
+            real_tap(&ui, APPS.0, APPS.1);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::Apps);
 
-            // The rail closed itself; open it again and use Back.
+            // From Apps, Settings pushes over it; Back returns to Apps (the
+            // back stack), and Back again goes Home.
             real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
-            real_tap(&ui, 713.0, 87.0);
+            real_tap(&ui, 712.0, 136.0);
+            advance_ms(800, true);
+            assert_eq!(route(&ui), Route::SettingsWifi);
+            real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
+            real_tap(&ui, 713.0, 79.0);
+            advance_ms(800, true);
+            assert_eq!(route(&ui), Route::Apps);
+            real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
+            real_tap(&ui, 713.0, 79.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::None);
 
             // A short drag that does not pass the threshold leaves it closed.
             real_drag(&ui, 795.0, 240.0, 770.0, 240.0);
-            real_tap(&ui, 767.0, 221.0);
+            real_tap(&ui, APPS.0, APPS.1);
             assert_eq!(route(&ui), Route::None);
 
             // Open, then tap outside: closed, and the tap does not reach Home.
             real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
             real_tap(&ui, 300.0, 240.0);
-            real_tap(&ui, 767.0, 221.0);
+            real_tap(&ui, APPS.0, APPS.1);
             assert_eq!(route(&ui), Route::None);
 
-            // Recent app tile: Timers.
+            // The other navigation shortcuts.
+            for (x, y, want) in [
+                (768.0, 136.0, Route::Controls),
+                (768.0, 198.0, Route::NightClock),
+                (712.0, 260.0, Route::Timers),
+            ] {
+                real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
+                real_tap(&ui, x, y);
+                advance_ms(800, true);
+                assert_eq!(route(&ui), want);
+            }
+
+            // Home clears the whole stack in one tap.
             real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
-            real_tap(&ui, 767.0, 167.0);
+            real_tap(&ui, 767.0, 79.0);
             advance_ms(800, true);
-            assert_eq!(route(&ui), Route::Timers);
+            assert_eq!(route(&ui), Route::None);
         });
     }
 
@@ -1255,7 +1287,10 @@ mod tests {
                 "page_x = {}",
                 ui.get_page_x()
             );
-            assert_eq!(ui.global::<Shell<'_>>().get_face_state(), FaceState::Listening);
+            assert_eq!(
+                ui.global::<Shell<'_>>().get_face_state(),
+                FaceState::Listening
+            );
 
             swipe(&ui, 100.0, 240.0, 650.0, 240.0);
             assert!(ui.get_page_x().abs() < 1.0, "page_x = {}", ui.get_page_x());
@@ -1298,38 +1333,92 @@ mod tests {
             let (ui, _app) = make_app();
 
             let main_taps: &[(Route, &[(f32, f32)])] = &[
-                (Route::Music, &[(636.0, 52.0), (104.0, 180.0), (662.0, 434.0)]),
-                (Route::Timers, &[(442.0, 342.0), (568.0, 342.0), (704.0, 342.0)]),
+                (
+                    Route::Music,
+                    &[(636.0, 52.0), (104.0, 180.0), (662.0, 434.0)],
+                ),
+                (
+                    Route::Timers,
+                    &[(442.0, 342.0), (568.0, 342.0), (704.0, 342.0)],
+                ),
                 (Route::Weather, &[(400.0, 240.0)]),
                 (Route::Alarm, &[(200.0, 410.0)]),
-                (Route::Controls, &[(138.0, 176.0), (346.0, 176.0), (532.0, 200.0)]),
+                (
+                    Route::Controls,
+                    &[(138.0, 176.0), (346.0, 176.0), (532.0, 200.0)],
+                ),
                 (Route::Day, &[(124.0, 404.0), (302.0, 404.0)]),
                 (Route::NightClock, &[]),
-                (Route::NowPlaying, &[(564.0, 332.0), (672.0, 332.0), (600.0, 232.0)]),
-                (Route::Album, &[(520.0, 67.0), (110.0, 424.0), (220.0, 424.0)]),
-                (Route::Queue, &[(558.0, 52.0), (698.0, 52.0), (400.0, 186.0)]),
-                (Route::Lyrics, &[(400.0, 140.0), (400.0, 320.0), (480.0, 421.0)]),
-                (Route::MusicSearch, &[(730.0, 58.0), (137.0, 124.0), (560.0, 224.0)]),
-                (Route::VideoHome, &[(153.0, 112.0), (216.0, 280.0), (216.0, 455.0)]),
+                (
+                    Route::NowPlaying,
+                    &[(564.0, 332.0), (672.0, 332.0), (600.0, 232.0)],
+                ),
+                (
+                    Route::Album,
+                    &[(520.0, 67.0), (110.0, 424.0), (220.0, 424.0)],
+                ),
+                (
+                    Route::Queue,
+                    &[(558.0, 52.0), (698.0, 52.0), (400.0, 186.0)],
+                ),
+                (
+                    Route::Lyrics,
+                    &[(400.0, 140.0), (400.0, 320.0), (480.0, 421.0)],
+                ),
+                (
+                    Route::MusicSearch,
+                    &[(730.0, 58.0), (137.0, 124.0), (560.0, 224.0)],
+                ),
+                (
+                    Route::VideoHome,
+                    &[(153.0, 112.0), (216.0, 280.0), (216.0, 455.0)],
+                ),
                 (Route::VideoSearch, &[(156.0, 124.0), (400.0, 209.0)]),
-                (Route::VideoSubscriptions, &[(86.0, 135.0), (720.0, 52.0), (152.0, 320.0)]),
-                (Route::VideoChannel, &[(690.0, 170.0), (174.0, 230.0), (294.0, 230.0)]),
-                (Route::VideoShorts, &[(576.0, 148.0), (72.0, 280.0), (72.0, 204.0)]),
+                (
+                    Route::VideoSubscriptions,
+                    &[(86.0, 135.0), (720.0, 52.0), (152.0, 320.0)],
+                ),
+                (
+                    Route::VideoChannel,
+                    &[(690.0, 170.0), (174.0, 230.0), (294.0, 230.0)],
+                ),
+                (
+                    Route::VideoShorts,
+                    &[(576.0, 148.0), (72.0, 280.0), (72.0, 204.0)],
+                ),
                 (Route::VideoLibrary, &[(124.0, 170.0), (152.0, 375.0)]),
-                (Route::VideoPlayer, &[(404.0, 208.0), (300.0, 208.0), (670.0, 426.0)]),
-                (Route::VideoSettings, &[(576.0, 120.0), (576.0, 178.0), (576.0, 288.0)]),
-                (Route::VideoWatch, &[(370.0, 350.0), (70.0, 418.0), (616.0, 102.0)]),
-                (Route::VideoComments, &[(695.0, 57.0), (560.0, 136.0), (562.0, 416.0)]),
+                (
+                    Route::VideoPlayer,
+                    &[(404.0, 208.0), (300.0, 208.0), (670.0, 426.0)],
+                ),
+                (
+                    Route::VideoSettings,
+                    &[(576.0, 120.0), (576.0, 178.0), (576.0, 288.0)],
+                ),
+                (
+                    Route::VideoWatch,
+                    &[(370.0, 350.0), (70.0, 418.0), (616.0, 102.0)],
+                ),
+                (
+                    Route::VideoComments,
+                    &[(695.0, 57.0), (560.0, 136.0), (562.0, 416.0)],
+                ),
                 (Route::VideoSummary, &[(302.0, 418.0), (588.0, 133.0)]),
                 (Route::Apps, &[(88.0, 174.0), (62.0, 50.0), (402.0, 450.0)]),
                 (Route::Store, &[(734.0, 52.0), (336.0, 326.0)]),
                 (Route::AppDetail, &[(234.0, 188.0)]),
                 (Route::ShoppingList, &[(268.0, 132.0), (268.0, 324.0)]),
-                (Route::Converter, &[(160.0, 108.0), (710.0, 410.0), (494.0, 334.0)]),
+                (
+                    Route::Converter,
+                    &[(160.0, 108.0), (710.0, 410.0), (494.0, 334.0)],
+                ),
                 (Route::Message, &[(658.0, 80.0)]),
                 (Route::Offline, &[(281.0, 374.0), (511.0, 374.0)]),
                 (Route::Setup, &[(608.0, 240.0), (150.0, 422.0)]),
-                (Route::SettingsWifi, &[(700.0, 53.0), (538.0, 241.0), (538.0, 373.0)]),
+                (
+                    Route::SettingsWifi,
+                    &[(700.0, 53.0), (538.0, 241.0), (538.0, 373.0)],
+                ),
                 (Route::SettingsSound, &[(550.0, 134.0), (538.0, 271.0)]),
                 (Route::SettingsDisplay, &[(538.0, 140.0), (686.0, 140.0)]),
                 (Route::SettingsVoice, &[(538.0, 140.0), (538.0, 207.0)]),

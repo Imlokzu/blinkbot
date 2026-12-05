@@ -143,6 +143,8 @@ export component VideoCard inherits Rectangle {
 
     width: root.card-width;
     height: root.show-meta ? (root.thumb-h + 78px) : root.thumb-h;
+    transform-scale: root.pressed && !Motion.reduced-motion ? 0.97 : 1.0;
+    animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
 
     VideoThumb {
         x: 0;
@@ -368,9 +370,30 @@ export component VideoChip inherits Rectangle {
     in property <string> label;
     in property <bool> active: false;
     in property <length> chip-height: 40px;
+    in property <bool> sliding-pill: false;
+
+    property <bool> pressed: false;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed = false;
+        }
+    }
+
+    public function pulse() {
+        if !Motion.reduced-motion {
+            root.pressed = true;
+            press-timer.running = true;
+        }
+    }
 
     height: root.chip-height;
     width: max(50px, lbl.preferred-width + 28px);
+    transform-scale: root.pressed && !Motion.reduced-motion ? 0.96 : 1.0;
+    animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
 
     Rectangle {
         width: parent.width;
@@ -382,7 +405,7 @@ export component VideoChip inherits Rectangle {
         animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
     }
 
-    Rectangle {
+    if !root.sliding-pill: Rectangle {
         width: parent.width;
         height: parent.height;
         border-radius: parent.height / 2;
@@ -403,6 +426,7 @@ export component VideoChip inherits Rectangle {
         font-size: 15px;
         font-weight: root.active ? 600 : 500;
         color: root.active ? Theme.on-solid : Theme.fg;
+        animate color { duration: Motion.snappy; easing: Motion.ease-snappy; }
     }
 }
 
@@ -589,6 +613,7 @@ export component VideoPlayerBar inherits Rectangle {
     property <length> knob-d: root.scrub-active ? 22px : 16px;
     property <bool> next-pressed: false;
     property <bool> volume-pressed: false;
+    property <bool> captions-pressed: false;
     property <bool> speed-pressed: false;
     property <bool> sliders-pressed: false;
 
@@ -599,6 +624,7 @@ export component VideoPlayerBar inherits Rectangle {
             self.running = false;
             root.next-pressed = false;
             root.volume-pressed = false;
+            root.captions-pressed = false;
             root.speed-pressed = false;
             root.sliders-pressed = false;
         }
@@ -614,6 +640,13 @@ export component VideoPlayerBar inherits Rectangle {
     public function pulse-volume() {
         if !Motion.reduced-motion {
             root.volume-pressed = true;
+            press-timer.running = true;
+        }
+    }
+
+    public function pulse-captions() {
+        if !Motion.reduced-motion {
+            root.captions-pressed = true;
             press-timer.running = true;
         }
     }
@@ -790,12 +823,22 @@ export component VideoPlayerBar inherits Rectangle {
         }
     }
 
-    VideoIcon {
-        x: 578px;
-        y: 22px;
-        kind: VideoIconKind.captions;
-        color: root.captions-on ? #ffffff : #ffffff66;
-        weight: 2.0px;
+    Rectangle {
+        x: 572px;
+        y: 16px;
+        width: 36px;
+        height: 36px;
+        border-radius: 18px;
+        background: root.captions-pressed ? #ffffff33 : transparent;
+        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+        VideoIcon {
+            x: 6px;
+            y: 6px;
+            kind: VideoIconKind.captions;
+            color: root.captions-on ? #ffffff : #ffffff66;
+            weight: 2.0px;
+        }
     }
 
     Rectangle {

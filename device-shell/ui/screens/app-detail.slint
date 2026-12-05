@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
-import { Motion } from "../motion.slint";
+import { Motion, Reveal } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { GlassPanel } from "../glass.slint";
 import {
     AppsBackdropScrim,
@@ -36,201 +38,237 @@ export component AppDetailScreen inherits Rectangle {
         scrim-alpha: 0.55;
     }
 
-    back-btn := AppsGlassButton {
+    header-band := Reveal {
         x: 40px;
         y: 24px;
         width: 44px;
         height: 44px;
-        plate: root.plate;
-        has-icon: true;
-        icon: AppsIconKind.back;
+        shown: Shell.on-screen(Route.app_detail);
+        order: 0;
+
+        back-btn := AppsGlassButton {
+            x: 0px;
+            y: 0px;
+            width: 44px;
+            height: 44px;
+            plate: root.plate;
+            has-icon: true;
+            icon: AppsIconKind.back;
+        }
     }
 
-    AppIconDisc {
+    hero-band := Reveal {
         x: 40px;
         y: 92px;
-        size: 104px;
-        icon-source: @image-url("../assets/app-icons/checklist.png");
-    }
-
-    Text {
-        x: 164px;
-        y: 98px;
-        text: @tr("app-detail" => "Shopping list");
-        font-family: "Inter";
-        font-size: 28px;
-        font-weight: 600;
-        letter-spacing: -0.8px;
-        color: Theme.fg;
-    }
-
-    Text {
-        x: 164px;
-        y: 138px;
-        text: @tr("app-detail" => "Blink · Utilities · 120 KB");
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: 500;
-        color: Theme.fg-muted;
-    }
-
-    install-btn := AppsSolidButton {
-        x: 164px;
-        y: 164px;
-        width: 140px;
-        height: 48px;
-        font-size: 16px;
-        label: root.install-state == 2 ? @tr("app-detail" => "Open") : @tr("app-detail" => "Install");
-        loading: root.install-state == 1;
-        progress: root.install-prog;
-    }
-
-    Text {
-        x: 40px;
-        y: 228px;
         width: 340px;
-        text: @tr("app-detail" => "A list managed by the bot. Say \"add milk\" and it's already there. Check off items with your finger, synced with your phone.");
-        font-family: "Inter";
-        font-size: 17px;
-        font-weight: 400;
-        color: Theme.fg-muted;
-        wrap: word-wrap;
+        height: 340px;
+        shown: Shell.on-screen(Route.app_detail);
+        order: 1;
+
+        AppIconDisc {
+            x: 0px;
+            y: 0px;
+            size: 104px;
+            icon-source: @image-url("../assets/app-icons/checklist.png");
+        }
+
+        Text {
+            x: 124px;
+            y: 6px;
+            text: @tr("app-detail" => "Shopping list");
+            font-family: "Inter";
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.8px;
+            color: Theme.fg;
+        }
+
+        Text {
+            x: 124px;
+            y: 46px;
+            text: @tr("app-detail" => "Blink · Utilities · 120 KB");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+
+        install-btn := AppsSolidButton {
+            x: 124px;
+            y: 72px;
+            width: 140px;
+            height: 48px;
+            font-size: 16px;
+            label: root.install-state == 2 ? @tr("app-detail" => "Open") : @tr("app-detail" => "Install");
+            loading: root.install-state == 1;
+            progress: root.install-prog;
+        }
+
+        Text {
+            x: 0px;
+            y: 136px;
+            width: 340px;
+            text: @tr("app-detail" => "A list managed by the bot. Say \"add milk\" and it's already there. Check off items with your finger, synced with your phone.");
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: 400;
+            color: Theme.fg-muted;
+            wrap: word-wrap;
+        }
     }
 
     // Right column: Screenshots
-    Text {
+    Reveal {
         x: 416px;
         y: 40px;
-        text: @tr("app-detail" => "SCREENSHOTS");
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: 1.4px;
-        color: Theme.fg-muted;
-    }
+        width: 344px;
+        height: 130px;
+        shown: Shell.on-screen(Route.app_detail);
+        order: 2;
 
-    for shot[i] in [
-        { filled: 2, w0: 70px, w1: 93px, w2: 116px, w3: 89px },
-        { filled: 1, w0: 87px, w1: 110px, w2: 83px, w3: 106px },
-    ]: GlassPanel {
-        x: 416px + i * 176px;
-        y: 68px;
-        width: 164px;
-        height: 98px;
-        radius: 14px;
-        depth: false;
-        plate: root.plate;
+        Text {
+            x: 0px;
+            y: 0px;
+            text: @tr("app-detail" => "SCREENSHOTS");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 1.4px;
+            color: Theme.fg-muted;
+        }
 
-        for row[r] in [
-            { w: shot.w0 },
-            { w: shot.w1 },
-            { w: shot.w2 },
-            { w: shot.w3 },
-        ]: Rectangle {
-            x: 14px;
-            y: 14px + r * 20px;
-            width: 136px;
-            height: 10px;
+        for shot[i] in [
+            { filled: 2, w0: 70px, w1: 93px, w2: 116px, w3: 89px },
+            { filled: 1, w0: 87px, w1: 110px, w2: 83px, w3: 106px },
+        ]: GlassPanel {
+            x: i * 176px;
+            y: 28px;
+            width: 164px;
+            height: 98px;
+            radius: 14px;
+            depth: false;
+            plate: root.plate;
 
-            Rectangle {
-                x: 0;
-                y: 0;
-                width: 10px;
+            for row[r] in [
+                { w: shot.w0 },
+                { w: shot.w1 },
+                { w: shot.w2 },
+                { w: shot.w3 },
+            ]: Rectangle {
+                x: 14px;
+                y: 14px + r * 20px;
+                width: 136px;
                 height: 10px;
-                border-radius: 5px;
-                background: r < shot.filled ? Theme.fg : transparent;
-                border-width: r < shot.filled ? 0px : 1.5px;
-                border-color: Theme.fg-muted;
-            }
 
-            Rectangle {
-                x: 18px;
-                y: 3px;
-                width: row.w;
-                height: 4px;
-                border-radius: 2px;
-                background: Theme.fg-faint;
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 5px;
+                    background: r < shot.filled ? Theme.fg : transparent;
+                    border-width: r < shot.filled ? 0px : 1.5px;
+                    border-color: Theme.fg-muted;
+                }
+
+                Rectangle {
+                    x: 18px;
+                    y: 3px;
+                    width: row.w;
+                    height: 4px;
+                    border-radius: 2px;
+                    background: Theme.fg-faint;
+                }
             }
         }
     }
 
     // Right column: Permissions
-    Text {
+    Reveal {
         x: 416px;
         y: 196px;
-        text: @tr("app-detail" => "WHAT THE APP CAN SEE");
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: 1.4px;
-        color: Theme.fg-muted;
-    }
-
-    for perm[i] in [
-        {
-            icon: AppsIconKind.mic,
-            name: @tr("app-detail" => "Microphone"),
-            note: @tr("app-detail" => "No — commands go through the bot"),
-        },
-        {
-            icon: AppsIconKind.globe,
-            name: @tr("app-detail" => "Internet"),
-            note: @tr("app-detail" => "Phone sync only"),
-        },
-        {
-            icon: AppsIconKind.alarm,
-            name: @tr("app-detail" => "Reminders"),
-            note: @tr("app-detail" => "Yes, when you ask"),
-        },
-    ]: GlassPanel {
-        x: 416px;
-        y: 228px + i * 72px;
         width: 344px;
-        height: 62px;
-        radius: 20px;
-        depth: false;
-        plate: root.plate;
-
-        AppsIcon {
-            x: 18px;
-            y: 19px;
-            kind: perm.icon;
-            color: Theme.fg;
-            weight: 1.7px;
-        }
+        height: 248px;
+        shown: Shell.on-screen(Route.app_detail);
+        order: 3;
 
         Text {
-            x: 56px;
-            y: 9px;
-            width: 272px;
-            text: perm.name;
-            font-family: "Inter";
-            font-size: 16px;
-            font-weight: 600;
-            color: Theme.fg;
-            overflow: elide;
-        }
-
-        Text {
-            x: 56px;
-            y: 32px;
-            width: 272px;
-            text: perm.note;
+            x: 0px;
+            y: 0px;
+            text: @tr("app-detail" => "WHAT THE APP CAN SEE");
             font-family: "Inter";
             font-size: 15px;
-            font-weight: 500;
+            font-weight: 600;
+            letter-spacing: 1.4px;
             color: Theme.fg-muted;
-            overflow: elide;
+        }
+
+        for perm[i] in [
+            {
+                icon: AppsIconKind.mic,
+                name: @tr("app-detail" => "Microphone"),
+                note: @tr("app-detail" => "No — commands go through the bot"),
+            },
+            {
+                icon: AppsIconKind.globe,
+                name: @tr("app-detail" => "Internet"),
+                note: @tr("app-detail" => "Phone sync only"),
+            },
+            {
+                icon: AppsIconKind.alarm,
+                name: @tr("app-detail" => "Reminders"),
+                note: @tr("app-detail" => "Yes, when you ask"),
+            },
+        ]: GlassPanel {
+            x: 0px;
+            y: 32px + i * 72px;
+            width: 344px;
+            height: 62px;
+            radius: 20px;
+            depth: false;
+            plate: root.plate;
+
+            AppsIcon {
+                x: 18px;
+                y: 19px;
+                kind: perm.icon;
+                color: Theme.fg;
+                weight: 1.7px;
+            }
+
+            Text {
+                x: 56px;
+                y: 9px;
+                width: 272px;
+                text: perm.name;
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: 600;
+                color: Theme.fg;
+                overflow: elide;
+            }
+
+            Text {
+                x: 56px;
+                y: 32px;
+                width: 272px;
+                text: perm.note;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
         }
     }
 
     public function tapped(x: length, y: length) {
-        if x >= back-btn.x && x < back-btn.x + back-btn.width
-            && y >= back-btn.y && y < back-btn.y + back-btn.height {
+        if x >= header-band.x + back-btn.x && x < header-band.x + back-btn.x + back-btn.width
+            && y >= header-band.y + back-btn.y && y < header-band.y + back-btn.y + back-btn.height {
             back-btn.pulse();
             root.back();
-        } else if x >= install-btn.x && x < install-btn.x + install-btn.width
-            && y >= install-btn.y && y < install-btn.y + install-btn.height {
+        } else if x >= hero-band.x + install-btn.x && x < hero-band.x + install-btn.x + install-btn.width
+            && y >= hero-band.y + install-btn.y && y < hero-band.y + install-btn.y + install-btn.height {
             install-btn.pulse();
             if root.install-state == 0 {
                 root.install-prog = 0.0;

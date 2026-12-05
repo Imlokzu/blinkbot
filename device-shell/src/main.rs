@@ -2,6 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 mod app;
+mod bench;
 mod clock;
 mod gesture;
 mod nav;
@@ -12,6 +13,7 @@ slint::include_modules!();
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut walk_dir: Option<std::path::PathBuf> = None;
+    let mut bench = false;
     let mut remaining_args = Vec::new();
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -23,6 +25,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 )
             })?;
             walk_dir = Some(std::path::PathBuf::from(dir));
+        } else if arg == "--bench" {
+            bench = true;
         } else {
             remaining_args.push(arg);
         }
@@ -39,14 +43,69 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _app = app::wire(&ui, &opt);
 
     let screenshot_result = Rc::new(RefCell::new(None));
-    let _screenshot_timer = opt.screenshot.as_ref().map(|(_, path)| {
-        app::schedule_screenshot(&ui, path.clone(), Rc::clone(&screenshot_result))
+    let _screenshot_timer = opt
+        .screenshot
+        .as_ref()
+        .filter(|(t, _)| *t != app::ScreenshotTarget::Swap)
+        .map(|(target, path)| {
+            app::schedule_screenshot(&ui, *target, path.clone(), Rc::clone(&screenshot_result))
+        });
+
+    // `--screenshot rail`: pull the rail open shortly after start, so the
+    // 600 ms screenshot delay catches it settled.
+    let _rail_timer = matches!(opt.screenshot, Some((app::ScreenshotTarget::Rail, _))).then(|| {
+        let ui_weak = slint::ComponentHandle::as_weak(&ui);
+        let t = slint::Timer::default();
+        t.start(
+            slint::TimerMode::SingleShot,
+            std::time::Duration::from_millis(60),
+            move || {
+                if let Some(ui) = ui_weak.upgrade() {
+                    bench::open_rail(&ui);
+                }
+            },
+        );
+        t
+    });
+
+    // `--screenshot swap`: push Timers over Music, then capture ~90 ms
+    // later, mid-flight. The capture timer starts only after the navigation
+    // (startup can delay the first timers by hundreds of ms).
+    let swap_shot: Rc<RefCell<Option<slint::Timer>>> = Rc::new(RefCell::new(None));
+    let _swap_timer = matches!(opt.screenshot, Some((app::ScreenshotTarget::Swap, _))).then(|| {
+        let ui_weak = slint::ComponentHandle::as_weak(&ui);
+        let path = opt
+            .screenshot
+            .as_ref()
+            .map(|(_, p)| p.clone())
+            .unwrap_or_default();
+        let result = Rc::clone(&screenshot_result);
+        let holder = Rc::clone(&swap_shot);
+        let t = slint::Timer::default();
+        t.start(
+            slint::TimerMode::SingleShot,
+            std::time::Duration::from_millis(300),
+            move || {
+                if let Some(ui) = ui_weak.upgrade() {
+                    ui.invoke_navigate(Route::Timers);
+                    *holder.borrow_mut() = Some(app::schedule_screenshot(
+                        &ui,
+                        app::ScreenshotTarget::Swap,
+                        path.clone(),
+                        Rc::clone(&result),
+                    ));
+                }
+            },
+        );
+        t
     });
 
     let walk_result = Rc::new(RefCell::new(None));
     let _walk_handle = walk_dir
         .as_ref()
         .map(|dir| walk::start(&ui, dir.clone(), Rc::clone(&walk_result)));
+
+    let _bench_handle = bench.then(|| bench::start(&ui));
 
     ui.run()?;
 

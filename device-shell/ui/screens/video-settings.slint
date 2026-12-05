@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
-import { Motion } from "../motion.slint";
+import { Motion, Reveal } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { VideoAssets } from "../widgets/video/assets.slint";
 import { VideoState } from "../widgets/video/state.slint";
 import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
@@ -15,9 +17,11 @@ export component VideoSettingsScreen inherits Rectangle {
     callback back();
 
     // 0 = main list, 1 = quality, 2 = speed, 3 = subtitles.
+    property <bool> on-screen: Shell.on-screen(Route.video_settings);
     property <int> sub-page: 0;
     property <int> pressed-row: -1;
     property <int> pressed-sub: -1;
+    property <bool> sub-back-pressed: false;
     property <bool> scrub-active: false;
 
     changed visible => {
@@ -33,6 +37,7 @@ export component VideoSettingsScreen inherits Rectangle {
             self.running = false;
             root.pressed-row = -1;
             root.pressed-sub = -1;
+            root.sub-back-pressed = false;
             root.scrub-active = false;
         }
     }
@@ -77,47 +82,83 @@ export component VideoSettingsScreen inherits Rectangle {
         background: @linear-gradient(180deg, #00000000 0%, #000000d9 100%);
     }
 
+    // Scrim behind the right-hand settings sheet: fades in, same 35% as the
+    // approved design.
     Rectangle {
         width: 100%;
         height: 100%;
         background: #00000059;
+        opacity: root.on-screen ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate opacity {
+            duration: root.on-screen ? Motion.standard : 0ms;
+            easing: Motion.ease-snappy;
+        }
     }
 
-    bar := VideoPlayerBar {
+    Reveal {
         x: 24px;
         y: 392px;
-        progress: VideoState.progress;
-        buffered: VideoState.buffered;
-        duration-secs: VideoState.duration-secs;
-        sponsorblock-on: VideoState.sponsorblock-on;
-        captions-on: VideoState.captions-on;
-        muted: VideoState.muted;
-        speed-label: VideoState.speed-label();
-        scrub-active: root.scrub-active;
+        width: 752px;
+        height: 68px;
+        shown: root.on-screen;
+        order: 0;
+
+        bar := VideoPlayerBar {
+            x: 0;
+            y: 0;
+            progress: VideoState.progress;
+            buffered: VideoState.buffered;
+            duration-secs: VideoState.duration-secs;
+            sponsorblock-on: VideoState.sponsorblock-on;
+            captions-on: VideoState.captions-on;
+            muted: VideoState.muted;
+            speed-label: VideoState.speed-label();
+            scrub-active: root.scrub-active;
+        }
     }
 
-    // Static shadow caster kept separate from the clipped sheet so 40 px blur never re-renders on sub-page slide.
+    // Settings sheet slides in from the right (x +380 -> 0, standard) over the scrim.
     Rectangle {
-        x: 392px;
+        x: root.on-screen || Motion.reduced-motion ? 392px : 392px + 380px;
         y: 32px;
         width: 368px;
         height: 352px;
-        border-radius: 28px;
-        background: #1c1c1f;
-        drop-shadow-color: #00000099;
-        drop-shadow-blur: 40px;
-        drop-shadow-offset-y: 16px;
-    }
+        opacity: root.on-screen ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
 
-    // Settings sheet (368x352 at x=392, y=32, r=28).
-    Rectangle {
-        x: 392px;
-        y: 32px;
-        width: 368px;
-        height: 352px;
-        border-radius: 28px;
-        background: #1c1c1f;
-        clip: true;
+        animate x {
+            duration: root.on-screen ? (Motion.reduced-motion ? 0ms : Motion.standard) : 0ms;
+            easing: Motion.ease-standard;
+        }
+        animate opacity {
+            duration: root.on-screen ? Motion.standard : 0ms;
+            easing: Motion.ease-snappy;
+        }
+
+        // Static shadow caster kept separate from the clipped sheet so 40 px blur never re-renders on sub-page slide.
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: 368px;
+            height: 352px;
+            border-radius: 28px;
+            background: #1c1c1f;
+            drop-shadow-color: #00000099;
+            drop-shadow-blur: 40px;
+            drop-shadow-offset-y: 16px;
+        }
+
+        // Settings sheet (368x352 at x=392, y=32, r=28).
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: 368px;
+            height: 352px;
+            border-radius: 28px;
+            background: #1c1c1f;
+            clip: true;
 
         // Main settings page.
         Rectangle {
@@ -255,12 +296,22 @@ export component VideoSettingsScreen inherits Rectangle {
                 easing: Motion.ease-snappy;
             }
 
-            VideoIcon {
-                x: 18px;
-                y: 20px;
-                kind: VideoIconKind.back;
-                color: #ffffff;
-                weight: 2.0px;
+            Rectangle {
+                x: 12px;
+                y: 14px;
+                width: 36px;
+                height: 36px;
+                border-radius: 18px;
+                background: root.sub-back-pressed ? #ffffff24 : transparent;
+                animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+                VideoIcon {
+                    x: 6px;
+                    y: 6px;
+                    kind: VideoIconKind.back;
+                    color: #ffffff;
+                    weight: 2.0px;
+                }
             }
 
             Text {
@@ -408,6 +459,7 @@ export component VideoSettingsScreen inherits Rectangle {
                 }
             }
         }
+        }
     }
 
     public function tapped(x: length, y: length) {
@@ -433,6 +485,10 @@ export component VideoSettingsScreen inherits Rectangle {
                 }
             } else {
                 if y < 94px && x < 540px {
+                    if !Motion.reduced-motion {
+                        root.sub-back-pressed = true;
+                        press-timer.running = true;
+                    }
                     root.sub-page = 0;
                 } else if root.sub-page == 1 && y >= 94px && y < 318px {
                     let pick = clamp(floor((y - 94px) / 56px), 0, 3);
@@ -469,6 +525,7 @@ export component VideoSettingsScreen inherits Rectangle {
                 bar.pulse-volume();
                 VideoState.muted = !VideoState.muted;
             } else if x >= 594px && x < 638px {
+                bar.pulse-captions();
                 VideoState.toggle-captions();
             } else if x >= 640px && x < 700px {
                 bar.pulse-speed();

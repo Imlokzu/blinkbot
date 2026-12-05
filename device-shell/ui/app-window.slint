@@ -6,7 +6,7 @@ import "assets/fonts/Inter-Medium.ttf";
 import "assets/fonts/Inter-SemiBold.ttf";
 import { Theme } from "theme.slint";
 import { Motion } from "motion.slint";
-import { Shell } from "shell.slint";
+import { Shell, Navigator } from "shell.slint";
 import { Route } from "routes.slint";
 import { BackdropLayer } from "backdrop.slint";
 import { FrostPlate } from "glass.slint";
@@ -17,7 +17,7 @@ import { FaceScreen } from "screens/face-screen.slint";
 import { Rail } from "widgets/rail/rail.slint";
 
 // Globals Rust writes. One re-export per screen data global.
-export { Theme, Shell, HomeData, Route }
+export { Theme, Shell, Navigator, HomeData, Route }
 export { FaceState } from "face.slint";
 
 // The window: a fixed 800x480 design canvas, the static backdrop, the
@@ -30,6 +30,9 @@ export component AppWindow inherits Window {
     in property <length> page-x: 0px;          // 0 = Home, -800 = Face
     in property <length> push-x: 800px;        // 0 = pushed screen fully in
     in property <bool> reduced-motion: false;
+    // Bench only (src/bench.rs): dirty the whole canvas every frame so the
+    // software renderer repaints everything, like the GL renderer on the Pi.
+    in property <bool> bench-full-repaint: false;
 
     // Raw pointer samples -> Rust gesture recogniser. kind: 0 down, 1 move,
     // 2 up, 3 cancel. Coordinates are design-canvas pixels.
@@ -46,8 +49,24 @@ export component AppWindow inherits Window {
     height: 480px;
     background: black;
 
+    // Rust sets reduced-motion on the window; the Motion global (not
+    // exported to Rust, it holds easings) follows it.
+    init => { Motion.reduced-motion = root.reduced-motion; }
+    changed reduced-motion => { Motion.reduced-motion = self.reduced-motion; }
+
     // 0..1: how far the pager is towards the face page.
     property <float> progress: clamp(-root.page-x / Theme.design-w, 0, 1);
+
+    // Pushed sheet geometry (MOTION-PASS §1). push-t: 0 = sheet fully in,
+    // 1 = gone. While the sheet is in motion the pager underneath drifts
+    // left at 0.3x and dims; once the sheet covers the canvas the pager and
+    // the window backdrop are not drawn at all (the sheet has its own).
+    // Reduced motion: the sheet does not travel, it cross-fades.
+    property <float> push-t: clamp(root.push-x / Theme.design-w, 0, 1);
+    property <bool> sheet-on: root.push-t < 0.999;
+    property <bool> covered: root.push-t < 0.0005;
+    property <length> sheet-x: Motion.reduced-motion ? 0px : root.push-x;
+    property <length> under-shift: Motion.reduced-motion ? 0px : (root.push-x - Theme.design-w) * 0.3;
 
     tapped(x, y) => {
         if Shell.route != Route.none {
@@ -67,14 +86,14 @@ export component AppWindow inherits Window {
         clip: true;
 
         // One backdrop for the whole canvas: the scene never slides.
-        BackdropLayer { }
+        BackdropLayer { visible: !root.covered; }
 
         home := HomeScreen {
-            x: root.page-x;
+            x: root.page-x + root.under-shift;
             width: Theme.design-w;
             height: Theme.design-h;
-            // Off-screen pages are not painted (MOTION §7 overdraw).
-            visible: root.page-x > -Theme.design-w + 1px;
+            // Off-screen and covered pages are not painted (MOTION §7 overdraw).
+            visible: !root.covered && root.page-x > -Theme.design-w + 1px;
             plate: Theme.dark ? @image-url("assets/glass-dark-800x480.png") : @image-url("assets/glass-light-800x480.png");
             open-face => { root.open-face(); }
             navigate(r) => { root.navigate(r); }
@@ -83,7 +102,7 @@ export component AppWindow inherits Window {
         // The listening scrim fades in with the swipe progress instead of
         // sliding in with a hard edge (MOTION: scrim 0 -> 1 with the
         // transition). It is window-anchored, like every plate.
-        if root.progress > 0.001: FrostPlate {
+        if root.progress > 0.001 && !root.covered: FrostPlate {
             width: Theme.design-w;
             height: Theme.design-h;
             opacity: root.progress;
@@ -91,25 +110,40 @@ export component AppWindow inherits Window {
         }
 
         face-page := FaceScreen {
-            x: root.page-x + Theme.design-w;
+            x: root.page-x + Theme.design-w + root.under-shift;
             width: Theme.design-w;
             height: Theme.design-h;
-            visible: root.progress > 0.001;
+            visible: !root.covered && root.progress > 0.001;
             plate: Theme.dark ? @image-url("assets/glass-face-dark-800x480.png") : @image-url("assets/glass-face-light-800x480.png");
             cancel => { root.cancel(); }
+        }
+
+        // Dims the pager while a sheet is over it (never when covered).
+        if root.sheet-on && !root.covered && !Motion.reduced-motion: Rectangle {
+            width: Theme.design-w;
+            height: Theme.design-h;
+            background: #000000;
+            opacity: 0.35 * (1 - root.push-t);
+        }
+
+        // The sheet's soft left edge: a 32 px gradient instead of a live
+        // 30 px blur of an 800x480 shadow (MOTION-PASS §3).
+        if root.sheet-on && !root.covered && !Motion.reduced-motion: Rectangle {
+            x: root.sheet-x - 32px;
+            width: 32px;
+            height: Theme.design-h;
+            background: @linear-gradient(90deg, #00000000 0%, #0000004d 100%);
         }
 
         // Pushed screens: an opaque sheet of backdrop + content sliding in
         // from the right (finger-tracked back swipe from the left edge).
         Rectangle {
-            visible: root.push-x < Theme.design-w - 1px;
-            x: root.push-x;
-            background: black;
+            visible: root.sheet-on;
+            x: root.sheet-x;
+            opacity: Motion.reduced-motion ? 1 - root.push-t : 1;
             width: Theme.design-w;
             height: Theme.design-h;
             clip: true;
-            drop-shadow-color: #00000080;
-            drop-shadow-blur: 30px;
             BackdropLayer { x: -parent.x; }
             router := Router {
                 width: Theme.design-w;
@@ -124,7 +158,9 @@ export component AppWindow inherits Window {
         // reference screens, so the bar shows only on the Home/Face pager.
         StatusBar {
             x: 0; y: 0;
-            visible: Shell.route == Route.none;
+            // Fades with the sheet instead of popping (it never slides).
+            opacity: root.push-t;
+            visible: root.push-t > 0.01;
         }
 
         // Full-canvas gesture surface, above everything. Rust decides what a
@@ -152,6 +188,10 @@ export component AppWindow inherits Window {
             back => { root.back(); }
             open-face => { root.open-face(); }
             cancel => { root.cancel(); }
+        }
+
+        if root.bench-full-repaint: Rectangle {
+            background: mod(animation-tick() / 1ms, 2) < 1 ? #00000000 : #00000001;
         }
     }
 }

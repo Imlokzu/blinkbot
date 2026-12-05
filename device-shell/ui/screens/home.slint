@@ -6,6 +6,7 @@ import { NowPlayingWidget } from "../widgets/now-playing.slint";
 import { WeatherWidget } from "../widgets/weather.slint";
 import { TimerWidget } from "../widgets/timer.slint";
 import { FaceWidget } from "../widgets/face-widget.slint";
+import { MusicState } from "../widgets/music/state.slint";
 
 // Data only Home shows. Rust (src/screens/home.rs) writes it.
 export global HomeData {
@@ -15,9 +16,6 @@ export global HomeData {
     in property <string> h1: "4";
     in property <string> m0: "3";
     in property <string> m1: "2";
-    in property <string> now-title: "Says";
-    in property <string> now-artist: "Nils Frahm";
-    in property <float> now-progress: 0.6;
     in property <string> weather-temp: "3°";
     in property <string> weather-range: "+4°/−1°";
     in property <string> timer-remaining: "12:40";
@@ -31,6 +29,15 @@ export component HomeScreen inherits Rectangle {
     in property <image> plate;
     callback navigate(Route);
     callback open-face();
+
+    // Keeps the card's progress moving while Home is the visible page (the
+    // music screens tick it themselves while they are open). 1 Hz: the bar
+    // is 96 px for a 3-4 minute track, a faster tick would only add frames.
+    Timer {
+        interval: 1s;
+        running: root.visible && MusicState.playing;
+        triggered => { MusicState.tick(1.0); }
+    }
 
     // Location, top left (the status cluster on the right is the window's).
     Text {
@@ -52,12 +59,14 @@ export component HomeScreen inherits Rectangle {
         h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
     }
 
+    // The card shows whatever the music client is playing (MusicState is
+    // the one source of truth for the track).
     music := NowPlayingWidget {
         x: 40px; y: 330px;
         plate: root.plate;
-        title: HomeData.now-title;
-        artist: HomeData.now-artist;
-        progress: HomeData.now-progress;
+        title: MusicState.track-title;
+        artist: MusicState.track-artist;
+        progress: MusicState.progress;
     }
     weather := WeatherWidget {
         x: 340px; y: 330px;

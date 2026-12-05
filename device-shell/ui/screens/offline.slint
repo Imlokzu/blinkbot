@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
-import { Motion } from "../motion.slint";
+import { Motion, Reveal } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { GlassPanel } from "../glass.slint";
 import {
     AppsBackdropScrim,
@@ -15,7 +17,6 @@ export component OfflineScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
-    property <bool> entered: root.visible;
     property <bool> probing: false;
     property <float> probe-phase: root.probing && !Motion.reduced-motion
         ? mod(animation-tick() / 1000ms, 1.0)
@@ -48,168 +49,193 @@ export component OfflineScreen inherits Rectangle {
         height: 400px;
         radius: 36px;
         plate: root.plate;
-        opacity: root.entered ? 1.0 : 0.0;
 
-        animate opacity {
-            duration: Motion.standard;
-            easing: Motion.ease-standard;
-        }
-
-        // Squint eyes centred at (400, 104) -> (280, 68) inside card (22x20, gap 22).
-        for ex in [247px, 291px]: Rectangle {
-            x: ex;
+        Reveal {
+            x: 50px;
             y: 58px;
-            width: 22px;
-            height: 20px;
-            border-radius: 10px;
-            background: @linear-gradient(180deg, Theme.eye-top 0%, Theme.eye-bottom 100%);
-            drop-shadow-color: Theme.eye-glow;
-            drop-shadow-blur: 10px;
+            width: 460px;
+            height: 152px;
+            shown: Shell.on-screen(Route.offline);
+            order: 0;
 
-            Image {
-                width: 100%;
-                height: 100%;
-                image-fit: fill;
-                source: Theme.dark
-                    ? @image-url("../../../design/device-ui/assets/metal/chrome-r-22x20-r10.png")
-                    : @image-url("../../../design/device-ui/assets/metal/gunmetal-r-22x20-r10.png");
+            // Squint eyes centred at (400, 104) -> (280, 68) inside card (22x20, gap 22).
+            for ex in [197px, 241px]: Rectangle {
+                x: ex;
+                y: 0px;
+                width: 22px;
+                height: 20px;
+                border-radius: 10px;
+                background: @linear-gradient(180deg, Theme.eye-top 0%, Theme.eye-bottom 100%);
+                drop-shadow-color: Theme.eye-glow;
+                drop-shadow-blur: 10px;
+
+                Image {
+                    width: 100%;
+                    height: 100%;
+                    image-fit: fill;
+                    source: Theme.dark
+                        ? @image-url("../../../design/device-ui/assets/metal/chrome-r-22x20-r10.png")
+                        : @image-url("../../../design/device-ui/assets/metal/gunmetal-r-22x20-r10.png");
+                }
+            }
+
+            Text {
+                x: 0px;
+                y: 48px;
+                width: 460px;
+                text: @tr("offline" => "No internet");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 28px;
+                font-weight: 600;
+                letter-spacing: -0.8px;
+                color: Theme.fg;
+            }
+
+            Text {
+                x: 0px;
+                y: 92px;
+                width: 460px;
+                text: @tr("offline" => "While offline, I can't answer questions. Everything else works:");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 18px;
+                font-weight: 400;
+                color: Theme.fg-muted;
+                wrap: word-wrap;
             }
         }
 
-        Text {
-            x: 0;
-            y: 106px;
-            width: 560px;
-            text: @tr("offline" => "No internet");
-            horizontal-alignment: center;
-            font-family: "Inter";
-            font-size: 28px;
-            font-weight: 600;
-            letter-spacing: -0.8px;
-            color: Theme.fg;
-        }
-
-        Text {
-            x: 50px;
-            y: 150px;
-            width: 460px;
-            text: @tr("offline" => "While offline, I can't answer questions. Everything else works:");
-            horizontal-alignment: center;
-            font-family: "Inter";
-            font-size: 18px;
-            font-weight: 400;
-            color: Theme.fg-muted;
-            wrap: word-wrap;
-        }
-
         // Capabilities that still work offline (centred at y=228 inside card).
-        HorizontalLayout {
-            x: 0;
+        Reveal {
+            x: 0px;
             y: 228px;
             width: 560px;
             height: 40px;
-            alignment: center;
-            spacing: 8px;
+            shown: Shell.on-screen(Route.offline);
+            order: 1;
 
-            for item in [
-                @tr("offline" => "Clock"),
-                @tr("offline" => "Alarms"),
-                @tr("offline" => "Timers"),
-                @tr("offline" => "Saved music"),
-            ]: Rectangle {
-                width: cap-lbl.preferred-width + 28px;
+            HorizontalLayout {
+                x: 0;
+                y: 0;
+                width: 560px;
                 height: 40px;
-                border-radius: 20px;
-                background: Theme.fg.with-alpha(0.08);
+                alignment: center;
+                spacing: 8px;
 
-                cap-lbl := Text {
-                    x: 0;
-                    y: 10px;
-                    width: parent.width;
-                    text: item;
-                    horizontal-alignment: center;
-                    font-family: "Inter";
-                    font-size: 15px;
-                    font-weight: 500;
-                    color: Theme.fg;
+                for item in [
+                    @tr("offline" => "Clock"),
+                    @tr("offline" => "Alarms"),
+                    @tr("offline" => "Timers"),
+                    @tr("offline" => "Saved music"),
+                ]: Rectangle {
+                    width: cap-lbl.preferred-width + 28px;
+                    height: 40px;
+                    border-radius: 20px;
+                    background: Theme.fg.with-alpha(0.08);
+
+                    cap-lbl := Text {
+                        x: 0;
+                        y: 10px;
+                        width: parent.width;
+                        text: item;
+                        horizontal-alignment: center;
+                        font-family: "Inter";
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: Theme.fg;
+                    }
                 }
             }
         }
 
-        retry-btn := AppsSolidButton {
+        actions-band := Reveal {
             x: 56px;
             y: 304px;
-            width: 210px;
+            width: 448px;
             height: 60px;
-            font-size: 17px;
-            label: root.probing ? "" : @tr("offline" => "Try again");
-        }
+            shown: Shell.on-screen(Route.offline);
+            order: 2;
 
-        // Single spinning arc while probing (1000 ms linear loop per MOTION.md §4).
-        if root.probing: Rectangle {
-            x: 56px + (210px - 24px) / 2;
-            y: 304px + (60px - 24px) / 2;
-            width: 24px;
-            height: 24px;
-
-            Path {
-                width: 100%;
-                height: 100%;
-                viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
-                fill: transparent;
-                stroke: Theme.on-solid.with-alpha(0.28);
-                stroke-width: 2.6px;
-                MoveTo { x: 12; y: 2; }
-                ArcTo { radius-x: 10; radius-y: 10; sweep: true; large-arc: true; x: 12; y: 22; }
-                ArcTo { radius-x: 10; radius-y: 10; sweep: true; large-arc: true; x: 12; y: 2; }
+            retry-btn := AppsSolidButton {
+                x: 0px;
+                y: 0px;
+                width: 210px;
+                height: 60px;
+                font-size: 17px;
+                label: root.probing ? "" : @tr("offline" => "Try again");
             }
 
-            Rectangle {
-                width: 100%;
-                height: 100%;
-                transform-rotation: root.probe-phase * 360deg;
+            // Single spinning arc while probing (1000 ms linear loop per MOTION.md §4).
+            if root.probing: Rectangle {
+                x: (210px - 24px) / 2;
+                y: (60px - 24px) / 2;
+                width: 24px;
+                height: 24px;
 
                 Path {
                     width: 100%;
                     height: 100%;
                     viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
                     fill: transparent;
-                    stroke: Theme.on-solid;
+                    stroke: Theme.on-solid.with-alpha(0.28);
                     stroke-width: 2.6px;
-                    stroke-line-cap: round;
                     MoveTo { x: 12; y: 2; }
-                    ArcTo {
-                        radius-x: 10;
-                        radius-y: 10;
-                        sweep: true;
-                        large-arc: true;
-                        x: 2;
-                        y: 12;
+                    ArcTo { radius-x: 10; radius-y: 10; sweep: true; large-arc: true; x: 12; y: 22; }
+                    ArcTo { radius-x: 10; radius-y: 10; sweep: true; large-arc: true; x: 12; y: 2; }
+                }
+
+                Rectangle {
+                    width: 100%;
+                    height: 100%;
+                    transform-rotation: root.probe-phase * 360deg;
+
+                    Path {
+                        width: 100%;
+                        height: 100%;
+                        viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+                        fill: transparent;
+                        stroke: Theme.on-solid;
+                        stroke-width: 2.6px;
+                        stroke-line-cap: round;
+                        MoveTo { x: 12; y: 2; }
+                        ArcTo {
+                            radius-x: 10;
+                            radius-y: 10;
+                            sweep: true;
+                            large-arc: true;
+                            x: 2;
+                            y: 12;
+                        }
                     }
                 }
             }
-        }
 
-        wifi-btn := AppsGlassButton {
-            x: 278px;
-            y: 304px;
-            width: 226px;
-            height: 60px;
-            plate: root.plate;
-            has-icon: true;
-            icon: AppsIconKind.wifi;
-            label: @tr("offline" => "Wi-Fi settings");
-            font-size: 16px;
+            wifi-btn := AppsGlassButton {
+                x: 222px;
+                y: 0px;
+                width: 226px;
+                height: 60px;
+                plate: root.plate;
+                has-icon: true;
+                icon: AppsIconKind.wifi;
+                label: @tr("offline" => "Wi-Fi settings");
+                font-size: 16px;
+            }
         }
     }
 
     public function tapped(x: length, y: length) {
-        if x >= card.x + retry-btn.x && x < card.x + retry-btn.x + retry-btn.width
-            && y >= card.y + retry-btn.y && y < card.y + retry-btn.y + retry-btn.height {
+        if x >= card.x + actions-band.x + retry-btn.x
+            && x < card.x + actions-band.x + retry-btn.x + retry-btn.width
+            && y >= card.y + actions-band.y + retry-btn.y
+            && y < card.y + actions-band.y + retry-btn.y + retry-btn.height {
             retry-btn.pulse();
             root.probing = true;
-        } else if x >= card.x + wifi-btn.x && x < card.x + wifi-btn.x + wifi-btn.width
-            && y >= card.y + wifi-btn.y && y < card.y + wifi-btn.y + wifi-btn.height {
+        } else if x >= card.x + actions-band.x + wifi-btn.x
+            && x < card.x + actions-band.x + wifi-btn.x + wifi-btn.width
+            && y >= card.y + actions-band.y + wifi-btn.y
+            && y < card.y + actions-band.y + wifi-btn.y + wifi-btn.height {
             wifi-btn.pulse();
         }
     }

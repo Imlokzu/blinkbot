@@ -10,4 +10,26 @@ export global Shell {
     in property <float> eye-open: 1;       // blink, see app.rs
     in property <float> page-vel: 0;       // px/s of the pager, for smear
     in property <Route> route: Route.none; // the pushed screen, if any
+    // Route-to-route push (src/nav.rs `swap`): while `under` is not none,
+    // two pushed screens are on the canvas. `route` is the top one, at
+    // x = swap-x (0 = fully in); `under` sits below it with 0.3x parallax.
+    // Forward: route = new, under = old, swap-x 800 -> 0. Back: route = old,
+    // under = previous, swap-x 0 -> 800, then route = previous.
+    in property <Route> under: Route.none;
+    in property <length> swap-x: 0px;
+
+    // True while the screen for `r` is on the canvas (top or under). Screens
+    // bind their Reveal groups to this.
+    public pure function on-screen(r: Route) -> bool {
+        r != Route.none && (route == r || under == r)
+    }
+}
+
+// Navigation any screen may request, wherever it sits in the tree. Rust
+// (src/app.rs) handles both exactly like the window's navigate / back:
+// go() pushes `r` over the current screen (remembering it for back), back()
+// returns to the previous screen, or to Home when there is none.
+export global Navigator {
+    callback go(Route);
+    callback back();
 }

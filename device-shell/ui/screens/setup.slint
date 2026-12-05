@@ -1,6 +1,7 @@
 import { Theme } from "../theme.slint";
-import { Motion } from "../motion.slint";
+import { Motion, Reveal } from "../motion.slint";
 import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { Face, FaceState } from "../face.slint";
 import { AppsIcon, AppsIconKind } from "../widgets/apps/icon.slint";
 
@@ -11,244 +12,294 @@ export component SetupScreen inherits Rectangle {
     callback back();
 
     property <int> step: 0;
-    property <bool> entered: root.visible;
+    property <bool> btn-pressed: false;
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.btn-pressed = false;
+        }
+    }
 
     changed visible => {
         if !root.visible {
             root.step = 0;
+            root.btn-pressed = false;
+            press-timer.running = false;
         }
-    }
-
-    opacity: root.entered ? 1.0 : 0.0;
-    animate opacity {
-        duration: Motion.standard;
-        easing: Motion.ease-standard;
     }
 
     // Idle face centred at (200, 150), scale 2.2.
     // 70% radial stop keeps alpha hitting 0 inside the box without a hard edge.
-    Rectangle {
+    Reveal {
         x: 0px;
         y: 18px;
         width: 400px;
         height: 264px;
-        border-radius: 132px;
-        background: @radial-gradient(ellipse, Theme.eye-glow.with-alpha(0.367) 0%, Theme.eye-glow.with-alpha(0) 70%);
-    }
-    Face {
-        x: 40px;
-        y: 30px;
-        width: 320px;
-        height: 240px;
-        state: root.step == 2 ? FaceState.happy : FaceState.idle;
-        scale: 2.2;
-        halo: false;
-        eye-open: Shell.eye-open;
+        shown: Shell.on-screen(Route.setup);
+        order: 0;
+
+        Rectangle {
+            x: 0px;
+            y: 0px;
+            width: 400px;
+            height: 264px;
+            border-radius: 132px;
+            background: @radial-gradient(ellipse, Theme.eye-glow.with-alpha(0.367) 0%, Theme.eye-glow.with-alpha(0) 70%);
+        }
+        Face {
+            x: 40px;
+            y: 12px;
+            width: 320px;
+            height: 240px;
+            state: root.step == 2 ? FaceState.happy : FaceState.idle;
+            scale: 2.2;
+            halo: false;
+            eye-open: Shell.eye-open;
+        }
     }
 
-    Text {
+    Reveal {
         x: 40px;
         y: 270px;
         width: 380px;
-        text: root.step == 0 ? @tr("setup" => "Hi! I'm Blink.")
-            : root.step == 1 ? @tr("setup" => "Link your phone")
-            : @tr("setup" => "All set!");
-        font-family: "Inter";
-        font-size: 34px;
-        font-weight: 600;
-        letter-spacing: -1px;
-        color: Theme.fg;
-        overflow: elide;
-    }
+        height: 162px;
+        shown: Shell.on-screen(Route.setup);
+        order: 1;
 
-    Text {
-        x: 40px;
-        y: 318px;
-        width: 360px;
-        text: root.step == 0 ? @tr("setup" => "Scan the code with your phone to connect me to Wi-Fi.")
-            : root.step == 1 ? @tr("setup" => "Open blink.local on your phone to connect accounts and preferences.")
-            : @tr("setup" => "Say \"Blink\" anytime to ask questions, play music, or set timers.");
-        font-family: "Inter";
-        font-size: 19px;
-        font-weight: 400;
-        color: Theme.fg-muted;
-        wrap: word-wrap;
-    }
+        Text {
+            x: 0px;
+            y: 0px;
+            width: 380px;
+            text: root.step == 0 ? @tr("setup" => "Hi! I'm Blink.")
+                : root.step == 1 ? @tr("setup" => "Link your phone")
+                : @tr("setup" => "All set!");
+            font-family: "Inter";
+            font-size: 34px;
+            font-weight: 600;
+            letter-spacing: -1px;
+            color: Theme.fg;
+            overflow: elide;
+        }
 
-    // Sentence case on purpose: uppercase can make Ukrainian "з" look like digit 3.
-    Text {
-        x: 40px;
-        y: 410px;
-        text: @tr("setup" => "Step {0} of 3", root.step + 1);
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: 600;
-        color: Theme.fg-muted;
-    }
+        Text {
+            x: 0px;
+            y: 48px;
+            width: 360px;
+            text: root.step == 0 ? @tr("setup" => "Scan the code with your phone to connect me to Wi-Fi.")
+                : root.step == 1 ? @tr("setup" => "Open blink.local on your phone to connect accounts and preferences.")
+                : @tr("setup" => "Say \"Blink\" anytime to ask questions, play music, or set timers.");
+            font-family: "Inter";
+            font-size: 19px;
+            font-weight: 400;
+            color: Theme.fg-muted;
+            wrap: word-wrap;
+        }
 
-    for i in 3: Rectangle {
-        x: 136px + i * 40px;
-        y: 418px;
-        width: 32px;
-        height: 4px;
-        border-radius: 2px;
-        background: i <= root.step ? Theme.fg : Theme.fg-faint;
+        // Sentence case on purpose: uppercase can make Ukrainian "з" look like digit 3.
+        Text {
+            x: 0px;
+            y: 140px;
+            text: @tr("setup" => "Step {0} of 3", root.step + 1);
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            color: Theme.fg-muted;
+        }
 
-        animate background {
-            duration: Motion.snappy;
-            easing: Motion.ease-snappy;
+        for i in 3: Rectangle {
+            x: 96px + i * 40px;
+            y: 148px;
+            width: 32px;
+            height: 4px;
+            border-radius: 2px;
+            background: i <= root.step ? Theme.fg : Theme.fg-faint;
+
+            animate background {
+                duration: Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
         }
     }
 
     // Static paper-white QR card in both modes so scanners always get full quiet-zone contrast.
-    qr-card := Rectangle {
+    // QR card fades in without floating (rise: 0px per MOTION.md §1).
+    qr-band := Reveal {
         x: 456px;
         y: 64px;
         width: 304px;
         height: 352px;
-        border-radius: 34px;
-        background: #ffffff;
-        drop-shadow-color: Theme.shadow;
-        drop-shadow-blur: 40px;
-        drop-shadow-offset-y: 16px;
+        shown: Shell.on-screen(Route.setup);
+        order: 2;
+        rise: 0px;
 
-        // Step 0: 25x25 deterministic QR module matrix (build_prototypes.py qr_modules seed=5).
-        if root.step == 0: Path {
-            x: 40px;
-            y: 32px;
-            width: 225px;
-            height: 225px;
-            viewbox-x: 0;
-            viewbox-y: 0;
-            viewbox-width: 25;
-            viewbox-height: 25;
-            fill: #0b0b0c;
-            stroke: transparent;
-            commands: "M0 0h7v1h-7z M11 0h3v1h-3z M16 0h1v1h-1z M18 0h7v1h-7z M0 1h1v1h-1z M6 1h1v1h-1z M11 1h1v1h-1z M16 1h1v1h-1z M18 1h1v1h-1z M24 1h1v1h-1z M0 2h1v1h-1z M2 2h3v1h-3z M6 2h1v1h-1z M9 2h1v1h-1z M12 2h1v1h-1z M14 2h1v1h-1z M16 2h1v1h-1z M18 2h1v1h-1z M20 2h3v1h-3z M24 2h1v1h-1z M0 3h1v1h-1z M2 3h3v1h-3z M6 3h1v1h-1z M9 3h2v1h-2z M13 3h1v1h-1z M16 3h1v1h-1z M18 3h1v1h-1z M20 3h3v1h-3z M24 3h1v1h-1z M0 4h1v1h-1z M2 4h3v1h-3z M6 4h1v1h-1z M8 4h1v1h-1z M10 4h1v1h-1z M13 4h1v1h-1z M18 4h1v1h-1z M20 4h3v1h-3z M24 4h1v1h-1z M0 5h1v1h-1z M6 5h1v1h-1z M8 5h2v1h-2z M14 5h3v1h-3z M18 5h1v1h-1z M24 5h1v1h-1z M0 6h7v1h-7z M10 6h1v1h-1z M12 6h1v1h-1z M14 6h1v1h-1z M18 6h7v1h-7z M8 7h1v1h-1z M12 7h1v1h-1z M16 7h1v1h-1z M0 8h1v1h-1z M3 8h11v1h-11z M16 8h1v1h-1z M18 8h5v1h-5z M24 8h1v1h-1z M0 9h1v1h-1z M2 9h1v1h-1z M4 9h1v1h-1z M8 9h1v1h-1z M11 9h2v1h-2z M18 9h1v1h-1z M20 9h2v1h-2z M24 9h1v1h-1z M2 10h4v1h-4z M7 10h1v1h-1z M11 10h1v1h-1z M14 10h2v1h-2z M18 10h3v1h-3z M22 10h2v1h-2z M1 11h1v1h-1z M3 11h1v1h-1z M6 11h3v1h-3z M10 11h1v1h-1z M12 11h1v1h-1z M16 11h1v1h-1z M18 11h1v1h-1z M20 11h2v1h-2z M23 11h2v1h-2z M2 12h3v1h-3z M8 12h1v1h-1z M10 12h1v1h-1z M16 12h2v1h-2z M19 12h2v1h-2z M22 12h1v1h-1z M0 13h2v1h-2z M4 13h2v1h-2z M8 13h2v1h-2z M12 13h2v1h-2z M17 13h1v1h-1z M22 13h1v1h-1z M24 13h1v1h-1z M3 14h2v1h-2z M6 14h1v1h-1z M8 14h2v1h-2z M11 14h5v1h-5z M19 14h3v1h-3z M0 15h2v1h-2z M3 15h1v1h-1z M9 15h1v1h-1z M11 15h1v1h-1z M14 15h3v1h-3z M18 15h1v1h-1z M21 15h1v1h-1z M23 15h2v1h-2z M1 16h1v1h-1z M4 16h1v1h-1z M6 16h1v1h-1z M8 16h2v1h-2z M12 16h2v1h-2z M17 16h1v1h-1z M19 16h3v1h-3z M23 16h2v1h-2z M10 17h5v1h-5z M18 17h2v1h-2z M22 17h3v1h-3z M0 18h7v1h-7z M8 18h3v1h-3z M12 18h1v1h-1z M14 18h1v1h-1z M18 18h1v1h-1z M20 18h1v1h-1z M22 18h1v1h-1z M0 19h1v1h-1z M6 19h1v1h-1z M8 19h3v1h-3z M13 19h2v1h-2z M18 19h1v1h-1z M20 19h2v1h-2z M23 19h2v1h-2z M0 20h1v1h-1z M2 20h3v1h-3z M6 20h1v1h-1z M9 20h10v1h-10z M20 20h1v1h-1z M22 20h1v1h-1z M24 20h1v1h-1z M0 21h1v1h-1z M2 21h3v1h-3z M6 21h1v1h-1z M11 21h1v1h-1z M15 21h2v1h-2z M18 21h4v1h-4z M24 21h1v1h-1z M0 22h1v1h-1z M2 22h3v1h-3z M6 22h1v1h-1z M9 22h7v1h-7z M22 22h1v1h-1z M0 23h1v1h-1z M6 23h1v1h-1z M8 23h2v1h-2z M11 23h2v1h-2z M15 23h4v1h-4z M22 23h3v1h-3z M0 24h7v1h-7z M9 24h1v1h-1z M12 24h2v1h-2z M15 24h3v1h-3z M23 24h1v1h-1z";
-        }
-
-        if root.step == 0: Text {
-            x: 0;
-            y: 276px;
+        qr-card := Rectangle {
+            x: 0px;
+            y: 0px;
             width: 304px;
-            text: @tr("setup" => "or open blink.local");
-            horizontal-alignment: center;
-            font-family: "Inter";
-            font-size: 16px;
-            font-weight: 500;
-            color: #0b0b0ca3;
-        }
+            height: 352px;
+            border-radius: 34px;
+            background: #ffffff;
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-blur: 40px;
+            drop-shadow-offset-y: 16px;
 
-        // Step 1: phone pairing code + Next action.
-        if root.step == 1: Text {
-            x: 20px;
-            y: 44px;
-            width: 264px;
-            text: @tr("setup" => "PAIRING CODE");
-            horizontal-alignment: center;
-            font-family: "Inter";
-            font-size: 15px;
-            font-weight: 600;
-            letter-spacing: 1.4px;
-            color: #0b0b0ca3;
-        }
-
-        if root.step == 1: Text {
-            x: 20px;
-            y: 96px;
-            width: 264px;
-            text: "482 910";
-            horizontal-alignment: center;
-            font-family: "Inter";
-            font-size: 48px;
-            font-weight: 600;
-            letter-spacing: 2px;
-            color: #0b0b0c;
-        }
-
-        if root.step == 1: Text {
-            x: 24px;
-            y: 176px;
-            width: 256px;
-            text: @tr("setup" => "Enter this code at blink.local");
-            horizontal-alignment: center;
-            font-family: "Inter";
-            font-size: 16px;
-            font-weight: 500;
-            color: #0b0b0ca3;
-            wrap: word-wrap;
-        }
-
-        // Step 2: ready confirmation + Done action.
-        if root.step == 2: Rectangle {
-            x: 120px;
-            y: 56px;
-            width: 64px;
-            height: 64px;
-            border-radius: 32px;
-            background: #0b0b0c;
-
-            AppsIcon {
-                x: 20px;
-                y: 20px;
-                kind: AppsIconKind.check;
-                color: #ffffff;
-                weight: 2.4px;
+            // Step 0: 25x25 deterministic QR module matrix (build_prototypes.py qr_modules seed=5).
+            if root.step == 0: Path {
+                x: 40px;
+                y: 32px;
+                width: 225px;
+                height: 225px;
+                viewbox-x: 0;
+                viewbox-y: 0;
+                viewbox-width: 25;
+                viewbox-height: 25;
+                fill: #0b0b0c;
+                stroke: transparent;
+                commands: "M0 0h7v1h-7z M11 0h3v1h-3z M16 0h1v1h-1z M18 0h7v1h-7z M0 1h1v1h-1z M6 1h1v1h-1z M11 1h1v1h-1z M16 1h1v1h-1z M18 1h1v1h-1z M24 1h1v1h-1z M0 2h1v1h-1z M2 2h3v1h-3z M6 2h1v1h-1z M9 2h1v1h-1z M12 2h1v1h-1z M14 2h1v1h-1z M16 2h1v1h-1z M18 2h1v1h-1z M20 2h3v1h-3z M24 2h1v1h-1z M0 3h1v1h-1z M2 3h3v1h-3z M6 3h1v1h-1z M9 3h2v1h-2z M13 3h1v1h-1z M16 3h1v1h-1z M18 3h1v1h-1z M20 3h3v1h-3z M24 3h1v1h-1z M0 4h1v1h-1z M2 4h3v1h-3z M6 4h1v1h-1z M8 4h1v1h-1z M10 4h1v1h-1z M13 4h1v1h-1z M18 4h1v1h-1z M20 4h3v1h-3z M24 4h1v1h-1z M0 5h1v1h-1z M6 5h1v1h-1z M8 5h2v1h-2z M14 5h3v1h-3z M18 5h1v1h-1z M24 5h1v1h-1z M0 6h7v1h-7z M10 6h1v1h-1z M12 6h1v1h-1z M14 6h1v1h-1z M18 6h7v1h-7z M8 7h1v1h-1z M12 7h1v1h-1z M16 7h1v1h-1z M0 8h1v1h-1z M3 8h11v1h-11z M16 8h1v1h-1z M18 8h5v1h-5z M24 8h1v1h-1z M0 9h1v1h-1z M2 9h1v1h-1z M4 9h1v1h-1z M8 9h1v1h-1z M11 9h2v1h-2z M18 9h1v1h-1z M20 9h2v1h-2z M24 9h1v1h-1z M2 10h4v1h-4z M7 10h1v1h-1z M11 10h1v1h-1z M14 10h2v1h-2z M18 10h3v1h-3z M22 10h2v1h-2z M1 11h1v1h-1z M3 11h1v1h-1z M6 11h3v1h-3z M10 11h1v1h-1z M12 11h1v1h-1z M16 11h1v1h-1z M18 11h1v1h-1z M20 11h2v1h-2z M23 11h2v1h-2z M2 12h3v1h-3z M8 12h1v1h-1z M10 12h1v1h-1z M16 12h2v1h-2z M19 12h2v1h-2z M22 12h1v1h-1z M0 13h2v1h-2z M4 13h2v1h-2z M8 13h2v1h-2z M12 13h2v1h-2z M17 13h1v1h-1z M22 13h1v1h-1z M24 13h1v1h-1z M3 14h2v1h-2z M6 14h1v1h-1z M8 14h2v1h-2z M11 14h5v1h-5z M19 14h3v1h-3z M0 15h2v1h-2z M3 15h1v1h-1z M9 15h1v1h-1z M11 15h1v1h-1z M14 15h3v1h-3z M18 15h1v1h-1z M21 15h1v1h-1z M23 15h2v1h-2z M1 16h1v1h-1z M4 16h1v1h-1z M6 16h1v1h-1z M8 16h2v1h-2z M12 16h2v1h-2z M17 16h1v1h-1z M19 16h3v1h-3z M23 16h2v1h-2z M10 17h5v1h-5z M18 17h2v1h-2z M22 17h3v1h-3z M0 18h7v1h-7z M8 18h3v1h-3z M12 18h1v1h-1z M14 18h1v1h-1z M18 18h1v1h-1z M20 18h1v1h-1z M22 18h1v1h-1z M0 19h1v1h-1z M6 19h1v1h-1z M8 19h3v1h-3z M13 19h2v1h-2z M18 19h1v1h-1z M20 19h2v1h-2z M23 19h2v1h-2z M0 20h1v1h-1z M2 20h3v1h-3z M6 20h1v1h-1z M9 20h10v1h-10z M20 20h1v1h-1z M22 20h1v1h-1z M24 20h1v1h-1z M0 21h1v1h-1z M2 21h3v1h-3z M6 21h1v1h-1z M11 21h1v1h-1z M15 21h2v1h-2z M18 21h4v1h-4z M24 21h1v1h-1z M0 22h1v1h-1z M2 22h3v1h-3z M6 22h1v1h-1z M9 22h7v1h-7z M22 22h1v1h-1z M0 23h1v1h-1z M6 23h1v1h-1z M8 23h2v1h-2z M11 23h2v1h-2z M15 23h4v1h-4z M22 23h3v1h-3z M0 24h7v1h-7z M9 24h1v1h-1z M12 24h2v1h-2z M15 24h3v1h-3z M23 24h1v1h-1z";
             }
-        }
 
-        if root.step == 2: Text {
-            x: 20px;
-            y: 146px;
-            width: 264px;
-            text: @tr("setup" => "Wi-Fi connected");
-            horizontal-alignment: center;
-            font-family: "Inter";
-            font-size: 22px;
-            font-weight: 600;
-            color: #0b0b0c;
-        }
-
-        if root.step == 2: Text {
-            x: 20px;
-            y: 184px;
-            width: 264px;
-            text: @tr("setup" => "Ready to talk");
-            horizontal-alignment: center;
-            font-family: "Inter";
-            font-size: 16px;
-            font-weight: 500;
-            color: #0b0b0ca3;
-        }
-
-        if root.step > 0: Rectangle {
-            x: 52px;
-            y: 274px;
-            width: 200px;
-            height: 48px;
-            border-radius: 24px;
-            background: #0b0b0c;
-
-            Text {
-                width: 100%;
-                height: 100%;
-                text: root.step == 2 ? @tr("setup" => "Done") : @tr("setup" => "Next");
+            if root.step == 0: Text {
+                x: 0;
+                y: 276px;
+                width: 304px;
+                text: @tr("setup" => "or open blink.local");
                 horizontal-alignment: center;
-                vertical-alignment: center;
                 font-family: "Inter";
                 font-size: 16px;
+                font-weight: 500;
+                color: #0b0b0ca3;
+            }
+
+            // Step 1: phone pairing code + Next action.
+            if root.step == 1: Text {
+                x: 20px;
+                y: 44px;
+                width: 264px;
+                text: @tr("setup" => "PAIRING CODE");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 15px;
                 font-weight: 600;
-                color: #ffffff;
+                letter-spacing: 1.4px;
+                color: #0b0b0ca3;
+            }
+
+            if root.step == 1: Text {
+                x: 20px;
+                y: 96px;
+                width: 264px;
+                text: "482 910";
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 48px;
+                font-weight: 600;
+                letter-spacing: 2px;
+                color: #0b0b0c;
+            }
+
+            if root.step == 1: Text {
+                x: 24px;
+                y: 176px;
+                width: 256px;
+                text: @tr("setup" => "Enter this code at blink.local");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: 500;
+                color: #0b0b0ca3;
+                wrap: word-wrap;
+            }
+
+            // Step 2: ready confirmation + Done action.
+            if root.step == 2: Rectangle {
+                x: 120px;
+                y: 56px;
+                width: 64px;
+                height: 64px;
+                border-radius: 32px;
+                background: #0b0b0c;
+
+                AppsIcon {
+                    x: 20px;
+                    y: 20px;
+                    kind: AppsIconKind.check;
+                    color: #ffffff;
+                    weight: 2.4px;
+                }
+            }
+
+            if root.step == 2: Text {
+                x: 20px;
+                y: 146px;
+                width: 264px;
+                text: @tr("setup" => "Wi-Fi connected");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 22px;
+                font-weight: 600;
+                color: #0b0b0c;
+            }
+
+            if root.step == 2: Text {
+                x: 20px;
+                y: 184px;
+                width: 264px;
+                text: @tr("setup" => "Ready to talk");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: 500;
+                color: #0b0b0ca3;
+            }
+
+            if root.step > 0: Rectangle {
+                x: 52px;
+                y: 274px;
+                width: 200px;
+                height: 48px;
+                border-radius: 24px;
+                background: #0b0b0c;
+                transform-scale: (root.btn-pressed && !Motion.reduced-motion) ? 0.96 : 1.0;
+
+                animate transform-scale {
+                    duration: Motion.micro;
+                    easing: Motion.ease-snappy;
+                }
+
+                Text {
+                    width: 100%;
+                    height: 100%;
+                    text: root.step == 2 ? @tr("setup" => "Done") : @tr("setup" => "Next");
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    font-family: "Inter";
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: #ffffff;
+                }
             }
         }
     }
 
     public function tapped(x: length, y: length) {
-        if root.step == 2 && x >= qr-card.x + 52px && x < qr-card.x + 252px
-            && y >= qr-card.y + 274px && y < qr-card.y + 322px {
-            root.back();
-        } else if x >= qr-card.x && x < qr-card.x + qr-card.width
-            && y >= qr-card.y && y < qr-card.y + qr-card.height {
+        let qx = qr-band.x + qr-card.x;
+        let qy = qr-band.y + qr-card.y;
+        if root.step > 0 && x >= qx + 52px && x < qx + 252px
+            && y >= qy + 274px && y < qy + 322px {
+            if !Motion.reduced-motion {
+                root.btn-pressed = true;
+                press-timer.running = true;
+            }
+            if root.step == 2 {
+                root.back();
+            } else {
+                root.step = mod(root.step + 1, 3);
+            }
+        } else if x >= qx && x < qx + qr-card.width
+            && y >= qy && y < qy + qr-card.height {
             root.step = mod(root.step + 1, 3);
         } else if x >= 40px && x < 260px && y >= 400px && y < 444px {
             root.step = mod(root.step + 1, 3);

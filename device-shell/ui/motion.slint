@@ -27,3 +27,43 @@ export global Motion {
     out property <easing> ease-blink-out: cubic-bezier(0.0, 0.0, 0.2, 1.0);
     out property <easing> ease-drift: cubic-bezier(0.45, 0.0, 0.55, 1.0);
 }
+
+// Enter choreography (docs/MOTION-PASS.md §2). Wrap a group of a screen's
+// content; when `shown` turns true the group rises `rise` px and fades in,
+// `order` x 35 ms after the screen starts entering (capped at 5 slots, so
+// nothing waits more than 175 ms). Hiding is instant: `shown` only turns
+// false once the screen is already off the canvas.
+//
+// Bind `shown` to `Shell.on-screen(Route.<this route>)`. Give the Reveal an
+// explicit width and height (it is a plain box, children are placed inside
+// it as usual). Opacity on a group renders it into a layer, so keep Reveals
+// few (2-5 per screen) and never put one inside a scrolling list row.
+export component Reveal inherits Rectangle {
+    in property <bool> shown: true;
+    in property <int> order: 0;
+    in property <length> rise: 12px;
+    // Optional horizontal travel instead of / with the rise (the rail's
+    // groups slide in from the right).
+    in property <length> slide-x: 0px;
+
+    property <duration> delay: Motion.reduced-motion ? 0ms : min(root.order, 5) * 35ms;
+
+    inner := Rectangle {
+        width: root.width;
+        height: root.height;
+        x: root.shown || Motion.reduced-motion ? 0px : root.slide-x;
+        y: root.shown || Motion.reduced-motion ? 0px : root.rise;
+        opacity: root.shown ? 1 : 0;
+        animate x, y {
+            duration: root.shown ? Motion.standard : 0ms;
+            delay: root.shown ? root.delay : 0ms;
+            easing: Motion.ease-standard;
+        }
+        animate opacity {
+            duration: root.shown ? Motion.standard : 0ms;
+            delay: root.shown ? root.delay : 0ms;
+            easing: Motion.ease-snappy;
+        }
+        @children
+    }
+}

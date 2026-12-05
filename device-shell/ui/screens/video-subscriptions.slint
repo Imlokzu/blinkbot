@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
-import { Motion } from "../motion.slint";
+import { Motion, Reveal } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { VideoTheme, VideoState } from "../widgets/video/state.slint";
 import {
     VideoAvatar,
@@ -14,6 +16,7 @@ export component VideoSubscriptionsScreen inherits Rectangle {
     callback back();
 
     property <int> selected-channel: -1;
+    property <int> pressed-channel: -1;
     property <int> pressed-card: -1;
     property <bool> unread-0: true;
     property <bool> unread-3: true;
@@ -24,12 +27,17 @@ export component VideoSubscriptionsScreen inherits Rectangle {
         running: false;
         triggered => {
             self.running = false;
+            root.pressed-channel = -1;
             root.pressed-card = -1;
         }
     }
 
     function tap-channel(idx: int) {
         if idx >= 0 && idx < 7 {
+            if !Motion.reduced-motion {
+                root.pressed-channel = idx;
+                press-timer.running = true;
+            }
             root.selected-channel = root.selected-channel == idx ? -1 : idx;
             if idx == 0 { root.unread-0 = false; }
             if idx == 3 { root.unread-3 = false; }
@@ -55,141 +63,174 @@ export component VideoSubscriptionsScreen inherits Rectangle {
 
     background: VideoTheme.bg;
 
-    Text {
+    Reveal {
         x: 40px;
         y: 30px;
-        text: @tr("video-subs" => "Subscriptions");
-        font-family: "Inter";
-        font-size: 32px;
-        font-weight: 600;
-        letter-spacing: -1.2px;
-        color: Theme.fg;
-    }
-
-    all-btn := VideoFlatButton {
-        x: 680px;
-        y: 30px;
-        width: 80px;
+        width: 720px;
         height: 44px;
-        has-icon: false;
-        label: @tr("video-subs" => "All");
-        font-size: 15px;
-        active: root.selected-channel == -1;
-    }
-
-    // Subscribed channels row (7 avatars at y=90, spacing 104 px).
-    for ch[i] in [
-        { name: "Improbable Matter", cid: "UCXKouECowMMRtZBm0SxLwZA" },
-        { name: "space to live", cid: "UCXrBsphhnDzaUnVr4Nt4DpA" },
-        { name: "Jon Gjengset", cid: "UC_iD0xppBwwsrM9DegC5cQQ" },
-        { name: "Hardware.ai", cid: "UCCBSoR9ZO0Uj7W6jH9Y317g" },
-        { name: "caltech", cid: "UClGTZDyz3CSl92TgDqIr0nw" },
-        { name: "POPtravel", cid: "UClODDXeUIz1-FaKyN8dsNrA" },
-        { name: "DEEP SPACE TV", cid: "UCt0fTBzSkTG6XF0sYZduOmQ" },
-    ]: Rectangle {
-        property <bool> is-unread: (i == 0 && root.unread-0) || (i == 3 && root.unread-3) || (i == 5 && root.unread-5);
-        property <bool> is-selected: root.selected-channel == i;
-
-        x: 36px + i * 104px;
-        y: 86px;
-        width: 100px;
-        height: 98px;
-        opacity: root.selected-channel == -1 || is-selected ? 1.0 : 0.42;
-        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
-
-        if is-selected: Rectangle {
-            x: 15px;
-            y: 1px;
-            width: 70px;
-            height: 70px;
-            border-radius: 35px;
-            border-width: 2px;
-            border-color: Theme.fg;
-        }
-
-        VideoAvatar {
-            x: 18px;
-            y: 4px;
-            size: 64px;
-            cid: ch.cid;
-        }
-
-        // Unread indicator dot with outside ring matching page background.
-        if is-unread: Rectangle {
-            x: 67px;
-            y: 3px;
-            width: 20px;
-            height: 20px;
-            border-radius: 10px;
-            background: VideoTheme.bg;
-
-            Rectangle {
-                x: 3px;
-                y: 3px;
-                width: 14px;
-                height: 14px;
-                border-radius: 7px;
-                background: Theme.fg;
-            }
-        }
+        shown: Shell.on-screen(Route.video_subscriptions);
+        order: 0;
 
         Text {
             x: 0;
-            y: 76px;
-            width: 100px;
-            text: ch.name;
-            horizontal-alignment: center;
+            y: 0;
+            text: @tr("video-subs" => "Subscriptions");
             font-family: "Inter";
+            font-size: 32px;
+            font-weight: 600;
+            letter-spacing: -1.2px;
+            color: Theme.fg;
+        }
+
+        all-btn := VideoFlatButton {
+            x: 640px;
+            y: 0;
+            width: 80px;
+            height: 44px;
+            has-icon: false;
+            label: @tr("video-subs" => "All");
             font-size: 15px;
-            font-weight: 500;
-            color: (is-unread || is-selected) ? Theme.fg : Theme.fg-muted;
-            overflow: elide;
+            active: root.selected-channel == -1;
         }
     }
 
-    Text {
-        x: 40px;
-        y: 204px;
-        text: @tr("video-subs" => "NEW TODAY");
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: 1.4px;
-        color: Theme.fg-muted;
+    // Subscribed channels row (7 avatars at y=90, spacing 104 px).
+    Reveal {
+        x: 36px;
+        y: 86px;
+        width: 724px;
+        height: 98px;
+        shown: Shell.on-screen(Route.video_subscriptions);
+        order: 1;
+
+        for ch[i] in [
+            { name: "Improbable Matter", cid: "UCXKouECowMMRtZBm0SxLwZA" },
+            { name: "space to live", cid: "UCXrBsphhnDzaUnVr4Nt4DpA" },
+            { name: "Jon Gjengset", cid: "UC_iD0xppBwwsrM9DegC5cQQ" },
+            { name: "Hardware.ai", cid: "UCCBSoR9ZO0Uj7W6jH9Y317g" },
+            { name: "caltech", cid: "UClGTZDyz3CSl92TgDqIr0nw" },
+            { name: "POPtravel", cid: "UClODDXeUIz1-FaKyN8dsNrA" },
+            { name: "DEEP SPACE TV", cid: "UCt0fTBzSkTG6XF0sYZduOmQ" },
+        ]: Rectangle {
+            property <bool> is-unread: (i == 0 && root.unread-0) || (i == 3 && root.unread-3) || (i == 5 && root.unread-5);
+            property <bool> is-selected: root.selected-channel == i;
+
+            x: i * 104px;
+            y: 0;
+            width: 100px;
+            height: 98px;
+            opacity: root.selected-channel == -1 || is-selected ? 1.0 : 0.42;
+            transform-scale: root.pressed-channel == i && !Motion.reduced-motion ? 0.96 : 1.0;
+
+            animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
+            animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+            Rectangle {
+                x: 15px;
+                y: 1px;
+                width: 70px;
+                height: 70px;
+                border-radius: 35px;
+                border-width: 2px;
+                border-color: Theme.fg;
+                opacity: is-selected ? 1.0 : 0.0;
+                visible: self.opacity > 0.01;
+                animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
+            }
+
+            VideoAvatar {
+                x: 18px;
+                y: 4px;
+                size: 64px;
+                cid: ch.cid;
+            }
+
+            // Unread indicator dot with outside ring matching page background.
+            if is-unread: Rectangle {
+                x: 67px;
+                y: 3px;
+                width: 20px;
+                height: 20px;
+                border-radius: 10px;
+                background: VideoTheme.bg;
+
+                Rectangle {
+                    x: 3px;
+                    y: 3px;
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 7px;
+                    background: Theme.fg;
+                }
+            }
+
+            Text {
+                x: 0;
+                y: 76px;
+                width: 100px;
+                text: ch.name;
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: (is-unread || is-selected) ? Theme.fg : Theme.fg-muted;
+                overflow: elide;
+            }
+        }
     }
 
-    for item[i] in [
-        {
-            vid: "NHeOE4-3BZI",
-            cid: "UCXKouECowMMRtZBm0SxLwZA",
-            title: "How the tokamak became king of fusion - Thomson Scattering and the Cold War",
-            meta: "Improbable Matter · " + @tr("video-subs" => "19K"),
-            dur: "16:27",
-        },
-        {
-            vid: "mh6T_SEDN3Q",
-            cid: "UCCBSoR9ZO0Uj7W6jH9Y317g",
-            title: "VLA on Raspberry Pi?",
-            meta: "Hardware.ai · 734",
-            dur: "6:42",
-        },
-        {
-            vid: "evLObxKOiEQ",
-            cid: "UCv6k5WVENPhHXosNoPBlMXA",
-            title: "Lviv city center walk",
-            meta: "Fragmenta Vitae · 115",
-            dur: "6:40",
-        },
-    ]: VideoCard {
-        x: 40px + i * 248px;
-        y: 232px;
-        card-width: 224px;
-        vid: item.vid;
-        cid: item.cid;
-        title: item.title;
-        meta-text: item.meta;
-        duration-text: item.dur;
-        pressed: root.pressed-card == i;
+    Reveal {
+        x: 40px;
+        y: 204px;
+        width: 720px;
+        height: 236px;
+        shown: Shell.on-screen(Route.video_subscriptions);
+        order: 2;
+
+        Text {
+            x: 0;
+            y: 0;
+            text: @tr("video-subs" => "NEW TODAY");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 1.4px;
+            color: Theme.fg-muted;
+        }
+
+        for item[i] in [
+            {
+                vid: "NHeOE4-3BZI",
+                cid: "UCXKouECowMMRtZBm0SxLwZA",
+                title: "How the tokamak became king of fusion - Thomson Scattering and the Cold War",
+                meta: "Improbable Matter · " + @tr("video-subs" => "19K"),
+                dur: "16:27",
+            },
+            {
+                vid: "mh6T_SEDN3Q",
+                cid: "UCCBSoR9ZO0Uj7W6jH9Y317g",
+                title: "VLA on Raspberry Pi?",
+                meta: "Hardware.ai · 734",
+                dur: "6:42",
+            },
+            {
+                vid: "evLObxKOiEQ",
+                cid: "UCv6k5WVENPhHXosNoPBlMXA",
+                title: "Lviv city center walk",
+                meta: "Fragmenta Vitae · 115",
+                dur: "6:40",
+            },
+        ]: VideoCard {
+            x: i * 248px;
+            y: 28px;
+            card-width: 224px;
+            vid: item.vid;
+            cid: item.cid;
+            title: item.title;
+            meta-text: item.meta;
+            duration-text: item.dur;
+            pressed: root.pressed-card == i;
+        }
     }
 
     public function tapped(x: length, y: length) {

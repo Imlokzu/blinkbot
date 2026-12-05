@@ -1,6 +1,7 @@
 import { Theme } from "../theme.slint";
-import { Motion } from "../motion.slint";
+import { Motion, Reveal } from "../motion.slint";
 import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { GlassPanel } from "../glass.slint";
 import { Face, FaceState } from "../face.slint";
 import {
@@ -15,9 +16,42 @@ component ShoppingRow inherits Rectangle {
     in-out property <bool> done: false;
     in property <bool> show-divider: true;
     in property <length> row-height: 48px;
+    in property <bool> entered: true;
+    in property <int> enter-order: 0;
 
     width: 456px;
     height: root.row-height;
+
+    property <bool> pressed: false;
+    transform-scale: (root.pressed && !Motion.reduced-motion) ? 0.96 : 1.0;
+
+    animate transform-scale {
+        duration: Motion.micro;
+        easing: Motion.ease-snappy;
+    }
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed = false;
+        }
+    }
+
+    public function pulse() {
+        if !Motion.reduced-motion {
+            root.pressed = true;
+            press-timer.running = true;
+        }
+    }
+
+    property <length> enter-dy: (root.entered || Motion.reduced-motion) ? 0px : 10px;
+    animate enter-dy {
+        duration: Motion.standard;
+        delay: Motion.reduced-motion ? 0ms : min(root.enter-order, 5) * 35ms;
+        easing: Motion.ease-standard;
+    }
 
     property <float> row-opacity: root.done ? 0.45 : 1.0;
     animate row-opacity {
@@ -28,7 +62,7 @@ component ShoppingRow inherits Rectangle {
     // Unchecked ring (28x28 at x=20, y=6 when row-height=48px).
     Rectangle {
         x: 20px;
-        y: (root.row-height - 28px) / 2 - 4px;
+        y: (root.row-height - 28px) / 2 - 4px + root.enter-dy;
         width: 28px;
         height: 28px;
         border-radius: 14px;
@@ -45,7 +79,7 @@ component ShoppingRow inherits Rectangle {
     // Checked solid disc.
     Rectangle {
         x: 20px;
-        y: (root.row-height - 28px) / 2 - 4px;
+        y: (root.row-height - 28px) / 2 - 4px + root.enter-dy;
         width: 28px;
         height: 28px;
         border-radius: 14px;
@@ -68,7 +102,7 @@ component ShoppingRow inherits Rectangle {
 
     lbl := Text {
         x: 64px;
-        y: (root.row-height - 28px) / 2 - 2px;
+        y: (root.row-height - 28px) / 2 - 2px + root.enter-dy;
         text: root.name;
         font-family: "Inter";
         font-size: 19px;
@@ -80,7 +114,7 @@ component ShoppingRow inherits Rectangle {
     // Sweeping strikethrough (160 ms snappy per MOTION.md §4).
     Rectangle {
         x: 64px;
-        y: (root.row-height - 28px) / 2 + 9px;
+        y: (root.row-height - 28px) / 2 + 9px + root.enter-dy;
         width: root.done ? lbl.preferred-width : 0px;
         height: 1.5px;
         background: Theme.fg-muted;
@@ -98,7 +132,7 @@ component ShoppingRow inherits Rectangle {
 
     if root.qty != "": Text {
         x: 340px;
-        y: (root.row-height - 28px) / 2;
+        y: (root.row-height - 28px) / 2 + root.enter-dy;
         width: 96px;
         text: root.qty;
         horizontal-alignment: right;
@@ -111,7 +145,7 @@ component ShoppingRow inherits Rectangle {
 
     if root.show-divider: Rectangle {
         x: 64px;
-        y: root.row-height - 4px;
+        y: root.row-height - 4px + root.enter-dy;
         width: 372px;
         height: 1px;
         background: Theme.fg.with-alpha(0.08);
@@ -156,191 +190,236 @@ export component ShoppingListScreen inherits Rectangle {
         scrim-alpha: 0.5;
     }
 
-    Text {
+    Reveal {
         x: 40px;
         y: 34px;
-        text: @tr("shopping-list" => "Shopping list");
-        font-family: "Inter";
-        font-size: 28px;
-        font-weight: 600;
-        letter-spacing: -0.8px;
-        color: Theme.fg;
-    }
+        width: 456px;
+        height: 36px;
+        shown: Shell.on-screen(Route.shopping_list);
+        order: 0;
 
-    Text {
-        x: 340px;
-        y: 44px;
-        text: @tr("shopping-list" => "{0} of {1} bought", root.bought-count, root.total-count);
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: 500;
-        color: Theme.fg-muted;
+        Text {
+            x: 0px;
+            y: 0px;
+            text: @tr("shopping-list" => "Shopping list");
+            font-family: "Inter";
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.8px;
+            color: Theme.fg;
+        }
+
+        Text {
+            x: 300px;
+            y: 10px;
+            text: @tr("shopping-list" => "{0} of {1} bought", root.bought-count, root.total-count);
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
     }
 
     // Left list glass panel (40, 92, 456, 356, r=32).
-    list-card := GlassPanel {
+    list-band := Reveal {
         x: 40px;
         y: 92px;
         width: 456px;
         height: 356px;
-        radius: 32px;
-        plate: root.plate;
+        shown: Shell.on-screen(Route.shopping_list);
+        order: 1;
 
-        Rectangle {
-            x: 0;
-            y: root.extra-visible ? 10px : 16px;
+        list-card := GlassPanel {
+            x: 0px;
+            y: 0px;
             width: 456px;
-            height: root.extra-visible ? 336px : 332px;
-            clip: true;
+            height: 356px;
+            radius: 32px;
+            plate: root.plate;
 
-            r0 := ShoppingRow {
-                x: 0; y: 0px;
-                row-height: root.row-pitch;
-                name: @tr("shopping-list" => "Eggs");
-                qty: @tr("shopping-list" => "10 pcs");
-                done: false;
-            }
-            r1 := ShoppingRow {
-                x: 0; y: root.row-pitch;
-                row-height: root.row-pitch;
-                name: @tr("shopping-list" => "Cheese");
-                done: false;
-                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
-            }
-            r2 := ShoppingRow {
-                x: 0; y: 2 * root.row-pitch;
-                row-height: root.row-pitch;
-                name: @tr("shopping-list" => "Apples");
-                qty: @tr("shopping-list" => "1 kg");
-                done: false;
-                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
-            }
-            r3 := ShoppingRow {
-                x: 0; y: 3 * root.row-pitch;
-                row-height: root.row-pitch;
-                name: @tr("shopping-list" => "Buckwheat");
-                done: false;
-                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
-            }
-            r4 := ShoppingRow {
-                x: 0; y: 4 * root.row-pitch;
-                row-height: root.row-pitch;
-                name: @tr("shopping-list" => "Milk");
-                done: true;
-                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
-            }
-            r5 := ShoppingRow {
-                x: 0; y: 5 * root.row-pitch;
-                row-height: root.row-pitch;
-                name: @tr("shopping-list" => "Bread");
-                done: true;
-                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
-            }
-            r6 := ShoppingRow {
-                x: 0; y: 6 * root.row-pitch;
-                row-height: root.row-pitch;
-                name: @tr("shopping-list" => "Coffee");
-                done: true;
-                show-divider: root.extra-visible;
-                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
-            }
-            r7 := ShoppingRow {
-                x: 0; y: 7 * root.row-pitch;
-                row-height: root.row-pitch;
-                name: @tr("shopping-list" => "Tomatoes");
-                done <=> root.extra-done;
-                show-divider: false;
-                opacity: root.extra-visible ? 1.0 : 0.0;
-                visible: self.opacity > 0.01;
-                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
-                animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
+            Rectangle {
+                x: 0;
+                y: root.extra-visible ? 10px : 16px;
+                width: 456px;
+                height: root.extra-visible ? 336px : 332px;
+                clip: true;
+
+                r0 := ShoppingRow {
+                    x: 0; y: 0px;
+                    row-height: root.row-pitch;
+                    entered: Shell.on-screen(Route.shopping_list);
+                    enter-order: 0;
+                    name: @tr("shopping-list" => "Eggs");
+                    qty: @tr("shopping-list" => "10 pcs");
+                    done: false;
+                }
+                r1 := ShoppingRow {
+                    x: 0; y: root.row-pitch;
+                    row-height: root.row-pitch;
+                    entered: Shell.on-screen(Route.shopping_list);
+                    enter-order: 1;
+                    name: @tr("shopping-list" => "Cheese");
+                    done: false;
+                    animate y { duration: Motion.standard; easing: Motion.ease-standard; }
+                }
+                r2 := ShoppingRow {
+                    x: 0; y: 2 * root.row-pitch;
+                    row-height: root.row-pitch;
+                    entered: Shell.on-screen(Route.shopping_list);
+                    enter-order: 2;
+                    name: @tr("shopping-list" => "Apples");
+                    qty: @tr("shopping-list" => "1 kg");
+                    done: false;
+                    animate y { duration: Motion.standard; easing: Motion.ease-standard; }
+                }
+                r3 := ShoppingRow {
+                    x: 0; y: 3 * root.row-pitch;
+                    row-height: root.row-pitch;
+                    entered: Shell.on-screen(Route.shopping_list);
+                    enter-order: 3;
+                    name: @tr("shopping-list" => "Buckwheat");
+                    done: false;
+                    animate y { duration: Motion.standard; easing: Motion.ease-standard; }
+                }
+                r4 := ShoppingRow {
+                    x: 0; y: 4 * root.row-pitch;
+                    row-height: root.row-pitch;
+                    entered: Shell.on-screen(Route.shopping_list);
+                    enter-order: 4;
+                    name: @tr("shopping-list" => "Milk");
+                    done: true;
+                    animate y { duration: Motion.standard; easing: Motion.ease-standard; }
+                }
+                r5 := ShoppingRow {
+                    x: 0; y: 5 * root.row-pitch;
+                    row-height: root.row-pitch;
+                    entered: Shell.on-screen(Route.shopping_list);
+                    enter-order: 5;
+                    name: @tr("shopping-list" => "Bread");
+                    done: true;
+                    animate y { duration: Motion.standard; easing: Motion.ease-standard; }
+                }
+                r6 := ShoppingRow {
+                    x: 0; y: 6 * root.row-pitch;
+                    row-height: root.row-pitch;
+                    entered: Shell.on-screen(Route.shopping_list);
+                    enter-order: 5;
+                    name: @tr("shopping-list" => "Coffee");
+                    done: true;
+                    show-divider: root.extra-visible;
+                    animate y { duration: Motion.standard; easing: Motion.ease-standard; }
+                }
+                r7 := ShoppingRow {
+                    x: 0;
+                    y: root.extra-visible ? 7 * root.row-pitch : (Motion.reduced-motion ? 7 * root.row-pitch : 7 * root.row-pitch + 16px);
+                    row-height: root.row-pitch;
+                    name: @tr("shopping-list" => "Tomatoes");
+                    done <=> root.extra-done;
+                    show-divider: false;
+                    opacity: root.extra-visible ? 1.0 : 0.0;
+                    visible: self.opacity > 0.01;
+                    animate y { duration: Motion.standard; easing: Motion.ease-standard; }
+                    animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
+                }
             }
         }
     }
 
     // Right voice-add glass panel (512, 92, 248, 356, r=32).
-    voice-card := GlassPanel {
+    voice-band := Reveal {
         x: 512px;
         y: 92px;
         width: 248px;
         height: 356px;
-        radius: 32px;
-        plate: root.plate;
+        shown: Shell.on-screen(Route.shopping_list);
+        order: 2;
 
-        // Bot face centred at (636, 170) -> (124, 78) inside card, scale 1.1.
-        // 70% radial stop keeps alpha hitting 0 inside the box without a hard edge.
-        Rectangle {
-            x: 14px;
-            y: 3px;
-            width: 220px;
-            height: 150px;
-            border-radius: 75px;
-            background: @radial-gradient(ellipse, Theme.eye-glow.with-alpha(0.367) 0%, Theme.eye-glow.with-alpha(0) 70%);
-        }
-        Face {
-            x: 24px;
-            y: 18px;
-            width: 200px;
-            height: 120px;
-            state: root.voice-listening ? FaceState.listening : FaceState.idle;
-            scale: 1.1;
-            halo: false;
-            level: root.voice-listening ? 0.55 : 0.0;
-            eye-open: Shell.eye-open;
-        }
-
-        Text {
-            x: 0;
-            y: 144px;
+        voice-card := GlassPanel {
+            x: 0px;
+            y: 0px;
             width: 248px;
-            text: root.voice-listening
-                ? @tr("shopping-list" => "Listening...")
-                : @tr("shopping-list" => "Say what to add");
-            horizontal-alignment: center;
-            font-family: "Inter";
-            font-size: 19px;
-            font-weight: 600;
-            color: Theme.fg;
-        }
+            height: 356px;
+            radius: 32px;
+            plate: root.plate;
 
-        Text {
-            x: 20px;
-            y: 174px;
-            width: 208px;
-            text: @tr("shopping-list" => "\"Add tomatoes and two kilos of potatoes\"");
-            horizontal-alignment: center;
-            font-family: "Inter";
-            font-size: 15px;
-            font-weight: 500;
-            color: Theme.fg-muted;
-            wrap: word-wrap;
-        }
+            // Bot face centred at (636, 170) -> (124, 78) inside card, scale 1.1.
+            // 70% radial stop keeps alpha hitting 0 inside the box without a hard edge.
+            Rectangle {
+                x: 14px;
+                y: 3px;
+                width: 220px;
+                height: 150px;
+                border-radius: 75px;
+                background: @radial-gradient(ellipse, Theme.eye-glow.with-alpha(0.367) 0%, Theme.eye-glow.with-alpha(0) 70%);
+            }
+            Face {
+                x: 24px;
+                y: 18px;
+                width: 200px;
+                height: 120px;
+                state: root.voice-listening ? FaceState.listening : FaceState.idle;
+                scale: 1.1;
+                halo: false;
+                level: root.voice-listening ? 0.55 : 0.0;
+                eye-open: Shell.eye-open;
+            }
 
-        voice-btn := AppsSolidButton {
-            x: 24px;
-            y: 276px;
-            width: 200px;
-            height: 56px;
-            font-size: 16px;
-            has-icon: true;
-            icon: AppsIconKind.mic;
-            label: @tr("shopping-list" => "Add by voice");
+            Text {
+                x: 0;
+                y: 144px;
+                width: 248px;
+                text: root.voice-listening
+                    ? @tr("shopping-list" => "Listening...")
+                    : @tr("shopping-list" => "Say what to add");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 19px;
+                font-weight: 600;
+                color: Theme.fg;
+            }
+
+            Text {
+                x: 20px;
+                y: 174px;
+                width: 208px;
+                text: @tr("shopping-list" => "\"Add tomatoes and two kilos of potatoes\"");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                wrap: word-wrap;
+            }
+
+            voice-btn := AppsSolidButton {
+                x: 24px;
+                y: 276px;
+                width: 200px;
+                height: 56px;
+                font-size: 16px;
+                has-icon: true;
+                icon: AppsIconKind.mic;
+                label: @tr("shopping-list" => "Add by voice");
+            }
         }
     }
 
     function toggle-row(idx: int) {
-        if idx == 0 { r0.done = !r0.done; }
-        else if idx == 1 { r1.done = !r1.done; }
-        else if idx == 2 { r2.done = !r2.done; }
-        else if idx == 3 { r3.done = !r3.done; }
-        else if idx == 4 { r4.done = !r4.done; }
-        else if idx == 5 { r5.done = !r5.done; }
-        else if idx == 6 { r6.done = !r6.done; }
-        else if idx == 7 && root.extra-visible { root.extra-done = !root.extra-done; }
+        if idx == 0 { r0.pulse(); r0.done = !r0.done; }
+        else if idx == 1 { r1.pulse(); r1.done = !r1.done; }
+        else if idx == 2 { r2.pulse(); r2.done = !r2.done; }
+        else if idx == 3 { r3.pulse(); r3.done = !r3.done; }
+        else if idx == 4 { r4.pulse(); r4.done = !r4.done; }
+        else if idx == 5 { r5.pulse(); r5.done = !r5.done; }
+        else if idx == 6 { r6.pulse(); r6.done = !r6.done; }
+        else if idx == 7 && root.extra-visible { r7.pulse(); root.extra-done = !root.extra-done; }
     }
 
     public function tapped(x: length, y: length) {
-        if x >= 536px && x < 736px && y >= 368px && y < 424px {
+        if x >= voice-band.x + voice-card.x + voice-btn.x
+            && x < voice-band.x + voice-card.x + voice-btn.x + voice-btn.width
+            && y >= voice-band.y + voice-card.y + voice-btn.y
+            && y < voice-band.y + voice-card.y + voice-btn.y + voice-btn.height {
             voice-btn.pulse();
             root.voice-listening = !root.voice-listening;
             if root.voice-listening {
@@ -349,9 +428,9 @@ export component ShoppingListScreen inherits Rectangle {
                 voice-timer.running = false;
             }
         } else {
-            let list-top = root.extra-visible ? 102px : 108px;
+            let list-top = list-band.y + (root.extra-visible ? 10px : 16px);
             let max-rows = root.extra-visible ? 8 : 7;
-            if x >= 40px && x < 496px && y >= list-top && y < list-top + root.row-pitch * max-rows {
+            if x >= list-band.x && x < list-band.x + list-card.width && y >= list-top && y < list-top + root.row-pitch * max-rows {
                 let row = floor((y - list-top) / root.row-pitch);
                 if row >= 0 && row < max-rows {
                     toggle-row(row);

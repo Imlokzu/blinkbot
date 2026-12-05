@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
-import { Motion } from "../motion.slint";
+import { Motion, Reveal } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { VideoTheme } from "../widgets/video/state.slint";
 import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
 import {
@@ -15,6 +17,7 @@ export component VideoCommentsScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
+    property <bool> on-screen: Shell.on-screen(Route.video_comments);
     property <int> sort-idx: 0; // 0 = Top, 1 = Newest
     property <bool> liked-0: false;
     property <bool> liked-1: false;
@@ -55,80 +58,112 @@ export component VideoCommentsScreen inherits Rectangle {
 
     background: VideoTheme.bg;
 
-    VideoThumb {
+    Reveal {
         x: 40px;
         y: 32px;
         width: 300px;
-        height: 169px;
-        radius: 20px;
-        vid: "gwOrbr8KWDs";
-        duration-text: "23:55";
-    }
+        height: 248px;
+        shown: root.on-screen;
+        order: 0;
 
-    Text {
-        x: 40px;
-        y: 214px;
-        width: 300px;
-        height: 40px;
-        text: "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators";
-        font-family: "Inter";
-        font-size: 16px;
-        font-weight: 600;
-        wrap: word-wrap;
-        overflow: elide;
-        color: Theme.fg;
-    }
+        VideoThumb {
+            x: 0;
+            y: 0;
+            width: 300px;
+            height: 169px;
+            radius: 20px;
+            vid: "gwOrbr8KWDs";
+            duration-text: "23:55";
+        }
 
-    Text {
-        x: 40px;
-        y: 262px;
-        width: 300px;
-        text: "Improbable Matter · " + @tr("video-comments" => "144K views");
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: 500;
-        color: Theme.fg-muted;
-        overflow: elide;
+        Text {
+            x: 0;
+            y: 182px;
+            width: 300px;
+            height: 40px;
+            text: "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators";
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 600;
+            wrap: word-wrap;
+            overflow: elide;
+            color: Theme.fg;
+        }
+
+        Text {
+            x: 0;
+            y: 230px;
+            width: 300px;
+            text: "Improbable Matter · " + @tr("video-comments" => "144K views");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
     }
 
     // Flat description card (300x148 at x=40, y=300, r=24).
-    Rectangle {
+    Reveal {
         x: 40px;
         y: 300px;
         width: 300px;
         height: 148px;
-        border-radius: 24px;
-        background: VideoTheme.surface;
+        shown: root.on-screen;
+        order: 1;
 
         Rectangle {
-            x: 20px;
-            y: 16px;
-            width: 260px;
-            height: 116px;
-            clip: true;
+            x: 0;
+            y: 0;
+            width: 300px;
+            height: 148px;
+            border-radius: 24px;
+            background: VideoTheme.surface;
 
-            Text {
-                x: 0;
-                y: 0;
+            Rectangle {
+                x: 20px;
+                y: 16px;
                 width: 260px;
-                text: @tr("video-comments" => "A look at the magnetic approach to achieving controlled thermonuclear fusion as a viable energy source.");
-                font-family: "Inter";
-                font-size: 15px;
-                font-weight: 400;
-                wrap: word-wrap;
-                color: Theme.fg-muted;
+                height: 116px;
+                clip: true;
+
+                Text {
+                    x: 0;
+                    y: 0;
+                    width: 260px;
+                    text: @tr("video-comments" => "A look at the magnetic approach to achieving controlled thermonuclear fusion as a viable energy source.");
+                    font-family: "Inter";
+                    font-size: 15px;
+                    font-weight: 400;
+                    wrap: word-wrap;
+                    color: Theme.fg-muted;
+                }
             }
         }
     }
 
-    // Right comments sheet (396x432 at x=364, y=24, r=32).
+    // No scrim here: the left side is the video's own info on a flat
+    // surface (not playing video), and the approved design keeps it bright.
+
+    // Right comments sheet (396x432 at x=364, y=24, r=32) sliding in from right (+380 -> 0, standard).
     Rectangle {
-        x: 364px;
+        x: root.on-screen || Motion.reduced-motion ? 364px : 364px + 380px;
         y: 24px;
         width: 396px;
         height: 432px;
         border-radius: 32px;
         background: VideoTheme.surface;
+        opacity: root.on-screen ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate x {
+            duration: root.on-screen ? (Motion.reduced-motion ? 0ms : Motion.standard) : 0ms;
+            easing: Motion.ease-standard;
+        }
+        animate opacity {
+            duration: root.on-screen ? Motion.standard : 0ms;
+            easing: Motion.ease-snappy;
+        }
 
         Text {
             x: 24px;
@@ -140,6 +175,20 @@ export component VideoCommentsScreen inherits Rectangle {
             color: Theme.fg;
         }
 
+        Rectangle {
+            x: sort-row.x + (root.sort-idx == 0 ? chip-top.x : chip-new.x);
+            y: sort-row.y;
+            width: root.sort-idx == 0 ? chip-top.width : chip-new.width;
+            height: sort-row.height;
+            border-radius: self.height / 2;
+            background: Theme.solid;
+
+            animate x, width {
+                duration: Motion.reduced-motion ? 0ms : Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+        }
+
         sort-row := HorizontalLayout {
             width: self.preferred-width;
             x: min(196px, 396px - 20px - self.preferred-width);
@@ -147,8 +196,8 @@ export component VideoCommentsScreen inherits Rectangle {
             height: 34px;
             spacing: 8px;
 
-            chip-top := VideoChip { chip-height: 34px; label: @tr("video-comments" => "Top"); active: root.sort-idx == 0; }
-            chip-new := VideoChip { chip-height: 34px; label: @tr("video-comments" => "Newest"); active: root.sort-idx == 1; }
+            chip-top := VideoChip { chip-height: 34px; sliding-pill: true; label: @tr("video-comments" => "Top"); active: root.sort-idx == 0; }
+            chip-new := VideoChip { chip-height: 34px; sliding-pill: true; label: @tr("video-comments" => "Newest"); active: root.sort-idx == 1; }
         }
 
         for c[i] in [
@@ -284,8 +333,10 @@ export component VideoCommentsScreen inherits Rectangle {
         let sort-x = 364px + sort-row.x;
         if y >= 40px && y < 74px && x >= sort-x && x < sort-x + sort-row.width {
             if x < sort-x + chip-top.x + chip-top.width {
+                chip-top.pulse();
                 root.sort-idx = 0;
             } else {
+                chip-new.pulse();
                 root.sort-idx = 1;
             }
         } else if x >= 388px && x < 736px && y >= 392px && y < 440px {
@@ -300,6 +351,10 @@ export component VideoCommentsScreen inherits Rectangle {
             let idx = root.sort-idx == 0 ? slot : (2 - slot);
             if local-y < 92px {
                 if local-y >= 64px && x >= 508px && x < 620px {
+                    if !Motion.reduced-motion {
+                        root.pressed-row = idx;
+                        press-timer.running = true;
+                    }
                     root.replying-to = root.replying-to == idx ? -1 : idx;
                     root.voice-listening = root.replying-to >= 0;
                 } else {

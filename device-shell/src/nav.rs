@@ -1,4 +1,6 @@
-//! Navigation physics: the Home <-> Face pager and the pushed-screen sheet.
+//! Navigation physics: the Home <-> Face pager, the pushed-screen sheet and
+//! the screen -> screen swap (a push over a pushed screen, with a back stack
+//! kept by `app.rs`).
 //!
 //! Gestures in, positions out. While a finger is down the position follows
 //! it 1:1 (rubber-banded past the ends); on release a `Spring1D` takes over
@@ -40,19 +42,40 @@ pub fn commits(travelled: f32, vel: f32) -> bool {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Drag {
-    Pager { origin: f32, start_page: i32 },
-    Back { origin: f32 },
+    Pager {
+        origin: f32,
+        start_page: i32,
+    },
+    Back {
+        origin: f32,
+    },
+    /// Edge swipe over a screen that has a previous one: drags the top
+    /// screen off and reveals the previous one underneath.
+    Pop {
+        origin: f32,
+    },
     Swallow,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Effect {
     None,
-    Tap { x: f32, y: f32 },
+    Tap {
+        x: f32,
+        y: f32,
+    },
     /// The pager is now heading for (or resting on) this page.
     Page(i32),
     /// The pushed screen has fully left; clear the route.
     RouteClosed,
+    /// An edge swipe started popping the top screen: show the previous
+    /// screen underneath (`app.rs` knows which one).
+    PopStarted,
+    /// A swap settled. `popped`: the top screen left (back); otherwise the
+    /// top screen is in (forward push, or a cancelled pop).
+    SwapDone {
+        popped: bool,
+    },
 }
 
 pub struct Nav {
@@ -64,6 +87,14 @@ pub struct Nav {
     pub push: Spring1D,
     pub route_open: bool,
     closing: bool,
+    /// Screen -> screen: x of the top screen, 0 = fully in, PAGE_W = gone.
+    pub swap: Spring1D,
+    swapping: bool,
+    /// Where the current swap is heading: 0 (top screen in) or PAGE_W.
+    swap_goal: f32,
+    /// Set by `app.rs`: there is a previous screen to pop back to, so an
+    /// edge swipe pops instead of closing the whole sheet.
+    pub has_history: bool,
 }
 
 impl Default for Nav {
@@ -82,6 +113,10 @@ impl Nav {
             push: Spring1D::new(PAGE_W, PAGER),
             route_open: false,
             closing: false,
+            swap: Spring1D::new(0.0, PAGER),
+            swapping: false,
+            swap_goal: 0.0,
+            has_history: false,
         }
     }
 
@@ -93,13 +128,58 @@ impl Nav {
         self.push.pos
     }
 
+    pub fn swap_x(&self) -> f32 {
+        self.swap.pos
+    }
+
+    pub fn swapping(&self) -> bool {
+        self.swapping
+    }
+
     pub fn dragging(&self) -> bool {
-        matches!(self.drag, Some(Drag::Pager { .. } | Drag::Back { .. }))
+        matches!(
+            self.drag,
+            Some(Drag::Pager { .. } | Drag::Back { .. } | Drag::Pop { .. })
+        )
     }
 
     /// True while a spring still has to be stepped.
     pub fn animating(&self) -> bool {
-        !self.dragging() && (!self.pager.is_settled() || !self.push.is_settled())
+        !self.dragging() && (!self.pager.is_settled() || !self.push.is_settled() || self.swapping)
+    }
+
+    /// The sheet is on its way out (back to Home).
+    pub fn closing(&self) -> bool {
+        self.closing
+    }
+
+    /// True if the running swap ends with the top screen gone (a pop).
+    pub fn swap_pops(&self) -> bool {
+        self.swapping && self.swap_goal >= PAGE_W
+    }
+
+    /// A new screen pushes in from the right over the current one.
+    pub fn swap_forward(&mut self) {
+        self.swapping = true;
+        self.swap_goal = 0.0;
+        self.swap.launch(PAGE_W, 0.0, 0.0);
+    }
+
+    /// The top screen leaves to the right, uncovering the previous one.
+    pub fn swap_back(&mut self) {
+        self.swapping = true;
+        self.swap_goal = PAGE_W;
+        self.swap.target = PAGE_W;
+    }
+
+    /// Ends any swap at once (a new navigation arrived mid-flight).
+    pub fn finish_swap(&mut self) {
+        self.swapping = false;
+        self.swap = Spring1D::new(0.0, PAGER);
+        if matches!(self.drag, Some(Drag::Pop { .. })) {
+            self.drag = None;
+            self.rec.swallow();
+        }
     }
 
     fn page_target(p: i32) -> f32 {
@@ -130,6 +210,15 @@ impl Nav {
         }
         self.pager.step(dt);
         self.push.step(dt);
+        if self.swapping {
+            self.swap.step(dt);
+            if self.swap.is_settled() {
+                self.swapping = false;
+                let popped = self.swap.pos >= PAGE_W;
+                self.swap = Spring1D::new(0.0, PAGER);
+                return Effect::SwapDone { popped };
+            }
+        }
         if self.closing && self.push.is_settled() && self.push.pos >= PAGE_W {
             self.closing = false;
             self.route_open = false;
@@ -139,14 +228,14 @@ impl Nav {
     }
 
     pub fn pointer(&mut self, ev: Ev) -> Effect {
-        if let Ev::Down(..) = ev {
-            if !self.rec.is_active() {
-                // Catch: freeze both springs where they are, so the finger
-                // grabs the moving page with zero jump.
-                for s in [&mut self.pager, &mut self.push] {
-                    s.vel = 0.0;
-                    s.target = s.pos;
-                }
+        if let Ev::Down(..) = ev
+            && !self.rec.is_active()
+        {
+            // Catch: freeze both springs where they are, so the finger
+            // grabs the moving page with zero jump.
+            for s in [&mut self.pager, &mut self.push, &mut self.swap] {
+                s.vel = 0.0;
+                s.target = s.pos;
             }
         }
         match self.rec.feed(ev) {
@@ -158,8 +247,14 @@ impl Nav {
             Out::Start { axis, x, .. } => {
                 self.drag = Some(match axis {
                     Axis::Horizontal if self.route_open => {
-                        if x < EDGE_BACK {
-                            Drag::Back { origin: self.push.pos }
+                        if x < EDGE_BACK && (self.has_history || self.swapping) && !self.closing {
+                            Drag::Pop {
+                                origin: self.swap.pos,
+                            }
+                        } else if x < EDGE_BACK {
+                            Drag::Back {
+                                origin: self.push.pos,
+                            }
                         } else {
                             Drag::Swallow
                         }
@@ -175,6 +270,13 @@ impl Nav {
                 if self.drag == Some(Drag::Swallow) {
                     self.rec.swallow();
                 }
+                if let Some(Drag::Pop { .. }) = self.drag
+                    && !self.swapping
+                {
+                    self.swapping = true;
+                    self.swap_goal = 0.0;
+                    return Effect::PopStarted;
+                }
                 Effect::None
             }
             Out::Drag { dx, .. } => {
@@ -187,6 +289,10 @@ impl Nav {
                         self.push.pos = band(origin + dx, 0.0, PAGE_W);
                         self.push.target = self.push.pos;
                     }
+                    Some(Drag::Pop { origin }) => {
+                        self.swap.pos = band(origin + dx, 0.0, PAGE_W);
+                        self.swap.target = self.swap.pos;
+                    }
                     _ => {}
                 }
                 Effect::None
@@ -197,11 +303,12 @@ impl Nav {
                     let moved = self.pager.pos - start; // < 0 = towards the next page
                     let dir = if moved < 0.0 { 1 } else { -1 };
                     let target_page = (start_page + dir).clamp(0, PAGES - 1);
-                    let page = if target_page != start_page && commits(moved.abs(), -vx * dir as f32) {
-                        target_page
-                    } else {
-                        start_page
-                    };
+                    let page =
+                        if target_page != start_page && commits(moved.abs(), -vx * dir as f32) {
+                            target_page
+                        } else {
+                            start_page
+                        };
                     self.pager.vel = vx;
                     self.go_to_page(page)
                 }
@@ -213,6 +320,16 @@ impl Nav {
                     } else {
                         self.open_route();
                     }
+                    Effect::None
+                }
+                Some(Drag::Pop { .. }) => {
+                    self.swap.vel = vx;
+                    self.swap_goal = if commits(self.swap.pos, vx) {
+                        PAGE_W
+                    } else {
+                        0.0
+                    };
+                    self.swap.target = self.swap_goal;
                     Effect::None
                 }
                 _ => {
@@ -232,7 +349,16 @@ impl Nav {
     /// that was interrupted.
     fn resettle(&mut self) {
         self.pager.target = Self::page_target(self.page);
-        self.push.target = if self.route_open && !self.closing { 0.0 } else { PAGE_W };
+        self.push.target = if self.route_open && !self.closing {
+            0.0
+        } else {
+            PAGE_W
+        };
+        // An interrupted swap finishes the way it was going (a catch froze
+        // its target where the finger landed).
+        if self.swapping {
+            self.swap.target = self.swap_goal;
+        }
     }
 }
 
@@ -300,7 +426,11 @@ mod tests {
         for i in 1..=50 {
             n.pointer(Move(100. + 10. * i as f32, 240., 0.01 * i as f64));
         }
-        assert!(n.page_x() > 0.0 && n.page_x() < BAND_LIMIT, "{}", n.page_x());
+        assert!(
+            n.page_x() > 0.0 && n.page_x() < BAND_LIMIT,
+            "{}",
+            n.page_x()
+        );
         assert_eq!(n.pointer(Up(600., 240., 0.6)), Effect::Page(0));
         settle(&mut n);
         assert_eq!(n.page_x(), 0.0);
@@ -359,7 +489,10 @@ mod tests {
     fn tap_passes_through() {
         let mut n = Nav::new();
         n.pointer(Down(700., 380., 0.0));
-        assert_eq!(n.pointer(Up(701., 380., 0.1)), Effect::Tap { x: 700., y: 380. });
+        assert_eq!(
+            n.pointer(Up(701., 380., 0.1)),
+            Effect::Tap { x: 700., y: 380. }
+        );
     }
 
     #[test]
@@ -410,6 +543,93 @@ mod tests {
         }
         assert!(closed && !n.route_open);
         assert_eq!(n.push_x(), PAGE_W);
+    }
+
+    fn settle_swap(n: &mut Nav) -> Option<Effect> {
+        for _ in 0..600 {
+            let e = n.tick(1.0 / 60.0);
+            if matches!(e, Effect::SwapDone { .. }) {
+                return Some(e);
+            }
+        }
+        None
+    }
+
+    #[test]
+    fn swap_forward_settles_with_top_in() {
+        let mut n = Nav::new();
+        n.open_route();
+        settle(&mut n);
+        n.swap_forward();
+        assert_eq!(n.swap_x(), PAGE_W);
+        assert!(n.animating());
+        assert_eq!(
+            settle_swap(&mut n),
+            Some(Effect::SwapDone { popped: false })
+        );
+        assert_eq!(n.swap_x(), 0.0);
+        assert!(!n.animating());
+    }
+
+    #[test]
+    fn swap_back_pops() {
+        let mut n = Nav::new();
+        n.open_route();
+        settle(&mut n);
+        n.swap_back();
+        assert_eq!(settle_swap(&mut n), Some(Effect::SwapDone { popped: true }));
+        assert!(n.route_open, "a pop keeps the sheet open");
+        assert_eq!(n.push_x(), 0.0);
+    }
+
+    #[test]
+    fn edge_swipe_with_history_pops_instead_of_closing() {
+        let mut n = Nav::new();
+        n.open_route();
+        settle(&mut n);
+        n.has_history = true;
+        n.pointer(Down(10., 240., 0.0));
+        let mut started = false;
+        for i in 1..=30 {
+            started |=
+                n.pointer(Move(10. + 12. * i as f32, 240., 0.01 * i as f64)) == Effect::PopStarted;
+        }
+        assert!(started);
+        assert!(
+            n.swap_x() > 300.0,
+            "top screen follows the finger: {}",
+            n.swap_x()
+        );
+        assert_eq!(n.push_x(), 0.0, "the sheet itself stays");
+        n.pointer(Up(370., 240., 0.31));
+        assert_eq!(settle_swap(&mut n), Some(Effect::SwapDone { popped: true }));
+        assert!(n.route_open);
+    }
+
+    #[test]
+    fn short_pop_swipe_cancels() {
+        let mut n = Nav::new();
+        n.open_route();
+        settle(&mut n);
+        n.has_history = true;
+        swipe(&mut n, 10., 100., 1.0);
+        assert_eq!(
+            settle_swap(&mut n),
+            Some(Effect::SwapDone { popped: false })
+        );
+        assert_eq!(n.swap_x(), 0.0);
+    }
+
+    #[test]
+    fn tap_during_a_back_swap_lets_it_finish() {
+        let mut n = Nav::new();
+        n.open_route();
+        settle(&mut n);
+        n.swap_back();
+        n.tick(0.05);
+        n.pointer(Down(400., 240., 1.0));
+        n.pointer(Up(400., 240., 1.05));
+        assert_eq!(settle_swap(&mut n), Some(Effect::SwapDone { popped: true }));
     }
 
     #[test]

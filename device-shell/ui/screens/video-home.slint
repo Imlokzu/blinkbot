@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
-import { Motion } from "../motion.slint";
+import { Motion, Reveal } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { VideoTheme, VideoState } from "../widgets/video/state.slint";
 import {
     VideoCard,
@@ -104,18 +106,26 @@ export component VideoHomeScreen inherits Rectangle {
     background: VideoTheme.bg;
 
     // Scrollable feed area behind the fixed header bar.
-    Rectangle {
+    Reveal {
         x: 0;
         y: 144px;
         width: Theme.design-w;
         height: Theme.design-h - 144px;
-        clip: true;
+        shown: Shell.on-screen(Route.video_home);
+        order: 2;
 
         Rectangle {
             x: 0;
-            y: root.feed-offset-y;
-            width: Theme.design-w;
-            height: 760px;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            clip: true;
+
+            Rectangle {
+                x: 0;
+                y: root.feed-offset-y;
+                width: Theme.design-w;
+                height: 760px;
 
             animate y { duration: Motion.standard; easing: Motion.ease-standard; }
 
@@ -271,6 +281,7 @@ export component VideoHomeScreen inherits Rectangle {
                 pressed: root.pressed-card == 3;
             }
         }
+        }
     }
 
     // Header chrome (pinned above the scrolling feed).
@@ -279,111 +290,89 @@ export component VideoHomeScreen inherits Rectangle {
         y: 0;
         width: Theme.design-w;
         height: 144px;
-        function tap-row1(col: int) {
-        if col == 0 {
-            if root.active-chip == 1 {
-                flash-card(0, "NHeOE4-3BZI", "How the tokamak became king of fusion - Thomson Scattering and the Cold War", "Improbable Matter", 987);
-            } else if root.active-chip == 2 {
-                flash-card(0, "pEK4Xjxs2Bg", "Constructing The World Largest Telescope - Space Documentary", "DEEP SPACE TV", 379);
-            } else if root.active-chip == 3 {
-                flash-card(0, "7_eajtCx36I", "Carpathian Dreams. Cinematic Drone Film 4K", "Mike on Tour", 604);
-            } else if root.active-chip == 4 {
-                flash-card(0, "tCY7p6dVAGE", "impl Rust: One Billion Row Challenge", "Jon Gjengset", 38217);
-            } else if root.active-chip == 5 {
-                flash-card(0, "E-b1-2OJu-g", "Smooth Piano Jazz Relaxing Music at Cofee Shop", "Harmony Jazz Relax", 1810);
-            } else {
-                flash-card(0, "gwOrbr8KWDs", "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators", "Improbable Matter", 1435);
-            }
-        } else if col == 1 {
-            if root.active-chip == 1 {
-                flash-card(1, "mh6T_SEDN3Q", "VLA on Raspberry Pi?", "Hardware.ai", 402);
-            } else if root.active-chip == 2 {
-                flash-card(1, "E7r0wUHrgjM", "Lecture 09: Memories and Consciousness", "caltech", 3355);
-            } else if root.active-chip == 3 {
-                flash-card(1, "t5-NlTpmOhw", "Beautiful mountain systems of the Carpathians. 4k Video.", "space to live", 1079);
-            } else if root.active-chip == 4 {
-                flash-card(1, "ROYk9_7Dyrk", "Rust for Dummies in 7 Minutes", "The Coding Gopher", 429);
-            } else if root.active-chip == 5 {
-                flash-card(1, "L2B_g3Y505s", "CHILL COFFEE SHOP MUSIC - Jazz Piano, Slow Bossanova", "Music For The Soul", 3626);
-            } else {
-                flash-card(1, "t5-NlTpmOhw", "Beautiful mountain systems of the Carpathians. 4k Video.", "space to live", 1079);
-            }
-        }
-    }
+        background: VideoTheme.bg;
 
-    function tap-row2(col: int) {
-        if col == 0 {
-            if root.active-chip == 1 {
-                flash-card(2, "evLObxKOiEQ", "Lviv city center walk", "Fragmenta Vitae", 400);
-            } else if root.active-chip == 2 {
-                flash-card(2, "mxmxZI2Ltvs", "How nuclear fusion works (2) - confinement, stars, nukes, inertial fusion energy", "Improbable Matter", 1415);
-            } else if root.active-chip == 3 {
-                flash-card(2, "ydyOKIzOp5I", "Walking in LVIV / Ukraine - 4K 60fps (UHD)", "POPtravel", 3447);
-            } else if root.active-chip == 4 {
-                flash-card(2, "FUFWGhuHwh8", "How To Run AI On Raspberry Pi 5 With Ollama", "Jake Grim", 640);
-            } else if root.active-chip == 5 {
-                flash-card(2, "L2B_g3Y505s", "CHILL COFFEE SHOP MUSIC - Jazz Piano, Slow Bossanova", "Music For The Soul", 3626);
-            } else {
-                flash-card(2, "ROYk9_7Dyrk", "Rust for Dummies in 7 Minutes", "The Coding Gopher", 429);
-            }
-        } else if col == 1 {
-            if root.active-chip == 1 {
-                flash-card(3, "2DzKXN1pcwY", "How nuclear fusion works (1) - fusors, thermonuclear reactions, lattice fusion", "Improbable Matter", 884);
-            } else if root.active-chip == 2 {
-                flash-card(3, "ZHmHBMaS6Sw", "How nuclear fusion (maybe) works (4) - reactor practicalities", "Improbable Matter", 1812);
-            } else if root.active-chip == 3 {
-                flash-card(3, "evLObxKOiEQ", "Lviv city center walk", "Fragmenta Vitae", 400);
-            } else if root.active-chip == 4 {
-                flash-card(3, "mh6T_SEDN3Q", "VLA on Raspberry Pi?", "Hardware.ai", 402);
-            } else if root.active-chip == 5 {
-                flash-card(3, "E-b1-2OJu-g", "Smooth Piano Jazz Relaxing Music at Cofee Shop", "Harmony Jazz Relax", 1810);
-            } else {
-                flash-card(3, "FUFWGhuHwh8", "How To Run AI On Raspberry Pi 5 With Ollama", "Jake Grim", 640);
-            }
-        }
-    }
-
-    background: VideoTheme.bg;
-
-        Text {
+        Reveal {
             x: 40px;
-            y: 30px;
-            text: @tr("video-home" => "Video");
-            font-family: "Inter";
-            font-size: 32px;
-            font-weight: 600;
-            letter-spacing: -1.2px;
-            color: Theme.fg;
-        }
-
-        search-pill := VideoSearchPill {
-            x: 360px;
             y: 26px;
-            width: 340px;
+            width: 720px;
             height: 52px;
-            text: @tr("video-home" => "Search or speak");
-            placeholder: true;
+            shown: Shell.on-screen(Route.video_home);
+            order: 0;
+
+            Text {
+                x: 0;
+                y: 4px;
+                text: @tr("video-home" => "Video");
+                font-family: "Inter";
+                font-size: 32px;
+                font-weight: 600;
+                letter-spacing: -1.2px;
+                color: Theme.fg;
+            }
+
+            search-pill := VideoSearchPill {
+                x: 320px;
+                y: 0;
+                width: 340px;
+                height: 52px;
+                text: @tr("video-home" => "Search or speak");
+                placeholder: true;
+            }
+
+            VideoInitialAvatar {
+                x: 672px;
+                y: 2px;
+                size: 48px;
+                letter: @tr("video-home" => "Y");
+            }
         }
 
-        VideoInitialAvatar {
-            x: 712px;
-            y: 28px;
-            size: 48px;
-            letter: @tr("video-home" => "Y");
-        }
-
-        chips-row := HorizontalLayout {
+        chips-band := Reveal {
             x: 40px;
             y: 90px;
+            width: 720px;
             height: 44px;
-            spacing: 8px;
+            shown: Shell.on-screen(Route.video_home);
+            order: 1;
 
-            chip0 := VideoChip { chip-height: 44px; label: @tr("video-home" => "All"); active: root.active-chip == 0; }
-            chip1 := VideoChip { chip-height: 44px; label: @tr("video-home" => "Subscriptions"); active: root.active-chip == 1; }
-            chip2 := VideoChip { chip-height: 44px; label: @tr("video-home" => "Science"); active: root.active-chip == 2; }
-            chip3 := VideoChip { chip-height: 44px; label: @tr("video-home" => "Nature"); active: root.active-chip == 3; }
-            chip4 := VideoChip { chip-height: 44px; label: @tr("video-home" => "Code"); active: root.active-chip == 4; }
-            chip5 := VideoChip { chip-height: 44px; label: @tr("video-home" => "Music"); active: root.active-chip == 5; }
+            Rectangle {
+                x: chips-row.x + (root.active-chip == 0 ? chip0.x
+                    : root.active-chip == 1 ? chip1.x
+                    : root.active-chip == 2 ? chip2.x
+                    : root.active-chip == 3 ? chip3.x
+                    : root.active-chip == 4 ? chip4.x
+                    : chip5.x);
+                y: chips-row.y;
+                width: root.active-chip == 0 ? chip0.width
+                    : root.active-chip == 1 ? chip1.width
+                    : root.active-chip == 2 ? chip2.width
+                    : root.active-chip == 3 ? chip3.width
+                    : root.active-chip == 4 ? chip4.width
+                    : chip5.width;
+                height: chips-row.height;
+                border-radius: self.height / 2;
+                background: Theme.solid;
+
+                animate x, width {
+                    duration: Motion.reduced-motion ? 0ms : Motion.snappy;
+                    easing: Motion.ease-snappy;
+                }
+            }
+
+            chips-row := HorizontalLayout {
+                x: 0;
+                y: 0;
+                height: 44px;
+                spacing: 8px;
+
+                chip0 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-home" => "All"); active: root.active-chip == 0; }
+                chip1 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-home" => "Subscriptions"); active: root.active-chip == 1; }
+                chip2 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-home" => "Science"); active: root.active-chip == 2; }
+                chip3 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-home" => "Nature"); active: root.active-chip == 3; }
+                chip4 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-home" => "Code"); active: root.active-chip == 4; }
+                chip5 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-home" => "Music"); active: root.active-chip == 5; }
+            }
         }
     }
 
@@ -395,18 +384,25 @@ export component VideoHomeScreen inherits Rectangle {
                 search-pill.pulse-pill();
             }
         } else if y >= 90px && y < 134px {
+            let cx = chips-band.x + chips-row.x;
             root.scrolled-down = false;
-            if x >= chips-row.x + chip0.x && x < chips-row.x + chip0.x + chip0.width {
+            if x >= cx + chip0.x && x < cx + chip0.x + chip0.width {
+                chip0.pulse();
                 root.active-chip = 0;
-            } else if x >= chips-row.x + chip1.x && x < chips-row.x + chip1.x + chip1.width {
+            } else if x >= cx + chip1.x && x < cx + chip1.x + chip1.width {
+                chip1.pulse();
                 root.active-chip = 1;
-            } else if x >= chips-row.x + chip2.x && x < chips-row.x + chip2.x + chip2.width {
+            } else if x >= cx + chip2.x && x < cx + chip2.x + chip2.width {
+                chip2.pulse();
                 root.active-chip = 2;
-            } else if x >= chips-row.x + chip3.x && x < chips-row.x + chip3.x + chip3.width {
+            } else if x >= cx + chip3.x && x < cx + chip3.x + chip3.width {
+                chip3.pulse();
                 root.active-chip = 3;
-            } else if x >= chips-row.x + chip4.x && x < chips-row.x + chip4.x + chip4.width {
+            } else if x >= cx + chip4.x && x < cx + chip4.x + chip4.width {
+                chip4.pulse();
                 root.active-chip = 4;
-            } else if x >= chips-row.x + chip5.x && x < chips-row.x + chip5.x + chip5.width {
+            } else if x >= cx + chip5.x && x < cx + chip5.x + chip5.width {
+                chip5.pulse();
                 root.active-chip = 5;
             }
         } else if y >= 26px && y < 80px && x >= 40px && x < 200px {

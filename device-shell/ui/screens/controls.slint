@@ -1,7 +1,10 @@
 import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { GlassPanel, FrostPlate } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
+import { SettingsState } from "../widgets/settings/state.slint";
 
 // Local Lucide stroke icons not present in ui/icon.slint.
 component LocalIcon inherits Path {
@@ -33,10 +36,22 @@ component ControlTile inherits GlassPanel {
     in property <string> label;
     in property <string> sub;
     in property <bool> pressed: false;
+    // Enter stagger (MOTION-PASS §2): fade + 12 px rise, `delay` after the
+    // screen starts entering.
+    in property <bool> entered: true;
+    in property <duration> delay: 0ms;
 
     width: 196px;
     height: 160px;
     radius: 30px;
+    transform-scale: root.pressed && !Motion.reduced-motion ? 0.96 : 1.0;
+    animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+    opacity: root.entered ? 1 : 0;
+    animate opacity {
+        duration: root.entered ? Motion.standard : 0ms;
+        delay: root.entered && !Motion.reduced-motion ? root.delay : 0ms;
+        easing: Motion.ease-snappy;
+    }
 
     property <color> fg-col: root.active ? Theme.on-solid : Theme.fg;
     property <color> sub-col: root.active ? Theme.on-solid.with-alpha(0.6) : Theme.fg-muted;
@@ -113,10 +128,18 @@ component ControlTile inherits GlassPanel {
 component VerticalSlider inherits GlassPanel {
     in property <float> value: 0.5;
     in property <string> icon-name;
+    in property <bool> entered: true;
+    in property <duration> delay: 0ms;
 
     width: 144px;
     height: 332px;
     radius: 36px;
+    opacity: root.entered ? 1 : 0;
+    animate opacity {
+        duration: root.entered ? Motion.standard : 0ms;
+        delay: root.entered && !Motion.reduced-motion ? root.delay : 0ms;
+        easing: Motion.ease-snappy;
+    }
 
     property <float> clamped: clamp(root.value, 0.0, 1.0);
 
@@ -135,8 +158,9 @@ component VerticalSlider inherits GlassPanel {
                 ? @linear-gradient(135deg, #ffffff 0%, #dcdde1 30%, #73757c 68%, #c4c6cc 100%)
                 : @linear-gradient(135deg, #54565b 0%, #36373b 42%, #161719 78%, #424449 100%);
 
+            // Tap-to-jump: 140 ms (MOTION §4 Sliders).
             animate y, height {
-                duration: Motion.snappy;
+                duration: Motion.reduced-motion ? 0ms : 140ms;
                 easing: Motion.ease-snappy;
             }
         }
@@ -165,13 +189,15 @@ export component ControlsScreen inherits Rectangle {
     callback back();
 
     // Sample interactive state.
-    property <bool> wifi-on: true;
+    // Wi-Fi and Do not disturb are shared with Settings and the rail.
+    property <bool> wifi-on <=> SettingsState.wifi-on;
     property <bool> mute-on: false;
     property <bool> night-on: true;
-    property <bool> dnd-on: false;
+    property <bool> dnd-on <=> SettingsState.dnd-on;
     property <float> brightness: 0.70;
     property <float> volume: 0.45;
     property <int> flash-tile: -1;
+    property <bool> entered: Shell.on-screen(Route.controls);
 
     flash-timer := Timer {
         interval: Motion.micro;
@@ -210,6 +236,8 @@ export component ControlsScreen inherits Rectangle {
     }
 
     tile-wifi := ControlTile {
+        entered: root.entered;
+        delay: 35ms;
         x: 40px; y: 96px;
         plate: root.plate;
         active: root.wifi-on;
@@ -219,6 +247,8 @@ export component ControlsScreen inherits Rectangle {
         sub: root.wifi-on ? @tr("controls" => "Home") : @tr("controls" => "Off");
     }
     tile-mute := ControlTile {
+        entered: root.entered;
+        delay: 70ms;
         x: 248px; y: 96px;
         plate: root.plate;
         active: root.mute-on;
@@ -228,6 +258,8 @@ export component ControlsScreen inherits Rectangle {
         sub: root.mute-on ? @tr("controls" => "On") : @tr("controls" => "Off");
     }
     tile-night := ControlTile {
+        entered: root.entered;
+        delay: 105ms;
         x: 40px; y: 268px;
         plate: root.plate;
         active: root.night-on;
@@ -237,6 +269,8 @@ export component ControlsScreen inherits Rectangle {
         sub: root.night-on ? @tr("controls" => "from 22:00") : @tr("controls" => "Off");
     }
     tile-dnd := ControlTile {
+        entered: root.entered;
+        delay: 140ms;
         x: 248px; y: 268px;
         plate: root.plate;
         active: root.dnd-on;
@@ -247,12 +281,16 @@ export component ControlsScreen inherits Rectangle {
     }
 
     slider-bright := VerticalSlider {
+        entered: root.entered;
+        delay: 70ms;
         x: 460px; y: 96px;
         plate: root.plate;
         icon-name: "sun";
         value: root.brightness;
     }
     slider-vol := VerticalSlider {
+        entered: root.entered;
+        delay: 105ms;
         x: 616px; y: 96px;
         plate: root.plate;
         icon-name: "volume";

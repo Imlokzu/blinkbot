@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { GlassPanel, FrostPlate } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
 import { ClockGlyphs } from "../clock-glyphs.slint";
@@ -105,6 +107,11 @@ component TimerRow inherits GlassPanel {
 export component TimersScreen inherits Rectangle {
     in property <image> plate;
     callback back();
+
+    // Enter choreography (MOTION-PASS §2): ring first, then the list rows,
+    // then the actions, 35 ms apart; hidden instantly once off screen.
+    property <bool> entered: Shell.on-screen(Route.timers);
+    property <duration> enter-step: Motion.reduced-motion ? 0ms : 35ms;
 
     // Slot 0 is the active ring timer; slots 1 and 2 are the secondary rows.
     property <string> t0-label: @tr("timers" => "Pasta");
@@ -240,18 +247,26 @@ export component TimersScreen inherits Rectangle {
     }
 
     // Main timer ring: centred at (210, 270), diameter 300 px, inner ratio 0.93.
-    // Pulses briefly (1.0 -> 1.03 -> 1.0) in 180 ms (90 ms out, 90 ms back) on +1 min.
-    property <length> ring-pad: (root.ring-pulsing && !Motion.reduced-motion) ? -4px : 0px;
-    animate ring-pad {
-        duration: Motion.micro;
-        easing: Motion.ease-snappy;
-    }
-
+    // Pulses briefly (1.0 -> 1.03 -> 1.0) in 180 ms (90 ms out, 90 ms back)
+    // on +1 min. A transform, not a resize, so the arcs are not re-tessellated
+    // every frame. Enters from 0.96 with a fade.
     ring-box := Rectangle {
-        x: 60px + root.ring-pad;
-        y: 120px + root.ring-pad;
-        width: 300px - root.ring-pad * 2;
-        height: 300px - root.ring-pad * 2;
+        x: 60px;
+        y: 120px;
+        width: 300px;
+        height: 300px;
+        transform-scale: Motion.reduced-motion ? 1.0
+            : !root.entered ? 0.96
+            : root.ring-pulsing ? 1.03 : 1.0;
+        opacity: root.entered ? 1 : 0;
+        animate transform-scale {
+            duration: root.entered ? (root.ring-pulsing ? Motion.micro : Motion.standard) : 0ms;
+            easing: root.ring-pulsing ? Motion.ease-snappy : Motion.ease-standard;
+        }
+        animate opacity {
+            duration: root.entered ? Motion.standard : 0ms;
+            easing: Motion.ease-snappy;
+        }
 
         // Track ring (full circle, flat stroke matching arcInner 0.93).
         Path {
@@ -304,6 +319,12 @@ export component TimersScreen inherits Rectangle {
     }
 
     row-0 := TimerRow {
+        opacity: root.entered ? 1 : 0;
+        animate opacity {
+            duration: root.entered ? Motion.standard : 0ms;
+            delay: root.entered ? root.enter-step * 1 : 0ms;
+            easing: Motion.ease-snappy;
+        }
         x: 400px; y: 96px;
         plate: root.plate;
         label: root.t1-label;
@@ -311,6 +332,12 @@ export component TimersScreen inherits Rectangle {
         pressed: root.flash-btn == 10;
     }
     row-1 := TimerRow {
+        opacity: root.entered ? 1 : 0;
+        animate opacity {
+            duration: root.entered ? Motion.standard : 0ms;
+            delay: root.entered ? root.enter-step * 2 : 0ms;
+            easing: Motion.ease-snappy;
+        }
         x: 400px; y: 184px;
         plate: root.plate;
         label: root.t2-label;
@@ -333,12 +360,15 @@ export component TimersScreen inherits Rectangle {
 
     // Primary pause/resume solid disc (400, 300, 84x84).
     pause-btn := Rectangle {
-        x: 400px + (root.flash-btn == 0 ? 2px : 0px);
-        y: 300px + (root.flash-btn == 0 ? 2px : 0px);
-        width: 84px - (root.flash-btn == 0 ? 4px : 0px);
-        height: 84px - (root.flash-btn == 0 ? 4px : 0px);
+        x: 400px;
+        y: 300px;
+        width: 84px;
+        height: 84px;
         border-radius: self.width / 2;
         background: Theme.solid;
+        // Press squash 0.95 (micro) as a transform: no relayout of the icon.
+        transform-scale: root.flash-btn == 0 && !Motion.reduced-motion ? 0.95 : 1.0;
+        animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
 
         if !root.t0-paused && !root.t0-stopped: LocalIcon {
             x: (parent.width - 24px) / 2;
@@ -355,14 +385,18 @@ export component TimersScreen inherits Rectangle {
             weight: 2.4px;
         }
 
-        animate x, y, width, height {
-            duration: Motion.micro;
-            easing: Motion.ease-snappy;
-        }
     }
 
     // +1 min pill (500, 310, 136x64, r=32).
     plus-btn := GlassPanel {
+        transform-scale: root.flash-btn == 1 && !Motion.reduced-motion ? 0.96 : 1.0;
+        animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+        opacity: root.entered ? 1 : 0;
+        animate opacity {
+            duration: root.entered ? Motion.standard : 0ms;
+            delay: root.entered ? root.enter-step * 3 : 0ms;
+            easing: Motion.ease-snappy;
+        }
         x: 500px; y: 310px;
         width: 136px; height: 64px;
         radius: 32px;
@@ -397,6 +431,14 @@ export component TimersScreen inherits Rectangle {
 
     // Stop pill (648, 310, 112x64, r=32).
     stop-btn := GlassPanel {
+        transform-scale: root.flash-btn == 2 && !Motion.reduced-motion ? 0.96 : 1.0;
+        animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+        opacity: root.entered ? 1 : 0;
+        animate opacity {
+            duration: root.entered ? Motion.standard : 0ms;
+            delay: root.entered ? root.enter-step * 3 : 0ms;
+            easing: Motion.ease-snappy;
+        }
         x: 648px; y: 310px;
         width: 112px; height: 64px;
         radius: 32px;

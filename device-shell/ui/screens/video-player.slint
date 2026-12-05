@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
-import { Motion } from "../motion.slint";
+import { Motion, Reveal } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { VideoAssets } from "../widgets/video/assets.slint";
 import { VideoTheme, VideoState } from "../widgets/video/state.slint";
 import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
@@ -23,6 +25,13 @@ export component VideoPlayerScreen inherits Rectangle {
     property <bool> play-squashed: false;
     property <bool> scrub-active: false;
     property <int> seek-pulse-dir: 0; // -1 = -10s, +1 = +10s, 0 = none
+
+    changed visible => {
+        if self.visible {
+            root.hud-visible = true;
+            root.hud-idle-ticks = 0;
+        }
+    }
 
     // Advance playback progress once per second while playing and visible.
     playback-timer := Timer {
@@ -138,168 +147,188 @@ export component VideoPlayerScreen inherits Rectangle {
             background: @linear-gradient(180deg, #00000000 0%, #000000d9 100%);
         }
 
-        back-btn := VideoOverlayIcon {
+        Reveal {
             x: 32px;
             y: 24px;
-            size: 48px;
-            weight: 2.2px;
-            kind: VideoIconKind.back;
-        }
+            width: 728px;
+            height: 50px;
+            shown: Shell.on-screen(Route.video_player);
+            order: 0;
 
-        Text {
-            x: 96px;
-            y: 26px;
-            width: 520px;
-            text: VideoState.current-title;
-            font-family: "Inter";
-            font-size: 18px;
-            font-weight: 600;
-            color: #ffffff;
-            overflow: elide;
-        }
+            back-btn := VideoOverlayIcon {
+                x: 0;
+                y: 0;
+                size: 48px;
+                weight: 2.2px;
+                kind: VideoIconKind.back;
+            }
 
-        Text {
-            x: 96px;
-            y: 52px;
-            width: 520px;
-            text: VideoState.current-channel;
-            font-family: "Inter";
-            font-size: 15px;
-            font-weight: 500;
-            color: #ffffffb3;
-            overflow: elide;
-        }
+            Text {
+                x: 64px;
+                y: 2px;
+                width: 520px;
+                text: VideoState.current-title;
+                font-family: "Inter";
+                font-size: 18px;
+                font-weight: 600;
+                color: #ffffff;
+                overflow: elide;
+            }
 
-        like-btn := VideoOverlayIcon {
-            x: 652px;
-            y: 24px;
-            size: 48px;
-            weight: 2.2px;
-            kind: VideoIconKind.thumbsup;
-            active: VideoState.liked;
-        }
+            Text {
+                x: 64px;
+                y: 28px;
+                width: 520px;
+                text: VideoState.current-channel;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: #ffffffb3;
+                overflow: elide;
+            }
 
-        save-btn := VideoOverlayIcon {
-            x: 712px;
-            y: 24px;
-            size: 48px;
-            weight: 2.2px;
-            kind: VideoIconKind.bookmark;
-            active: VideoState.bookmarked;
-        }
+            like-btn := VideoOverlayIcon {
+                x: 620px;
+                y: 0;
+                size: 48px;
+                weight: 2.2px;
+                kind: VideoIconKind.thumbsup;
+                active: VideoState.liked;
+            }
 
-        // Seek ripple highlights behind rewind / forward discs (180 ms pulse).
-        Rectangle {
-            x: 256px;
-            y: 164px;
-            width: 88px;
-            height: 88px;
-            border-radius: 44px;
-            background: #ffffff2e;
-            opacity: root.seek-pulse-dir == -1 ? 1.0 : 0.0;
-            visible: self.opacity > 0.01;
-            animate opacity { duration: Motion.reduced-motion ? 0ms : 180ms; easing: Motion.ease-snappy; }
-        }
-
-        Rectangle {
-            x: 456px;
-            y: 164px;
-            width: 88px;
-            height: 88px;
-            border-radius: 44px;
-            background: #ffffff2e;
-            opacity: root.seek-pulse-dir == 1 ? 1.0 : 0.0;
-            visible: self.opacity > 0.01;
-            animate opacity { duration: Motion.reduced-motion ? 0ms : 180ms; easing: Motion.ease-snappy; }
-        }
-
-        rew-btn := VideoOverlayIcon {
-            x: 264px;
-            y: 172px;
-            size: 72px;
-            weight: 2.6px;
-            kind: VideoIconKind.rewind;
-        }
-
-        // Center liquid-metal play/pause disc (96x96 at x=356, y=160).
-        Rectangle {
-            x: 356px;
-            y: 160px;
-            width: 96px;
-            height: 96px;
-
-            Rectangle {
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-                width: root.play-squashed ? 88px : 96px;
-                height: root.play-squashed ? 88px : 96px;
-                border-radius: self.width / 2;
-                clip: true;
-                background: #ffffff;
-
-                animate width, height, border-radius {
-                    duration: Motion.micro;
-                    easing: Motion.ease-snappy;
-                }
-
-                Image {
-                    width: 100%;
-                    height: 100%;
-                    image-fit: fill;
-                    source: @image-url("../../../design/device-ui/assets/metal/chrome-e-96x96-r0.png");
-                }
-
-                VideoIcon {
-                    x: (parent.width - 24px) / 2;
-                    y: (parent.height - 24px) / 2;
-                    kind: VideoIconKind.pause;
-                    color: #000000;
-                    weight: 3.2px;
-                    opacity: VideoState.playing ? 1.0 : 0.0;
-                    visible: self.opacity > 0.01;
-                    animate opacity {
-                        duration: Motion.reduced-motion ? 0ms : 120ms;
-                        easing: Motion.ease-snappy;
-                    }
-                }
-
-                VideoIcon {
-                    x: (parent.width - 24px) / 2 + 2px;
-                    y: (parent.height - 24px) / 2;
-                    kind: VideoIconKind.play;
-                    color: #000000;
-                    weight: 3.2px;
-                    opacity: VideoState.playing ? 0.0 : 1.0;
-                    visible: self.opacity > 0.01;
-                    animate opacity {
-                        duration: Motion.reduced-motion ? 0ms : 120ms;
-                        easing: Motion.ease-snappy;
-                    }
-                }
+            save-btn := VideoOverlayIcon {
+                x: 680px;
+                y: 0;
+                size: 48px;
+                weight: 2.2px;
+                kind: VideoIconKind.bookmark;
+                active: VideoState.bookmarked;
             }
         }
 
-        fwd-btn := VideoOverlayIcon {
-            x: 464px;
-            y: 172px;
-            size: 72px;
-            weight: 2.6px;
-            kind: VideoIconKind.forward;
+        Reveal {
+            x: 256px;
+            y: 156px;
+            width: 288px;
+            height: 104px;
+            shown: Shell.on-screen(Route.video_player);
+            order: 1;
+
+            // Seek ripple highlights behind rewind / forward discs (180 ms pulse).
+            Rectangle {
+                x: 0;
+                y: 8px;
+                width: 88px;
+                height: 88px;
+                border-radius: 44px;
+                background: #ffffff2e;
+                opacity: root.seek-pulse-dir == -1 ? 1.0 : 0.0;
+                visible: self.opacity > 0.01;
+                animate opacity { duration: Motion.reduced-motion ? 0ms : 180ms; easing: Motion.ease-snappy; }
+            }
+
+            Rectangle {
+                x: 200px;
+                y: 8px;
+                width: 88px;
+                height: 88px;
+                border-radius: 44px;
+                background: #ffffff2e;
+                opacity: root.seek-pulse-dir == 1 ? 1.0 : 0.0;
+                visible: self.opacity > 0.01;
+                animate opacity { duration: Motion.reduced-motion ? 0ms : 180ms; easing: Motion.ease-snappy; }
+            }
+
+            rew-btn := VideoOverlayIcon {
+                x: 8px;
+                y: 16px;
+                size: 72px;
+                weight: 2.6px;
+                kind: VideoIconKind.rewind;
+            }
+
+            // Center liquid-metal play/pause disc (96x96 at x=356, y=160).
+            Rectangle {
+                x: 100px;
+                y: 4px;
+                width: 96px;
+                height: 96px;
+
+                Rectangle {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    width: root.play-squashed ? 88px : 96px;
+                    height: root.play-squashed ? 88px : 96px;
+                    border-radius: self.width / 2;
+                    clip: true;
+                    background: #ffffff;
+
+                    animate width, height, border-radius {
+                        duration: Motion.micro;
+                        easing: Motion.ease-snappy;
+                    }
+
+                    Image {
+                        width: 100%;
+                        height: 100%;
+                        image-fit: fill;
+                        source: @image-url("../../../design/device-ui/assets/metal/chrome-e-96x96-r0.png");
+                    }
+
+                    VideoIcon {
+                        x: (parent.width - 24px) / 2;
+                        y: (parent.height - 24px) / 2;
+                        kind: VideoIconKind.pause;
+                        color: #000000;
+                        weight: 3.2px;
+                        opacity: VideoState.playing ? 1.0 : 0.0;
+                        visible: self.opacity > 0.01;
+                        animate opacity {
+                            duration: Motion.reduced-motion ? 0ms : 120ms;
+                            easing: Motion.ease-snappy;
+                        }
+                    }
+
+                    VideoIcon {
+                        x: (parent.width - 24px) / 2 + 2px;
+                        y: (parent.height - 24px) / 2;
+                        kind: VideoIconKind.play;
+                        color: #000000;
+                        weight: 3.2px;
+                        opacity: VideoState.playing ? 0.0 : 1.0;
+                        visible: self.opacity > 0.01;
+                        animate opacity {
+                            duration: Motion.reduced-motion ? 0ms : 120ms;
+                            easing: Motion.ease-snappy;
+                        }
+                    }
+                }
+            }
+
+            fwd-btn := VideoOverlayIcon {
+                x: 208px;
+                y: 16px;
+                size: 72px;
+                weight: 2.6px;
+                kind: VideoIconKind.forward;
+            }
         }
 
         // SponsorBlock skip notice chip above the bottom bar on the right.
         if VideoState.sponsorblock-on: Rectangle {
-            x: root.skip-chip-visible ? 552px : (Motion.reduced-motion ? 552px : 576px);
+            property <bool> chip-in: root.skip-chip-visible && Shell.on-screen(Route.video_player);
+
+            x: chip-in || Motion.reduced-motion ? 552px : 576px;
             y: 344px;
             width: 224px;
             height: 36px;
             border-radius: 18px;
             background: #000000a6;
-            opacity: root.skip-chip-visible ? 1.0 : 0.0;
+            opacity: chip-in ? 1.0 : 0.0;
             visible: self.opacity > 0.01;
 
             animate x {
-                duration: Motion.reduced-motion ? 0ms : 200ms;
+                duration: chip-in ? (Motion.reduced-motion ? 0ms : 200ms) : 200ms;
                 easing: Motion.ease-standard;
             }
             animate opacity {
@@ -330,17 +359,26 @@ export component VideoPlayerScreen inherits Rectangle {
             }
         }
 
-        bar := VideoPlayerBar {
+        Reveal {
             x: 24px;
             y: 392px;
-            progress: VideoState.progress;
-            buffered: VideoState.buffered;
-            duration-secs: VideoState.duration-secs;
-            sponsorblock-on: VideoState.sponsorblock-on;
-            captions-on: VideoState.captions-on;
-            muted: VideoState.muted;
-            speed-label: VideoState.speed-label();
-            scrub-active: root.scrub-active;
+            width: 752px;
+            height: 68px;
+            shown: Shell.on-screen(Route.video_player);
+            order: 2;
+
+            bar := VideoPlayerBar {
+                x: 0;
+                y: 0;
+                progress: VideoState.progress;
+                buffered: VideoState.buffered;
+                duration-secs: VideoState.duration-secs;
+                sponsorblock-on: VideoState.sponsorblock-on;
+                captions-on: VideoState.captions-on;
+                muted: VideoState.muted;
+                speed-label: VideoState.speed-label();
+                scrub-active: root.scrub-active;
+            }
         }
     }
 
@@ -387,10 +425,13 @@ export component VideoPlayerScreen inherits Rectangle {
                 bar.pulse-volume();
                 VideoState.muted = !VideoState.muted;
             } else if x >= 594px && x < 638px {
+                bar.pulse-captions();
                 VideoState.toggle-captions();
             } else if x >= 640px && x < 700px {
                 bar.pulse-speed();
                 VideoState.cycle-speed();
+            } else if x >= 704px && x < 756px {
+                bar.pulse-sliders();
             }
         } else {
             root.hud-visible = false;

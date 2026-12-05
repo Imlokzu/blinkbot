@@ -3,6 +3,8 @@
 export global SettingsState {
     // Wi-Fi
     in-out property <bool> wifi-on: true;
+    // Do not disturb: one value for the rail's Quiet row and the Controls tile.
+    in-out property <bool> dnd-on: false;
     in-out property <int> wifi-network: 0;      // 0=Home 5G, 1=Neighbors_2.4, 2=Cafe Light
     in-out property <bool> qr-open: false;
 
