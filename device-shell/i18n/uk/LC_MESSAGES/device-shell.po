@@ -201,7 +201,7 @@ msgstr "Без звуку"
 
 msgctxt "controls"
 msgid "Night mode"
-msgstr "Нічний режим"
+msgstr "Нічний"
 
 msgctxt "controls"
 msgid "Off"
@@ -2212,7 +2212,7 @@ msgstr "та сьогодні поле належить нам."
 # --- rail (shortcuts, motion pass) ---
 msgctxt "rail"
 msgid "Settings"
-msgstr "Параметри"
+msgstr "Налаштування"
 
 msgctxt "rail"
 msgid "Controls"
@@ -2233,3 +2233,226 @@ msgstr "Таймери"
 msgctxt "rail"
 msgid "Apps"
 msgstr "Програми"
+
+# --- launcher, the always-open dock, the real services (2026-12) ---
+
+msgctxt "launcher"
+msgid "Music"
+msgstr "Музика"
+
+msgctxt "launcher"
+msgid "Weather"
+msgstr "Погода"
+
+msgctxt "launcher"
+msgid "Timer"
+msgstr "Таймер"
+
+msgctxt "launcher"
+msgid "Alarm"
+msgstr "Будильник"
+
+msgctxt "launcher"
+msgid "Face"
+msgstr "Обличчя"
+
+msgctxt "launcher"
+msgid "Day"
+msgstr "День"
+
+msgctxt "launcher"
+msgid "Shopping"
+msgstr "Покупки"
+
+msgctxt "launcher"
+msgid "Clock"
+msgstr "Годинник"
+
+msgctxt "launcher"
+msgid "Background"
+msgstr "Фон"
+
+msgctxt "launcher"
+msgid "Widgets"
+msgstr "Віджети"
+
+msgctxt "launcher"
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgctxt "launcher"
+msgid "Done"
+msgstr "Готово"
+
+msgctxt "launcher"
+msgid "Metal"
+msgstr "Метал"
+
+msgctxt "launcher"
+msgid "Thin"
+msgstr "Тонкий"
+
+msgctxt "launcher"
+msgid "Bold"
+msgstr "Жирний"
+
+msgctxt "launcher"
+msgid "Mono"
+msgstr "Моно"
+
+msgctxt "launcher"
+msgid "Analog"
+msgstr "Аналог"
+
+msgctxt "launcher"
+msgid "Stacked"
+msgstr "Яруси"
+
+msgctxt "launcher"
+msgid "Mountains"
+msgstr "Гори"
+
+msgctxt "launcher"
+msgid "Dusk"
+msgstr "Сутінки"
+
+msgctxt "launcher"
+msgid "Dawn"
+msgstr "Світанок"
+
+msgctxt "launcher"
+msgid "Aurora"
+msgstr "Полярне сяйво"
+
+msgctxt "launcher"
+msgid "Fog"
+msgstr "Туман"
+
+msgctxt "launcher"
+msgid "Night"
+msgstr "Ніч"
+
+msgctxt "launcher"
+msgid "Deep"
+msgstr "Глибина"
+
+msgctxt "launcher"
+msgid "Soft"
+msgstr "М'який"
+
+msgctxt "launcher"
+msgid "Own"
+msgstr "Свій"
+
+msgctxt "launcher"
+msgid "wide"
+msgstr "широкий"
+
+msgctxt "launcher"
+msgid "Pick a widget to move it, resize it or remove it"
+msgstr "Обери віджет, щоб пересунути, змінити розмір або прибрати"
+
+msgctxt "launcher"
+msgid "Tap a clock or a background to preview it here"
+msgstr "Торкнись годинника чи фону, щоб побачити його тут"
+
+
+msgctxt "settings-display"
+msgid "Panel always open"
+msgstr "Панель завжди відкрита"
+
+msgctxt "settings-display"
+msgid "Clock, Back and Home on the right"
+msgstr "Годинник, назад і додому праворуч"
+
+
+msgctxt "home"
+msgid "Alarm"
+msgstr "Будильник"
+
+msgctxt "home"
+msgid "Tomorrow"
+msgstr "Завтра"
+
+msgctxt "home"
+msgid "Today"
+msgstr "Сьогодні"
+
+msgctxt "home"
+msgid "Standup"
+msgstr "Планерка"
+
+msgctxt "home"
+msgid "Milk"
+msgstr "Молоко"
+
+msgctxt "home"
+msgid "3 of 8 left"
+msgstr "3 з 8 лишилось"
+
+msgctxt "home"
+msgid "Shopping"
+msgstr "Покупки"
+
+
+msgctxt "apps"
+msgid "YouTube"
+msgstr "YouTube"
+
+msgctxt "apps"
+msgid "YouTube Music"
+msgstr "YouTube Music"
+
+msgctxt "apps"
+msgid "Telegram"
+msgstr "Telegram"
+
+msgctxt "apps"
+msgid "Spotify"
+msgstr "Spotify"
+
+msgctxt "apps"
+msgid "This app has no screen yet"
+msgstr "Цей застосунок ще без екрана"
+
+
+msgctxt "store"
+msgid "YouTube Music"
+msgstr "YouTube Music"
+
+msgctxt "store"
+msgid "YouTube"
+msgstr "YouTube"
+
+msgctxt "store"
+msgid "Spotify"
+msgstr "Spotify"
+
+msgctxt "store"
+msgid "Telegram"
+msgstr "Telegram"
+
+msgctxt "store"
+msgid "Video"
+msgstr "Відео"
+
+msgctxt "store"
+msgid "Messages"
+msgstr "Повідомлення"
+
+msgctxt "store"
+msgid "Mixes, playlists and the bot's own picks — every music screen runs on it."
+msgstr "Мікси, плейлисти й добірки бота — на ньому працює кожен музичний екран."
+
+
+msgctxt "controls"
+msgid "Tap a slider to set brightness or volume"
+msgstr "Торкнись смуги, щоб задати яскравість чи гучність"
+
+msgctxt "launcher"
+msgid "Segment"
+msgstr "Сегменти"
+
+msgctxt "launcher"
+msgid "Italic"
+msgstr "Курсив"

@@ -282,7 +282,10 @@ impl AppState {
                 self.under = Route::None;
             }
             Effect::SwapDone { popped: false } => self.under = Route::None,
-            Effect::None | Effect::Tap { .. } | Effect::Page(_) => {}
+            // System edge swipes and the launcher's long press: neither
+            // touches a screen, so they are handled here, not by `tapped`.
+            Effect::None | Effect::Tap { .. } | Effect::Page(_) | Effect::LongPress { .. }
+            | Effect::HomeSwipe => {}
         }
         self.sync_history();
     }
@@ -353,6 +356,11 @@ fn apply_clock(ui: &AppWindow, state: &mut AppState) -> Duration {
         home.set_m0(SharedString::from(parts.m0));
         home.set_m1(SharedString::from(parts.m1));
         home.set_date_line(SharedString::from(parts.date_line.as_str()));
+        // The launcher's analog clock and the day widget need numbers, not
+        // digits: an angle cannot be read out of "14".
+        home.set_hour(parts.hour);
+        home.set_minute(parts.minute);
+        home.set_second(parts.second);
         state.last_clock = Some(parts);
     }
     delay
@@ -578,6 +586,21 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
                         st.level = 0.0;
                     }
                 }
+                // The system edge gesture: a swipe up from the bottom edge
+                // goes Home from anywhere (nav.rs EDGE_BOTTOM).
+                match effect {
+                    Effect::HomeSwipe => {
+                        if st.nav.route_open {
+                            st.navigate(Route::None);
+                        }
+                        if st.nav.page != 0 {
+                            st.nav.go_to_page(0);
+                        }
+                        st.face_state = FaceState::Idle;
+                        st.level = 0.0;
+                    }
+                    _ => {}
+                }
                 sync_ui(&ui, &st);
                 (effect, st.face_state, st.level)
             };
@@ -594,6 +617,10 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
             // taps synchronously back into open-face / navigate / cancel / back.
             if let Effect::Tap { x, y } = effect {
                 ui.invoke_tapped(x, y);
+            }
+            // Same for the launcher's long press: Home opens edit mode.
+            if let Effect::LongPress { x, y } = effect {
+                ui.invoke_long_pressed(x, y);
             }
         });
     }
@@ -703,6 +730,10 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
 
     // 4. Blink timer (3-7 s random interval, 120 ms close).
     schedule_blink(&ui_weak, &state, &timers);
+
+    // 4b. The launcher: load ~/.config/blink/launcher.json, the owner's
+    // wallpaper, and wire Done / Cancel and the widget row's edits.
+    crate::launcher::wire(ui);
 
     // 5. 100 ms synthetic mic level: runs only while the face listens or
     // speaks (started by `sync_level_timer`), so idle Home wakes nobody.

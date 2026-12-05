@@ -1,0 +1,444 @@
+//! The launcher's saved layout: `~/.config/blink/launcher.json` and the
+//! owner's wallpapers in `~/.config/blink/wallpapers/`.
+//!
+//! Home's edit mode (`ui/launcher.slint`) changes the `Launcher` global.
+//! Done writes the file, Cancel puts back the layout that was there when
+//! the long press started, and the file is read at start, so the launcher
+//! the owner arranged is still there after a restart.
+//!
+//! The JSON is written here and read back with the keys written here, so a
+//! file the owner edited by hand keeps loading as long as it has the same
+//! shape; anything else in it is ignored rather than fatal. A missing or
+//! broken file falls back to the defaults in `ui/launcher.slint`.
+
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
+
+use crate::{AppWindow, HomeWidget, Launcher, Theme};
+
+/// The row's card widths, matching `ui/screens/home.slint`: a wide card is
+/// 288 px, the face 80 px, everything else 144 px, with 12 px gaps.
+const WIDE_W: f32 = 288.0;
+const FACE_W: f32 = 80.0;
+const CARD_W: f32 = 144.0;
+const GAP: f32 = 12.0;
+/// The row runs 24 px in from each side of the content area.
+const ROW_MARGIN: f32 = 48.0;
+
+/// What the file holds: the clock style, the background, and the row.
+#[derive(Clone, Debug, PartialEq)]
+struct Layout {
+    clock: i32,
+    background: i32,
+    widgets: Vec<(i32, bool)>,
+}
+
+impl Default for Layout {
+    /// The same defaults as `ui/launcher.slint`, so a missing file and an
+    /// empty one look the same.
+    fn default() -> Self {
+        Self {
+            clock: 0,
+            background: 0,
+            widgets: vec![(0, true), (1, false), (4, false)],
+        }
+    }
+}
+
+pub fn config_dir() -> Option<PathBuf> {
+    std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
+        .map(|dir| dir.join("blink"))
+}
+
+fn layout_path() -> Option<PathBuf> {
+    config_dir().map(|dir| dir.join("launcher.json"))
+}
+
+fn wallpaper_dir() -> Option<PathBuf> {
+    config_dir().map(|dir| dir.join("wallpapers"))
+}
+
+fn card_w(kind: i32, wide: bool) -> f32 {
+    if wide {
+        WIDE_W
+    } else if kind == 4 {
+        FACE_W
+    } else {
+        CARD_W
+    }
+}
+
+fn row_w(widgets: &[(i32, bool)]) -> f32 {
+    let cards: f32 = widgets.iter().map(|(kind, wide)| card_w(*kind, *wide)).sum();
+    let gaps = GAP * (widgets.len().saturating_sub(1)) as f32;
+    cards + gaps
+}
+
+/// Whether `widgets` still fits the content area next to the dock.
+fn fits(widgets: &[(i32, bool)], content_w: f32) -> bool {
+    row_w(widgets) <= content_w - ROW_MARGIN
+}
+
+/// The layout as it is on screen now.
+fn current(ui: &AppWindow) -> Layout {
+    let launcher = ui.global::<Launcher<'_>>();
+    let model = launcher.get_widgets();
+    let widgets = (0..model.row_count())
+        .filter_map(|i| model.row_data(i))
+        .map(|w| (w.kind, w.wide))
+        .collect();
+    Layout {
+        clock: launcher.get_clock_style().clamp(0, 6),
+        background: launcher.get_background(),
+        widgets,
+    }
+}
+
+/// Puts a layout on screen (start, or Cancel).
+fn apply(ui: &AppWindow, layout: &Layout) {
+    let launcher = ui.global::<Launcher<'_>>();
+    launcher.set_clock_style(layout.clock.clamp(0, 6));
+    launcher.set_background(layout.background.clamp(0, 8));
+    let widgets: Vec<HomeWidget> = layout
+        .widgets
+        .iter()
+        .take(6)
+        .map(|(kind, wide)| HomeWidget {
+            kind: *kind,
+            wide: *wide && *kind != 4,
+        })
+        .collect();
+    launcher.set_widgets(ModelRc::new(VecModel::from(widgets)));
+    launcher.set_selected(-1);
+}
+
+fn number_after(text: &str, key: &str) -> Option<i32> {
+    let at = text.find(&format!("\"{key}\""))?;
+    let rest = &text[at + key.len() + 2..];
+    let rest = &rest[rest.find(':')? + 1..];
+    let start = rest.find(|c: char| c == '-' || c.is_ascii_digit())?;
+    let end = rest[start..]
+        .find(|c: char| !(c == '-' || c.is_ascii_digit()))
+        .map_or(rest.len(), |end| start + end);
+    rest[start..end].parse().ok()
+}
+
+fn bool_after(text: &str, key: &str) -> bool {
+    let Some(at) = text.find(&format!("\"{key}\"")) else {
+        return false;
+    };
+    let rest = &text[at + key.len() + 2..];
+    let rest = &rest[rest.find(':').map_or(0, |colon| colon + 1)..];
+    rest.trim_start().starts_with("true")
+}
+
+fn widgets_after(text: &str) -> Vec<(i32, bool)> {
+    let Some(at) = text.find("\"widgets\"") else {
+        return Vec::new();
+    };
+    let rest = &text[at..];
+    let Some(open) = rest.find('[') else {
+        return Vec::new();
+    };
+    let Some(close) = rest[open..].find(']') else {
+        return Vec::new();
+    };
+    let body = &rest[open + 1..open + close];
+    let mut widgets = Vec::new();
+    for object in body.split('{').skip(1) {
+        let object = object.split('}').next().unwrap_or("");
+        if let Some(kind) = number_after(object, "kind")
+            && (0..7).contains(&kind)
+        {
+            widgets.push((kind, bool_after(object, "wide")));
+        }
+    }
+    widgets
+}
+
+/// Reads a layout file; anything unreadable falls back to the defaults.
+pub fn parse(text: &str) -> Layout {
+    let defaults = Layout::default();
+    let widgets = widgets_after(text);
+    Layout {
+        clock: number_after(text, "clock").map_or(defaults.clock, |clock| clock.clamp(0, 6)),
+        background: number_after(text, "background").map_or(defaults.background, |b| b.clamp(0, 8)),
+        widgets: if widgets.is_empty() {
+            defaults.widgets
+        } else {
+            widgets
+        },
+    }
+}
+
+pub fn render(layout: &Layout) -> String {
+    let mut out = String::from("{\n  \"version\": 1,\n");
+    out.push_str(&format!("  \"clock\": {},\n", layout.clock));
+    out.push_str(&format!("  \"background\": {},\n", layout.background));
+    out.push_str("  \"widgets\": [\n");
+    for (i, (kind, wide)) in layout.widgets.iter().enumerate() {
+        out.push_str(&format!(
+            "    {{ \"kind\": {kind}, \"wide\": {wide} }}{}\n",
+            if i + 1 == layout.widgets.len() { "" } else { "," }
+        ));
+    }
+    out.push_str("  ]\n}\n");
+    out
+}
+
+fn save(path: &Path, layout: &Layout) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(path, render(layout))
+}
+
+/// The owner's own background: the first image in the wallpapers folder, so
+/// dropping one file there is all it takes.
+fn load_wallpaper(ui: &AppWindow) {
+    let Some(dir) = wallpaper_dir() else { return };
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return;
+    };
+    let mut candidates: Vec<PathBuf> = entries
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.path())
+        .filter(|path| {
+            matches!(
+                path.extension()
+                    .and_then(|ext| ext.to_str())
+                    .map(|ext| ext.to_ascii_lowercase())
+                    .as_deref(),
+                Some("png" | "jpg" | "jpeg" | "webp")
+            )
+        })
+        .collect();
+    candidates.sort();
+    let Some(path) = candidates.into_iter().next() else {
+        return;
+    };
+    if let Ok(image) = slint::Image::load_from_path(&path) {
+        let launcher = ui.global::<Launcher<'_>>();
+        launcher.set_own_wallpaper(image);
+        let name = path
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .unwrap_or("Own");
+        launcher.set_own_name(slint::SharedString::from(name));
+    }
+}
+
+/// Loads the saved layout, then wires Done / Cancel and the row's edits.
+pub fn wire(ui: &AppWindow) {
+    let saved = layout_path()
+        .and_then(|path| std::fs::read_to_string(path).ok())
+        .map(|text| parse(&text))
+        .unwrap_or_default();
+    apply(ui, &saved);
+    load_wallpaper(ui);
+    // What Cancel returns to: the layout that was on screen when the edit
+    // began, i.e. the last saved one.
+    let snapshot = Rc::new(RefCell::new(saved));
+
+    let launcher = ui.global::<Launcher<'_>>();
+
+    {
+        let ui_weak = ui.as_weak();
+        let snapshot = Rc::clone(&snapshot);
+        launcher.on_done(move || {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let layout = current(&ui);
+            if let Some(path) = layout_path() {
+                let _ = save(&path, &layout);
+            }
+            *snapshot.borrow_mut() = layout;
+            ui.global::<Launcher<'_>>().set_editing(false);
+        });
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        let snapshot = Rc::clone(&snapshot);
+        launcher.on_cancel(move || {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            apply(&ui, &snapshot.borrow());
+            ui.global::<Launcher<'_>>().set_editing(false);
+        });
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        launcher.on_add_widget(move |kind| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let launcher = ui.global::<Launcher<'_>>();
+            let model = launcher.get_widgets();
+            let mut widgets: Vec<(i32, bool)> = (0..model.row_count())
+                .filter_map(|i| model.row_data(i))
+                .map(|w| (w.kind, w.wide))
+                .collect();
+            // One of each kind, and only what still fits the row.
+            if widgets.iter().any(|(k, _)| *k == kind) || widgets.len() >= 6 {
+                return;
+            }
+            widgets.push((kind, false));
+            let content_w = ui.global::<Theme<'_>>().get_content_w();
+            if !fits(&widgets, content_w) {
+                return;
+            }
+            let picked = widgets.len() as i32 - 1;
+            let items: Vec<HomeWidget> = widgets
+                .iter()
+                .map(|(kind, wide)| HomeWidget {
+                    kind: *kind,
+                    wide: *wide,
+                })
+                .collect();
+            launcher.set_widgets(ModelRc::new(VecModel::from(items)));
+            launcher.set_selected(picked);
+        });
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        launcher.on_remove_widget(move |index| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let launcher = ui.global::<Launcher<'_>>();
+            let model = launcher.get_widgets();
+            let mut widgets: Vec<(i32, bool)> = (0..model.row_count())
+                .filter_map(|i| model.row_data(i))
+                .map(|w| (w.kind, w.wide))
+                .collect();
+            let index = index.max(0) as usize;
+            if index >= widgets.len() {
+                return;
+            }
+            widgets.remove(index);
+            let items: Vec<HomeWidget> = widgets
+                .iter()
+                .map(|(kind, wide)| HomeWidget {
+                    kind: *kind,
+                    wide: *wide,
+                })
+                .collect();
+            launcher.set_widgets(ModelRc::new(VecModel::from(items)));
+            launcher.set_selected((index as i32).clamp(-1, widgets.len() as i32 - 1));
+        });
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        launcher.on_move_widget(move |from, to| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let launcher = ui.global::<Launcher<'_>>();
+            let model = launcher.get_widgets();
+            let mut widgets: Vec<(i32, bool)> = (0..model.row_count())
+                .filter_map(|i| model.row_data(i))
+                .map(|w| (w.kind, w.wide))
+                .collect();
+            let (from, to) = (from.max(0) as usize, to.max(0) as usize);
+            if from >= widgets.len() || to >= widgets.len() || from == to {
+                return;
+            }
+            widgets.swap(from, to);
+            let items: Vec<HomeWidget> = widgets
+                .iter()
+                .map(|(kind, wide)| HomeWidget {
+                    kind: *kind,
+                    wide: *wide,
+                })
+                .collect();
+            launcher.set_widgets(ModelRc::new(VecModel::from(items)));
+            launcher.set_selected(to as i32);
+        });
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        launcher.on_toggle_wide(move |index| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let launcher = ui.global::<Launcher<'_>>();
+            let model = launcher.get_widgets();
+            let mut widgets: Vec<(i32, bool)> = (0..model.row_count())
+                .filter_map(|i| model.row_data(i))
+                .map(|w| (w.kind, w.wide))
+                .collect();
+            let index = index.max(0) as usize;
+            // The face is never wide: an 80 px capsule has no room for it.
+            if index >= widgets.len() || widgets[index].0 == 4 {
+                return;
+            }
+            // One wide card at a time, and only when the row still fits.
+            let make_wide = !widgets[index].1;
+            let mut next = widgets.clone();
+            if make_wide {
+                for widget in &mut next {
+                    widget.1 = false;
+                }
+            }
+            next[index].1 = make_wide;
+            let content_w = ui.global::<Theme<'_>>().get_content_w();
+            if !fits(&next, content_w) {
+                return;
+            }
+            widgets = next;
+            let items: Vec<HomeWidget> = widgets
+                .iter()
+                .map(|(kind, wide)| HomeWidget {
+                    kind: *kind,
+                    wide: *wide,
+                })
+                .collect();
+            launcher.set_widgets(ModelRc::new(VecModel::from(items)));
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_match_the_slint_global() {
+        let layout = Layout::default();
+        assert_eq!(layout.clock, 0);
+        assert_eq!(layout.background, 0);
+        assert_eq!(layout.widgets, vec![(0, true), (1, false), (4, false)]);
+        assert!(fits(&layout.widgets, 744.0), "the default row fits the dock");
+    }
+
+    #[test]
+    fn a_wide_card_leaves_room_for_three_smalls() {
+        let widgets = vec![(0, true), (1, false), (2, false), (4, false)];
+        assert!(fits(&widgets, 744.0), "{}", row_w(&widgets));
+        let widgets = vec![(1, false), (2, false), (3, false), (4, false)];
+        assert!(fits(&widgets, 744.0), "{}", row_w(&widgets));
+        let widgets = vec![(0, true), (1, false), (2, false), (3, false), (5, false)];
+        assert!(!fits(&widgets, 744.0), "five cards must not fit");
+    }
+
+    #[test]
+    fn a_written_layout_reads_back() {
+        let layout = Layout {
+            clock: 4,
+            background: 7,
+            widgets: vec![(0, true), (2, false), (5, false)],
+        };
+        assert_eq!(parse(&render(&layout)), layout);
+    }
+
+    #[test]
+    fn a_broken_file_falls_back_to_the_defaults() {
+        assert_eq!(parse(""), Layout::default());
+        assert_eq!(parse("{ not json at all"), Layout::default());
+        // Out-of-range values are clamped, not fatal.
+        let parsed = parse("{ \"clock\": 99, \"background\": -4, \"widgets\": [ { \"kind\": 2 } ] }");
+        assert_eq!(parsed.clock, 6);
+        assert_eq!(parsed.background, 0);
+        assert_eq!(parsed.widgets, vec![(2, false)]);
+    }
+}

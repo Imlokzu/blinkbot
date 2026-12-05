@@ -2,6 +2,7 @@ import { Theme } from "../../theme.slint";
 import { Motion } from "../../motion.slint";
 import { GlassPanel } from "../../glass.slint";
 import { Shell } from "../../shell.slint";
+import { Launcher } from "../../launcher.slint";
 import { Face, FaceState } from "../../face.slint";
 import { HomeData } from "../../screens/home.slint";
 import { VideoState } from "../video/state.slint";
@@ -287,9 +288,21 @@ export component SettingsDisplayPane inherits Rectangle {
         plate: root.plate;
         label: @tr("settings-display" => "Backdrop");
         kind: SettingsRowKind.chevron;
-        value: SettingsState.backdrop-idx == 0 ? @tr("settings-display" => "Mountains")
-            : SettingsState.backdrop-idx == 1 ? @tr("settings-display" => "Mist")
-            : @tr("settings-display" => "Minimal");
+        value: Launcher.background == 0 ? @tr("settings-display" => "Mountains")
+            : Launcher.backdrop-name();
+    }
+
+    // The always-open rail dock (rail.slint): a slim column on the right
+    // edge that keeps the clock, Back and Home one tap away, the way the
+    // Yandex Station Duo Max does.
+    row-dock := SettingsRow {
+        x: 0;
+        y: 404px;
+        plate: root.plate;
+        label: @tr("settings-display" => "Panel always open");
+        sub: @tr("settings-display" => "Clock, Back and Home on the right");
+        kind: SettingsRowKind.toggle;
+        switch-on: Theme.dock-always;
     }
 
     public function tapped(lx: length, ly: length) {
@@ -315,7 +328,10 @@ export component SettingsDisplayPane inherits Rectangle {
             SettingsState.night-clock = !SettingsState.night-clock;
         } else if ly >= 338px && ly < 396px {
             row-bg.pulse();
-            SettingsState.backdrop-idx = mod(SettingsState.backdrop-idx + 1, 3);
+            Launcher.background = mod(Launcher.background + 1, 9);
+        } else if ly >= 404px && ly < 462px {
+            row-dock.pulse();
+            Theme.dock-always = !Theme.dock-always;
         }
     }
 }

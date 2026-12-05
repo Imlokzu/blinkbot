@@ -8,6 +8,7 @@ import { Theme } from "theme.slint";
 import { Motion } from "motion.slint";
 import { Shell, Navigator } from "shell.slint";
 import { Route } from "routes.slint";
+import { Launcher, LauncherBackdrop } from "launcher.slint";
 import { BackdropLayer } from "backdrop.slint";
 import { FrostPlate } from "glass.slint";
 import { StatusBar } from "status-bar.slint";
@@ -17,7 +18,7 @@ import { FaceScreen } from "screens/face-screen.slint";
 import { Rail } from "widgets/rail/rail.slint";
 
 // Globals Rust writes. One re-export per screen data global.
-export { Theme, Shell, Navigator, HomeData, Route }
+export { Theme, Shell, Navigator, HomeData, Route, Launcher }
 // Exposed to Rust for `--drive` state reports.
 export { SettingsState } from "widgets/settings/state.slint";
 export { MusicState } from "widgets/music/state.slint";
@@ -46,6 +47,9 @@ export component AppWindow inherits Window {
     callback navigate(Route);
     callback cancel();
     callback back();
+    // A 600 ms press, recognised by src/gesture.rs: on the Home page it
+    // opens the launcher's edit mode (ui/launcher.slint).
+    callback long-pressed(x: length, y: length);
 
     title: "device-shell";
     width: 800px;
@@ -81,6 +85,13 @@ export component AppWindow inherits Window {
         }
     }
 
+    // Forward a long press to the visible page: only Home has one.
+    long-pressed(x, y) => {
+        if root.progress < 0.5 {
+            home.long-pressed(x - root.page-x, y);
+        }
+    }
+
     canvas := Rectangle {
         width: Theme.design-w;
         height: Theme.design-h;
@@ -88,8 +99,14 @@ export component AppWindow inherits Window {
         y: (root.height - self.height) / 2;
         clip: true;
 
-        // One backdrop for the whole canvas: the scene never slides.
-        BackdropLayer { visible: !root.covered; }
+        // One backdrop for the whole canvas: the scene the launcher picks
+        // (Settings > edit mode). The scene never slides.
+        LauncherBackdrop {
+            visible: !root.covered;
+            style: Launcher.background;
+            own: Launcher.own-wallpaper;
+            has-own: Launcher.own-name != "";
+        }
 
         home := HomeScreen {
             x: root.page-x + root.under-shift;
@@ -148,6 +165,14 @@ export component AppWindow inherits Window {
             height: Theme.design-h;
             clip: true;
             BackdropLayer { x: -parent.x; }
+            LauncherBackdrop {
+                x: -parent.x;
+                width: Theme.design-w;
+                height: Theme.design-h;
+                style: Launcher.background;
+                own: Launcher.own-wallpaper;
+                has-own: Launcher.own-name != "";
+            }
             router := Router {
                 width: Theme.design-w;
                 height: Theme.design-h;
@@ -159,11 +184,13 @@ export component AppWindow inherits Window {
         // Pinned across core screens (MOTION §1): never slides.
         // Top-left anchored; pushed screens draw their own header, as in the
         // reference screens, so the bar shows only on the Home/Face pager.
+        // The rail replaces it while open (it shows its own time and status).
         StatusBar {
             x: 0; y: 0;
             // Fades with the sheet instead of popping (it never slides).
-            opacity: root.push-t;
-            visible: root.push-t > 0.01;
+            property <float> fade: root.push-t * (1 - rail.pos);
+            opacity: self.fade;
+            visible: self.fade > 0.01;
         }
 
         // Full-canvas gesture surface, above everything. Rust decides what a
@@ -185,7 +212,7 @@ export component AppWindow inherits Window {
 
         // The side rail sits above the gesture surface: closed, it only
         // takes the right edge strip; open, it takes everything until closed.
-        Rail {
+        rail := Rail {
             on-face: root.progress > 0.5;
             navigate(r) => { root.navigate(r); }
             back => { root.back(); }

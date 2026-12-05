@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
-import { Shell } from "../shell.slint";
+import { Shell, Navigator } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { GlassPanel } from "../glass.slint";
 import {
@@ -12,19 +12,19 @@ import {
 import { AppsIcon, AppsIconKind } from "../widgets/apps/icon.slint";
 
 // Screen 28, Store: design/device-ui/screens/dark-28-store.webp.
-// Featured card + 2x2 popular rows matching build_prototypes.py store(), with
-// "Get" -> circular progress -> "Open" morph on install (MOTION.md §4).
+// The store lists the real services the bot runs on with their own logos
+// (YouTube Music featured, then YouTube, Spotify, Telegram), plus the bot's
+// own Converter, with the "Get" -> circular progress -> "Open" morph on
+// install (MOTION.md §4).
 export component StoreScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
     // 0 = Install/Get, 1 = downloading/installing, 2 = Open
-    property <int> featured-state: 0;
-    property <float> featured-prog: 0.0;
-    property <int> radio-state: 0;
-    property <float> radio-prog: 0.0;
-    property <int> calendar-state: 0;
-    property <float> calendar-prog: 0.0;
+    property <int> featured-state: 2;
+    property <float> featured-prog: 1.0;
+    property <int> spotify-state: 0;
+    property <float> spotify-prog: 0.0;
     property <bool> mic-pressed: false;
     property <bool> pill-pressed: false;
 
@@ -40,24 +40,12 @@ export component StoreScreen inherits Rectangle {
 
     install-timer := Timer {
         interval: 40ms;
-        running: root.featured-state == 1 || root.radio-state == 1 || root.calendar-state == 1;
+        running: root.spotify-state == 1;
         triggered => {
-            if root.featured-state == 1 {
-                root.featured-prog = min(1.0, root.featured-prog + 0.07);
-                if root.featured-prog >= 1.0 {
-                    root.featured-state = 2;
-                }
-            }
-            if root.radio-state == 1 {
-                root.radio-prog = min(1.0, root.radio-prog + 0.07);
-                if root.radio-prog >= 1.0 {
-                    root.radio-state = 2;
-                }
-            }
-            if root.calendar-state == 1 {
-                root.calendar-prog = min(1.0, root.calendar-prog + 0.07);
-                if root.calendar-prog >= 1.0 {
-                    root.calendar-state = 2;
+            if root.spotify-state == 1 {
+                root.spotify-prog = min(1.0, root.spotify-prog + 0.07);
+                if root.spotify-prog >= 1.0 {
+                    root.spotify-state = 2;
                 }
             }
         }
@@ -177,7 +165,7 @@ export component StoreScreen inherits Rectangle {
                 x: 24px;
                 y: 27px;
                 size: 96px;
-                icon-source: @image-url("../assets/app-icons/tomato.png");
+                icon-source: @image-url("../assets/app-icons/youtube-music.png");
             }
 
             Text {
@@ -197,7 +185,7 @@ export component StoreScreen inherits Rectangle {
                 x: 144px;
                 y: 52px;
                 width: 400px;
-                text: @tr("store" => "Focus");
+                text: @tr("store" => "YouTube Music");
                 font-family: "Inter";
                 font-size: 26px;
                 font-weight: 600;
@@ -210,7 +198,7 @@ export component StoreScreen inherits Rectangle {
                 x: 144px;
                 y: 88px;
                 width: 380px;
-                text: @tr("store" => "Pomodoro timer that silences alerts and quietly keeps track of time.");
+                text: @tr("store" => "Mixes, playlists and the bot's own picks — every music screen runs on it.");
                 font-family: "Inter";
                 font-size: 15px;
                 font-weight: 500;
@@ -250,18 +238,18 @@ export component StoreScreen inherits Rectangle {
             color: Theme.fg-muted;
         }
 
-        // Row 0, Col 0: Shopping list (Open)
+        // Row 0, Col 0: YouTube (Open) — the video client runs on it.
         AppIconDisc {
             x: 0px;
             y: 30px;
             size: 64px;
-            icon-source: @image-url("../assets/app-icons/checklist.png");
+            icon-source: @image-url("../assets/app-icons/youtube.png");
         }
         Text {
             x: 80px;
             y: 40px;
             width: 152px;
-            text: @tr("store" => "Shopping list");
+            text: @tr("store" => "YouTube");
             font-family: "Inter";
             font-size: 17px;
             font-weight: 600;
@@ -272,7 +260,7 @@ export component StoreScreen inherits Rectangle {
             x: 80px;
             y: 64px;
             width: 152px;
-            text: @tr("store" => "Utilities");
+            text: @tr("store" => "Video");
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
@@ -289,18 +277,18 @@ export component StoreScreen inherits Rectangle {
             font-size: 15px;
         }
 
-        // Row 0, Col 1: Converter (Open)
+        // Row 0, Col 1: Spotify (Get -> progress -> Open).
         AppIconDisc {
             x: 368px;
             y: 30px;
             size: 64px;
-            icon-source: @image-url("../assets/app-icons/convert.png");
+            icon-source: @image-url("../assets/app-icons/spotify.png");
         }
         Text {
             x: 448px;
             y: 40px;
             width: 152px;
-            text: @tr("store" => "Converter");
+            text: @tr("store" => "Spotify");
             font-family: "Inter";
             font-size: 17px;
             font-weight: 600;
@@ -311,7 +299,7 @@ export component StoreScreen inherits Rectangle {
             x: 448px;
             y: 64px;
             width: 152px;
-            text: @tr("store" => "Utilities");
+            text: @tr("store" => "Music");
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
@@ -324,8 +312,10 @@ export component StoreScreen inherits Rectangle {
             width: 112px;
             height: 40px;
             plate: root.plate;
-            label: @tr("store" => "Open");
+            label: root.spotify-state == 2 ? @tr("store" => "Open") : @tr("store" => "Get");
             font-size: 15px;
+            loading: root.spotify-state == 1;
+            progress: root.spotify-prog;
         }
     }
 
@@ -337,18 +327,18 @@ export component StoreScreen inherits Rectangle {
         shown: Shell.on-screen(Route.store);
         order: 3;
 
-        // Row 1, Col 0: Radio (Get -> progress -> Open)
+        // Row 1, Col 0: Telegram (Open) — messages arrive here.
         AppIconDisc {
             x: 0px;
             y: 0px;
             size: 64px;
-            icon-source: @image-url("../assets/app-icons/radio.png");
+            icon-source: @image-url("../assets/app-icons/telegram.png");
         }
         Text {
             x: 80px;
             y: 10px;
             width: 152px;
-            text: @tr("store" => "Radio");
+            text: @tr("store" => "Telegram");
             font-family: "Inter";
             font-size: 17px;
             font-weight: 600;
@@ -359,7 +349,7 @@ export component StoreScreen inherits Rectangle {
             x: 80px;
             y: 34px;
             width: 152px;
-            text: @tr("store" => "Music");
+            text: @tr("store" => "Messages");
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
@@ -372,24 +362,22 @@ export component StoreScreen inherits Rectangle {
             width: 112px;
             height: 40px;
             plate: root.plate;
-            label: root.radio-state == 2 ? @tr("store" => "Open") : @tr("store" => "Get");
+            label: @tr("store" => "Open");
             font-size: 15px;
-            loading: root.radio-state == 1;
-            progress: root.radio-prog;
         }
 
-        // Row 1, Col 1: Calendar (Get -> progress -> Open)
+        // Row 1, Col 1: Converter (Open) — one of the bot's own apps.
         AppIconDisc {
             x: 368px;
             y: 0px;
             size: 64px;
-            icon-source: @image-url("../assets/app-icons/calendar.png");
+            icon-source: @image-url("../assets/app-icons/convert.png");
         }
         Text {
             x: 448px;
             y: 10px;
             width: 152px;
-            text: @tr("store" => "Calendar");
+            text: @tr("store" => "Converter");
             font-family: "Inter";
             font-size: 17px;
             font-weight: 600;
@@ -400,7 +388,7 @@ export component StoreScreen inherits Rectangle {
             x: 448px;
             y: 34px;
             width: 152px;
-            text: @tr("store" => "Productivity");
+            text: @tr("store" => "Utilities");
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
@@ -413,10 +401,8 @@ export component StoreScreen inherits Rectangle {
             width: 112px;
             height: 40px;
             plate: root.plate;
-            label: root.calendar-state == 2 ? @tr("store" => "Open") : @tr("store" => "Get");
+            label: @tr("store" => "Open");
             font-size: 15px;
-            loading: root.calendar-state == 1;
-            progress: root.calendar-prog;
         }
     }
 
@@ -437,26 +423,25 @@ export component StoreScreen inherits Rectangle {
             }
         } else if hit(x, y, 600px, 140px, 136px, 52px) {
             featured-btn.pulse();
-            if root.featured-state == 0 {
-                root.featured-prog = 0.0;
-                root.featured-state = Motion.reduced-motion ? 2 : 1;
-            }
+            // Already installed: the featured card opens YouTube Music.
+            Navigator.go(Route.music);
         } else if hit(x, y, pop0-band.x + btn-0.x, pop0-band.y + btn-0.y, btn-0.width, btn-0.height) {
             btn-0.pulse();
+            Navigator.go(Route.video_home);
         } else if hit(x, y, pop0-band.x + btn-1.x, pop0-band.y + btn-1.y, btn-1.width, btn-1.height) {
             btn-1.pulse();
+            if root.spotify-state == 2 {
+                Navigator.go(Route.music_search);
+            } else if root.spotify-state == 0 {
+                root.spotify-prog = 0.0;
+                root.spotify-state = Motion.reduced-motion ? 2 : 1;
+            }
         } else if hit(x, y, pop1-band.x + btn-2.x, pop1-band.y + btn-2.y, btn-2.width, btn-2.height) {
             btn-2.pulse();
-            if root.radio-state == 0 {
-                root.radio-prog = 0.0;
-                root.radio-state = Motion.reduced-motion ? 2 : 1;
-            }
+            Navigator.go(Route.message);
         } else if hit(x, y, pop1-band.x + btn-3.x, pop1-band.y + btn-3.y, btn-3.width, btn-3.height) {
             btn-3.pulse();
-            if root.calendar-state == 0 {
-                root.calendar-prog = 0.0;
-                root.calendar-state = Motion.reduced-motion ? 2 : 1;
-            }
+            Navigator.go(Route.converter);
         }
     }
 }

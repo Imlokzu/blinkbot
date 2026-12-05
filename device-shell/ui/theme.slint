@@ -30,6 +30,14 @@ export global Theme {
     out property <color> eye-bottom: dark ? #dadada : #000000;
     out property <color> eye-glow: dark ? #ffffffaa : #00000040;
 
+    // Always-open rail dock (Settings > Display, "Панель завжди відкрита").
+    // When it is on, a slim column of the rail stays on the right edge and
+    // every screen lays its content out in `content-w` instead of the full
+    // canvas, so nothing important ends up under the dock.
+    in-out property <bool> dock-always: true;
+    out property <length> dock-w: dock-always ? 56px : 0px;
+    out property <length> content-w: design-w - dock-w;
+
     out property <length> fs-eyebrow: 15px;
     out property <length> fs-body: 20px;
 }

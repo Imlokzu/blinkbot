@@ -1213,63 +1213,64 @@ mod tests {
         run_on_large_stack(|| {
             let (ui, _app) = make_app();
             let route = |ui: &AppWindow| ui.global::<Shell<'_>>().get_route();
-            // Panel at x 680..800. Button centres (rail.slint): Back (713, 79),
-            // Home (767, 79); shortcuts Settings (712, 136), Controls
-            // (768, 136), Wi-Fi (712, 198), Night clock (768, 198), Timers
-            // (712, 260), Apps (768, 260).
-            const APPS: (f32, f32) = (768.0, 260.0);
+            // Panel at x 652..800 (148 px). Button centres (rail.slint):
+            // Back (717, 81), Home (775, 81); shortcuts Settings (691, 144),
+            // Controls (761, 144), Wi-Fi (691, 206), Night clock (761, 206),
+            // Timers (691, 268), Apps (761, 268). The always-open dock is
+            // on, so the way in is its own 14 px strip at x 744..758.
+            const APPS: (f32, f32) = (761.0, 268.0);
 
             // Closed: tapping where the Apps shortcut would be does nothing.
             real_tap(&ui, APPS.0, APPS.1);
             assert_eq!(route(&ui), Route::None);
 
             // Edge swipe right-to-left opens the rail; Apps opens Apps.
-            real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
+            real_drag(&ui, 752.0, 240.0, 600.0, 240.0);
             real_tap(&ui, APPS.0, APPS.1);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::Apps);
 
             // From Apps, Settings pushes over it; Back returns to Apps (the
             // back stack), and Back again goes Home.
-            real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
-            real_tap(&ui, 712.0, 136.0);
+            real_drag(&ui, 752.0, 240.0, 600.0, 240.0);
+            real_tap(&ui, 691.0, 144.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::SettingsWifi);
-            real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
-            real_tap(&ui, 713.0, 79.0);
+            real_drag(&ui, 752.0, 240.0, 600.0, 240.0);
+            real_tap(&ui, 717.0, 81.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::Apps);
-            real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
-            real_tap(&ui, 713.0, 79.0);
+            real_drag(&ui, 752.0, 240.0, 600.0, 240.0);
+            real_tap(&ui, 717.0, 81.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::None);
 
             // A short drag that does not pass the threshold leaves it closed.
-            real_drag(&ui, 795.0, 240.0, 770.0, 240.0);
+            real_drag(&ui, 752.0, 240.0, 730.0, 240.0);
             real_tap(&ui, APPS.0, APPS.1);
             assert_eq!(route(&ui), Route::None);
 
             // Open, then tap outside: closed, and the tap does not reach Home.
-            real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
+            real_drag(&ui, 752.0, 240.0, 600.0, 240.0);
             real_tap(&ui, 300.0, 240.0);
             real_tap(&ui, APPS.0, APPS.1);
             assert_eq!(route(&ui), Route::None);
 
             // The other navigation shortcuts.
             for (x, y, want) in [
-                (768.0, 136.0, Route::Controls),
-                (768.0, 198.0, Route::NightClock),
-                (712.0, 260.0, Route::Timers),
+                (761.0, 144.0, Route::Controls),
+                (761.0, 206.0, Route::NightClock),
+                (691.0, 268.0, Route::Timers),
             ] {
-                real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
+                real_drag(&ui, 752.0, 240.0, 600.0, 240.0);
                 real_tap(&ui, x, y);
                 advance_ms(800, true);
                 assert_eq!(route(&ui), want);
             }
 
             // Home clears the whole stack in one tap.
-            real_drag(&ui, 795.0, 240.0, 600.0, 240.0);
-            real_tap(&ui, 767.0, 79.0);
+            real_drag(&ui, 752.0, 240.0, 600.0, 240.0);
+            real_tap(&ui, 775.0, 81.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::None);
         });
@@ -1304,21 +1305,14 @@ mod tests {
             assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
 
             // Weather widget -> Route::Weather -> edge back.
-            tap(&ui, 418.0, 387.0);
+            tap(&ui, 476.0, 387.0);
             advance_ms(800, true);
             assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Weather);
             edge_back(&ui);
             assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
 
-            // Timer widget -> Route::Timers -> edge back.
-            tap(&ui, 586.0, 387.0);
-            advance_ms(800, true);
-            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Timers);
-            edge_back(&ui);
-            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
-
             // Face widget -> Face page -> cancel button -> Home.
-            tap(&ui, 718.0, 387.0);
+            tap(&ui, 600.0, 387.0);
             advance_ms(800, true);
             assert!((ui.get_page_x() + 800.0).abs() < 1.0);
             tap(&ui, 244.0, 416.0);
@@ -1404,8 +1398,8 @@ mod tests {
                     &[(695.0, 57.0), (560.0, 136.0), (562.0, 416.0)],
                 ),
                 (Route::VideoSummary, &[(302.0, 418.0), (588.0, 133.0)]),
-                (Route::Apps, &[(88.0, 174.0), (62.0, 50.0), (402.0, 450.0)]),
-                (Route::Store, &[(734.0, 52.0), (336.0, 326.0)]),
+                (Route::Apps, &[(400.0, 40.0), (62.0, 50.0), (402.0, 450.0)]),
+                (Route::Store, &[(734.0, 52.0), (40.0, 330.0)]),
                 (Route::AppDetail, &[(234.0, 188.0)]),
                 (Route::ShoppingList, &[(268.0, 132.0), (268.0, 324.0)]),
                 (

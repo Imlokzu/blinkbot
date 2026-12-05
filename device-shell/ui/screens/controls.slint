@@ -4,6 +4,7 @@ import { Shell } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { GlassPanel, FrostPlate } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
+import { HomeData } from "home.slint";
 import { SettingsState } from "../widgets/settings/state.slint";
 
 // Local Lucide stroke icons not present in ui/icon.slint.
@@ -11,8 +12,8 @@ component LocalIcon inherits Path {
     in property <string> name;
     in property <color> color: Theme.fg;
     in property <length> weight: 1.9px;
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     viewbox-x: 0;
     viewbox-y: 0;
     viewbox-width: 24;
@@ -28,8 +29,10 @@ component LocalIcon inherits Path {
         : "M11 5L6 9H2v6h4l5 4V5z M15.54 8.46a5 5 0 0 1 0 7.07 M19.07 4.93a10 10 0 0 1 0 14.14";
 }
 
-// 196x160 control tile that smoothly cross-fades between frosted glass and
-// liquid-metal solid fill on toggle.
+// 168x104 control tile: frosted glass cross-fading to liquid metal on
+// toggle. Down from the prototype's 196x160, which was the largest thing on
+// the screen; the type is the design scale now (20 px label, 15 px sub) and
+// the whole tile is one 168x104 touch target, well past 44 px.
 component ControlTile inherits GlassPanel {
     in property <bool> active;
     in property <string> icon-name;
@@ -41,9 +44,9 @@ component ControlTile inherits GlassPanel {
     in property <bool> entered: true;
     in property <duration> delay: 0ms;
 
-    width: 196px;
-    height: 160px;
-    radius: 30px;
+    width: 168px;
+    height: 104px;
+    radius: 24px;
     transform-scale: root.pressed && !Motion.reduced-motion ? 0.96 : 1.0;
     animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
     opacity: root.entered ? 1 : 0;
@@ -60,7 +63,7 @@ component ControlTile inherits GlassPanel {
     Rectangle {
         width: 100%;
         height: 100%;
-        border-radius: 30px;
+        border-radius: 24px;
         opacity: root.active ? 1.0 : 0.0;
         background: Theme.dark
             ? @linear-gradient(135deg, #ffffff 0%, #dcdde1 28%, #777980 62%, #c9cbd0 100%)
@@ -78,62 +81,62 @@ component ControlTile inherits GlassPanel {
     Rectangle {
         width: 100%;
         height: 100%;
-        border-radius: 30px;
+        border-radius: 24px;
         background: Theme.fg;
         opacity: root.pressed ? 0.14 : 0.0;
-
-        animate opacity {
-            duration: Motion.micro;
-            easing: Motion.ease-snappy;
-        }
+        animate opacity { duration: Motion.micro; easing: Motion.ease-snappy; }
     }
 
     if root.icon-name == "wifi": Icon {
-        x: 22px; y: 22px;
+        x: 16px; y: 14px;
         kind: IconKind.wifi;
         color: root.fg-col;
-        weight: 1.9px;
+        weight: 1.8px;
     }
     if root.icon-name == "mute": Icon {
-        x: 22px; y: 22px;
+        x: 16px; y: 14px;
         kind: IconKind.mute;
         color: root.fg-col;
-        weight: 1.9px;
+        weight: 1.8px;
     }
     if root.icon-name == "moon" || root.icon-name == "dnd": LocalIcon {
-        x: 22px; y: 22px;
+        x: 16px; y: 14px;
         name: root.icon-name;
         color: root.fg-col;
-        weight: 1.9px;
+        weight: 1.8px;
     }
 
     Text {
-        x: 22px; y: 98px;
-        width: 152px;
+        x: 16px; y: 44px;
+        width: 136px;
         text: root.label;
-        font-family: "Inter"; font-size: 19px; font-weight: 600;
+        font-family: "Inter"; font-size: 20px; font-weight: 600;
         letter-spacing: -0.3px;
         color: root.fg-col;
+        overflow: elide;
     }
     Text {
-        x: 22px; y: 124px;
-        width: 152px;
+        x: 16px; y: 70px;
+        width: 136px;
         text: root.sub;
         font-family: "Inter"; font-size: 15px; font-weight: 500;
         color: root.sub-col;
+        overflow: elide;
     }
 }
 
-// Tall 144x332 vertical slider with clipped liquid-metal level fill.
+// 172x220 vertical slider with a clipped liquid-metal level fill. Down from
+// the prototype's 144x332; still 172 px wide, so a drag or a tap anywhere
+// on it is far past the 44 px target.
 component VerticalSlider inherits GlassPanel {
     in property <float> value: 0.5;
     in property <string> icon-name;
     in property <bool> entered: true;
     in property <duration> delay: 0ms;
 
-    width: 144px;
-    height: 332px;
-    radius: 36px;
+    width: 172px;
+    height: 220px;
+    radius: 28px;
     opacity: root.entered ? 1 : 0;
     animate opacity {
         duration: root.entered ? Motion.standard : 0ms;
@@ -146,7 +149,7 @@ component VerticalSlider inherits GlassPanel {
     Rectangle {
         width: 100%;
         height: 100%;
-        border-radius: 36px;
+        border-radius: 28px;
         clip: true;
 
         Rectangle {
@@ -167,28 +170,30 @@ component VerticalSlider inherits GlassPanel {
     }
 
     Text {
-        x: 0; y: 24px;
-        width: 144px;
+        x: 0; y: 16px;
+        width: 100%;
         text: round(root.clamped * 100) + "%";
         horizontal-alignment: center;
-        font-family: "Inter"; font-size: 22px; font-weight: 300;
-        color: root.clamped > 0.88 ? Theme.on-solid : Theme.fg;
+        font-family: "Inter"; font-size: 20px; font-weight: 300;
+        color: root.clamped > 0.9 ? Theme.on-solid : Theme.fg;
     }
 
     LocalIcon {
-        x: 60px; y: 284px;
+        x: (parent.width - self.width) / 2;
+        y: 178px;
         name: root.icon-name;
-        color: root.clamped > 0.16 ? Theme.on-solid : Theme.fg;
+        color: root.clamped > 0.14 ? Theme.on-solid : Theme.fg;
         weight: 2.0px;
     }
 }
 
 // Screen 5, Controls: design/device-ui/screens/dark-05-controls.webp.
+// Four toggles and two sliders on the design's own scale: a 28 px title,
+// 20 px labels, 15 px captions, 12 px gaps, 104-220 px surfaces.
 export component ControlsScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
-    // Sample interactive state.
     // Wi-Fi and Do not disturb are shared with Settings and the rail.
     property <bool> wifi-on <=> SettingsState.wifi-on;
     property <bool> mute-on: false;
@@ -220,25 +225,25 @@ export component ControlsScreen inherits Rectangle {
     }
 
     Text {
-        x: 40px; y: 34px;
+        x: 40px; y: 30px;
         text: @tr("controls" => "Controls");
         font-family: "Inter"; font-size: 28px; font-weight: 600;
         letter-spacing: -0.8px;
         color: Theme.fg;
     }
     Text {
-        x: 600px; y: 42px;
-        width: 160px;
-        text: "14:32";
+        x: 616px; y: 36px;
+        width: 124px;
+        text: HomeData.h0 + HomeData.h1 + ":" + HomeData.m0 + HomeData.m1;
         horizontal-alignment: right;
-        font-family: "Inter"; font-size: 18px; font-weight: 500;
+        font-family: "Inter"; font-size: 20px; font-weight: 500;
         color: Theme.fg-muted;
     }
 
     tile-wifi := ControlTile {
         entered: root.entered;
         delay: 35ms;
-        x: 40px; y: 96px;
+        x: 40px; y: 92px;
         plate: root.plate;
         active: root.wifi-on;
         pressed: root.flash-tile == 0;
@@ -249,7 +254,7 @@ export component ControlsScreen inherits Rectangle {
     tile-mute := ControlTile {
         entered: root.entered;
         delay: 70ms;
-        x: 248px; y: 96px;
+        x: 220px; y: 92px;
         plate: root.plate;
         active: root.mute-on;
         pressed: root.flash-tile == 1;
@@ -260,7 +265,7 @@ export component ControlsScreen inherits Rectangle {
     tile-night := ControlTile {
         entered: root.entered;
         delay: 105ms;
-        x: 40px; y: 268px;
+        x: 40px; y: 208px;
         plate: root.plate;
         active: root.night-on;
         pressed: root.flash-tile == 2;
@@ -271,7 +276,7 @@ export component ControlsScreen inherits Rectangle {
     tile-dnd := ControlTile {
         entered: root.entered;
         delay: 140ms;
-        x: 248px; y: 268px;
+        x: 220px; y: 208px;
         plate: root.plate;
         active: root.dnd-on;
         pressed: root.flash-tile == 3;
@@ -283,7 +288,8 @@ export component ControlsScreen inherits Rectangle {
     slider-bright := VerticalSlider {
         entered: root.entered;
         delay: 70ms;
-        x: 460px; y: 96px;
+        x: 404px; y: 92px;
+        width: 160px;
         plate: root.plate;
         icon-name: "sun";
         value: root.brightness;
@@ -291,10 +297,21 @@ export component ControlsScreen inherits Rectangle {
     slider-vol := VerticalSlider {
         entered: root.entered;
         delay: 105ms;
-        x: 616px; y: 96px;
+        x: 576px; y: 92px;
+        width: 160px;
         plate: root.plate;
         icon-name: "volume";
         value: root.volume;
+    }
+
+    Text {
+        x: 404px; y: 324px;
+        width: 332px;
+        height: 44px;
+        text: @tr("controls" => "Tap a slider to set brightness or volume");
+        font-family: "Inter"; font-size: 15px; font-weight: 500;
+        color: Theme.fg-muted;
+        wrap: word-wrap;
     }
 
     function hit(x: length, y: length, rx: length, ry: length, rw: length, rh: length) -> bool {

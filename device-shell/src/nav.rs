@@ -11,9 +11,15 @@ use crate::gesture::{Axis, Ev, Out, Recognizer};
 use crate::spring::{PAGER, Spring1D};
 
 pub const PAGE_W: f32 = 800.0;
+pub const PAGE_H: f32 = 480.0;
 pub const PAGES: i32 = 2; // 0 Home, 1 Face
 /// Back swipe must start this close to the left edge (MOTION §3).
 pub const EDGE_BACK: f32 = 28.0;
+/// Swipe up from the bottom edge: Home from anywhere (the top edge's quick
+/// menu is a separate branch, so a top-edge drag stays swallowed here).
+pub const EDGE_BOTTOM: f32 = 28.0;
+/// A vertical edge swipe commits after this far, or this fast.
+pub const EDGE_SWIPE_DIST: f32 = 40.0;
 /// Rubber band asymptote for horizontal pages (MOTION §3: 48 px).
 pub const BAND_LIMIT: f32 = 48.0;
 /// Commit if travelled more than this share of a page...
@@ -54,6 +60,10 @@ enum Drag {
     Pop {
         origin: f32,
     },
+    /// A vertical edge swipe from the bottom edge: commit sends Home.
+    EdgeHome {
+        y0: f32,
+    },
     Swallow,
 }
 
@@ -64,8 +74,15 @@ pub enum Effect {
         x: f32,
         y: f32,
     },
+    /// A 600 ms press without movement: Home opens the launcher's edit mode.
+    LongPress {
+        x: f32,
+        y: f32,
+    },
     /// The pager is now heading for (or resting on) this page.
     Page(i32),
+    /// Swipe up from the bottom edge: go Home from anywhere.
+    HomeSwipe,
     /// The pushed screen has fully left; clear the route.
     RouteClosed,
     /// An edge swipe started popping the top screen: show the previous
@@ -244,7 +261,13 @@ impl Nav {
                 self.resettle();
                 Effect::Tap { x, y }
             }
-            Out::Start { axis, x, .. } => {
+            // A 600 ms press: Home opens the launcher's edit mode. It is
+            // never also a tap (gesture.rs picks one of the two).
+            Out::LongPress { x, y } => {
+                self.resettle();
+                Effect::LongPress { x, y }
+            }
+            Out::Start { axis, x, y } => {
                 self.drag = Some(match axis {
                     Axis::Horizontal if self.route_open => {
                         if x < EDGE_BACK && (self.has_history || self.swapping) && !self.closing {
@@ -263,8 +286,10 @@ impl Nav {
                         origin: self.pager.pos,
                         start_page: self.page,
                     },
-                    // Vertical drawers (controls, apps) are later steps; a
-                    // vertical drag must do nothing visible now.
+                    // The system vertical edge: up from the bottom goes
+                    // Home from anywhere. Every other vertical drag
+                    // swallows (the top edge belongs to another branch).
+                    Axis::Vertical if y >= PAGE_H - EDGE_BOTTOM => Drag::EdgeHome { y0: y },
                     Axis::Vertical => Drag::Swallow,
                 });
                 if self.drag == Some(Drag::Swallow) {
@@ -297,7 +322,7 @@ impl Nav {
                 }
                 Effect::None
             }
-            Out::Release { vx, .. } => match self.drag.take() {
+            Out::Release { dy, vy, vx, .. } => match self.drag.take() {
                 Some(Drag::Pager { start_page, .. }) => {
                     let start = Self::page_target(start_page);
                     let moved = self.pager.pos - start; // < 0 = towards the next page
@@ -331,6 +356,13 @@ impl Nav {
                     };
                     self.swap.target = self.swap_goal;
                     Effect::None
+                }
+                Some(Drag::EdgeHome { .. }) => {
+                    if -dy >= EDGE_SWIPE_DIST || -vy >= FLING_MIN_VEL {
+                        Effect::HomeSwipe
+                    } else {
+                        Effect::None
+                    }
                 }
                 _ => {
                     self.resettle();
@@ -641,5 +673,45 @@ mod tests {
             assert!(b < -800.0 && b > -800.0 - BAND_LIMIT);
         }
         assert_eq!(band(-400.0, -800.0, 0.0), -400.0);
+    }
+
+    /// Drag vertically from (x, y0) by `dist` px over `secs`, then lift.
+    fn vswipe(n: &mut Nav, x: f32, y0: f32, dist: f32, secs: f64) -> Effect {
+        n.pointer(Down(x, y0, 0.0));
+        let steps = (secs / 0.01).round().max(1.0) as i32;
+        for i in 1..=steps {
+            let f = i as f32 / steps as f32;
+            n.pointer(Move(x, y0 + dist * f, 0.01 * i as f64));
+        }
+        n.pointer(Up(x, y0 + dist, 0.01 * steps as f64 + 0.001))
+    }
+
+    #[test]
+    fn swipe_up_from_the_bottom_edge_goes_home() {
+        let mut n = Nav::new();
+        n.open_route();
+        settle(&mut n);
+        assert_eq!(vswipe(&mut n, 400., 470., -120., 0.4), Effect::HomeSwipe);
+        settle(&mut n);
+        assert!(n.route_open, "the sheet itself is closed by app.rs");
+    }
+
+    #[test]
+    fn short_edge_swipe_neither_goes_home_nor_opens_controls() {
+        let mut n = Nav::new();
+        assert_eq!(vswipe(&mut n, 400., 8., 20., 2.0), Effect::None);
+        n.open_route();
+        settle(&mut n);
+        assert_eq!(vswipe(&mut n, 400., 476., -20., 2.0), Effect::None);
+    }
+
+    #[test]
+    fn long_press_is_reported_and_never_a_tap() {
+        let mut n = Nav::new();
+        n.pointer(Down(400., 240., 0.0));
+        assert_eq!(
+            n.pointer(Up(400., 240., 0.7)),
+            Effect::LongPress { x: 400., y: 240. }
+        );
     }
 }

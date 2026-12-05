@@ -70,3 +70,233 @@ export component MetalClock inherits Rectangle {
     Glyph { c: root.m0; at: root.x3; }
     Glyph { c: root.m1; at: root.x4; }
 }
+
+
+
+// One digit of the segmented face: seven bars, on or off. The bars are the
+// same ink as the rest of the clock, so the face stays monochrome; the masks
+// come from `ClockGlyphs.mask()` (one char -> seven segments).
+export component SegDigit inherits Rectangle {
+    in property <string> c: "0";
+
+    // `t` is the bar thickness; the previews scale it down.
+    in property <length> t: 13px;
+    property <int> mask: ClockGlyphs.mask(root.c);
+    property <length> bar: (root.height - 3 * root.t) / 2;
+
+    width: 86px;
+    height: 150px;
+
+    // a b c d e f g, clockwise from the top bar.
+    Rectangle { background: Theme.fg; x: root.t; y: 0; width: parent.width - 2 * root.t; height: root.t; opacity: mod(root.mask, 2) == 1 ? 1 : 0.07; }
+    Rectangle { background: Theme.fg; x: parent.width - root.t; y: root.t; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 2), 2) == 1 ? 1 : 0.07; }
+    Rectangle { background: Theme.fg; x: parent.width - root.t; y: 2 * root.t + root.bar; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 4), 2) == 1 ? 1 : 0.07; }
+    Rectangle { background: Theme.fg; x: root.t; y: parent.height - root.t; width: parent.width - 2 * root.t; height: root.t; opacity: mod(floor(root.mask / 8), 2) == 1 ? 1 : 0.07; }
+    Rectangle { background: Theme.fg; x: 0; y: 2 * root.t + root.bar; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 16), 2) == 1 ? 1 : 0.07; }
+    Rectangle { background: Theme.fg; x: 0; y: root.t; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 32), 2) == 1 ? 1 : 0.07; }
+    Rectangle { background: Theme.fg; x: root.t; y: root.t + root.bar; width: parent.width - 2 * root.t; height: root.t; opacity: mod(floor(root.mask / 64), 2) == 1 ? 1 : 0.07; }
+}
+
+// The Home clock in any of the launcher's seven styles (ui/launcher.slint):
+// the owner's liquid metal, a minimal thin face, a bold geometric face, a
+// segmented seven-bar face with the date and weather under it, an analog
+// dial, a big italic face with a sweeping seconds hand through the digits,
+// and hours stacked over minutes. One fixed 520x212 box for every style, so
+// Home centres one box and the date line and widget row never shift.
+//
+// The reference is the BORK's own OS on the same 5" screen (BORK's clocks:
+// segmented + date + weather, italic + seconds hand, a brand skin), read
+// through our monochrome glass and liquid metal instead of gold and colour.
+export component LauncherClock inherits Rectangle {
+    // 0 liquid metal, 1 thin, 2 bold, 3 segmented, 4 analog, 5 italic, 6 stacked.
+    in property <int> style: 0;
+    in property <string> h0: "1";
+    in property <string> h1: "4";
+    in property <string> m0: "3";
+    in property <string> m1: "2";
+    in property <int> hour: 14;
+    in property <int> minute: 32;
+    in property <int> second: 0;
+    // Date and weather, printed under the segmented face.
+    in property <string> under: "";
+
+    width: 520px;
+    height: 212px;
+
+    if root.style == 0: MetalClock {
+        x: (parent.width - self.width) / 2;
+        y: 0;
+        h0: root.h0;
+        h1: root.h1;
+        m0: root.m0;
+        m1: root.m1;
+    }
+
+    // Minimal thin: the digits alone, one weight up from hairline.
+    if root.style == 1: Text {
+        y: 14px;
+        width: 100%;
+        horizontal-alignment: center;
+        text: root.h0 + root.h1 + ":" + root.m0 + root.m1;
+        font-family: "Inter";
+        font-size: 168px;
+        font-weight: 300;
+        letter-spacing: -8px;
+        color: Theme.fg;
+    }
+
+    // Bold geometric: heavier digits inside a hairline box.
+    if root.style == 2: Rectangle {
+        x: 60px;
+        y: 16px;
+        width: 400px;
+        height: 180px;
+        border-width: 2px;
+        border-color: Theme.fg-faint;
+
+        Text {
+            width: 100%;
+            height: 100%;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+            text: root.h0 + root.h1 + ":" + root.m0 + root.m1;
+            font-family: "Inter";
+            font-size: 156px;
+            font-weight: 600;
+            letter-spacing: -8px;
+            color: Theme.fg;
+        }
+    }
+
+    // Segmented: seven-bar digits with the date and weather under them.
+    if root.style == 3: Rectangle {
+        y: 0;
+        width: 100%;
+        height: 212px;
+        Rectangle {
+            x: 67px;
+            y: 6px;
+            width: 386px;
+            height: 150px;
+            SegDigit { x: 0; c: root.h0; }
+            SegDigit { x: 92px; c: root.h1; }
+            // The colon: two dots between the hour and the minute.
+            Rectangle { x: 184px; y: 46px; width: 14px; height: 14px; border-radius: 7px; background: Theme.fg; }
+            Rectangle { x: 184px; y: 90px; width: 14px; height: 14px; border-radius: 7px; background: Theme.fg; }
+            SegDigit { x: 206px; c: root.m0; }
+            SegDigit { x: 298px; c: root.m1; }
+        }
+        Text {
+            y: 164px;
+            width: 100%;
+            horizontal-alignment: center;
+            text: root.under;
+            font-family: "Inter";
+            font-size: 19px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+    }
+
+    // Analog: a 200 px dial with hour, minute and second hands.
+    if root.style == 4: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 6px;
+        width: 200px;
+        height: 200px;
+        border-radius: 100px;
+        border-width: 2px;
+        border-color: Theme.fg-faint;
+
+        // Degrees, as plain floats: `transform-rotation` is a number of degrees.
+        property <angle> hour-angle: (mod(root.hour, 12) * 30 + root.minute * 0.5) * 1deg;
+        property <angle> minute-angle: (root.minute * 6) * 1deg;
+        property <angle> second-angle: (root.second * 6) * 1deg;
+
+        Rectangle { x: 99px; y: 18px; width: 2px; height: 12px; background: Theme.fg-faint; }
+        Rectangle { x: 99px; y: 170px; width: 2px; height: 12px; background: Theme.fg-faint; }
+        Rectangle { x: 18px; y: 99px; width: 12px; height: 2px; background: Theme.fg-faint; }
+        Rectangle { x: 170px; y: 99px; width: 12px; height: 2px; background: Theme.fg-faint; }
+
+        // Hands rotate about the dial's centre: a 2x2 pivot box there with
+        // the hand as its child.
+        hour-hand := Rectangle {
+            x: 99px; y: 99px; width: 2px; height: 2px;
+            transform-rotation: parent.hour-angle;
+            Rectangle { x: -3px; y: -50px; width: 8px; height: 52px; border-radius: 4px; background: Theme.fg; }
+        }
+        minute-hand := Rectangle {
+            x: 99px; y: 99px; width: 2px; height: 2px;
+            transform-rotation: parent.minute-angle;
+            Rectangle { x: -1px; y: -78px; width: 4px; height: 80px; border-radius: 2px; background: Theme.fg; }
+        }
+        second-hand := Rectangle {
+            x: 99px; y: 99px; width: 2px; height: 2px;
+            transform-rotation: parent.second-angle;
+            Rectangle { x: 0; y: -88px; width: 1px; height: 90px; background: Theme.fg-muted; }
+            animate transform-rotation { duration: Motion.reduced-motion ? 0ms : 1000ms; easing: linear; }
+        }
+        Rectangle { x: 93px; y: 93px; width: 14px; height: 14px; border-radius: 7px; background: Theme.fg; }
+    }
+
+    // Italic: a big slanted face with a seconds hand sweeping through it.
+    if root.style == 5: Rectangle {
+        y: 0;
+        width: 100%;
+        height: 212px;
+
+        face := Text {
+            y: 14px;
+            width: 100%;
+            horizontal-alignment: center;
+            text: root.h0 + root.h1 + ":" + root.m0 + root.m1;
+            font-family: "Inter";
+            font-size: 168px;
+            font-weight: 300;
+            letter-spacing: -8px;
+            color: Theme.fg;
+            // No italic cut is shipped: a slight tilt reads as the reference's
+            // italic face.
+            transform-rotation: -6deg;
+        }
+        // The seconds hand runs left to right through the digits.
+        Rectangle {
+            y: 40px;
+            height: 140px;
+            width: 2px;
+            x: 60px + clamp(root.second / 60, 0, 1) * 400px;
+            background: Theme.fg-muted;
+            animate x { duration: Motion.reduced-motion ? 0ms : 1000ms; easing: linear; }
+        }
+    }
+
+    // Stacked: hours over minutes, the quietest of the faces.
+    if root.style == 6: Rectangle {
+        y: 0;
+        width: 100%;
+        height: 212px;
+        Text {
+            y: 6px;
+            width: 100%;
+            horizontal-alignment: center;
+            text: root.h0 + root.h1;
+            font-family: "Inter";
+            font-size: 136px;
+            font-weight: 600;
+            letter-spacing: -6px;
+            color: Theme.fg;
+        }
+        Text {
+            y: 138px;
+            width: 100%;
+            horizontal-alignment: center;
+            text: root.m0 + root.m1;
+            font-family: "Inter";
+            font-size: 64px;
+            font-weight: 300;
+            letter-spacing: 2px;
+            color: Theme.fg-muted;
+        }
+    }
+}

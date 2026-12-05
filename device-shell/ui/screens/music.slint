@@ -86,8 +86,19 @@ export component MusicScreen inherits Rectangle {
         scrim-alpha: 0.55;
     }
 
-    Text {
+    // YouTube Music's own logo, because this client runs on it: the one
+    // place the real service is named on every music screen.
+    Image {
         x: 40px;
+        y: 30px;
+        width: 44px;
+        height: 44px;
+        source: @image-url("../assets/app-icons/youtube-music.png");
+        image-fit: fill;
+    }
+
+    Text {
+        x: 96px;
         y: 34px;
         text: @tr("music" => "Music");
         font-family: "Inter";

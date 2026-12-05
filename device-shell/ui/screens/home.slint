@@ -1,14 +1,18 @@
 import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
 import { Shell } from "../shell.slint";
 import { Route } from "../routes.slint";
-import { MetalClock } from "../clock.slint";
+import { LauncherClock } from "../clock.slint";
+import { Launcher } from "../launcher.slint";
+import { LauncherPanel } from "../launcher.slint";
 import { NowPlayingWidget } from "../widgets/now-playing.slint";
 import { WeatherWidget } from "../widgets/weather.slint";
 import { TimerWidget } from "../widgets/timer.slint";
 import { FaceWidget } from "../widgets/face-widget.slint";
+import { AlarmWidget, DayWidget, ShoppingWidget } from "../widgets/cards.slint";
 import { MusicState } from "../widgets/music/state.slint";
 
-// Data only Home shows. Rust (src/screens/home.rs) writes it.
+// Data only Home shows. Rust (src/app.rs, src/clock.rs) writes it.
 export global HomeData {
     in property <string> location: @tr("home" => "Lviv");
     in property <string> date-line: "Thursday, 4 December";
@@ -16,15 +20,29 @@ export global HomeData {
     in property <string> h1: "4";
     in property <string> m0: "3";
     in property <string> m1: "2";
+    in property <int> hour: 14;
+    in property <int> minute: 32;
+    in property <int> second: 0;
     in property <string> weather-temp: "3°";
     in property <string> weather-range: "+4°/−1°";
     in property <string> timer-remaining: "12:40";
     in property <float> timer-progress: 0.62;
+    in property <string> alarm-time: "07:00";
+    in property <string> alarm-sub: @tr("home" => "Tomorrow");
+    in property <string> day-eyebrow: @tr("home" => "Today");
+    in property <string> day-next: "10:30";
+    in property <string> day-when: @tr("home" => "Standup");
+    in property <string> shop-next: @tr("home" => "Milk");
+    in property <string> shop-left: @tr("home" => "3 of 8 left");
 }
 
-// Screen 1, Home: screens/dark-01-home.webp. Every coordinate is copied from
-// build_prototypes.py home_content(); the page itself is transparent, the
-// window draws the static backdrop behind the pager.
+// Screen 1, Home: screens/dark-01-home.webp, plus the launcher the owner
+// arranges (ui/launcher.slint). The page itself is transparent: the window
+// draws the backdrop behind the pager, and the launcher picks which one.
+//
+// The widget row is centred in `Theme.content-w` (the canvas minus the
+// always-open dock) and holds whatever the launcher keeps: one wide card at
+// most, small cards otherwise, never more than fits (src/launcher.rs).
 export component HomeScreen inherits Rectangle {
     in property <image> plate;
     callback navigate(Route);
@@ -39,73 +57,253 @@ export component HomeScreen inherits Rectangle {
         triggered => { MusicState.tick(1.0); }
     }
 
-    // Location, top left (the status cluster on the right is the window's).
-    Text {
-        x: 40px; y: 21px;
-        text: HomeData.location;
-        font-family: "Inter"; font-size: 15px; font-weight: 500;
-        color: Theme.fg-muted;
+    property <length> card-gap: Theme.gap;
+    // The row's width budget: the canvas minus the dock and 24 px a side.
+    property <length> row-w: Theme.content-w - 48px;
+
+    pure function card-w(i: int) -> length {
+        Launcher.wide-of(i) ? 288px : (Launcher.kind-of(i) == 4 ? 80px : 144px)
     }
-    Text {
-        x: 0; y: 70px; width: Theme.design-w;
-        text: HomeData.date-line;
-        horizontal-alignment: center;
-        font-family: "Inter"; font-size: 19px; font-weight: 500;
-        color: Theme.fg-muted;
+    pure function total-w() -> length {
+        root.card-w(0)
+            + (Launcher.count() > 1 ? root.card-w(1) + root.card-gap : 0px)
+            + (Launcher.count() > 2 ? root.card-w(2) + root.card-gap : 0px)
+            + (Launcher.count() > 3 ? root.card-w(3) + root.card-gap : 0px)
     }
-    clock := MetalClock {
-        x: (Theme.design-w - self.width) / 2;
-        y: 82px;
-        h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
+    pure function start-x() -> length {
+        max(24px, (Theme.content-w - root.total-w()) / 2)
+    }
+    pure function card-x(i: int) -> length {
+        root.start-x()
+            + (i > 0 ? root.card-w(0) + root.card-gap : 0px)
+            + (i > 1 ? root.card-w(1) + root.card-gap : 0px)
+            + (i > 2 ? root.card-w(2) + root.card-gap : 0px)
     }
 
-    // The card shows whatever the music client is playing (MusicState is
-    // the one source of truth for the track).
-    music := NowPlayingWidget {
-        x: 40px; y: 330px;
-        plate: root.plate;
-        title: MusicState.track-title;
-        artist: MusicState.track-artist;
-        progress: MusicState.progress;
-    }
-    weather := WeatherWidget {
-        x: 340px; y: 330px;
-        plate: root.plate;
-        temp: HomeData.weather-temp;
-        condition: @tr("home" => "Cloudy");
-        range: HomeData.weather-range;
-    }
-    timer := TimerWidget {
-        x: 508px; y: 330px;
-        plate: root.plate;
-        label: @tr("home" => "Pasta");
-        remaining: HomeData.timer-remaining;
-        progress: HomeData.timer-progress;
-    }
-    face := FaceWidget {
-        x: 676px; y: 330px;
-        plate: root.plate;
-        state: Shell.face-state;
-        level: Shell.level;
-        eye-open: Shell.eye-open;
-        vel-x: Shell.page-vel;
+    // Edit mode: the whole page scales down to 0.94 and breathes by 0.4%,
+    // the classic "this is editable" jiggle.
+    content := Rectangle {
+        width: 100%;
+        height: 100%;
+        transform-scale: Launcher.editing && !Motion.reduced-motion
+            ? 0.94 + 0.004 * sin((animation-tick() / 900ms * 360) * 1deg)
+            : (Launcher.editing ? 0.94 : 1);
+        animate transform-scale { duration: Motion.standard; easing: Motion.ease-standard; }
+
+        // Location, top left (the status cluster on the right is the window's).
+        Text {
+            x: 40px; y: 21px;
+            text: HomeData.location;
+            font-family: "Inter"; font-size: 15px; font-weight: 500;
+            color: Theme.fg-muted;
+            opacity: Launcher.editing ? 0 : 1;
+        }
+        Text {
+            x: 0; y: Launcher.editing ? 34px : 70px;
+            width: Theme.content-w;
+            text: HomeData.date-line;
+            horizontal-alignment: center;
+            font-family: "Inter"; font-size: Launcher.editing ? 15px : 19px; font-weight: 500;
+            color: Theme.fg-muted;
+
+            animate y, font-size { duration: Motion.standard; easing: Motion.ease-standard; }
+        }
+
+        clock := LauncherClock {
+            x: (Theme.content-w - self.width) / 2;
+            y: Launcher.editing ? 54px : 82px;
+            style: Launcher.clock-style;
+            h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
+            hour: HomeData.hour;
+            minute: HomeData.minute;
+            second: HomeData.second;
+            under: HomeData.date-line + "  ·  " + HomeData.weather-temp;
+            transform-scale: Launcher.editing && Launcher.clock-style != 4 ? 0.62 : 1;
+            // The analog dial gets its own 184 px preview above the sheet.
+            visible: !(Launcher.editing && Launcher.clock-style == 4);
+
+            animate y, transform-scale { duration: Motion.standard; easing: Motion.ease-standard; }
+        }
+        // While editing, a small analog dial replaces the big one so the
+        // preview fits above the sheet without a jump in size.
+        if Launcher.editing && Launcher.clock-style == 4: Rectangle {
+            x: (Theme.content-w - self.width) / 2;
+            y: 60px;
+            width: 184px;
+            height: 184px;
+            border-radius: 92px;
+            border-width: 2px;
+            border-color: Theme.fg-faint;
+
+            ah := Rectangle {
+                x: 91px;
+                y: 91px;
+                width: 2px;
+                height: 2px;
+                transform-rotation: (mod(HomeData.hour, 12) * 30 + HomeData.minute * 0.5) * 1deg;
+                Rectangle {
+                    x: -2px;
+                    y: -44px;
+                    width: 6px;
+                    height: 46px;
+                    border-radius: 3px;
+                    background: Theme.fg;
+                }
+            }
+            am := Rectangle {
+                x: 91px;
+                y: 91px;
+                width: 2px;
+                height: 2px;
+                transform-rotation: (HomeData.minute * 6) * 1deg;
+                Rectangle {
+                    x: -1px;
+                    y: -70px;
+                    width: 4px;
+                    height: 72px;
+                    border-radius: 2px;
+                    background: Theme.fg;
+                }
+            }
+            Rectangle {
+                x: 85px;
+                y: 85px;
+                width: 14px;
+                height: 14px;
+                border-radius: 7px;
+                background: Theme.fg;
+            }
+        }
+
+        // The widget row: whatever the launcher keeps, centred in the
+        // remaining width and hidden under the edit sheet.
+        for w[i] in Launcher.widgets: Rectangle {
+            visible: !Launcher.editing;
+            x: root.card-x(i);
+            y: 336px;
+            width: root.card-w(i);
+            height: 114px;
+
+            if w.kind == 0: NowPlayingWidget {
+                width: 100%;
+                height: 100%;
+                plate: root.plate;
+                title: MusicState.track-title;
+                artist: MusicState.track-artist;
+                progress: MusicState.progress;
+            }
+            if w.kind == 1: WeatherWidget {
+                width: 100%;
+                height: 100%;
+                plate: root.plate;
+                temp: HomeData.weather-temp;
+                condition: @tr("home" => "Cloudy");
+                range: HomeData.weather-range;
+            }
+            if w.kind == 2: TimerWidget {
+                width: 100%;
+                height: 100%;
+                plate: root.plate;
+                label: @tr("home" => "Pasta");
+                remaining: HomeData.timer-remaining;
+                progress: HomeData.timer-progress;
+            }
+            if w.kind == 3: AlarmWidget {
+                width: 100%;
+                height: 100%;
+                plate: root.plate;
+                time: HomeData.alarm-time;
+                sub: HomeData.alarm-sub;
+            }
+            if w.kind == 4: FaceWidget {
+                width: 100%;
+                height: 100%;
+                plate: root.plate;
+                state: Shell.face-state;
+                level: Shell.level;
+                eye-open: Shell.eye-open;
+                vel-x: Shell.page-vel;
+            }
+            if w.kind == 5: DayWidget {
+                width: 100%;
+                height: 100%;
+                plate: root.plate;
+                eyebrow: HomeData.day-eyebrow;
+                next: HomeData.day-next;
+                when: HomeData.day-when;
+            }
+            if w.kind == 6: ShoppingWidget {
+                width: 100%;
+                height: 100%;
+                plate: root.plate;
+                next: HomeData.shop-next;
+                left: HomeData.shop-left;
+            }
+        }
+
+        // The edit sheet: clock styles, backgrounds, widgets. Taps reach it
+        // through root.tapped() (no screen owns a TouchArea).
+        panel := LauncherPanel {
+            shown: Launcher.editing;
+            h0: HomeData.h0;
+            h1: HomeData.h1;
+            m0: HomeData.m0;
+            m1: HomeData.m1;
+            done => { Launcher.done(); }
+            cancel => { Launcher.cancel(); }
+        }
     }
 
     // Taps arrive from the window's gesture layer in page coordinates.
     // Hit regions are this screen's own business: keep them next to the
     // widgets they belong to.
-    function hit(w: length, y0: length, x: length, y: length, el-x: length, el-w: length) -> bool {
-        x >= el-x && x < el-x + el-w && y >= y0 && y < y0 + w
+    function hit(w: length, x: length, y: length, el-x: length, el-w: length) -> bool {
+        x >= el-x && x < el-x + el-w && y >= 336px && y < 336px + w
     }
-    public function tapped(x: length, y: length) {
-        if hit(114px, 330px, x, y, face.x, face.width) {
+    function open-widget(i: int) {
+        let kind = Launcher.kind-of(i);
+        if kind == 4 {
             root.open-face();
-        } else if hit(114px, 330px, x, y, music.x, music.width) {
+        } else if kind == 0 {
             root.navigate(Route.music);
-        } else if hit(114px, 330px, x, y, weather.x, weather.width) {
+        } else if kind == 1 {
             root.navigate(Route.weather);
-        } else if hit(114px, 330px, x, y, timer.x, timer.width) {
+        } else if kind == 2 {
             root.navigate(Route.timers);
+        } else if kind == 3 {
+            root.navigate(Route.alarm);
+        } else if kind == 5 {
+            root.navigate(Route.day);
+        } else if kind == 6 {
+            root.navigate(Route.shopping-list);
         }
+    }
+
+    public function tapped(x: length, y: length) {
+        if Launcher.editing {
+            panel.tapped(x, y);
+            return;
+        }
+        let n = Launcher.count();
+        if n > 0 && root.hit(114px, x, y, root.card-x(0), root.card-w(0)) {
+            root.open-widget(0);
+        } else if n > 1 && root.hit(114px, x, y, root.card-x(1), root.card-w(1)) {
+            root.open-widget(1);
+        } else if n > 2 && root.hit(114px, x, y, root.card-x(2), root.card-w(2)) {
+            root.open-widget(2);
+        } else if n > 3 && root.hit(114px, x, y, root.card-x(3), root.card-w(3)) {
+            root.open-widget(3);
+        }
+    }
+
+    // A 600 ms press on the page starts edit mode (src/gesture.rs hands the
+    // long press over as its own effect, so it is never also a tap).
+    public function long-pressed(x: length, y: length) {
+        if Launcher.editing || x > Theme.content-w {
+            return;
+        }
+        Launcher.tab = 0;
+        Launcher.selected = Launcher.count() > 0 ? 0 : -1;
+        Launcher.editing = true;
     }
 }

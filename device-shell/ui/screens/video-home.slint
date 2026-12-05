@@ -300,8 +300,18 @@ export component VideoHomeScreen inherits Rectangle {
             shown: Shell.on-screen(Route.video_home);
             order: 0;
 
-            Text {
+            // YouTube's own logo: this client is the bot's front end for it.
+            Image {
                 x: 0;
+                y: 10px;
+                width: 48px;
+                height: 34px;
+                source: @image-url("../assets/app-icons/youtube.png");
+                image-fit: fill;
+            }
+
+            Text {
+                x: 62px;
                 y: 4px;
                 text: @tr("video-home" => "Video");
                 font-family: "Inter";
