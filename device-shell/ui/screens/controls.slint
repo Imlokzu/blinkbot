@@ -194,8 +194,10 @@ export component ControlsScreen inherits Rectangle {
     property <bool> mute-on: false;
     property <bool> night-on: true;
     property <bool> dnd-on <=> SettingsState.dnd-on;
-    property <float> brightness: 0.70;
-    property <float> volume: 0.45;
+    // Brightness and volume are the panel's and the speaker's real values,
+    // shared with the quick menu's sliders.
+    property <float> brightness <=> SettingsState.brightness;
+    property <float> volume <=> SettingsState.volume;
     property <int> flash-tile: -1;
     property <bool> entered: Shell.on-screen(Route.controls);
 

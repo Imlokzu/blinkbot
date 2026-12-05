@@ -6,6 +6,7 @@ mod bench;
 mod clock;
 mod drive;
 mod gesture;
+mod media;
 mod nav;
 mod spring;
 mod walk;

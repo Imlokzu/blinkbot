@@ -8,6 +8,8 @@ import { Theme } from "theme.slint";
 import { Motion } from "motion.slint";
 import { Shell, Navigator } from "shell.slint";
 import { Route } from "routes.slint";
+import { Chrome } from "chrome.slint";
+import { Media } from "media.slint";
 import { BackdropLayer } from "backdrop.slint";
 import { FrostPlate } from "glass.slint";
 import { StatusBar } from "status-bar.slint";
@@ -15,9 +17,12 @@ import { Router } from "router.slint";
 import { HomeScreen, HomeData } from "screens/home.slint";
 import { FaceScreen } from "screens/face-screen.slint";
 import { Rail } from "widgets/rail/rail.slint";
+import { NowBar } from "widgets/now-bar.slint";
+import { QuickMenu } from "widgets/quick-menu.slint";
+import { AmbientScreen } from "screens/ambient.slint";
 
 // Globals Rust writes. One re-export per screen data global.
-export { Theme, Shell, Navigator, HomeData, Route }
+export { Theme, Shell, Navigator, HomeData, Route, Media, Chrome }
 // Exposed to Rust for `--drive` state reports.
 export { SettingsState } from "widgets/settings/state.slint";
 export { MusicState } from "widgets/music/state.slint";
@@ -46,6 +51,9 @@ export component AppWindow inherits Window {
     callback navigate(Route);
     callback cancel();
     callback back();
+    // The ambient screen was touched: Rust clears `Chrome.ambient` and
+    // restarts the idle timers, so the user is back where they were.
+    callback ambient-dismissed();
 
     title: "device-shell";
     width: 800px;
@@ -70,6 +78,23 @@ export component AppWindow inherits Window {
     property <bool> covered: root.push-t < 0.0005;
     property <length> sheet-x: Motion.reduced-motion ? 0px : root.push-x;
     property <length> under-shift: Motion.reduced-motion ? 0px : (root.push-x - Theme.design-w) * 0.3;
+
+    // The Now Bar shows while anything is loaded, except on the players
+    // themselves (their own transport is the screen) and on the face page.
+    property <bool> on-face: root.progress > 0.5;
+    property <bool> player-screen: Shell.route == Route.now_playing
+        || Shell.route == Route.lyrics || Shell.route == Route.queue
+        || Shell.route == Route.album || Shell.route == Route.music
+        || Shell.route == Route.music_search;
+    // Home makes room for the pill: its widget row rises 24 px.
+    property <bool> bar-lift: Media.present && !root.player-screen
+        && !root.on-face && !Chrome.ambient;
+    // The pill itself leaves while the quick menu is open: that sheet's own
+    // player card takes its place (the shared-element feel).
+    property <bool> bar-on: root.bar-lift && !Chrome.quick-open;
+    property <image> plate: Theme.dark
+        ? @image-url("assets/glass-dark-800x480.png")
+        : @image-url("assets/glass-light-800x480.png");
 
     tapped(x, y) => {
         if Shell.route != Route.none {
@@ -97,7 +122,8 @@ export component AppWindow inherits Window {
             height: Theme.design-h;
             // Off-screen and covered pages are not painted (MOTION §7 overdraw).
             visible: !root.covered && root.page-x > -Theme.design-w + 1px;
-            plate: Theme.dark ? @image-url("assets/glass-dark-800x480.png") : @image-url("assets/glass-light-800x480.png");
+            plate: root.plate;
+            bar-lift: root.bar-lift;
             open-face => { root.open-face(); }
             navigate(r) => { root.navigate(r); }
         }
@@ -191,6 +217,25 @@ export component AppWindow inherits Window {
             back => { root.back(); }
             open-face => { root.open-face(); }
             cancel => { root.cancel(); }
+        }
+
+        // The Now Bar sits above the gesture surface, like the rail, so its
+        // own taps and sideways swipes never move the pager or the sheet.
+        NowBar {
+            on: root.bar-on;
+            plate: root.plate;
+        }
+
+        // The quick menu takes the pointer from the top edge strip, so it is
+        // above the rail too (a pull there would open out of sight).
+        QuickMenu {
+            plate: root.plate;
+        }
+
+        // Above everything: the idle takeover, so any touch takes it away
+        // before it can reach a screen behind it.
+        AmbientScreen {
+            dismissed => { root.ambient-dismissed(); }
         }
 
         if root.bench-full-repaint: Rectangle {

@@ -901,9 +901,11 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "i-slint-backend-testing",
+ "image",
  "png",
  "slint",
  "slint-build",
+ "zbus",
 ]
 
 [[package]]

@@ -18,6 +18,7 @@
 import { Theme } from "../../theme.slint";
 import { Motion } from "../../motion.slint";
 import { Shell } from "../../shell.slint";
+import { Chrome } from "../../chrome.slint";
 import { Route } from "../../routes.slint";
 import { FaceState } from "../../face.slint";
 import { HomeData } from "../../screens/home.slint";
@@ -159,6 +160,9 @@ export component Rail inherits Rectangle {
     property <float> pos: 0;
     property <bool> dragging: false;
     animate pos { duration: root.dragging ? 0ms : Motion.standard; easing: Motion.ease-standard; }
+    // The quick menu waits while the rail is out (a pull from the top edge
+    // would open it behind this scrim, out of sight).
+    changed pos => { Chrome.rail-open = root.pos > 0.5; }
 
     property <length> rail-w: 120px;
     property <length> edge-w: 18px;

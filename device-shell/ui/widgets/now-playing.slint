@@ -1,6 +1,8 @@
 import { Theme } from "../theme.slint";
 import { GlassPanel } from "../glass.slint";
 import { MusicIcon, MusicIconKind } from "music/icon.slint";
+import { Covers } from "music/covers.slint";
+import { MusicState } from "music/state.slint";
 
 // Home widget: now playing (288x114 at x=40, y=330).
 // Keeps the exact public property contract expected by screens/home.slint.
@@ -30,7 +32,7 @@ export component NowPlayingWidget inherits GlassPanel {
                 width: 100%;
                 height: 100%;
                 image-fit: cover;
-                source: @image-url("../assets/music/cover-1-80.jpg");
+                source: Covers.source(MusicState.cover-id, 80px);
             }
 
             Rectangle {

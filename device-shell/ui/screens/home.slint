@@ -1,4 +1,5 @@
 import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
 import { Shell } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { MetalClock } from "../clock.slint";
@@ -27,8 +28,13 @@ export global HomeData {
 // window draws the static backdrop behind the pager.
 export component HomeScreen inherits Rectangle {
     in property <image> plate;
+    // The Now Bar is showing at the bottom of the screen: the widget row
+    // rises 24 px to make room for it (240 ms `standard`).
+    in property <bool> bar-lift: false;
     callback navigate(Route);
     callback open-face();
+
+    property <length> row-y: root.bar-lift ? 306px : 330px;
 
     // Keeps the card's progress moving while Home is the visible page (the
     // music screens tick it themselves while they are open). 1 Hz: the bar
@@ -59,36 +65,50 @@ export component HomeScreen inherits Rectangle {
         h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
     }
 
-    // The card shows whatever the music client is playing (MusicState is
-    // the one source of truth for the track).
-    music := NowPlayingWidget {
-        x: 40px; y: 330px;
-        plate: root.plate;
-        title: MusicState.track-title;
-        artist: MusicState.track-artist;
-        progress: MusicState.progress;
-    }
-    weather := WeatherWidget {
-        x: 340px; y: 330px;
-        plate: root.plate;
-        temp: HomeData.weather-temp;
-        condition: @tr("home" => "Cloudy");
-        range: HomeData.weather-range;
-    }
-    timer := TimerWidget {
-        x: 508px; y: 330px;
-        plate: root.plate;
-        label: @tr("home" => "Pasta");
-        remaining: HomeData.timer-remaining;
-        progress: HomeData.timer-progress;
-    }
-    face := FaceWidget {
-        x: 676px; y: 330px;
-        plate: root.plate;
-        state: Shell.face-state;
-        level: Shell.level;
-        eye-open: Shell.eye-open;
-        vel-x: Shell.page-vel;
+    // The four widgets on one row, so the whole row can make room for the
+    // Now Bar with a single animated rise (a glass panel's shadow is cached
+    // by size, so this stays cheap while it moves).
+    widgets := Rectangle {
+        x: 0px;
+        y: root.row-y;
+        width: Theme.design-w;
+        height: 114px;
+        animate y {
+            duration: Motion.standard;
+            easing: Motion.ease-standard;
+        }
+
+        // The card shows whatever is loaded (Media and MusicState agree on
+        // our own tracks: one source of truth in Rust).
+        music := NowPlayingWidget {
+            x: 40px; y: 0px;
+            plate: root.plate;
+            title: MusicState.track-title;
+            artist: MusicState.track-artist;
+            progress: MusicState.progress;
+        }
+        weather := WeatherWidget {
+            x: 340px; y: 0px;
+            plate: root.plate;
+            temp: HomeData.weather-temp;
+            condition: @tr("home" => "Cloudy");
+            range: HomeData.weather-range;
+        }
+        timer := TimerWidget {
+            x: 508px; y: 0px;
+            plate: root.plate;
+            label: @tr("home" => "Pasta");
+            remaining: HomeData.timer-remaining;
+            progress: HomeData.timer-progress;
+        }
+        face := FaceWidget {
+            x: 676px; y: 0px;
+            plate: root.plate;
+            state: Shell.face-state;
+            level: Shell.level;
+            eye-open: Shell.eye-open;
+            vel-x: Shell.page-vel;
+        }
     }
 
     // Taps arrive from the window's gesture layer in page coordinates.
@@ -98,13 +118,13 @@ export component HomeScreen inherits Rectangle {
         x >= el-x && x < el-x + el-w && y >= y0 && y < y0 + w
     }
     public function tapped(x: length, y: length) {
-        if hit(114px, 330px, x, y, face.x, face.width) {
+        if hit(114px, root.row-y, x, y, face.x, face.width) {
             root.open-face();
-        } else if hit(114px, 330px, x, y, music.x, music.width) {
+        } else if hit(114px, root.row-y, x, y, music.x, music.width) {
             root.navigate(Route.music);
-        } else if hit(114px, 330px, x, y, weather.x, weather.width) {
+        } else if hit(114px, root.row-y, x, y, weather.x, weather.width) {
             root.navigate(Route.weather);
-        } else if hit(114px, 330px, x, y, timer.x, timer.width) {
+        } else if hit(114px, root.row-y, x, y, timer.x, timer.width) {
             root.navigate(Route.timers);
         }
     }

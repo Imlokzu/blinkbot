@@ -1,0 +1,195 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { Route } from "../routes.slint";
+import { Navigator } from "../shell.slint";
+import { GlassPanel } from "../glass.slint";
+import { Media } from "../media.slint";
+import { MediaCover } from "music/covers.slint";
+import { MusicIcon, MusicIconKind } from "music/icon.slint";
+
+// The Now Bar: a slim glass pill at the bottom of Home and of every screen
+// that is not a player, whenever something is loaded. Cover, title and
+// artist, play/pause and a hairline progress. Tap opens the player, a
+// sideways swipe goes to the next or the previous track.
+//
+// It sits above the window's gesture surface (like the rail), so it takes its
+// own taps and drags; the rest of the canvas is untouched. Coming and going
+// it rises 8 px and fades (240 ms `standard`), and while the quick menu
+// opens it leaves the stage to that sheet's own player card, which lands in
+// its place with the same cover: the shared-element feel.
+export component NowBar inherits Rectangle {
+    // Shown on this screen: AppWindow decides (anything but a player screen,
+    // not on the face page, nothing over it).
+    in property <bool> on: false;
+    in property <image> plate;
+
+    width: Theme.design-w;
+    height: Theme.design-h;
+    background: transparent;
+
+    property <bool> shown: root.on && Media.present;
+    // Finger travel on the pill, px; the content follows it a little.
+    property <length> swipe: 0px;
+    property <bool> dragging: false;
+
+    animate swipe {
+        duration: root.dragging ? 0ms : Motion.snappy;
+        easing: Motion.ease-snappy;
+    }
+
+    // 720 x 48, 40 px from the left and 6 px from the bottom.
+    pill := Rectangle {
+        x: 40px;
+        y: root.shown ? 424px : 432px;
+        width: 720px;
+        height: 48px;
+        opacity: root.shown ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate y {
+            duration: Motion.standard;
+            easing: Motion.ease-standard;
+        }
+        animate opacity {
+            duration: root.shown ? Motion.standard : Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+
+        // Fixed size, so the shadow is cached once and reused while the
+        // pill travels (MOTION-PASS §3).
+        GlassPanel {
+            width: 720px;
+            height: 48px;
+            radius: 24px;
+            depth: true;
+            plate: root.plate;
+        }
+
+        MediaCover {
+            x: 7px + root.swipe * 0.5;
+            y: 7px;
+            width: 34px;
+            height: 34px;
+            radius: 11px;
+            cover-id: Media.cover-id;
+            has-art: Media.has-art;
+            art: Media.art;
+        }
+
+        Text {
+            x: 52px + root.swipe * 0.5;
+            y: 4px;
+            width: 576px;
+            text: Media.title;
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+            color: Theme.fg;
+            overflow: elide;
+        }
+
+        Text {
+            x: 52px + root.swipe * 0.5;
+            y: 24px;
+            width: 556px;
+            text: Media.artist;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 400;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+
+        // Hairline progress along the bottom of the glass: one 1 s linear
+        // step per poll, so it reads as a continuous line.
+        Rectangle {
+            x: 16px;
+            y: 44px;
+            width: 688px;
+            height: 2px;
+            border-radius: 1px;
+            background: Theme.fg.with-alpha(0.16);
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                height: 100%;
+                width: parent.width * Media.progress;
+                border-radius: 1px;
+                background: Theme.fg;
+                animate width {
+                    duration: Media.playing && !Motion.reduced-motion ? 1s : 0ms;
+                    easing: linear;
+                }
+            }
+        }
+
+        // Play / pause disc: 32 px drawn, a 48 px target.
+        disc := Rectangle {
+            x: 676px;
+            y: 8px;
+            width: 32px;
+            height: 32px;
+            border-radius: 16px;
+            background: Theme.solid;
+
+            MusicIcon {
+                x: (parent.width - self.width) / 2 + (Media.playing ? 0px : 1px);
+                y: (parent.height - self.height) / 2;
+                width: 15px;
+                height: 15px;
+                kind: Media.playing ? MusicIconKind.pause : MusicIconKind.play;
+                color: Theme.on-solid;
+            }
+        }
+
+        // The pill's own surface: a tap opens the player, a sideways drag
+        // goes to the next or previous track. 60 px tall, so the target is
+        // over 44 px on a 48 px pill.
+        touch := TouchArea {
+            x: 0px;
+            y: -6px;
+            width: 720px;
+            height: 60px;
+
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down {
+                    root.dragging = false;
+                    root.swipe = 0px;
+                } else if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                    root.dragging = false;
+                    if e.kind == PointerEventKind.up {
+                        if root.swipe <= -24px {
+                            Media.next();
+                        } else if root.swipe >= 24px {
+                            Media.previous();
+                        } else if root.swipe == 0px {
+                            Navigator.go(Route.now_playing);
+                        }
+                    }
+                    root.swipe = 0px;
+                }
+            }
+
+            moved => {
+                let dx = self.mouse-x - self.pressed-x;
+                if dx > 8px || dx < -8px {
+                    root.dragging = true;
+                    root.swipe = clamp(dx, -40px, 40px);
+                }
+            }
+        }
+
+        // The disc takes its own tap: it is above the pill's surface.
+        play-touch := TouchArea {
+            x: 668px;
+            y: 0px;
+            width: 48px;
+            height: 48px;
+            clicked => {
+                Media.play-pause();
+            }
+        }
+    }
+}
