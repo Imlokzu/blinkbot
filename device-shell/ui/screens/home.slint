@@ -20,6 +20,9 @@ export global HomeData {
     in property <string> weather-range: "+4°/−1°";
     in property <string> timer-remaining: "12:40";
     in property <float> timer-progress: 0.62;
+    in property <string> timer-label: @tr("home" => "Pasta");
+    // "07:00" while an alarm is on; "" = no alarm.
+    in property <string> next-alarm: "";
 }
 
 // Screen 1, Home: screens/dark-01-home.webp. Every coordinate is copied from
@@ -78,9 +81,19 @@ export component HomeScreen inherits Rectangle {
     timer := TimerWidget {
         x: 508px; y: 330px;
         plate: root.plate;
-        label: @tr("home" => "Pasta");
+        label: HomeData.timer-label;
         remaining: HomeData.timer-remaining;
         progress: HomeData.timer-progress;
+    }
+    // The next alarm, quietly under the timer card (the card itself stays a
+    // timer). Hidden when no alarm is on.
+    if HomeData.next-alarm != "" : Text {
+        x: 508px; y: 450px;
+        width: 156px;
+        text: HomeData.next-alarm;
+        horizontal-alignment: center;
+        font-family: "Inter"; font-size: 15px; font-weight: 500;
+        color: Theme.fg-muted;
     }
     face := FaceWidget {
         x: 676px; y: 330px;

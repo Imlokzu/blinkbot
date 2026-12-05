@@ -270,6 +270,15 @@ export component SettingsShell inherits Rectangle {
     // start, 1 move, 2 end, 3 cancel; (x0, y0) is where the finger went
     // down, (x, y) where it is now, both in page coordinates.
     public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if x0 >= 316px && x0 < 760px {
+            let lx0 = x0 - 316px;
+            let lx = x - 316px;
+            // Only the Sound pane has sliders; Display is toggles and a
+            // segmented control, which take taps.
+            if root.current-section == 1 {
+                pane1.dragged(phase, lx0, y0, lx, y);
+            }
+        }
     }
 
     public function tapped(x: length, y: length) {

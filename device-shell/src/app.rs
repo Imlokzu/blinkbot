@@ -13,7 +13,7 @@ use slint::{ComponentHandle, SharedString, Timer, TimerMode, Weak};
 use crate::clock::{self, ClockParts, Lang};
 use crate::gesture::Ev;
 use crate::nav::{Effect, Nav};
-use crate::{AppWindow, FaceState, HomeData, Navigator, Route, Shell, Theme};
+use crate::{AppWindow, Device, FaceState, HomeData, Navigator, Route, Shell, Theme, VideoState};
 
 const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 /// Springs are stepped at 8 ms, faster than the display: each step uses the
@@ -225,6 +225,9 @@ struct AppState {
     epoch: Instant,
     last_spring_tick: Instant,
     rng: Xorshift64,
+    /// A finger is down right now. The idle-return timer must not fire under
+    /// a held finger (a long slider drag or a wheel hold is still "touching").
+    pressed: bool,
 }
 
 impl AppState {
@@ -243,6 +246,7 @@ impl AppState {
             epoch: now,
             last_spring_tick: now,
             rng: Xorshift64::from_time(),
+            pressed: false,
         }
     }
 
@@ -282,7 +286,7 @@ impl AppState {
                 self.under = Route::None;
             }
             Effect::SwapDone { popped: false } => self.under = Route::None,
-            Effect::None | Effect::Tap { .. } | Effect::Page(_) => {}
+            Effect::None | Effect::Tap { .. } | Effect::Page(_) | Effect::Drag { .. } => {}
         }
         self.sync_history();
     }
@@ -442,13 +446,36 @@ fn sync_level_timer(ui_weak: &Weak<AppWindow>, state: &Rc<RefCell<AppState>>, ti
         });
 }
 
+/// True while the current screen must not be kicked Home by the idle timer.
+/// Screens that a person leaves open on purpose: the night clock, timers and
+/// alarms (including their ringing overlays), a playing video, and anything
+/// while a finger is still down. Settings is handled by the timer restart on
+/// every pointer event (30 s of real inactivity, never mid-drag).
+fn idle_hold(st: &AppState, ui: &AppWindow) -> bool {
+    if st.pressed {
+        return true;
+    }
+    let dev = ui.global::<Device<'_>>();
+    if dev.get_timer_ringing() || dev.get_alarm_ringing() {
+        return true;
+    }
+    match st.route {
+        Route::NightClock | Route::Timers | Route::Alarm => true,
+        Route::VideoPlayer => ui.global::<VideoState<'_>>().get_playing(),
+        _ => false,
+    }
+}
+
 /// Restarts the 30 s idle-return timer whenever the user is off the Home screen.
 fn refresh_idle_timer(
     ui_weak: &Weak<AppWindow>,
     state: &Rc<RefCell<AppState>>,
     timers: &Rc<Timers>,
 ) {
-    if !state.borrow().is_away_from_home() {
+    let hold = ui_weak
+        .upgrade()
+        .is_some_and(|ui| idle_hold(&state.borrow(), &ui));
+    if !state.borrow().is_away_from_home() || hold {
         timers.idle.stop();
         return;
     }
@@ -461,6 +488,12 @@ fn refresh_idle_timer(
             let Some(ui) = ui_weak_cb.upgrade() else {
                 return;
             };
+            // The state may have changed without a pointer event (a video
+            // started playing, an alarm began ringing): re-check before
+            // throwing the screen away.
+            if idle_hold(&state_rc.borrow(), &ui) {
+                return;
+            }
             {
                 let mut st = state_rc.borrow_mut();
                 if st.nav.route_open {
@@ -568,6 +601,11 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
                     2 => Ev::Up(x, y, t),
                     _ => Ev::Cancel,
                 };
+                match kind {
+                    0 => st.pressed = true,
+                    2 | 3 => st.pressed = false,
+                    _ => {}
+                }
                 let effect = st.nav.pointer(ev);
                 st.apply(effect);
                 if let Effect::Page(page) = effect {
@@ -594,6 +632,9 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
             // taps synchronously back into open-face / navigate / cancel / back.
             if let Effect::Tap { x, y } = effect {
                 ui.invoke_tapped(x, y);
+            }
+            if let Effect::Drag { phase, x0, y0, x, y } = effect {
+                ui.invoke_dragged(phase, x0, y0, x, y);
             }
         });
     }

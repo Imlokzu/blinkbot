@@ -1,6 +1,8 @@
 // Shared playback and fictional catalog state across the music screens (10-15).
 // Keeps play/pause, skip, scrub, volume, shuffle, repeat, like, and synced
 // lyrics playback in sync without modifying Rust or app-window.slint.
+import { SettingsState } from "../settings/state.slint";
+
 export global MusicState {
     in-out property <bool> playing: true;
     in-out property <int> track-index: 0;       // 0..7 rotation
@@ -14,7 +16,9 @@ export global MusicState {
     in-out property <float> progress: 102.0 / 228.0;
     in-out property <string> elapsed-text: "1:42";
     in-out property <string> duration-text: "3:48";
-    in-out property <float> volume: 0.56;
+    // One system volume: the very same value as Controls and Settings ->
+    // Sound, so moving any slider moves them all.
+    in-out property <float> volume <=> SettingsState.volume;
     in-out property <bool> shuffle-on: false;
     in-out property <bool> repeat-on: false;
     in-out property <bool> liked: true;

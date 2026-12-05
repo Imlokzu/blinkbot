@@ -7,6 +7,7 @@ mod clock;
 mod clock_jobs;
 mod drive;
 mod gesture;
+mod intents;
 mod nav;
 mod spring;
 mod walk;

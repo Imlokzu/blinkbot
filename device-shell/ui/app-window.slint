@@ -26,6 +26,7 @@ export { Theme, Shell, Navigator, HomeData, Route }
 // Exposed to Rust for `--drive` state reports.
 export { SettingsState } from "widgets/settings/state.slint";
 export { MusicState } from "widgets/music/state.slint";
+export { VideoState } from "widgets/video/state.slint";
 export { FaceState } from "face.slint";
 export { Device, Hud, HudKind }
 export { TimerItem, AlarmItem } from "device.slint";
@@ -79,6 +80,10 @@ export component AppWindow inherits Window {
     property <float> push-t: clamp(root.push-x / Theme.design-w, 0, 1);
     property <bool> sheet-on: root.push-t < 0.999;
     property <bool> covered: root.push-t < 0.0005;
+    // The message/answer banner is a strip over the live Home screen, not a
+    // full takeover: the sheet has no plate and the pager below stays drawn.
+    property <bool> message-route: Shell.route == Route.message;
+    property <bool> live-behind: root.covered && root.message-route;
     property <length> sheet-x: Motion.reduced-motion ? 0px : root.push-x;
     property <length> under-shift: Motion.reduced-motion ? 0px : (root.push-x - Theme.design-w) * 0.3;
 
@@ -108,14 +113,14 @@ export component AppWindow inherits Window {
         clip: true;
 
         // One backdrop for the whole canvas: the scene never slides.
-        BackdropLayer { visible: !root.covered; }
+        BackdropLayer { visible: !root.covered || root.live-behind; }
 
         home := HomeScreen {
             x: root.page-x + root.under-shift;
             width: Theme.design-w;
             height: Theme.design-h;
             // Off-screen and covered pages are not painted (MOTION §7 overdraw).
-            visible: !root.covered && root.page-x > -Theme.design-w + 1px;
+            visible: (!root.covered || root.live-behind) && root.page-x > -Theme.design-w + 1px;
             plate: Theme.dark ? @image-url("assets/glass-dark-800x480.png") : @image-url("assets/glass-light-800x480.png");
             open-face => { root.open-face(); }
             navigate(r) => { root.navigate(r); }
@@ -166,7 +171,7 @@ export component AppWindow inherits Window {
             width: Theme.design-w;
             height: Theme.design-h;
             clip: true;
-            BackdropLayer { x: -parent.x; }
+            BackdropLayer { x: -parent.x; visible: Shell.route != Route.message; }
             router := Router {
                 width: Theme.design-w;
                 height: Theme.design-h;
@@ -180,9 +185,11 @@ export component AppWindow inherits Window {
         // reference screens, so the bar shows only on the Home/Face pager.
         StatusBar {
             x: 0; y: 0;
-            // Fades with the sheet instead of popping (it never slides).
-            opacity: root.push-t;
-            visible: root.push-t > 0.01;
+            // Fades with the sheet instead of popping (it never slides). The
+            // message strip is drawn over the live Home screen, so there the
+            // bar stays fully up through the slide instead of fading out.
+            opacity: root.message-route ? 1 : root.push-t;
+            visible: self.opacity > 0.01;
         }
 
         // Full-canvas gesture surface, above everything. Rust decides what a

@@ -513,9 +513,11 @@ fn sync_to_ui(ui: &AppWindow, st: &mut ClockJobs, lang: Lang) {
     };
     if let Some(t) = home_timer {
         let total = t.total_secs.max(1) as f32;
+        home.set_timer_label(SharedString::from(t.label.as_str()));
         home.set_timer_remaining(SharedString::from(format_countdown(t.left_secs)));
         home.set_timer_progress((t.left_secs as f32 / total).clamp(0.0, 1.0));
     } else {
+        home.set_timer_label(SharedString::new());
         home.set_timer_remaining(SharedString::from("00:00"));
         home.set_timer_progress(0.0);
     }
@@ -544,8 +546,10 @@ fn sync_to_ui(ui: &AppWindow, st: &mut ClockJobs, lang: Lang) {
     dev.set_alarms(ModelRc::new(VecModel::from(alarm_items)));
 
     let (next_time, next_when) = st.next_alarm_summary(nh, nm, ns, lang);
-    dev.set_next_alarm(SharedString::from(next_time));
-    dev.set_next_alarm_when(SharedString::from(next_when));
+    dev.set_next_alarm(SharedString::from(next_time.as_str()));
+    dev.set_next_alarm_when(SharedString::from(next_when.as_str()));
+    // Home's quiet line under the timer card: the next alarm time, or "".
+    home.set_next_alarm(SharedString::from(next_time.as_str()));
     dev.set_alarm_ringing(st.ringing_alarm_id.is_some());
     dev.set_ringing_time(SharedString::from(st.ringing_time.as_str()));
     dev.set_snooze_until(SharedString::from(st.snooze_until.as_str()));

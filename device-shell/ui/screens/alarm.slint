@@ -653,11 +653,13 @@ export component AlarmScreen inherits Rectangle {
     // and dragging on the alarms list scrolls when > 3 alarms exist.
     public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
         if phase == 0 {
-            if hit(x0, y0, 56px, 144px, 140px, 216px) {
+            // The two wheels are (local 24,102 + editor 40,92) = 64,194 and
+            // (local 200,102) = 240,194, both 124x116.
+            if hit(x0, y0, 64px, 194px, 124px, 116px) {
                 root.drag-target = 1;
                 root.drag-y0 = y0;
                 root.drag-base = root.edit-hour;
-            } else if hit(x0, y0, 232px, 144px, 140px, 216px) {
+            } else if hit(x0, y0, 240px, 194px, 124px, 116px) {
                 root.drag-target = 2;
                 root.drag-y0 = y0;
                 root.drag-base = root.edit-minute;

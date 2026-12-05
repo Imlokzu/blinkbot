@@ -8,6 +8,50 @@ import { FaceLevelPill } from "../widgets/face/level-pill.slint";
 import { FaceThinkingPill } from "../widgets/face/thinking-pill.slint";
 import { FaceAnswerCard } from "../widgets/face/answer-card.slint";
 
+// A clipped multi-line answer that a finger can scroll: long replies
+// (recipes) keep reading instead of running under the follow-up chips.
+component AnswerBody inherits Rectangle {
+    in property <string> text;
+    in-out property <length> scroll: 0;
+
+    property <length> drag-y0: 0;
+    property <length> drag-base: 0;
+    property <bool> dragging: false;
+    clip: true;
+
+    body := Text {
+        y: root.scroll;
+        width: parent.width;
+        height: self.preferred-height;
+        text: root.text;
+        wrap: word-wrap;
+        font-family: "Inter";
+        font-size: 27px;
+        font-weight: 400;
+        letter-spacing: -0.6px;
+        color: Theme.fg;
+    }
+
+    property <length> overflow: max(0px, body.preferred-height - root.height);
+
+    public function drag(phase: int, y0: length, y: length) {
+        if phase == 0 {
+            root.dragging = true;
+            root.drag-y0 = y0;
+            root.drag-base = root.scroll;
+        } else if phase == 1 || phase == 2 {
+            if root.dragging {
+                root.scroll = clamp(root.drag-base + (y - root.drag-y0), -root.overflow, 0px);
+            }
+            if phase == 2 {
+                root.dragging = false;
+            }
+        } else {
+            root.dragging = false;
+        }
+    }
+}
+
 // Voice / face page: Listening (dark-02), Thinking (dark-03), Answer (dark-04),
 // plus all remaining FaceState previews (dark-35). Sits over AppWindow's
 // FrostPlate (tier B glass, plate = glass-face-<mode>).
@@ -23,6 +67,8 @@ export component FaceScreen inherits Rectangle {
     property <bool> weekly-mode: false;
     property <int> flash-chip: -1;
     property <bool> cancel-pressed: false;
+    // Keeps the answer-text drag alive after the finger leaves its strip.
+    property <bool> answer-drag: false;
 
     flash-timer := Timer {
         interval: Motion.micro;
@@ -280,18 +326,14 @@ export component FaceScreen inherits Rectangle {
         }
     }
 
-    // Answer spoken reply text (left, 40, 132, w=344). Fades in at +60 ms.
-    Text {
+    // Answer spoken reply text (left, 40, 132, w=344, down to the chips).
+    // Fades in at +60 ms; a long answer scrolls under the finger.
+    answer-body := AnswerBody {
         x: 40px;
         y: 132px;
         width: 344px;
+        height: 240px;
         text: @tr("face" => "Tomorrow in Lviv up to +4°, cloudy. Evening rain — take an umbrella.");
-        font-family: "Inter";
-        font-size: 27px;
-        font-weight: 400;
-        letter-spacing: -0.6px;
-        color: Theme.fg;
-        wrap: word-wrap;
         opacity: root.is-answer ? 1.0 : 0.0;
         visible: self.opacity > 0.01;
 
@@ -408,6 +450,17 @@ export component FaceScreen inherits Rectangle {
     // start, 1 move, 2 end, 3 cancel; (x0, y0) is where the finger went
     // down, (x, y) where it is now, both in page coordinates.
     public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if phase == 0 {
+            // The answer text strip: (40, 132), 344 wide, down to the chips.
+            root.answer-drag = root.is-answer && x0 >= 40px && x0 < 40px + 344px
+                && y0 >= 132px && y0 < 132px + 240px;
+        }
+        if root.answer-drag {
+            answer-body.drag(phase, y0, y);
+        }
+        if phase == 2 || phase == 3 {
+            root.answer-drag = false;
+        }
     }
 
     public function tapped(x: length, y: length) {
