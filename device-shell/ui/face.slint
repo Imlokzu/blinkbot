@@ -60,15 +60,23 @@ component Eye inherits Rectangle {
         background: @linear-gradient(180deg, Theme.eye-top 0%, Theme.eye-bottom 100%);
     }
 
-    // The pupil: liquid metal, centred, at most 32 px so the sprite is one
-    // of the pre-rendered sizes and never re-rendered while it morphs.
-    if root.pupil && root.width >= 12px && root.height >= 12px: Image {
+    // The pupil: a small pill of liquid metal with the eye's own proportions,
+    // centred. The metal sprite is clipped by a rounded rectangle, which is a
+    // cheap clip path, not a blur, so morphing stays smooth.
+    if root.pupil && root.width >= 12px && root.height >= 12px: Rectangle {
+        width: min(root.width * 0.46, 32px);
+        height: min(self.width * root.height / root.width, root.height * 0.62);
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
-        width: min(root.width * 0.46, 32px);
-        height: self.width;
-        source: root.metal;
-        image-fit: fill;
+        border-radius: self.width / 2;
+        clip: true;
+
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.metal;
+            image-fit: cover;
+        }
     }
 }
 
