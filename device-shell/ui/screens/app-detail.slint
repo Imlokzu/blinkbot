@@ -80,8 +80,6 @@ export component AppDetailScreen inherits Rectangle {
         width: 140px;
         height: 48px;
         font-size: 16px;
-        metal-dark: @image-url("../../../design/device-ui/assets/metal/chrome-r-140x48-r24.png");
-        metal-light: @image-url("../../../design/device-ui/assets/metal/gunmetal-r-140x48-r24.png");
         label: root.install-state == 2 ? @tr("app-detail" => "Open") : @tr("app-detail" => "Install");
         loading: root.install-state == 1;
         progress: root.install-prog;

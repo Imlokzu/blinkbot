@@ -183,15 +183,12 @@ export component AppsGlassButton inherits Rectangle {
     }
 }
 
-// Primary solid liquid-metal button matching build_prototypes.py solid_button().
-// Uses exact pre-rendered 2x metal sprites for each standard button size.
+// Primary solid button matching build_prototypes.py solid_button().
 export component AppsSolidButton inherits Rectangle {
     in property <string> label;
     in property <AppsIconKind> icon;
     in property <bool> has-icon: false;
     in property <length> font-size: 17px;
-    in property <image> metal-dark;
-    in property <image> metal-light;
     in property <bool> loading: false;
     in property <float> progress: 0.0;
 
@@ -240,13 +237,6 @@ export component AppsSolidButton inherits Rectangle {
         height: root.height - root.inset * 2;
         border-radius: self.height / 2;
         background: Theme.solid;
-
-        Image {
-            width: 100%;
-            height: 100%;
-            image-fit: fill;
-            source: Theme.dark ? root.metal-dark : root.metal-light;
-        }
 
         if !root.loading && root.has-icon: AppsIcon {
             x: 22px;

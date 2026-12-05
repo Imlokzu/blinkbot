@@ -143,8 +143,6 @@ export component OfflineScreen inherits Rectangle {
             height: 60px;
             font-size: 17px;
             label: root.probing ? "" : @tr("offline" => "Try again");
-            metal-dark: @image-url("../../../design/device-ui/assets/metal/chrome-r-210x60-r30.png");
-            metal-light: @image-url("../../../design/device-ui/assets/metal/gunmetal-r-210x60-r30.png");
         }
 
         // Single spinning arc while probing (1000 ms linear loop per MOTION.md §4).

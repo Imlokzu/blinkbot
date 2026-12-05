@@ -451,7 +451,7 @@ export component SettingsPrivacyPane inherits Rectangle {
             color: Theme.fg;
         }
 
-        // Microphone status card: solid liquid-metal when live, glass when muted.
+        // Microphone status card: solid fill when live, glass when muted.
         Rectangle {
             x: 0;
             y: 86px;
@@ -483,15 +483,6 @@ export component SettingsPrivacyPane inherits Rectangle {
                 animate opacity {
                     duration: Motion.snappy;
                     easing: Motion.ease-snappy;
-                }
-
-                Image {
-                    width: 100%;
-                    height: 100%;
-                    image-fit: fill;
-                    source: Theme.dark
-                        ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-444x92-r24.png")
-                        : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-444x92-r24.png");
                 }
             }
 

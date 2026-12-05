@@ -175,18 +175,13 @@ export component PlayPauseMetalButton inherits Rectangle {
             easing: Motion.ease-snappy;
         }
 
-        Image {
+        if root.diameter >= 72px: Image {
             width: 100%;
             height: 100%;
             image-fit: fill;
-            source: root.diameter >= 72px
-                ? (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-e-88x88-r0.png")
-                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-e-88x88-r0.png"))
-                : root.diameter >= 52px
-                ? (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-e-56x56-r0.png")
-                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-e-56x56-r0.png"))
-                : (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-e-44x44-r0.png")
-                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-e-44x44-r0.png"));
+            source: Theme.dark
+                ? @image-url("../../../../design/device-ui/assets/metal/chrome-e-88x88-r0.png")
+                : @image-url("../../../../design/device-ui/assets/metal/gunmetal-e-88x88-r0.png");
         }
 
         MusicIcon {

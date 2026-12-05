@@ -21,7 +21,7 @@ import {
 } from "panes.slint";
 
 // Shared settings shell (screens 36-43, design/device-ui/DESIGN.md §35):
-// static left glass section column + animated liquid-metal active pill (180 ms
+// static left glass section column + animated solid active pill (180 ms
 // snappy) + right detail area that cross-fades and nudges +10 px -> 0 (160 ms).
 export component SettingsShell inherits Rectangle {
     in property <image> plate;
@@ -87,7 +87,7 @@ export component SettingsShell inherits Rectangle {
             }
         }
 
-        // Gliding liquid-metal active pill (228x46, r=18).
+        // Gliding solid active pill (228x46, r=18).
         Rectangle {
             x: 10px;
             y: 10px + clamp(root.current-section, 0, 7) * 50px;
@@ -100,15 +100,6 @@ export component SettingsShell inherits Rectangle {
             animate y {
                 duration: Motion.reduced-motion ? 0ms : 180ms;
                 easing: Motion.ease-snappy;
-            }
-
-            Image {
-                width: 100%;
-                height: 100%;
-                image-fit: fill;
-                source: Theme.dark
-                    ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-228x46-r18.png")
-                    : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-228x46-r18.png");
             }
         }
 

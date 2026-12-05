@@ -3,7 +3,7 @@ import { Motion } from "../../motion.slint";
 import { GlassPanel } from "../../glass.slint";
 import { SettingsIcon, SettingsIconKind } from "icon.slint";
 
-// 60x34 liquid-metal toggle switch matching build_prototypes.py switch().
+// 60x34 solid toggle switch matching build_prototypes.py switch().
 // Works in both dark and light modes; thumb slides in 160 ms snappy.
 export component SettingsSwitch inherits Rectangle {
     in property <bool> on: true;
@@ -14,13 +14,11 @@ export component SettingsSwitch inherits Rectangle {
     clip: true;
     background: Theme.fg.with-alpha(0.15);
 
-    Image {
+    Rectangle {
         width: 100%;
         height: 100%;
-        image-fit: fill;
-        source: Theme.dark
-            ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-60x34-r17.png")
-            : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-60x34-r17.png");
+        border-radius: 17px;
+        background: Theme.solid;
         opacity: root.on ? 1.0 : 0.0;
         animate opacity {
             duration: Motion.snappy;
@@ -323,7 +321,7 @@ export component SettingsSlider inherits Rectangle {
         }
     }
 
-    // Liquid-metal 22x22 slider knob.
+    // Solid 22x22 slider knob.
     Rectangle {
         x: 58px + 364px * root.clamped - 11px;
         y: 40px;
@@ -339,20 +337,11 @@ export component SettingsSlider inherits Rectangle {
             duration: Motion.reduced-motion ? 0ms : 140ms;
             easing: Motion.ease-snappy;
         }
-
-        Image {
-            width: 100%;
-            height: 100%;
-            image-fit: fill;
-            source: Theme.dark
-                ? @image-url("../../../../design/device-ui/assets/metal/chrome-e-22x22-r0.png")
-                : @image-url("../../../../design/device-ui/assets/metal/gunmetal-e-22x22-r0.png");
-        }
     }
 }
 
 // 444x52 three-option segmented control matching build_prototypes.py s_segmented().
-// Metal pill slides horizontally in 180 ms snappy per MOTION.md §4.
+// Solid pill slides horizontally in 180 ms snappy per MOTION.md §4.
 export component SettingsSegmented inherits Rectangle {
     in property <image> plate;
     in property <string> opt0;
@@ -373,7 +362,7 @@ export component SettingsSegmented inherits Rectangle {
         plate: root.plate;
     }
 
-    // Sliding liquid-metal pill (145x44).
+    // Sliding solid pill (145x44).
     Rectangle {
         x: 4px + root.clamped-active * 145.33px;
         y: 4px;
@@ -386,15 +375,6 @@ export component SettingsSegmented inherits Rectangle {
         animate x {
             duration: Motion.reduced-motion ? 0ms : 180ms;
             easing: Motion.ease-snappy;
-        }
-
-        Image {
-            width: 100%;
-            height: 100%;
-            image-fit: fill;
-            source: Theme.dark
-                ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-145x44-r22.png")
-                : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-145x44-r22.png");
         }
     }
 

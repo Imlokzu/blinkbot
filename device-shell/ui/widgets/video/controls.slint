@@ -274,7 +274,7 @@ export component VideoFlatButton inherits Rectangle {
     }
 }
 
-// Primary liquid-metal action pill with 90 ms press squash.
+// Primary solid action pill with 90 ms press squash.
 export component VideoSolidButton inherits Rectangle {
     in property <VideoIconKind> icon;
     in property <bool> has-icon: false;
@@ -327,20 +327,6 @@ export component VideoSolidButton inherits Rectangle {
             easing: Motion.ease-snappy;
         }
 
-        if !root.flat-toggled: Image {
-            width: 100%;
-            height: 100%;
-            image-fit: fill;
-            source: root.width >= 300px
-                ? (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-348x48-r24.png")
-                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-348x48-r24.png"))
-                : root.height <= 42px
-                ? (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-140x40-r20.png")
-                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-140x40-r20.png"))
-                : (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-140x48-r24.png")
-                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-140x48-r24.png"));
-        }
-
         if root.has-icon: VideoIcon {
             x: 22px;
             y: (parent.height - 24px) / 2;
@@ -377,7 +363,7 @@ export component VideoSolidButton inherits Rectangle {
     }
 }
 
-// Flat / liquid-metal filter chip for video feeds and search.
+// Flat / solid filter chip for video feeds and search.
 export component VideoChip inherits Rectangle {
     in property <string> label;
     in property <bool> active: false;
@@ -405,23 +391,6 @@ export component VideoChip inherits Rectangle {
         opacity: root.active ? 1.0 : 0.0;
         visible: self.opacity > 0.01;
         animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
-
-        Image {
-            width: 100%;
-            height: 100%;
-            image-fit: fill;
-            source: root.chip-height >= 42px
-                ? (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-56x44-r22.png")
-                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-56x44-r22.png"))
-                : root.chip-height <= 36px
-                ? (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-111x34-r17.png")
-                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-111x34-r17.png"))
-                : root.width <= 84px
-                ? (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-74x40-r20.png")
-                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-74x40-r20.png"))
-                : (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-140x40-r20.png")
-                              : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-140x40-r20.png"));
-        }
     }
 
     lbl := Text {
@@ -437,7 +406,7 @@ export component VideoChip inherits Rectangle {
     }
 }
 
-// Flat search pill with a liquid-metal voice mic button on the right.
+// Flat search pill with a solid voice mic button on the right.
 export component VideoSearchPill inherits Rectangle {
     in property <string> text;
     in property <bool> placeholder: false;
@@ -516,17 +485,6 @@ export component VideoSearchPill inherits Rectangle {
                 easing: Motion.ease-snappy;
             }
 
-            Image {
-                width: 100%;
-                height: 100%;
-                image-fit: fill;
-                source: root.height <= 54px
-                    ? (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-e-40x40-r0.png")
-                                  : @image-url("../../../../design/device-ui/assets/metal/gunmetal-e-40x40-r0.png"))
-                    : (Theme.dark ? @image-url("../../../../design/device-ui/assets/metal/chrome-e-48x48-r0.png")
-                                  : @image-url("../../../../design/device-ui/assets/metal/gunmetal-e-48x48-r0.png"));
-            }
-
             VideoIcon {
                 x: (parent.width - 24px) / 2;
                 y: (parent.height - 24px) / 2;
@@ -580,7 +538,7 @@ export component VideoOverlayIcon inherits Rectangle {
     }
 }
 
-// 60x34 liquid-metal toggle switch (160 ms snappy knob slide).
+// 60x34 solid toggle switch (160 ms snappy knob slide).
 export component VideoSwitch inherits Rectangle {
     in property <bool> on: true;
 
@@ -590,13 +548,11 @@ export component VideoSwitch inherits Rectangle {
     clip: true;
     background: #ffffff26;
 
-    Image {
+    Rectangle {
         width: 100%;
         height: 100%;
-        image-fit: fill;
-        source: Theme.dark
-            ? @image-url("../../../../design/device-ui/assets/metal/chrome-r-60x34-r17.png")
-            : @image-url("../../../../design/device-ui/assets/metal/gunmetal-r-60x34-r17.png");
+        border-radius: 17px;
+        background: Theme.solid;
         opacity: root.on ? 1.0 : 0.0;
         animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
     }

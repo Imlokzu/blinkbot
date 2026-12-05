@@ -42,7 +42,7 @@ component ShoppingRow inherits Rectangle {
         }
     }
 
-    // Checked liquid-metal disc.
+    // Checked solid disc.
     Rectangle {
         x: 20px;
         y: (root.row-height - 28px) / 2 - 4px;
@@ -55,15 +55,6 @@ component ShoppingRow inherits Rectangle {
         animate opacity {
             duration: Motion.snappy;
             easing: Motion.ease-snappy;
-        }
-
-        Image {
-            width: 100%;
-            height: 100%;
-            image-fit: fill;
-            source: Theme.dark
-                ? @image-url("../../../design/device-ui/assets/metal/chrome-e-28x28-r0.png")
-                : @image-url("../../../design/device-ui/assets/metal/gunmetal-e-28x28-r0.png");
         }
 
         AppsIcon {
@@ -334,8 +325,6 @@ export component ShoppingListScreen inherits Rectangle {
             has-icon: true;
             icon: AppsIconKind.mic;
             label: @tr("shopping-list" => "Add by voice");
-            metal-dark: @image-url("../../../design/device-ui/assets/metal/chrome-r-200x56-r28.png");
-            metal-light: @image-url("../../../design/device-ui/assets/metal/gunmetal-r-200x56-r28.png");
         }
     }
 

@@ -102,7 +102,7 @@ export component AlbumScreen inherits Rectangle {
         overflow: elide;
     }
 
-    // Play solid metal pill (140x56 at x=40, y=396) with 90 ms press squash.
+    // Play solid pill (140x56 at x=40, y=396) with 90 ms press squash.
     Rectangle {
         x: 40px;
         y: 396px;
@@ -134,15 +134,6 @@ export component AlbumScreen inherits Rectangle {
             animate width, height, border-radius {
                 duration: Motion.micro;
                 easing: Motion.ease-snappy;
-            }
-
-            Image {
-                width: 100%;
-                height: 100%;
-                image-fit: fill;
-                source: Theme.dark
-                    ? @image-url("../../../design/device-ui/assets/metal/chrome-r-140x56-r28.png")
-                    : @image-url("../../../design/device-ui/assets/metal/gunmetal-r-140x56-r28.png");
             }
 
             MusicIcon {

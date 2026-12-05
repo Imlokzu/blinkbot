@@ -135,15 +135,6 @@ export component StoreScreen inherits Rectangle {
                     easing: Motion.ease-snappy;
                 }
 
-                Image {
-                    width: 100%;
-                    height: 100%;
-                    image-fit: fill;
-                    source: Theme.dark
-                        ? @image-url("../../../design/device-ui/assets/metal/chrome-e-40x40-r0.png")
-                        : @image-url("../../../design/device-ui/assets/metal/gunmetal-e-40x40-r0.png");
-                }
-
                 AppsIcon {
                     x: (parent.width - 24px) / 2;
                     y: (parent.height - 24px) / 2;
@@ -215,8 +206,6 @@ export component StoreScreen inherits Rectangle {
             width: 136px;
             height: 52px;
             font-size: 16px;
-            metal-dark: @image-url("../../../design/device-ui/assets/metal/chrome-r-136x52-r26.png");
-            metal-light: @image-url("../../../design/device-ui/assets/metal/gunmetal-r-136x52-r26.png");
             label: root.featured-state == 2 ? @tr("store" => "Open") : @tr("store" => "Install");
             loading: root.featured-state == 1;
             progress: root.featured-prog;

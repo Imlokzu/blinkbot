@@ -38,17 +38,6 @@ component CategoryChip inherits Rectangle {
             duration: Motion.snappy;
             easing: Motion.ease-snappy;
         }
-
-        Image {
-            width: 100%;
-            height: 100%;
-            image-fit: fill;
-            source: root.width <= 76px
-                ? (Theme.dark ? @image-url("../../../design/device-ui/assets/metal/chrome-r-74x40-r20.png")
-                              : @image-url("../../../design/device-ui/assets/metal/gunmetal-r-74x40-r20.png"))
-                : (Theme.dark ? @image-url("../../../design/device-ui/assets/metal/chrome-r-140x40-r20.png")
-                              : @image-url("../../../design/device-ui/assets/metal/gunmetal-r-140x40-r20.png"));
-        }
     }
 
     lbl := Text {
@@ -345,15 +334,6 @@ export component ConverterScreen inherits Rectangle {
         animate x, y, width, height {
             duration: Motion.micro;
             easing: Motion.ease-snappy;
-        }
-
-        Image {
-            width: 100%;
-            height: 100%;
-            image-fit: fill;
-            source: Theme.dark
-                ? @image-url("../../../design/device-ui/assets/metal/chrome-e-56x56-r0.png")
-                : @image-url("../../../design/device-ui/assets/metal/gunmetal-e-56x56-r0.png");
         }
 
         AppsIcon {

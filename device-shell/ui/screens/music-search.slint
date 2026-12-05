@@ -26,7 +26,7 @@ component FilterChip inherits Rectangle {
         animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
     }
 
-    // Active liquid-metal pill.
+    // Active solid pill.
     Rectangle {
         width: parent.width;
         height: 40px;
@@ -36,17 +36,6 @@ component FilterChip inherits Rectangle {
         opacity: root.active ? 1.0 : 0.0;
         visible: self.opacity > 0.01;
         animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
-
-        Image {
-            width: 100%;
-            height: 100%;
-            image-fit: fill;
-            source: root.width <= 76px
-                ? (Theme.dark ? @image-url("../../../design/device-ui/assets/metal/chrome-r-56x40-r20.png")
-                              : @image-url("../../../design/device-ui/assets/metal/gunmetal-r-56x40-r20.png"))
-                : (Theme.dark ? @image-url("../../../design/device-ui/assets/metal/chrome-r-140x40-r20.png")
-                              : @image-url("../../../design/device-ui/assets/metal/gunmetal-r-140x40-r20.png"));
-        }
     }
 
     lbl := Text {
@@ -151,7 +140,7 @@ export component MusicSearchScreen inherits Rectangle {
             overflow: elide;
         }
 
-        // Mic metal circle (48x48 at x=666, y=6).
+        // Mic solid circle (48x48 at x=666, y=6).
         Rectangle {
             x: 666px;
             y: 6px;
@@ -169,15 +158,6 @@ export component MusicSearchScreen inherits Rectangle {
                 animate width, height, border-radius {
                     duration: Motion.micro;
                     easing: Motion.ease-snappy;
-                }
-
-                Image {
-                    width: 100%;
-                    height: 100%;
-                    image-fit: fill;
-                    source: Theme.dark
-                        ? @image-url("../assets/metal/chrome-e-48x48-r0.png")
-                        : @image-url("../assets/metal/gunmetal-e-48x48-r0.png");
                 }
 
                 MusicIcon {
