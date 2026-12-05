@@ -7,7 +7,6 @@ import { MusicIconKind } from "../widgets/music/icon.slint";
 import { MusicState } from "../widgets/music/state.slint";
 
 // Screen 10, Music home: design/device-ui/screens/dark-10-music-home.webp.
-// Coordinates match build_prototypes.py music_home().
 export component MusicScreen inherits Rectangle {
     in property <image> plate;
     callback back();
@@ -15,6 +14,14 @@ export component MusicScreen inherits Rectangle {
     property <int> pressed-continue: -1;
     property <int> pressed-mix: -1;
     property <bool> yt-only: false;
+
+    playback-timer := Timer {
+        interval: 250ms;
+        running: root.visible && MusicState.playing;
+        triggered => {
+            MusicState.tick(0.25);
+        }
+    }
 
     press-timer := Timer {
         interval: 90ms;
@@ -32,15 +39,15 @@ export component MusicScreen inherits Rectangle {
             press-timer.running = true;
         }
         if idx == 0 {
-            MusicState.select-track(1, "Says", "Nils Frahm", "Spaces", "8:19", 499, 0, 0);
+            MusicState.select-track(0, @tr("music" => "Night Tram"), "Solomiia Veres", @tr("music" => "Rain on Glass"), "3:48", 228, 4, 1);
         } else if idx == 1 {
-            MusicState.select-track(0, "Nightfall", @tr("music" => "Untitled"), "Nightfall", "4:12", 252, 8, 2);
+            MusicState.select-track(3, "Soft Pedals", "Marek Sadowski", "Amber & Felt", "4:36", 276, 1, 0);
         } else if idx == 2 {
-            MusicState.select-track(2, @tr("music" => "Silence"), @tr("music" => "Daily Mix"), @tr("music" => "Daily Mix"), "5:08", 308, 15, 3);
+            MusicState.select-track(4, "Harbour Fog", "Astrid Holm", "Cold Fjord", "4:18", 258, 2, 0);
         } else if idx == 3 {
-            MusicState.select-track(3, @tr("music" => "Focus"), @tr("music" => "Playlist"), @tr("music" => "Focus"), "3:45", 225, 22, 4);
+            MusicState.select-track(7, "Still Clearing", "Taras Levytsky", "Moss & Cedar", "6:08", 368, 7, 0);
         } else if idx == 4 {
-            MusicState.select-track(4, @tr("music" => "Lullabies"), @tr("music" => "Playlist"), @tr("music" => "Lullabies"), "4:30", 270, 29, 5);
+            MusicState.select-track(1, "Paper Wing", "Hanna Koval", "Lighter Than Air", "3:36", 216, 8, 2);
         }
     }
 
@@ -50,15 +57,15 @@ export component MusicScreen inherits Rectangle {
             press-timer.running = true;
         }
         if idx == 0 {
-            MusicState.select-track(2, @tr("music" => "Mix 1"), @tr("music" => "Daily Mix"), @tr("music" => "Mixes for you"), "4:18", 258, 3, 3);
+            MusicState.select-track(5, "Offset Print", "Studio Kolo", "Two Circles", "3:54", 234, 3, 0);
         } else if idx == 1 {
-            MusicState.select-track(3, @tr("music" => "Mix 2"), @tr("music" => "Daily Mix"), @tr("music" => "Mixes for you"), "3:52", 232, 8, 2);
+            MusicState.select-track(2, @tr("music" => "Golden Field"), "Orest Melnyk", @tr("music" => "Late August"), "4:04", 244, 5, 3);
         } else if idx == 2 {
-            MusicState.select-track(4, @tr("music" => "Mix 3"), @tr("music" => "Daily Mix"), @tr("music" => "Mixes for you"), "5:14", 314, 13, 1);
+            MusicState.select-track(6, "Concrete Echoes", "Klara Novak", "North Stairwell", "5:12", 312, 6, 0);
         } else if idx == 3 {
-            MusicState.select-track(1, "Says", "Nils Frahm", "Spaces", "8:19", 499, 18, 0);
+            MusicState.select-track(3, "Soft Pedals", "Marek Sadowski", "Amber & Felt", "4:36", 276, 1, 0);
         } else if idx == 4 {
-            MusicState.select-track(5, @tr("music" => "Mix 5"), @tr("music" => "Daily Mix"), @tr("music" => "Mixes for you"), "3:36", 216, 23, 5);
+            MusicState.select-track(4, "Harbour Fog", "Astrid Holm", "Cold Fjord", "4:18", 258, 2, 0);
         }
     }
 
@@ -111,96 +118,119 @@ export component MusicScreen inherits Rectangle {
         icon: MusicIconKind.search;
     }
 
-    Text {
-        x: 40px;
-        y: 90px;
-        text: @tr("music" => "CONTINUE");
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: 1.4px;
-        color: Theme.fg-muted;
+    property <length> scroll-top: 82px;
+    property <length> mini-player-h: 60px;
+    property <length> mini-player-bottom: 16px;
+    property <length> mini-player-gap: Theme.gap;
+    property <length> scroll-bottom-reserve: root.mini-player-h + root.mini-player-bottom + root.mini-player-gap;
+    property <length> scroll-h: Theme.design-h - root.scroll-top - root.scroll-bottom-reserve;
+
+    function tap-content(tx: length, sy: length) {
+        if sy >= 34px && sy < 218px {
+            tap-continue(floor((tx - 40px) / 148px), tx);
+        } else if sy >= 258px && sy < 386px {
+            tap-mix(floor((tx - 40px) / 148px), tx);
+        }
     }
 
-    for item[i] in [
-        { name: "Spaces", sub: "Nils Frahm", seed: 1 },
-        { name: "Nightfall", sub: @tr("music" => "Untitled"), seed: 8 },
-        { name: @tr("music" => "Silence"), sub: @tr("music" => "Daily Mix"), seed: 15 },
-        { name: @tr("music" => "Focus"), sub: @tr("music" => "Playlist"), seed: 22 },
-        { name: @tr("music" => "Lullabies"), sub: @tr("music" => "Playlist"), seed: 29 },
-    ]: Rectangle {
-        x: 40px + i * 148px;
-        y: 116px;
-        width: 128px;
-        height: 184px;
-
-        MusicArt {
-            x: 0;
-            y: 0;
-            width: 128px;
-            height: 128px;
-            radius: 22px;
-            seed: item.seed;
-            depth: true;
-        }
-
-        Rectangle {
-            x: 0;
-            y: 0;
-            width: 128px;
-            height: 128px;
-            border-radius: 22px;
-            background: root.pressed-continue == i ? Theme.fg.with-alpha(0.18) : transparent;
-            animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
-        }
+    // Content scroll area ending above the floating mini-player (height = 480 -
+    // header - (mini-player height + bottom margin + gap)) so covers never hide under it.
+    scroll-view := Flickable {
+        x: 0;
+        y: root.scroll-top;
+        width: Theme.design-w;
+        height: root.scroll-h;
+        content-width: Theme.design-w;
+        content-height: 402px;
 
         Text {
-            x: 0;
-            y: 138px;
-            width: 128px;
-            text: item.name;
-            font-family: "Inter";
-            font-size: 16px;
-            font-weight: 600;
-            color: Theme.fg;
-            overflow: elide;
-        }
-
-        Text {
-            x: 0;
-            y: 160px;
-            width: 128px;
-            text: item.sub;
+            x: 40px;
+            y: 8px;
+            text: @tr("music" => "CONTINUE");
             font-family: "Inter";
             font-size: 15px;
-            font-weight: 500;
+            font-weight: 600;
+            letter-spacing: 1.4px;
             color: Theme.fg-muted;
-            overflow: elide;
         }
-    }
 
-    Text {
-        x: 40px;
-        y: 314px;
-        text: @tr("music" => "MIXES FOR YOU");
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: 1.4px;
-        color: Theme.fg-muted;
-    }
-
-    // Clipped at y=464 (MiniPlayer bottom) so the 4 px card tail never pokes underneath.
-    Rectangle {
-        x: 0;
-        y: 340px;
-        width: Theme.design-w;
-        height: 124px;
-        clip: true;
-
-        for i in 5: Rectangle {
+        for item[i] in [
+            { name: @tr("music" => "Night Tram"), sub: "Solomiia Veres", cover: 4 },
+            { name: "Amber & Felt", sub: "Marek Sadowski", cover: 1 },
+            { name: "Cold Fjord", sub: "Astrid Holm", cover: 2 },
+            { name: "Moss & Cedar", sub: "Taras Levytsky", cover: 7 },
+            { name: "Lighter Than Air", sub: "Hanna Koval", cover: 8 },
+        ]: Rectangle {
             x: 40px + i * 148px;
-            y: 0;
+            y: 34px;
+            width: 128px;
+            height: 184px;
+
+            MusicArt {
+                x: 0;
+                y: 0;
+                width: 128px;
+                height: 128px;
+                radius: 22px;
+                cover-id: item.cover;
+                depth: true;
+            }
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: 128px;
+                height: 128px;
+                border-radius: 22px;
+                background: root.pressed-continue == i ? Theme.fg.with-alpha(0.18) : transparent;
+                animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+            }
+
+            Text {
+                x: 0;
+                y: 138px;
+                width: 128px;
+                text: item.name;
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: 600;
+                color: Theme.fg;
+                overflow: elide;
+            }
+
+            Text {
+                x: 0;
+                y: 160px;
+                width: 128px;
+                text: item.sub;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+        }
+
+        Text {
+            x: 40px;
+            y: 232px;
+            text: @tr("music" => "MIXES FOR YOU");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 1.4px;
+            color: Theme.fg-muted;
+        }
+
+        for mix[i] in [
+            { cover: 3 },
+            { cover: 5 },
+            { cover: 6 },
+            { cover: 1 },
+            { cover: 2 },
+        ]: Rectangle {
+            x: 40px + i * 148px;
+            y: 258px;
             width: 128px;
             height: 128px;
 
@@ -210,7 +240,7 @@ export component MusicScreen inherits Rectangle {
                 width: 128px;
                 height: 128px;
                 radius: 22px;
-                seed: i * 5 + 3;
+                cover-id: mix.cover;
                 depth: true;
             }
 
@@ -234,8 +264,7 @@ export component MusicScreen inherits Rectangle {
         artist: MusicState.track-artist;
         progress: MusicState.progress;
         playing: MusicState.playing;
-        art-seed: MusicState.art-seed;
-        art-kind: MusicState.art-kind;
+        cover-id: MusicState.cover-id;
     }
 
     public function tapped(x: length, y: length) {
@@ -252,10 +281,8 @@ export component MusicScreen inherits Rectangle {
             root.yt-only = !root.yt-only;
         } else if x >= 716px && x < 760px && y >= 24px && y < 78px {
             search-btn.pulse();
-        } else if y >= 116px && y < 300px && x >= 40px && x < 760px {
-            tap-continue(floor((x - 40px) / 148px), x);
-        } else if y >= 340px && y < 404px && x >= 40px && x < 760px {
-            tap-mix(floor((x - 40px) / 148px), x);
+        } else if y >= root.scroll-top && y < root.scroll-top + root.scroll-h && x >= 40px && x < 760px {
+            tap-content(x, y - root.scroll-top - scroll-view.content-y);
         }
     }
 }

@@ -6,28 +6,137 @@ import { MusicIconKind } from "../widgets/music/icon.slint";
 import { MusicState } from "../widgets/music/state.slint";
 
 // Screen 14, Lyrics: design/device-ui/screens/dark-14-lyrics.webp.
-// Coordinates match build_prototypes.py lyrics(); advancing active-line
-// smoothly scrolls lines in 340 ms deliberate (MOTION.md §4).
+// Time-synced original lyrics for three fictional tracks (Night Tram, Paper Wing,
+// Golden Field). Auto-scrolls with playback and lets the user tap lines or scrub.
 export component LyricsScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
-    property <int> active-line: 2;
-    property <int> total-secs: 236;     // 3:56
-    // 210 / 480 from build_prototypes.py (1:48 / 3:56).
-    property <float> lyric-progress: 210.0 / 480.0;
-    property <string> elapsed-text: "1:48";
+    // Follow MusicState when playing a track with lyrics; fall back to Track 1
+    // (Night Tram) when the active track is instrumental.
+    property <int> eff-lyrics-id: MusicState.lyrics-id > 0 ? MusicState.lyrics-id : 1;
+    property <int> eff-cover-id: MusicState.lyrics-id > 0 ? MusicState.cover-id : 4;
+    property <string> eff-title: MusicState.lyrics-id > 0 ? MusicState.track-title : @tr("music" => "Night Tram");
+    property <string> eff-artist: MusicState.lyrics-id > 0 ? MusicState.track-artist : "Solomiia Veres";
+    property <int> eff-duration-secs: MusicState.lyrics-id > 0 ? MusicState.duration-secs : 228;
+    property <string> eff-duration-text: MusicState.lyrics-id > 0 ? MusicState.duration-text : "3:48";
+
+    property <float> local-secs: 102.0;
+    property <float> cur-secs: MusicState.lyrics-id > 0 ? MusicState.elapsed-secs : root.local-secs;
+    property <float> cur-progress: clamp(root.eff-duration-secs > 0 ? root.cur-secs / root.eff-duration-secs : 0.0, 0.0, 1.0);
+    property <string> cur-elapsed-text: MusicState.lyrics-id > 0 ? MusicState.elapsed-text : MusicState.format-time(floor(root.local-secs));
+
+    property <int> active-line: root.line-for-time(root.eff-lyrics-id, root.cur-secs);
+
+    playback-timer := Timer {
+        interval: 250ms;
+        running: root.visible && MusicState.playing;
+        triggered => {
+            if MusicState.lyrics-id > 0 {
+                MusicState.tick(0.25);
+            } else {
+                root.local-secs = root.local-secs + 0.25;
+                if root.local-secs >= root.eff-duration-secs {
+                    root.local-secs = 0.0;
+                }
+            }
+        }
+    }
+
+    pure function line-time(lid: int, idx: int) -> float {
+        if lid == 2 {
+            // Paper Wing (216 s)
+            return idx == 0 ? 0.0 : idx == 1 ? 18.0 : idx == 2 ? 36.0 : idx == 3 ? 54.0
+                : idx == 4 ? 72.0 : idx == 5 ? 92.0 : idx == 6 ? 112.0 : idx == 7 ? 132.0
+                : idx == 8 ? 152.0 : idx == 9 ? 170.0 : idx == 10 ? 188.0 : 202.0;
+        }
+        if lid == 3 {
+            // Golden Field (244 s)
+            return idx == 0 ? 0.0 : idx == 1 ? 20.0 : idx == 2 ? 40.0 : idx == 3 ? 60.0
+                : idx == 4 ? 82.0 : idx == 5 ? 104.0 : idx == 6 ? 126.0 : idx == 7 ? 148.0
+                : idx == 8 ? 170.0 : idx == 9 ? 190.0 : idx == 10 ? 210.0 : 226.0;
+        }
+        // Night Tram (228 s)
+        return idx == 0 ? 0.0 : idx == 1 ? 16.0 : idx == 2 ? 34.0 : idx == 3 ? 52.0
+            : idx == 4 ? 72.0 : idx == 5 ? 92.0 : idx == 6 ? 112.0 : idx == 7 ? 132.0
+            : idx == 8 ? 154.0 : idx == 9 ? 174.0 : idx == 10 ? 194.0 : 210.0;
+    }
+
+    pure function line-for-time(lid: int, secs: float) -> int {
+        secs >= line-time(lid, 11) ? 11
+            : secs >= line-time(lid, 10) ? 10
+            : secs >= line-time(lid, 9) ? 9
+            : secs >= line-time(lid, 8) ? 8
+            : secs >= line-time(lid, 7) ? 7
+            : secs >= line-time(lid, 6) ? 6
+            : secs >= line-time(lid, 5) ? 5
+            : secs >= line-time(lid, 4) ? 4
+            : secs >= line-time(lid, 3) ? 3
+            : secs >= line-time(lid, 2) ? 2
+            : secs >= line-time(lid, 1) ? 1
+            : 0
+    }
+
+    pure function lyric-text(lid: int, idx: int) -> string {
+        if lid == 2 {
+            // Original English lyrics: Paper Wing
+            return idx == 0 ? @tr("lyrics" => "Fold a sheet of yesterday in two,")
+                : idx == 1 ? @tr("lyrics" => "smooth the crease along the table,")
+                : idx == 2 ? @tr("lyrics" => "open up the window to the blue,")
+                : idx == 3 ? @tr("lyrics" => "let the evening air be able.")
+                : idx == 4 ? @tr("lyrics" => "Higher than the chimney and the wire,")
+                : idx == 5 ? @tr("lyrics" => "catching pink reflections from the west,")
+                : idx == 6 ? @tr("lyrics" => "small enough to rise above the choir")
+                : idx == 7 ? @tr("lyrics" => "of the swallows going home to rest.")
+                : idx == 8 ? @tr("lyrics" => "Nothing written on its narrow side,")
+                : idx == 9 ? @tr("lyrics" => "only sky and quiet underneath,")
+                : idx == 10 ? @tr("lyrics" => "drifting till the clouds begin to hide")
+                : @tr("lyrics" => "every roof and garden down beneath.");
+        }
+        if lid == 3 {
+            // Original Ukrainian/English lyrics: Golden Field
+            return idx == 0 ? @tr("lyrics" => "Warm wind bends the heavy grain,")
+                : idx == 1 ? @tr("lyrics" => "late sun spills across the quiet hill,")
+                : idx == 2 ? @tr("lyrics" => "dust hangs gold above the lane,")
+                : idx == 3 ? @tr("lyrics" => "evening settles slow and very still.")
+                : idx == 4 ? @tr("lyrics" => "Every stalk remembers summer rain,")
+                : idx == 5 ? @tr("lyrics" => "every shadow reaches toward the east,")
+                : idx == 6 ? @tr("lyrics" => "crickets start their silver refrain,")
+                : idx == 7 ? @tr("lyrics" => "hour of harvest, calmest and the least.")
+                : idx == 8 ? @tr("lyrics" => "Hold this light before it slips away,")
+                : idx == 9 ? @tr("lyrics" => "breathe the cedar smoke beyond the trees,")
+                : idx == 10 ? @tr("lyrics" => "morning brings another busy day,")
+                : @tr("lyrics" => "tonight the field is ours in the breeze.");
+        }
+        // Original Ukrainian/English lyrics: Night Tram
+        return idx == 0 ? @tr("lyrics" => "Rain draws lines along the glass,")
+            : idx == 1 ? @tr("lyrics" => "neon melts into the wet street,")
+            : idx == 2 ? @tr("lyrics" => "last tram hums as shadows pass,")
+            : idx == 3 ? @tr("lyrics" => "counting stops where two paths meet.")
+            : idx == 4 ? @tr("lyrics" => "Amber windows drift into the night,")
+            : idx == 5 ? @tr("lyrics" => "cold hands warm around a paper cup,")
+            : idx == 6 ? @tr("lyrics" => "daytime noise recedes out of sight,")
+            : idx == 7 ? @tr("lyrics" => "only bells and puddles keep the beat.")
+            : idx == 8 ? @tr("lyrics" => "Past the bridge the sky turns grey,")
+            : idx == 9 ? @tr("lyrics" => "wet rails carry sparks into the fog,")
+            : idx == 10 ? @tr("lyrics" => "we step off before the break of day,")
+            : @tr("lyrics" => "leaving fading steps upon the stone.");
+    }
 
     function jump-line(idx: int) {
-        root.active-line = clamp(idx, 0, 6);
-        root.lyric-progress = clamp((root.active-line + 0.5) / 7.0, 0.0, 1.0);
-        root.elapsed-text = MusicState.format-time(round(root.lyric-progress * root.total-secs));
+        if MusicState.lyrics-id > 0 {
+            MusicState.set-elapsed(root.line-time(root.eff-lyrics-id, clamp(idx, 0, 11)) + 0.5);
+        } else {
+            root.local-secs = root.line-time(root.eff-lyrics-id, clamp(idx, 0, 11)) + 0.5;
+        }
     }
 
     function scrub-lyrics(p: float) {
-        root.lyric-progress = clamp(p, 0.0, 1.0);
-        root.elapsed-text = MusicState.format-time(round(root.lyric-progress * root.total-secs));
-        root.active-line = clamp(floor(root.lyric-progress * 7.0), 0, 6);
+        if MusicState.lyrics-id > 0 {
+            MusicState.set-progress(p);
+        } else {
+            root.local-secs = clamp(p, 0.0, 1.0) * root.eff-duration-secs;
+        }
     }
 
     MusicBackdropScrim {
@@ -41,16 +150,16 @@ export component LyricsScreen inherits Rectangle {
         width: 48px;
         height: 48px;
         radius: 12px;
-        seed: 1;
-        kind: 1;
+        cover-id: root.eff-cover-id;
         depth: false;
+        crossfade: true;
     }
 
     Text {
         x: 100px;
         y: 30px;
         width: 580px;
-        text: @tr("lyrics" => "Night Train");
+        text: root.eff-title;
         font-family: "Inter";
         font-size: 17px;
         font-weight: 600;
@@ -62,7 +171,7 @@ export component LyricsScreen inherits Rectangle {
         x: 100px;
         y: 52px;
         width: 580px;
-        text: @tr("lyrics" => "Untitled");
+        text: root.eff-artist;
         font-family: "Inter";
         font-size: 15px;
         font-weight: 500;
@@ -79,8 +188,7 @@ export component LyricsScreen inherits Rectangle {
         icon: MusicIconKind.close;
     }
 
-    // Synced lines viewport. Default active-line=2 matches the exact y offsets
-    // of build_prototypes.py lyrics() (112, 154, 199.5, 262.5, 308).
+    // Synced lines viewport with smooth 340 ms deliberate scroll and highlight.
     Rectangle {
         x: 40px;
         y: 92px;
@@ -88,34 +196,26 @@ export component LyricsScreen inherits Rectangle {
         height: 308px;
         clip: true;
 
-        for line[i] in [
-            @tr("lyrics" => "Lights run past the window,"),
-            @tr("lyrics" => "the city falls asleep in fog,"),
-            @tr("lyrics" => "and we keep riding further — there,"),
-            @tr("lyrics" => "where dawn is waiting for us,"),
-            @tr("lyrics" => "where no one asks who we are."),
-            @tr("lyrics" => "Only rails hum softly in the dark,"),
-            @tr("lyrics" => "carrying us toward morning light."),
-        ]: Text {
-            property <int> d: i - root.active-line;
+        for idx in 12: Text {
+            property <int> d: idx - root.active-line;
 
             x: 0;
             y: d == -2 ? 20px
-                : d == -1 ? 62px
-                : d == 0 ? 107.5px
-                : d == 1 ? 170.5px
+                : d == -1 ? 64px
+                : d == 0 ? 112px
+                : d == 1 ? 172px
                 : d == 2 ? 216px
                 : d < -2 ? 20px + (d + 2) * 44px
                 : 216px + (d - 2) * 44px;
             width: parent.width;
-            text: line;
+            text: root.lyric-text(root.eff-lyrics-id, idx);
             horizontal-alignment: center;
             font-family: "Inter";
-            font-size: d == 0 ? 36px : (d == -1 || d == 1) ? 26px : 24px;
+            font-size: d == 0 ? 32px : (d == -1 || d == 1) ? 24px : 21px;
             font-weight: d == 0 ? 600 : 400;
-            letter-spacing: -0.5px;
+            letter-spacing: -0.4px;
             color: Theme.fg;
-            opacity: d == 0 ? 1.0 : (d == -1 || d == 1) ? 0.50 : (d == -2 || d == 2) ? 0.32 : 0.0;
+            opacity: d == 0 ? 1.0 : (d == -1 || d == 1) ? 0.52 : (d == -2 || d == 2) ? 0.30 : 0.0;
             visible: self.opacity > 0.01;
             overflow: elide;
 
@@ -134,7 +234,7 @@ export component LyricsScreen inherits Rectangle {
         x: 96px;
         y: 412px;
         width: 52px;
-        text: root.elapsed-text;
+        text: root.cur-elapsed-text;
         horizontal-alignment: right;
         font-family: "Inter";
         font-size: 15px;
@@ -144,9 +244,9 @@ export component LyricsScreen inherits Rectangle {
 
     Rectangle {
         x: 160px;
-        y: 420px;
+        y: 419px;
         width: 480px;
-        height: 3px;
+        height: 4px;
         border-radius: 2px;
         background: Theme.fg-faint;
 
@@ -154,12 +254,12 @@ export component LyricsScreen inherits Rectangle {
             x: 0;
             y: 0;
             height: 100%;
-            width: parent.width * clamp(root.lyric-progress, 0.0, 1.0);
+            width: parent.width * root.cur-progress;
             border-radius: 2px;
             background: Theme.fg;
             animate width {
-                duration: Motion.snappy;
-                easing: Motion.ease-snappy;
+                duration: Motion.reduced-motion ? 0ms : 220ms;
+                easing: linear;
             }
         }
     }
@@ -167,7 +267,7 @@ export component LyricsScreen inherits Rectangle {
     Text {
         x: 652px;
         y: 412px;
-        text: "3:56";
+        text: root.eff-duration-text;
         font-family: "Inter";
         font-size: 15px;
         font-weight: 500;

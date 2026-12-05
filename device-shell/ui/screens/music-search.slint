@@ -2,7 +2,7 @@ import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
 import { GlassPanel } from "../glass.slint";
 import { MusicArt } from "../widgets/music/art.slint";
-import { MusicBackdropScrim, PlayPauseMetalButton } from "../widgets/music/controls.slint";
+import { MusicBackdropScrim, PlayPauseButton } from "../widgets/music/controls.slint";
 import { MusicIcon, MusicIconKind } from "../widgets/music/icon.slint";
 import { MusicState } from "../widgets/music/state.slint";
 
@@ -52,7 +52,6 @@ component FilterChip inherits Rectangle {
 }
 
 // Screen 15, Music search: design/device-ui/screens/dark-15-music-search.webp.
-// Coordinates match build_prototypes.py music_search().
 export component MusicSearchScreen inherits Rectangle {
     in property <image> plate;
     callback back();
@@ -84,13 +83,13 @@ export component MusicSearchScreen inherits Rectangle {
                 press-timer.running = true;
             }
             if idx == 0 {
-                MusicState.select-track(1, "Says", "Nils Frahm", "Spaces", "8:19", 499, 1, 1);
+                MusicState.select-track(3, "Soft Pedals", "Marek Sadowski", "Amber & Felt", "4:36", 276, 1, 0);
             } else if idx == 1 {
-                MusicState.select-track(2, "Familiar", "Nils Frahm", "Felt", "3:38", 218, 3, 3);
+                MusicState.select-track(4, "North Light", "Marek Sadowski", "Cold Fjord", "4:18", 258, 2, 0);
             } else if idx == 2 {
-                MusicState.select-track(3, "Re", "Nils Frahm", "Screws", "5:43", 343, 5, 5);
+                MusicState.select-track(6, "Quiet Stairs", "Marek Sadowski", "North Stairwell", "5:12", 312, 6, 0);
             } else if idx == 3 {
-                MusicState.select-track(4, "Ambre", "Nils Frahm", "Wintermusik", "3:11", 191, 7, 1);
+                MusicState.select-track(7, "Forest Study", "Marek Sadowski", "Moss & Cedar", "6:08", 368, 7, 0);
             }
         }
     }
@@ -119,19 +118,21 @@ export component MusicSearchScreen inherits Rectangle {
         }
 
         MusicIcon {
-            x: 18px;
-            y: 18px;
+            x: 20px;
+            y: 19px;
+            width: 22px;
+            height: 22px;
             kind: MusicIconKind.search;
             color: Theme.fg-muted;
             weight: 1.8px;
         }
 
         Text {
-            x: 52px;
+            x: 54px;
             y: 0;
-            width: 596px;
+            width: 594px;
             height: 60px;
-            text: @tr("music-search" => "nils frahm");
+            text: @tr("music-search" => "marek sadowski");
             vertical-alignment: center;
             font-family: "Inter";
             font-size: 17px;
@@ -161,11 +162,13 @@ export component MusicSearchScreen inherits Rectangle {
                 }
 
                 MusicIcon {
-                    x: (parent.width - 24px) / 2;
-                    y: (parent.height - 24px) / 2;
+                    x: (parent.width - 22px) / 2;
+                    y: (parent.height - 22px) / 2;
+                    width: 22px;
+                    height: 22px;
                     kind: MusicIconKind.mic;
                     color: Theme.on-solid;
-                    weight: 1.9px;
+                    weight: 1.8px;
                 }
             }
         }
@@ -210,20 +213,19 @@ export component MusicSearchScreen inherits Rectangle {
 
         MusicArt {
             x: 24px;
-            y: 50px;
+            y: 52px;
             width: 112px;
             height: 112px;
             radius: 56px;
-            seed: 4;
-            kind: 4;
+            cover-id: 1;
             depth: true;
         }
 
         Text {
             x: 24px;
-            y: 176px;
+            y: 178px;
             width: 252px;
-            text: "Nils Frahm";
+            text: "Marek Sadowski";
             font-family: "Inter";
             font-size: 26px;
             font-weight: 600;
@@ -234,9 +236,9 @@ export component MusicSearchScreen inherits Rectangle {
 
         Text {
             x: 24px;
-            y: 210px;
+            y: 214px;
             width: 252px;
-            text: @tr("music-search" => "Artist · 2.1M listeners");
+            text: @tr("music-search" => "Artist · 480K listeners");
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
@@ -244,11 +246,10 @@ export component MusicSearchScreen inherits Rectangle {
             overflow: elide;
         }
 
-        top-play-btn := PlayPauseMetalButton {
-            x: 228px;
-            y: 64px;
+        top-play-btn := PlayPauseButton {
+            x: 224px;
+            y: 66px;
             diameter: 56px;
-            icon-weight: 2.0px;
             shadow-y: 6px;
             shadow-blur: 16px;
             playing: root.top-playing;
@@ -268,10 +269,10 @@ export component MusicSearchScreen inherits Rectangle {
     }
 
     for row[i] in [
-        { name: "Says", album: "Spaces", dur: "8:19", seed: 1 },
-        { name: "Familiar", album: "Felt", dur: "3:38", seed: 3 },
-        { name: "Re", album: "Screws", dur: "5:43", seed: 5 },
-        { name: "Ambre", album: "Wintermusik", dur: "3:11", seed: 7 },
+        { name: "Soft Pedals", album: "Amber & Felt", dur: "4:36", cover: 1 },
+        { name: "North Light", album: "Cold Fjord", dur: "4:18", cover: 2 },
+        { name: "Quiet Stairs", album: "North Stairwell", dur: "5:12", cover: 6 },
+        { name: "Forest Study", album: "Moss & Cedar", dur: "6:08", cover: 7 },
     ]: Rectangle {
         x: 356px;
         y: 196px + i * 62px;
@@ -291,7 +292,7 @@ export component MusicSearchScreen inherits Rectangle {
             width: 48px;
             height: 48px;
             radius: 12px;
-            seed: row.seed;
+            cover-id: row.cover;
             depth: false;
         }
 
@@ -357,13 +358,13 @@ export component MusicSearchScreen inherits Rectangle {
             }
         } else if x >= 260px && x < 332px && y >= 220px && y < 292px {
             top-play-btn.trigger-morph();
-            if MusicState.track-title == "Says" {
+            if MusicState.track-title == "Soft Pedals" {
                 if root.top-playing || !MusicState.playing {
                     MusicState.toggle-play();
                 }
                 root.top-playing = MusicState.playing;
             } else {
-                MusicState.select-track(1, "Says", "Nils Frahm", "Spaces", "8:19", 499, 0, 0);
+                MusicState.select-track(3, "Soft Pedals", "Marek Sadowski", "Amber & Felt", "4:36", 276, 1, 0);
                 root.top-playing = true;
             }
         } else if x >= 356px && x < 768px && y >= 196px && y < 196px + 4 * 62px {

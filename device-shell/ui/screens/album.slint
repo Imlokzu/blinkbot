@@ -7,13 +7,13 @@ import { MusicIcon, MusicIconKind } from "../widgets/music/icon.slint";
 import { MusicState } from "../widgets/music/state.slint";
 
 // Screen 12, Album: design/device-ui/screens/dark-12-album.webp.
-// Coordinates match build_prototypes.py album().
 export component AlbumScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
     property <int> local-track: 1;
-    property <int> active-track: MusicState.track-album == "Spaces" ? clamp(MusicState.track-index, 0, 6) : root.local-track;
+    property <bool> is-this-album: MusicState.track-album == "Amber & Felt";
+    property <int> active-track: root.is-this-album ? clamp(MusicState.track-index, 0, 6) : root.local-track;
     property <int> pressed-track: -1;
     property <bool> play-squashed: false;
 
@@ -35,19 +35,19 @@ export component AlbumScreen inherits Rectangle {
                 press-timer.running = true;
             }
             if idx == 0 {
-                MusicState.select-track(0, "An Aborted Beginning", "Nils Frahm", "Spaces", "1:37", 97, 0, 0);
+                MusicState.select-track(0, "Before the Bell", "Marek Sadowski", "Amber & Felt", "1:58", 118, 1, 0);
             } else if idx == 1 {
-                MusicState.select-track(1, "Says", "Nils Frahm", "Spaces", "8:19", 499, 0, 0);
+                MusicState.select-track(1, "Soft Pedals", "Marek Sadowski", "Amber & Felt", "4:36", 276, 1, 0);
             } else if idx == 2 {
-                MusicState.select-track(2, "Hammers", "Nils Frahm", "Spaces", "6:27", 387, 0, 0);
+                MusicState.select-track(2, "October Study", "Marek Sadowski", "Amber & Felt", "3:52", 232, 1, 0);
             } else if idx == 3 {
-                MusicState.select-track(3, "For – Peter – Toilet Brushes", "Nils Frahm", "Spaces", "4:41", 281, 0, 0);
+                MusicState.select-track(3, "Wood & Wire", "Marek Sadowski", "Amber & Felt", "5:14", 314, 1, 0);
             } else if idx == 4 {
-                MusicState.select-track(4, "Improvisation for Coffee", "Nils Frahm", "Spaces", "5:02", 302, 0, 0);
+                MusicState.select-track(4, "Tea at Four", "Marek Sadowski", "Amber & Felt", "3:28", 208, 1, 0);
             } else if idx == 5 {
-                MusicState.select-track(5, "Over There, It's Raining", "Nils Frahm", "Spaces", "3:51", 231, 0, 0);
+                MusicState.select-track(5, "Low Resonance", "Marek Sadowski", "Amber & Felt", "4:45", 285, 1, 0);
             } else if idx == 6 {
-                MusicState.select-track(6, "Unter", "Nils Frahm", "Spaces", "17:44", 1064, 0, 0);
+                MusicState.select-track(6, "Last Chord", "Marek Sadowski", "Amber & Felt", "6:12", 372, 1, 0);
             }
         }
     }
@@ -72,8 +72,7 @@ export component AlbumScreen inherits Rectangle {
         width: 224px;
         height: 224px;
         radius: 30px;
-        seed: 0;
-        kind: 0;
+        cover-id: 1;
         depth: true;
     }
 
@@ -81,7 +80,7 @@ export component AlbumScreen inherits Rectangle {
         x: 40px;
         y: 322px;
         width: 232px;
-        text: "Spaces";
+        text: "Amber & Felt";
         font-family: "Inter";
         font-size: 28px;
         font-weight: 600;
@@ -93,8 +92,8 @@ export component AlbumScreen inherits Rectangle {
     Text {
         x: 40px;
         y: 360px;
-        width: 232px;
-        text: @tr("album" => "Nils Frahm · 2013 · 7 tracks");
+        width: 240px;
+        text: @tr("album" => "Marek Sadowski · 2024");
         font-family: "Inter";
         font-size: 15px;
         font-weight: 500;
@@ -137,18 +136,19 @@ export component AlbumScreen inherits Rectangle {
             }
 
             MusicIcon {
-                x: 22px;
-                y: (parent.height - 24px) / 2;
-                kind: MusicIconKind.play;
+                x: 20px;
+                y: (parent.height - self.height) / 2;
+                width: 20px;
+                height: 20px;
+                kind: (root.is-this-album && MusicState.playing) ? MusicIconKind.pause : MusicIconKind.play;
                 color: Theme.on-solid;
-                weight: 2.0px;
             }
 
             Text {
-                x: 54px;
+                x: 50px;
                 y: 0;
                 height: parent.height;
-                text: @tr("album" => "Play");
+                text: (root.is-this-album && MusicState.playing) ? @tr("album" => "Pause") : @tr("album" => "Play");
                 vertical-alignment: center;
                 font-family: "Inter";
                 font-size: 17px;
@@ -185,13 +185,13 @@ export component AlbumScreen inherits Rectangle {
     }
 
     for row[i] in [
-        { name: "An Aborted Beginning", dur: "1:37" },
-        { name: "Says", dur: "8:19" },
-        { name: "Hammers", dur: "6:27" },
-        { name: "For – Peter – Toilet Brushes", dur: "4:41" },
-        { name: "Improvisation for Coffee", dur: "5:02" },
-        { name: "Over There, It's Raining", dur: "3:51" },
-        { name: "Unter", dur: "17:44" },
+        { name: "Before the Bell", dur: "1:58" },
+        { name: "Soft Pedals", dur: "4:36" },
+        { name: "October Study", dur: "3:52" },
+        { name: "Wood & Wire", dur: "5:14" },
+        { name: "Tea at Four", dur: "3:28" },
+        { name: "Low Resonance", dur: "4:45" },
+        { name: "Last Chord", dur: "6:12" },
     ]: Rectangle {
         property <bool> current: i == root.active-track;
 
@@ -281,7 +281,7 @@ export component AlbumScreen inherits Rectangle {
                 root.play-squashed = true;
                 press-timer.running = true;
             }
-            if MusicState.track-album == "Spaces" && MusicState.track-index == root.active-track {
+            if root.is-this-album && MusicState.track-index == root.active-track {
                 MusicState.toggle-play();
             } else {
                 select-album-track(root.active-track);

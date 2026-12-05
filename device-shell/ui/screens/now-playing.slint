@@ -1,20 +1,38 @@
 import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
+import { GlassPanel } from "../glass.slint";
 import { MusicArt } from "../widgets/music/art.slint";
-import { MusicBackdropScrim, MusicGlassButton, PlayPauseMetalButton } from "../widgets/music/controls.slint";
+import {
+    MusicBackdropScrim,
+    MusicGlassButton,
+    PlayPauseButton,
+    QuietMusicButton,
+    TransportSkipButton,
+} from "../widgets/music/controls.slint";
 import { MusicIcon, MusicIconKind } from "../widgets/music/icon.slint";
 import { MusicState } from "../widgets/music/state.slint";
 
 // Screen 11, Now playing: design/device-ui/screens/dark-11-now-playing.webp.
-// Coordinates match build_prototypes.py music().
+// Hierarchy: hero cover + title first, artist/album, scrubbable progress,
+// liquid-metal play/pause hero flanked by lighter skip controls, and quiet
+// tertiary utilities (shuffle, repeat, like, queue).
 export component NowPlayingScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
     property <bool> scrub-active: false;
+    property <bool> queue-sheet-open: false;
     property <length> knob-d: root.scrub-active ? 22px : 16px;
     property <float> clamped-progress: clamp(MusicState.progress, 0.0, 1.0);
     property <float> clamped-volume: clamp(MusicState.volume, 0.0, 1.0);
+
+    playback-timer := Timer {
+        interval: 250ms;
+        running: root.visible && MusicState.playing;
+        triggered => {
+            MusicState.tick(0.25);
+        }
+    }
 
     scrub-timer := Timer {
         interval: 90ms;
@@ -27,24 +45,25 @@ export component NowPlayingScreen inherits Rectangle {
 
     MusicBackdropScrim {
         plate: root.plate;
-        scrim-alpha: 0.42;
+        scrim-alpha: 0.44;
     }
 
+    // Primary visual anchor: 300x300 cover with 240 ms A/B crossfade on track change.
     MusicArt {
         x: 40px;
         y: 72px;
         width: 300px;
         height: 300px;
         radius: 34px;
-        seed: MusicState.art-seed;
-        kind: MusicState.art-kind;
+        cover-id: MusicState.cover-id;
         depth: true;
-        hero-sun: true;
+        crossfade: true;
     }
 
+    // Header strip above title: eyebrow + quiet like & queue triggers.
     Text {
         x: 380px;
-        y: 84px;
+        y: 62px;
         text: @tr("now-playing" => "NOW PLAYING");
         font-family: "Inter";
         font-size: 15px;
@@ -53,22 +72,39 @@ export component NowPlayingScreen inherits Rectangle {
         color: Theme.fg-muted;
     }
 
+    like-btn := QuietMusicButton {
+        x: 668px;
+        y: 48px;
+        icon: MusicState.liked ? MusicIconKind.heart_filled : MusicIconKind.heart;
+        active: MusicState.liked;
+        show-dot: false;
+    }
+
+    queue-btn := QuietMusicButton {
+        x: 716px;
+        y: 48px;
+        icon: MusicIconKind.queue;
+        active: root.queue-sheet-open;
+        show-dot: true;
+    }
+
+    // Primary text hierarchy: Title -> Artist · Album.
     Text {
         x: 380px;
-        y: 110px;
+        y: 98px;
         width: 380px;
         text: MusicState.track-title;
         font-family: "Inter";
-        font-size: 44px;
+        font-size: 42px;
         font-weight: 600;
-        letter-spacing: -1.4px;
+        letter-spacing: -1.2px;
         color: Theme.fg;
         overflow: elide;
     }
 
     Text {
         x: 380px;
-        y: 166px;
+        y: 154px;
         width: 380px;
         text: MusicState.track-artist + " · " + MusicState.track-album;
         font-family: "Inter";
@@ -78,13 +114,13 @@ export component NowPlayingScreen inherits Rectangle {
         overflow: elide;
     }
 
-    // Scrubber track + progress fill + animated thumb (90 ms knob expand).
+    // Scrubbable progress bar + expanding thumb.
     Rectangle {
         x: 380px;
-        y: 230px;
+        y: 229px;
         width: 380px;
-        height: 4px;
-        border-radius: 2px;
+        height: 6px;
+        border-radius: 3px;
         background: Theme.fg-faint;
 
         Rectangle {
@@ -92,11 +128,11 @@ export component NowPlayingScreen inherits Rectangle {
             y: 0;
             height: 100%;
             width: parent.width * root.clamped-progress;
-            border-radius: 2px;
+            border-radius: 3px;
             background: Theme.fg;
             animate width {
-                duration: Motion.snappy;
-                easing: Motion.ease-snappy;
+                duration: Motion.reduced-motion ? 0ms : 220ms;
+                easing: linear;
             }
         }
     }
@@ -112,11 +148,11 @@ export component NowPlayingScreen inherits Rectangle {
         drop-shadow-blur: 6px;
         drop-shadow-offset-y: 2px;
 
-        animate x, y {
-            duration: Motion.snappy;
-            easing: Motion.ease-snappy;
+        animate x {
+            duration: Motion.reduced-motion ? 0ms : 220ms;
+            easing: linear;
         }
-        animate width, height, border-radius {
+        animate y, width, height, border-radius {
             duration: Motion.micro;
             easing: Motion.ease-snappy;
         }
@@ -124,7 +160,7 @@ export component NowPlayingScreen inherits Rectangle {
 
     Text {
         x: 380px;
-        y: 246px;
+        y: 248px;
         text: MusicState.elapsed-text;
         font-family: "Inter";
         font-size: 15px;
@@ -134,7 +170,7 @@ export component NowPlayingScreen inherits Rectangle {
 
     Text {
         x: 660px;
-        y: 246px;
+        y: 248px;
         width: 100px;
         text: MusicState.duration-text;
         horizontal-alignment: right;
@@ -144,50 +180,65 @@ export component NowPlayingScreen inherits Rectangle {
         color: Theme.fg-muted;
     }
 
-    prev-btn := MusicGlassButton {
-        x: 420px;
-        y: 296px;
-        width: 72px;
-        height: 72px;
-        plate: root.plate;
-        icon: MusicIconKind.prev;
-        icon-weight: 1.9px;
+    // Transport hierarchy:
+    // quiet shuffle -> lighter prev -> HERO METAL play/pause -> lighter next -> quiet repeat.
+    shuffle-btn := QuietMusicButton {
+        x: 376px;
+        y: 310px;
+        icon: MusicIconKind.shuffle;
+        active: MusicState.shuffle-on;
     }
 
-    play-btn := PlayPauseMetalButton {
+    prev-btn := TransportSkipButton {
+        x: 424px;
+        y: 300px;
+        diameter: 64px;
+        icon: MusicIconKind.prev;
+        icon-size: 26px;
+    }
+
+    play-btn := PlayPauseButton {
         x: 520px;
         y: 288px;
         diameter: 88px;
-        icon-weight: 3.0px;
+        metal: true;
         shadow-y: 8px;
         shadow-blur: 22px;
         playing: MusicState.playing;
     }
 
-    next-btn := MusicGlassButton {
-        x: 636px;
-        y: 296px;
-        width: 72px;
-        height: 72px;
-        plate: root.plate;
+    next-btn := TransportSkipButton {
+        x: 640px;
+        y: 300px;
+        diameter: 64px;
         icon: MusicIconKind.next;
-        icon-weight: 1.9px;
+        icon-size: 26px;
     }
 
+    repeat-btn := QuietMusicButton {
+        x: 716px;
+        y: 310px;
+        icon: MusicIconKind.repeat;
+        active: MusicState.repeat-on;
+    }
+
+    // Volume slider at bottom right.
     MusicIcon {
         x: 380px;
-        y: 410px;
-        kind: MusicIconKind.volume;
+        y: 409px;
+        width: 22px;
+        height: 22px;
+        kind: root.clamped-volume < 0.02 ? MusicIconKind.volume_mute : MusicIconKind.volume;
         color: Theme.fg-muted;
         weight: 1.8px;
     }
 
     Rectangle {
-        x: 420px;
-        y: 420px;
-        width: 340px;
-        height: 4px;
-        border-radius: 2px;
+        x: 416px;
+        y: 418px;
+        width: 344px;
+        height: 5px;
+        border-radius: 2.5px;
         background: Theme.fg-faint;
 
         Rectangle {
@@ -195,7 +246,7 @@ export component NowPlayingScreen inherits Rectangle {
             y: 0;
             height: 100%;
             width: parent.width * root.clamped-volume;
-            border-radius: 2px;
+            border-radius: 2.5px;
             background: Theme.fg;
             animate width {
                 duration: Motion.snappy;
@@ -204,8 +255,128 @@ export component NowPlayingScreen inherits Rectangle {
         }
     }
 
+    // Optional inline Up Next glass sheet when the user taps the Queue icon.
+    Rectangle {
+        x: root.queue-sheet-open ? 380px : (Motion.reduced-motion ? 380px : 800px);
+        y: 28px;
+        width: 380px;
+        height: 424px;
+        opacity: root.queue-sheet-open ? 1.0 : 0.0;
+        visible: self.opacity > 0.01;
+
+        animate x {
+            duration: Motion.standard;
+            easing: Motion.ease-standard;
+        }
+        animate opacity {
+            duration: Motion.standard;
+            easing: Motion.ease-snappy;
+        }
+
+        GlassPanel {
+            width: 380px;
+            height: 424px;
+            radius: 30px;
+            depth: true;
+            plate: root.plate;
+        }
+
+        Text {
+            x: 24px;
+            y: 24px;
+            text: @tr("now-playing" => "UP NEXT");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 1.4px;
+            color: Theme.fg-muted;
+        }
+
+        sheet-close := MusicGlassButton {
+            x: 316px;
+            y: 16px;
+            width: 44px;
+            height: 44px;
+            plate: root.plate;
+            icon: MusicIconKind.close;
+        }
+
+        for item[i] in [
+            { idx: 0, name: @tr("music" => "Night Tram"), artist: "Solomiia Veres", dur: "3:48", cover: 4 },
+            { idx: 1, name: "Paper Wing", artist: "Hanna Koval", dur: "3:36", cover: 8 },
+            { idx: 2, name: @tr("music" => "Golden Field"), artist: "Orest Melnyk", dur: "4:04", cover: 5 },
+            { idx: 3, name: "Soft Pedals", artist: "Marek Sadowski", dur: "4:36", cover: 1 },
+            { idx: 4, name: "Harbour Fog", artist: "Astrid Holm", dur: "4:18", cover: 2 },
+        ]: Rectangle {
+            property <bool> is-current: MusicState.track-index == item.idx;
+
+            x: 14px;
+            y: 74px + i * 66px;
+            width: 352px;
+            height: 58px;
+            border-radius: 16px;
+            background: is-current ? Theme.fg.with-alpha(0.12) : transparent;
+
+            MusicArt {
+                x: 8px;
+                y: 7px;
+                width: 44px;
+                height: 44px;
+                radius: 10px;
+                cover-id: item.cover;
+                depth: false;
+            }
+
+            Text {
+                x: 64px;
+                y: 9px;
+                width: 222px;
+                text: item.name;
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: is-current ? 600 : 500;
+                color: Theme.fg;
+                overflow: elide;
+            }
+
+            Text {
+                x: 64px;
+                y: 31px;
+                width: 222px;
+                text: item.artist;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 400;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+
+            Text {
+                x: 290px;
+                y: 19px;
+                width: 50px;
+                text: item.dur;
+                horizontal-alignment: right;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+            }
+        }
+    }
+
     public function tapped(x: length, y: length) {
-        if x >= 520px && x < 608px && y >= 288px && y < 376px {
+        if root.queue-sheet-open {
+            if x >= 696px && x < 744px && y >= 40px && y < 92px {
+                sheet-close.pulse();
+                root.queue-sheet-open = false;
+            } else if x >= 394px && x < 746px && y >= 102px && y < 432px {
+                MusicState.pick-by-index(clamp(floor((y - 102px) / 66px), 0, 4));
+                root.queue-sheet-open = false;
+            } else if x < 380px {
+                root.queue-sheet-open = false;
+            }
+        } else if x >= 520px && x < 608px && y >= 288px && y < 376px {
             play-btn.trigger-morph();
             MusicState.toggle-play();
         } else if x >= 420px && x < 492px && y >= 296px && y < 368px {
@@ -214,14 +385,26 @@ export component NowPlayingScreen inherits Rectangle {
         } else if x >= 636px && x < 708px && y >= 296px && y < 368px {
             next-btn.pulse();
             MusicState.step-track(1);
-        } else if x >= 372px && x < 768px && y >= 210px && y < 260px {
+        } else if x >= 372px && x < 420px && y >= 304px && y < 360px {
+            shuffle-btn.pulse();
+            MusicState.shuffle-on = !MusicState.shuffle-on;
+        } else if x >= 712px && x < 764px && y >= 304px && y < 360px {
+            repeat-btn.pulse();
+            MusicState.repeat-on = !MusicState.repeat-on;
+        } else if x >= 664px && x < 714px && y >= 44px && y < 96px {
+            like-btn.pulse();
+            MusicState.toggle-like();
+        } else if x >= 714px && x < 764px && y >= 44px && y < 96px {
+            queue-btn.pulse();
+            root.queue-sheet-open = true;
+        } else if x >= 372px && x < 768px && y >= 208px && y < 262px {
             if !Motion.reduced-motion {
                 root.scrub-active = true;
                 scrub-timer.running = true;
             }
             MusicState.set-progress((x - 380px) / 380px);
-        } else if x >= 412px && x < 768px && y >= 400px && y < 446px {
-            MusicState.set-volume((x - 420px) / 340px);
+        } else if x >= 412px && x < 768px && y >= 398px && y < 448px {
+            MusicState.set-volume((x - 416px) / 344px);
         }
     }
 }

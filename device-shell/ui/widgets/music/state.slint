@@ -1,23 +1,23 @@
-// Shared playback and sample data state for the music screens (screens 10-15).
-// Allows taps on any music screen (play/pause, skip, scrub, volume, shuffle,
-// repeat, track pick) to stay in sync without touching Rust or app-window.slint.
+// Shared playback and fictional catalog state across the music screens (10-15).
+// Keeps play/pause, skip, scrub, volume, shuffle, repeat, like, and synced
+// lyrics playback in sync without modifying Rust or app-window.slint.
 export global MusicState {
     in-out property <bool> playing: true;
-    in-out property <int> track-index: 1;       // 0..6 within Spaces sample list
-    in-out property <string> track-title: "Says";
-    in-out property <string> track-artist: "Nils Frahm";
-    in-out property <string> track-album: "Spaces";
-    // 146 / 380 from build_prototypes.py (3:12 / 8:19).
-    in-out property <float> progress: 146.0 / 380.0;
-    in-out property <string> elapsed-text: "3:12";
-    in-out property <string> duration-text: "8:19";
-    in-out property <int> duration-secs: 499;
-    in-out property <int> art-seed: 0;
-    in-out property <int> art-kind: 0;          // 0=sun, 1=ridges, 2=bands, 3=ring, 4=person, 5=dots
-    // 150 / 340 from build_prototypes.py.
-    in-out property <float> volume: 150.0 / 340.0;
+    in-out property <int> track-index: 0;       // 0..7 rotation
+    in-out property <string> track-title: @tr("music" => "Night Tram");
+    in-out property <string> track-artist: "Solomiia Veres";
+    in-out property <string> track-album: @tr("music" => "Rain on Glass");
+    in-out property <int> cover-id: 4;          // 1..8 matching ui/assets/music/cover-N-*
+    in-out property <int> lyrics-id: 1;         // 1=Night Tram, 2=Paper Wing, 3=Golden Field, 0=none
+    in-out property <int> duration-secs: 228;   // 3:48
+    in-out property <float> elapsed-secs: 102.0;
+    in-out property <float> progress: 102.0 / 228.0;
+    in-out property <string> elapsed-text: "1:42";
+    in-out property <string> duration-text: "3:48";
+    in-out property <float> volume: 0.56;
     in-out property <bool> shuffle-on: false;
     in-out property <bool> repeat-on: false;
+    in-out property <bool> liked: true;
 
     public pure function format-time(total-secs: int) -> string {
         floor(total-secs / 60) + ":" + ((total-secs - floor(total-secs / 60) * 60) < 10 ? "0" : "") + (total-secs - floor(total-secs / 60) * 60)
@@ -27,58 +27,101 @@ export global MusicState {
         playing = !playing;
     }
 
+    public function toggle-like() {
+        liked = !liked;
+    }
+
     public function set-progress(p: float) {
         progress = clamp(p, 0.0, 1.0);
-        elapsed-text = format-time(round(progress * duration-secs));
+        elapsed-secs = progress * duration-secs;
+        elapsed-text = format-time(round(elapsed-secs));
+    }
+
+    public function set-elapsed(secs: float) {
+        elapsed-secs = clamp(secs, 0.0, duration-secs);
+        progress = duration-secs > 0 ? elapsed-secs / duration-secs : 0.0;
+        elapsed-text = format-time(round(elapsed-secs));
     }
 
     public function set-volume(v: float) {
         volume = clamp(v, 0.0, 1.0);
     }
 
-    public function select-track(idx: int, title: string, artist: string, alb: string, dur-text: string, dur-secs: int, seed: int, kind: int) {
+    public function tick(dt: float) {
+        if playing && duration-secs > 0 {
+            elapsed-secs = elapsed-secs + dt;
+            if elapsed-secs >= duration-secs {
+                if repeat-on {
+                    elapsed-secs = 0.0;
+                    progress = 0.0;
+                    elapsed-text = "0:00";
+                } else {
+                    step-track(1);
+                }
+            } else {
+                progress = clamp(elapsed-secs / duration-secs, 0.0, 1.0);
+                elapsed-text = format-time(floor(elapsed-secs));
+            }
+        }
+    }
+
+    public function select-track(
+        idx: int,
+        title: string,
+        artist: string,
+        alb: string,
+        dur-text: string,
+        dur-secs: int,
+        cover: int,
+        lyr-id: int,
+    ) {
         track-index = idx;
         track-title = title;
         track-artist = artist;
         track-album = alb;
         duration-text = dur-text;
         duration-secs = dur-secs;
+        elapsed-secs = 0.0;
         progress = 0.0;
         elapsed-text = "0:00";
-        art-seed = seed;
-        art-kind = kind;
+        cover-id = clamp(cover, 1, 8);
+        lyrics-id = lyr-id;
         playing = true;
+    }
+
+    public function pick-by-index(idx: int) {
+        if idx == 0 {
+            select-track(0, @tr("music" => "Night Tram"), "Solomiia Veres", @tr("music" => "Rain on Glass"), "3:48", 228, 4, 1);
+            liked = true;
+        } else if idx == 1 {
+            select-track(1, "Paper Wing", "Hanna Koval", "Lighter Than Air", "3:36", 216, 8, 2);
+            liked = true;
+        } else if idx == 2 {
+            select-track(2, @tr("music" => "Golden Field"), "Orest Melnyk", @tr("music" => "Late August"), "4:04", 244, 5, 3);
+            liked = false;
+        } else if idx == 3 {
+            select-track(3, "Soft Pedals", "Marek Sadowski", "Amber & Felt", "4:36", 276, 1, 0);
+            liked = true;
+        } else if idx == 4 {
+            select-track(4, "Harbour Fog", "Astrid Holm", "Cold Fjord", "4:18", 258, 2, 0);
+            liked = false;
+        } else if idx == 5 {
+            select-track(5, "Offset Print", "Studio Kolo", "Two Circles", "3:54", 234, 3, 0);
+            liked = false;
+        } else if idx == 6 {
+            select-track(6, "Concrete Echoes", "Klara Novak", "North Stairwell", "5:12", 312, 6, 0);
+            liked = false;
+        } else {
+            select-track(7, "Still Clearing", "Taras Levytsky", "Moss & Cedar", "6:08", 368, 7, 0);
+            liked = true;
+        }
     }
 
     public function step-track(delta: int) {
         if delta > 0 {
-            if track-index == 0 {
-                select-track(1, "Says", "Nils Frahm", "Spaces", "8:19", 499, 0, 0);
-            } else if track-index == 1 {
-                select-track(2, "Hammers", "Nils Frahm", "Spaces", "6:27", 387, 8, 2);
-            } else if track-index == 2 {
-                select-track(3, "Familiar", "Nils Frahm", "Felt", "3:38", 218, 15, 3);
-            } else if track-index == 3 {
-                select-track(4, "Re", "Nils Frahm", "Screws", "5:43", 343, 1, 1);
-            } else if track-index == 4 {
-                select-track(5, "Ambre", "Nils Frahm", "Wintermusik", "3:11", 191, 29, 5);
-            } else {
-                select-track(0, "An Aborted Beginning", "Nils Frahm", "Spaces", "1:37", 97, 22, 4);
-            }
+            pick-by-index(track-index >= 7 ? 0 : track-index + 1);
         } else {
-            if track-index == 0 {
-                select-track(5, "Ambre", "Nils Frahm", "Wintermusik", "3:11", 191, 29, 5);
-            } else if track-index == 1 {
-                select-track(0, "An Aborted Beginning", "Nils Frahm", "Spaces", "1:37", 97, 22, 4);
-            } else if track-index == 2 {
-                select-track(1, "Says", "Nils Frahm", "Spaces", "8:19", 499, 0, 0);
-            } else if track-index == 3 {
-                select-track(2, "Hammers", "Nils Frahm", "Spaces", "6:27", 387, 8, 2);
-            } else if track-index == 4 {
-                select-track(3, "Familiar", "Nils Frahm", "Felt", "3:38", 218, 15, 3);
-            } else {
-                select-track(4, "Re", "Nils Frahm", "Screws", "5:43", 343, 1, 1);
-            }
+            pick-by-index(track-index <= 0 ? 7 : track-index - 1);
         }
     }
 }
