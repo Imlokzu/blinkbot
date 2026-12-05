@@ -35,9 +35,19 @@ const ROW_MARGIN: f32 = 48.0;
 #[derive(Clone, Debug, PartialEq)]
 struct Layout {
     clock: i32,
+    /// The dark mode's wallpaper (`background` in the file, as before).
     background: i32,
+    /// The light mode's wallpaper (`background_light`, since version 2).
+    background_light: i32,
     widgets: Vec<(i32, bool)>,
 }
+
+/// Wallpapers `ui/launcher.slint` knows: 0..=8 scenes and the owner's own,
+/// 9..=13 the photos.
+const BACKGROUNDS: i32 = 14;
+/// The photo defaults: ridges at night, mist by day.
+const DARK_DEFAULT: i32 = 9;
+const LIGHT_DEFAULT: i32 = 12;
 
 impl Default for Layout {
     /// The same defaults as `ui/launcher.slint`, so a missing file and an
@@ -45,7 +55,8 @@ impl Default for Layout {
     fn default() -> Self {
         Self {
             clock: 0,
-            background: 0,
+            background: DARK_DEFAULT,
+            background_light: LIGHT_DEFAULT,
             widgets: vec![(0, true), (1, false), (4, false)],
         }
     }
@@ -103,6 +114,7 @@ fn current(ui: &AppWindow) -> Layout {
     Layout {
         clock: launcher.get_clock_style().clamp(0, CLOCK_STYLES - 1),
         background: launcher.get_background(),
+        background_light: launcher.get_background_light(),
         widgets,
     }
 }
@@ -111,7 +123,8 @@ fn current(ui: &AppWindow) -> Layout {
 fn apply(ui: &AppWindow, layout: &Layout) {
     let launcher = ui.global::<Launcher<'_>>();
     launcher.set_clock_style(layout.clock.clamp(0, CLOCK_STYLES - 1));
-    launcher.set_background(layout.background.clamp(0, 8));
+    launcher.set_background(layout.background.clamp(0, BACKGROUNDS - 1));
+    launcher.set_background_light(layout.background_light.clamp(0, BACKGROUNDS - 1));
     let widgets: Vec<HomeWidget> = layout
         .widgets
         .iter()
@@ -173,9 +186,20 @@ fn widgets_after(text: &str) -> Vec<(i32, bool)> {
 pub fn parse(text: &str) -> Layout {
     let defaults = Layout::default();
     let widgets = widgets_after(text);
+    // A version 1 file has one background for both modes. Its 0 (the
+    // mountains) was only ever the old default, so it moves to the new photo
+    // default; any other choice the owner made is kept for the dark mode.
+    let version = number_after(text, "version").unwrap_or(1);
+    let background = match number_after(text, "background") {
+        Some(0) if version < 2 => defaults.background,
+        Some(b) => b.clamp(0, BACKGROUNDS - 1),
+        None => defaults.background,
+    };
     Layout {
         clock: number_after(text, "clock").map_or(defaults.clock, |clock| clock.clamp(0, CLOCK_STYLES - 1)),
-        background: number_after(text, "background").map_or(defaults.background, |b| b.clamp(0, 8)),
+        background,
+        background_light: number_after(text, "background_light")
+            .map_or(defaults.background_light, |b| b.clamp(0, BACKGROUNDS - 1)),
         widgets: if widgets.is_empty() {
             defaults.widgets
         } else {
@@ -185,9 +209,10 @@ pub fn parse(text: &str) -> Layout {
 }
 
 pub fn render(layout: &Layout) -> String {
-    let mut out = String::from("{\n  \"version\": 1,\n");
+    let mut out = String::from("{\n  \"version\": 2,\n");
     out.push_str(&format!("  \"clock\": {},\n", layout.clock));
     out.push_str(&format!("  \"background\": {},\n", layout.background));
+    out.push_str(&format!("  \"background_light\": {},\n", layout.background_light));
     out.push_str("  \"widgets\": [\n");
     for (i, (kind, wide)) in layout.widgets.iter().enumerate() {
         out.push_str(&format!(
@@ -414,7 +439,8 @@ mod tests {
     fn defaults_match_the_slint_global() {
         let layout = Layout::default();
         assert_eq!(layout.clock, 0);
-        assert_eq!(layout.background, 0);
+        assert_eq!(layout.background, 9, "dark: the ridges photo");
+        assert_eq!(layout.background_light, 12, "light: the mist photo");
         assert_eq!(layout.widgets, vec![(0, true), (1, false), (4, false)]);
         assert!(fits(&layout.widgets, 744.0), "the default row fits the dock");
     }
@@ -433,7 +459,8 @@ mod tests {
     fn a_written_layout_reads_back() {
         let layout = Layout {
             clock: 10,
-            background: 7,
+            background: 0,
+            background_light: 13,
             widgets: vec![(0, true), (2, false), (5, false)],
         };
         assert_eq!(parse(&render(&layout)), layout);
@@ -448,5 +475,16 @@ mod tests {
         assert_eq!(parsed.clock, CLOCK_STYLES - 1);
         assert_eq!(parsed.background, 0);
         assert_eq!(parsed.widgets, vec![(2, false)]);
+    }
+
+    #[test]
+    fn a_version_1_file_gets_the_photo_wallpapers() {
+        // The old default (the mountains) moves to the new photo defaults...
+        let old = parse("{ \"version\": 1, \"clock\": 3, \"background\": 0, \"widgets\": [] }");
+        assert_eq!((old.background, old.background_light), (DARK_DEFAULT, LIGHT_DEFAULT));
+        assert_eq!(old.clock, 3);
+        // ...but a scene the owner chose stays theirs for the dark mode.
+        let chosen = parse("{ \"version\": 1, \"background\": 6, \"widgets\": [] }");
+        assert_eq!((chosen.background, chosen.background_light), (6, LIGHT_DEFAULT));
     }
 }

@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Launcher, LauncherBackdrop } from "launcher.slint";
+import { Launcher, LauncherBackdrop, Wallpapers } from "launcher.slint";
 
 // A glass panel. It draws the window-anchored pre-blurred backdrop clipped to
 // its own rounded shape, then the veil gradient and the rim. It is opaque:
@@ -32,7 +32,8 @@ export component GlassPanel inherits Rectangle {
         // The launcher's own background replaces the mountains: a gradient
         // barely changes under a blur, so the panel draws that gradient
         // itself and glass over a sunset shows a sunset.
-        if Launcher.background == 0: Image {
+        // The photo wallpapers bring their own pre-blurred plate.
+        if Launcher.scene == 0: Image {
             x: -root.absolute-position.x;
             y: -root.absolute-position.y;
             width: Theme.design-w;
@@ -40,12 +41,20 @@ export component GlassPanel inherits Rectangle {
             source: root.plate;
             image-fit: fill;
         }
-        if Launcher.background != 0: LauncherBackdrop {
+        if Wallpapers.is-photo(Launcher.scene): Image {
             x: -root.absolute-position.x;
             y: -root.absolute-position.y;
             width: Theme.design-w;
             height: Theme.design-h;
-            style: Launcher.background;
+            source: Wallpapers.glass(Launcher.scene);
+            image-fit: fill;
+        }
+        if Launcher.scene != 0 && !Wallpapers.is-photo(Launcher.scene): LauncherBackdrop {
+            x: -root.absolute-position.x;
+            y: -root.absolute-position.y;
+            width: Theme.design-w;
+            height: Theme.design-h;
+            style: Launcher.scene;
             own: Launcher.own-wallpaper;
             has-own: Launcher.own-name != "";
         }

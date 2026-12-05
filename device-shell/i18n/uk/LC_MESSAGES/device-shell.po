@@ -2476,3 +2476,23 @@ msgstr "Перекидний"
 msgctxt "launcher"
 msgid "Swiss"
 msgstr "Вокзальний"
+
+msgctxt "launcher"
+msgid "Ridges"
+msgstr "Хребти"
+
+msgctxt "launcher"
+msgid "Lake"
+msgstr "Озеро"
+
+msgctxt "launcher"
+msgid "Dunes"
+msgstr "Дюни"
+
+msgctxt "launcher"
+msgid "Mist"
+msgstr "Імла"
+
+msgctxt "launcher"
+msgid "Sea"
+msgstr "Море"

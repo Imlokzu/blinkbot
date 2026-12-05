@@ -64,8 +64,36 @@ export global Launcher {
             : @tr("launcher" => "Swiss")
     }
     // 0 the mountains, 1 dusk, 2 dawn, 3 aurora, 4 fog, 5 plain black for
-    // night, 6 deep blue, 7 soft abstract, 8 the owner's own image.
-    in-out property <int> background: 0;
+    // night, 6 deep blue, 7 soft abstract, 8 the owner's own image, and the
+    // photo wallpapers (Wallpapers below): 9 ridges, 10 lake, 11 dunes (dark),
+    // 12 mist, 13 sea (light).
+    //
+    // One choice per mode: the dark photos are night scenes that dark text
+    // cannot sit on, and the light ones are day scenes, so the owner picks a
+    // wallpaper for the dark mode and one for the light mode, and `scene` is
+    // the one on screen now.
+    in-out property <int> background: 9;
+    in-out property <int> background-light: 12;
+    out property <int> scene: Theme.dark ? self.background : self.background-light;
+
+    // The background tab's tiles for the mode on screen: its photos first,
+    // then the scenes that work in both modes.
+    out property <[int]> scene-tiles: Theme.dark
+        ? [9, 10, 11, 0, 1, 2, 3, 4, 5, 6, 7, 8]
+        : [12, 13, 0, 1, 2, 3, 4, 5, 6, 7, 8];
+
+    public function set-scene(i: int) {
+        if Theme.dark { self.background = i; } else { self.background-light = i; }
+    }
+    // The next scene in this mode's order (Settings > Display taps through).
+    public function next-scene() {
+        let v = self.scene;
+        if Theme.dark {
+            self.background = v == 9 ? 10 : v == 10 ? 11 : v == 11 ? 0 : v == 8 ? 9 : v + 1;
+        } else {
+            self.background-light = v == 12 ? 13 : v == 13 ? 0 : v == 8 ? 12 : v + 1;
+        }
+    }
     // The first image in ~/.config/blink/wallpapers/, loaded by Rust.
     in property <image> own-wallpaper;
     in property <string> own-name: "";
@@ -108,14 +136,23 @@ export global Launcher {
 
     // The background's name, for Settings > Display and the edit sheet.
     public pure function backdrop-name() -> string {
-        self.background == 0 ? @tr("launcher" => "Mountains")
-            : self.background == 1 ? @tr("launcher" => "Dusk")
-            : self.background == 2 ? @tr("launcher" => "Dawn")
-            : self.background == 3 ? @tr("launcher" => "Aurora")
-            : self.background == 4 ? @tr("launcher" => "Fog")
-            : self.background == 5 ? @tr("launcher" => "Night")
-            : self.background == 6 ? @tr("launcher" => "Deep")
-            : self.background == 7 ? @tr("launcher" => "Soft")
+        self.scene-name(self.scene)
+    }
+
+    public pure function scene-name(i: int) -> string {
+        i == 0 ? @tr("launcher" => "Mountains")
+            : i == 1 ? @tr("launcher" => "Dusk")
+            : i == 2 ? @tr("launcher" => "Dawn")
+            : i == 3 ? @tr("launcher" => "Aurora")
+            : i == 4 ? @tr("launcher" => "Fog")
+            : i == 5 ? @tr("launcher" => "Night")
+            : i == 6 ? @tr("launcher" => "Deep")
+            : i == 7 ? @tr("launcher" => "Soft")
+            : i == 9 ? @tr("launcher" => "Ridges")
+            : i == 10 ? @tr("launcher" => "Lake")
+            : i == 11 ? @tr("launcher" => "Dunes")
+            : i == 12 ? @tr("launcher" => "Mist")
+            : i == 13 ? @tr("launcher" => "Sea")
             : self.own-name != "" ? self.own-name
             : @tr("launcher" => "Own")
     }
@@ -128,6 +165,46 @@ export global Launcher {
     callback remove-widget(int);
     callback move-widget(int, int);
     callback toggle-wide(int);
+}
+
+// The photo wallpapers (design/device-ui/assets/wallpapers, rendered by
+// scripts/gen_wallpapers.py) and their pre-blurred plates: glass cards,
+// the listening frost and the glass over it show this photo blurred, exactly
+// as they show the mountains (the glass trick in glass.slint).
+export global Wallpapers {
+    public pure function is-photo(i: int) -> bool { i >= 9 && i <= 13 }
+
+    public pure function photo(i: int) -> image {
+        i == 9 ? @image-url("assets/wallpapers/dark-ridges.jpg")
+            : i == 10 ? @image-url("assets/wallpapers/dark-lake.jpg")
+            : i == 11 ? @image-url("assets/wallpapers/dark-dunes.jpg")
+            : i == 12 ? @image-url("assets/wallpapers/light-fog.jpg")
+            : @image-url("assets/wallpapers/light-sea.jpg")
+    }
+    public pure function glass(i: int) -> image {
+        i == 9 ? @image-url("assets/wallpapers/dark-ridges-glass.png")
+            : i == 10 ? @image-url("assets/wallpapers/dark-lake-glass.png")
+            : i == 11 ? @image-url("assets/wallpapers/dark-dunes-glass.png")
+            : i == 12 ? @image-url("assets/wallpapers/light-fog-glass.png")
+            : i == 13 ? @image-url("assets/wallpapers/light-sea-glass.png")
+            : Theme.dark ? @image-url("assets/glass-dark-800x480.png") : @image-url("assets/glass-light-800x480.png")
+    }
+    public pure function frost(i: int) -> image {
+        i == 9 ? @image-url("assets/wallpapers/dark-ridges-frost.png")
+            : i == 10 ? @image-url("assets/wallpapers/dark-lake-frost.png")
+            : i == 11 ? @image-url("assets/wallpapers/dark-dunes-frost.png")
+            : i == 12 ? @image-url("assets/wallpapers/light-fog-frost.png")
+            : i == 13 ? @image-url("assets/wallpapers/light-sea-frost.png")
+            : Theme.dark ? @image-url("assets/frost-dark-800x480.png") : @image-url("assets/frost-light-800x480.png")
+    }
+    public pure function face(i: int) -> image {
+        i == 9 ? @image-url("assets/wallpapers/dark-ridges-face.png")
+            : i == 10 ? @image-url("assets/wallpapers/dark-lake-face.png")
+            : i == 11 ? @image-url("assets/wallpapers/dark-dunes-face.png")
+            : i == 12 ? @image-url("assets/wallpapers/light-fog-face.png")
+            : i == 13 ? @image-url("assets/wallpapers/light-sea-face.png")
+            : Theme.dark ? @image-url("assets/glass-face-dark-800x480.png") : @image-url("assets/glass-face-light-800x480.png")
+    }
 }
 
 // The Home background: one drawing the window and every glass plate use, so
@@ -193,6 +270,12 @@ export component LauncherBackdrop inherits Rectangle {
             height: 280px;
             background: @radial-gradient(ellipse, #55d6b81f 0%, #55d6b800 70%);
         }
+    }
+    if Wallpapers.is-photo(root.style): Image {
+        width: 100%;
+        height: 100%;
+        source: Wallpapers.photo(root.style);
+        image-fit: cover;
     }
     if root.style == 8 && root.has-own: Image {
         width: 100%;
@@ -379,46 +462,50 @@ export component LauncherPanel inherits Rectangle {
             }
         }
 
-        // Tab 1, the backgrounds: eight built-in scenes and the owner's
-        // own image from ~/.config/blink/wallpapers/.
-        for i in 9: Rectangle {
+        // Tab 1, the backgrounds: this mode's photos first, then the
+        // scenes that work in both modes and the owner's own image. Each
+        // tile is the real 800x480 scene scaled to 108x65, name on a scrim.
+        for v[k] in Launcher.scene-tiles: Rectangle {
             visible: Launcher.tab == 1;
-            x: 28px + i * 76px;
-            y: 62px;
-            width: 70px;
-            height: 152px;
+            x: 28px + mod(k, 6) * 116px;
+            y: 62px + floor(k / 6) * 72px;
+            width: 108px;
+            height: 65px;
+            border-radius: 14px;
             clip: true;
-            border-width: Launcher.background == i ? 2px : 1px;
-            border-color: Launcher.background == i ? Theme.solid : (Theme.dark ? #ffffff24 : #0b0b0c1a);
 
             LauncherBackdrop {
-                width: 70px;
-                height: 112px;
-                style: i;
+                x: (parent.width - Theme.design-w) / 2;
+                y: (parent.height - Theme.design-h) / 2;
+                width: Theme.design-w;
+                height: Theme.design-h;
+                transform-scale: 108 / 800;
+                style: v;
                 own: Launcher.own-wallpaper;
                 has-own: Launcher.own-name != "";
             }
+            Rectangle {
+                y: parent.height - 26px;
+                height: 26px;
+                background: @linear-gradient(180deg, #00000000 0%, #0000008c 100%);
+            }
             Text {
-                x: 0;
-                y: 116px;
-                width: parent.width;
-                height: 24px;
+                x: 8px;
+                y: parent.height - 22px;
+                width: parent.width - 16px;
+                height: 20px;
                 vertical-alignment: center;
-                horizontal-alignment: center;
-                text: i == 0 ? @tr("launcher" => "Mountains")
-                    : i == 1 ? @tr("launcher" => "Dusk")
-                    : i == 2 ? @tr("launcher" => "Dawn")
-                    : i == 3 ? @tr("launcher" => "Aurora")
-                    : i == 4 ? @tr("launcher" => "Fog")
-                    : i == 5 ? @tr("launcher" => "Night")
-                    : i == 6 ? @tr("launcher" => "Deep")
-                    : i == 7 ? @tr("launcher" => "Soft")
-                    : @tr("launcher" => "Own");
+                text: Launcher.scene-name(v);
                 font-family: "Inter";
                 font-size: 15px;
-                font-weight: 500;
-                color: Launcher.background == i ? Theme.fg : Theme.fg-muted;
+                font-weight: 600;
+                color: #ffffff;
                 overflow: elide;
+            }
+            Rectangle {
+                border-radius: 14px;
+                border-width: Launcher.scene == v ? 2px : 1px;
+                border-color: Launcher.scene == v ? Theme.solid : (Theme.dark ? #ffffff24 : #0b0b0c1a);
             }
         }
 
@@ -572,11 +659,12 @@ export component LauncherPanel inherits Rectangle {
                 Launcher.clock-style = row * 6 + col;
             }
         } else if Launcher.tab == 1 {
-            if ly >= 62px && ly < 214px {
-                let i = floor((x - 28px) / 76px);
-                if i >= 0 && i < 9 && x < 28px + i * 76px + 70px {
-                    Launcher.background = i;
-                }
+            let row = ly >= 62px && ly < 127px ? 0 : (ly >= 134px && ly < 199px ? 1 : -1);
+            let col = floor((x - 28px) / 116px);
+            let k = row * 6 + col;
+            if row >= 0 && col >= 0 && col < 6 && x < 28px + col * 116px + 108px
+                && k < Launcher.scene-tiles.length {
+                Launcher.set-scene(Launcher.scene-tiles[k]);
             }
         } else {
             if ly >= 58px && ly < 102px {

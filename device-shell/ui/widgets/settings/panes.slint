@@ -288,7 +288,7 @@ export component SettingsDisplayPane inherits Rectangle {
         plate: root.plate;
         label: @tr("settings-display" => "Backdrop");
         kind: SettingsRowKind.chevron;
-        value: Launcher.background == 0 ? @tr("settings-display" => "Mountains")
+        value: Launcher.scene == 0 ? @tr("settings-display" => "Mountains")
             : Launcher.backdrop-name();
     }
 
@@ -328,7 +328,7 @@ export component SettingsDisplayPane inherits Rectangle {
             SettingsState.night-clock = !SettingsState.night-clock;
         } else if ly >= 338px && ly < 396px {
             row-bg.pulse();
-            Launcher.background = mod(Launcher.background + 1, 9);
+            Launcher.next-scene();
         } else if ly >= 404px && ly < 462px {
             row-dock.pulse();
             Theme.dock-always = !Theme.dock-always;

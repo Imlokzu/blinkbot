@@ -8,7 +8,7 @@ import { Theme } from "theme.slint";
 import { Motion } from "motion.slint";
 import { Shell, Navigator } from "shell.slint";
 import { Route } from "routes.slint";
-import { Launcher, LauncherBackdrop } from "launcher.slint";
+import { Launcher, LauncherBackdrop, Wallpapers } from "launcher.slint";
 import { BackdropLayer } from "backdrop.slint";
 import { FrostPlate } from "glass.slint";
 import { StatusBar } from "status-bar.slint";
@@ -111,7 +111,7 @@ export component AppWindow inherits Window {
         // (Settings > edit mode). The scene never slides.
         LauncherBackdrop {
             visible: !root.covered;
-            style: Launcher.background;
+            style: Launcher.scene;
             own: Launcher.own-wallpaper;
             has-own: Launcher.own-name != "";
         }
@@ -134,7 +134,8 @@ export component AppWindow inherits Window {
             width: Theme.design-w;
             height: Theme.design-h;
             opacity: root.progress;
-            plate: Theme.dark ? @image-url("assets/frost-dark-800x480.png") : @image-url("assets/frost-light-800x480.png");
+            // The listening frost over the wallpaper actually on screen.
+            plate: Wallpapers.frost(Launcher.scene);
         }
 
         face-page := FaceScreen {
@@ -142,7 +143,7 @@ export component AppWindow inherits Window {
             width: Theme.design-w;
             height: Theme.design-h;
             visible: !root.covered && root.progress > 0.001;
-            plate: Theme.dark ? @image-url("assets/glass-face-dark-800x480.png") : @image-url("assets/glass-face-light-800x480.png");
+            plate: Wallpapers.face(Launcher.scene);
             cancel => { root.cancel(); }
         }
 
@@ -177,7 +178,7 @@ export component AppWindow inherits Window {
                 x: -parent.x;
                 width: Theme.design-w;
                 height: Theme.design-h;
-                style: Launcher.background;
+                style: Launcher.scene;
                 own: Launcher.own-wallpaper;
                 has-own: Launcher.own-name != "";
             }
