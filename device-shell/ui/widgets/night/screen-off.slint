@@ -1,13 +1,23 @@
 import { Theme } from "../../theme.slint";
 import { Device } from "../../device.slint";
 
-// The switched-off screen (night clock in the dark). Black, modal: the first
-// tap only wakes the screen (Device.wake), it never reaches what is below.
-// STUB: filled in by the night worker.
+// The switched-off screen: Settings -> Display «Вимикати екран у темряві»
+// (Device.night-screen-off) keeps the panel black on the night clock, so an
+// IPS backlight never leaks into a dark bedroom (station-reviews #6, Xiaomi's
+// screen-off mode). Mounted by ui/app-window.slint above every page and the
+// rail while Device.screen-off; Rust sets that after 3 min untouched at night.
+//
+// Modal: the TouchArea below owns the whole canvas, so the first tap only
+// wakes the screen (Device.wake) and never presses a control underneath.
+// Nothing is drawn on purpose - even a dim clock is light at 3 AM.
 export component ScreenOff inherits Rectangle {
     width: Theme.design-w;
     height: Theme.design-h;
     background: #000000;
+
+    // A tap anywhere wakes it, and the TouchArea around this component takes
+    // the pointer events, so a hand reaching for the clock in the dark never
+    // presses a control underneath.
     TouchArea {
         clicked => { Device.wake(); }
     }
