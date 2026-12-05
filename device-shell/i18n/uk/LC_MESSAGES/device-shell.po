@@ -2333,3 +2333,8 @@ msgstr "Відео"
 msgctxt "night-clock"
 msgid "Tap again to leave"
 msgstr "Натисни ще раз, щоб вийти"
+
+# --- home (wave: no timers) ---
+msgctxt "home"
+msgid "No timers"
+msgstr "Немає таймерів"

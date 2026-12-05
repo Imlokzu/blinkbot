@@ -24,7 +24,7 @@ export component NightClockScreen inherits Rectangle {
     property <bool> hint: false;
 
     hint-timer := Timer {
-        interval: 5s;
+        interval: 3s;
         running: false;
         triggered => {
             self.running = false;
@@ -53,7 +53,27 @@ export component NightClockScreen inherits Rectangle {
         opacity: 0.36 + 0.44 * clamp(Device.sunrise, 0, 1);
     }
 
-    Text {
+    // The date line, or — for 3 s after the first wake tap — "tap again to
+    // leave" in exactly its place, same 17 px style. The hint must never sit
+    // under the eyes: there it reads as a caption for the face.
+    if root.hint: Text {
+        x: 0px;
+        y: 331px;
+        width: Theme.design-w;
+        text: @tr("night-clock" => "Tap again to leave");
+        horizontal-alignment: center;
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 500;
+        color: #ffffff;
+        opacity: 0.36;
+
+        animate opacity {
+            duration: Motion.snappy;
+            easing: Motion.ease-standard;
+        }
+    }
+    if !root.hint: Text {
         x: 0px;
         y: 330px;
         width: Theme.design-w;
@@ -141,27 +161,6 @@ export component NightClockScreen inherits Rectangle {
         height: 4px;
         border-radius: 2px;
         background: #ffffff26;
-    }
-
-    // Wake hint, after the first tap only: 16 px at 36% white, the
-    // quietest text on the device, gone again 5 s later.
-    Text {
-        x: 0px;
-        y: 452px;
-        width: Theme.design-w;
-        text: @tr("night-clock" => "Tap again to leave");
-        horizontal-alignment: center;
-        font-family: "Inter";
-        font-size: 16px;
-        font-weight: 500;
-        color: #ffffff;
-        opacity: root.hint ? 0.36 : 0.0;
-        visible: self.opacity > 0.01;
-
-        animate opacity {
-            duration: Motion.snappy;
-            easing: Motion.ease-standard;
-        }
     }
 
     // Arrives as an 800 ms slow fade out of black (MOTION §4 Night clock):

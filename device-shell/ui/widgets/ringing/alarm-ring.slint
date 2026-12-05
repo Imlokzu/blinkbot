@@ -97,15 +97,16 @@ export component AlarmRing inherits Rectangle {
         commands: "M 0 26 Q 15.6 0 31.2 26";
     }
 
-    // Huge readable ringing time, clear at 1-1.5 m.
+    // Huge readable ringing time, clear at 1-1.5 m. Never smaller than
+    // Home's calm clock (168 px): urgency comes from scale.
     Text {
         x: 0;
-        y: 142px;
+        y: 108px;
         width: Theme.design-w;
         text: Device.ringing-time;
         horizontal-alignment: center;
         font-family: "Inter";
-        font-size: 148px;
+        font-size: 168px;
         font-weight: 300;
         letter-spacing: -6px;
         color: Theme.fg;

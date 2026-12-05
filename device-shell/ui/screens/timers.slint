@@ -473,16 +473,17 @@ export component TimersScreen inherits Rectangle {
             }
 
             LocalIcon {
-                x: 20px;
+                x: 28px;
                 y: 20px;
                 name: "plus";
                 color: Theme.fg;
                 weight: 1.9px;
             }
+            // The icon already says "add", so the label does not repeat it.
             Text {
-                x: 52px;
+                x: 60px;
                 y: 21px;
-                text: @tr("timers" => "+1 min");
+                text: @tr("timers" => "{0} min", 1);
                 font-family: "Inter";
                 font-size: 18px;
                 font-weight: 500;
@@ -490,7 +491,9 @@ export component TimersScreen inherits Rectangle {
             }
         }
 
-        // Stop pill (648, 310, 112x64, r=32).
+        // Stop: a 64 px round button, the same weight as pause, so the three
+        // controls (● ◯ ◯) read as one group instead of a big pill with a
+        // 14 px glyph lost inside it.
         stop-btn := GlassPanel {
             transform-scale: root.flash-btn == 2 && !Motion.reduced-motion ? 0.96 : 1.0;
             animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
@@ -500,9 +503,9 @@ export component TimersScreen inherits Rectangle {
                 delay: root.entered ? root.enter-step * 3 : 0ms;
                 easing: Motion.ease-snappy;
             }
-            x: 648px;
+            x: 696px;
             y: 310px;
-            width: 112px;
+            width: 64px;
             height: 64px;
             radius: 32px;
             depth: false;
@@ -516,12 +519,14 @@ export component TimersScreen inherits Rectangle {
                 opacity: root.flash-btn == 2 ? 0.14 : 0.0;
             }
 
-            LocalIcon {
-                x: 44px;
-                y: 20px;
-                name: "stop";
-                color: Theme.fg;
-                weight: 1.9px;
+            // A 20 px square reads as a stop target inside the 64 px disc.
+            Rectangle {
+                x: 22px;
+                y: 22px;
+                width: 20px;
+                height: 20px;
+                border-radius: 3px;
+                background: Theme.fg;
             }
         }
     }
@@ -658,7 +663,7 @@ export component TimersScreen inherits Rectangle {
             Device.timer-extend(root.active-item.id, 60);
             root.ring-pulsing = true;
             root.flash-btn = 1;
-        } else if hit(x, y, 648px, 310px, 112px, 64px) {
+        } else if hit(x, y, 696px, 310px, 64px, 64px) {
             Device.timer-stop(root.active-item.id);
             root.selected-idx = -1;
             root.flash-btn = 2;

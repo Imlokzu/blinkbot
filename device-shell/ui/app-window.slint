@@ -85,7 +85,12 @@ export component AppWindow inherits Window {
     property <bool> message-route: Shell.route == Route.message;
     property <bool> live-behind: root.covered && root.message-route;
     property <length> sheet-x: Motion.reduced-motion ? 0px : root.push-x;
-    property <length> under-shift: Motion.reduced-motion ? 0px : (root.push-x - Theme.design-w) * 0.3;
+    // The screen underneath drifts left at 0.3x while a sheet travels over
+    // it. The message banner is a strip over the live Home screen, so there
+    // Home must not move at all.
+    property <length> under-shift: Motion.reduced-motion || root.message-route
+        ? 0px
+        : (root.push-x - Theme.design-w) * 0.3;
 
     tapped(x, y) => {
         if Shell.route != Route.none {

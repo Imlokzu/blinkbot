@@ -22,9 +22,11 @@ use std::time::Duration;
 use slint::platform::{PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, Timer, Weak};
 
+use chrono::{Local, Timelike};
+
 use crate::intents;
 use crate::walk::{face_slug, route_slug};
-use crate::{AppWindow, MusicState, Route, SettingsState, Shell, Theme};
+use crate::{AppWindow, Device, MusicState, Route, SettingsState, Shell, Theme};
 
 const HELP: &str = "\
 commands (x y in logical px of the 800x480 screen, ms optional):
@@ -38,6 +40,8 @@ commands (x y in logical px of the 800x480 screen, ms optional):
   state                   report state only, no screenshot
   go ROUTE                jump straight to a screen by slug (debug shortcut)
   say \"TEXT\"              speak a local command, e.g. say \"таймер 5 хвилин паста\"
+  ring alarm              make an alarm ring now (debug shortcut)
+  ring timer [SECS]       start a timer that rings in SECS seconds, default 3
   help                    this text
   quit                    close the app
 every command prints one JSON line and (except state/help) saves a PNG";
@@ -53,6 +57,8 @@ enum Step {
     Navigate(Route),
     /// A local voice/text command, parsed by `intents`.
     Say(String),
+    /// A ringing alarm (`alarm`) or a new timer that rings in `secs` (`timer`).
+    Ring(String, i32),
 }
 
 enum Cmd {
@@ -148,6 +154,18 @@ fn parse(line: &str) -> Result<Cmd, String> {
                 shot: Some("say".into()),
             }
         }
+        "ring" => {
+            let what = line.split_whitespace().nth(1).unwrap_or("alarm").to_ascii_lowercase();
+            if what != "alarm" && what != "timer" {
+                return Err(format!("`ring {what}`: try `ring alarm` or `ring timer [SECS]`"));
+            }
+            let secs = nums.first().map_or(3, |v| v.max(1.0) as i32);
+            let settle = if what == "timer" { secs as u64 * 1000 + 600 } else { 900 };
+            Cmd::Steps {
+                steps: with_settle(vec![Step::Ring(what.clone(), secs)], settle),
+                shot: Some(format!("ring-{what}")),
+            }
+        }
         "state" => Cmd::State,
         "help" | "?" => Cmd::Help,
         "quit" | "exit" => Cmd::Quit,
@@ -239,6 +257,15 @@ fn run_steps(
             }
             Step::Navigate(r) => ui.invoke_navigate(r),
             Step::Say(text) => note = Some(intents::handle(&ui, &text)),
+            Step::Ring(what, secs) => {
+                let dev = ui.global::<Device<'_>>();
+                if what == "timer" {
+                    dev.invoke_timer_add(secs, slint::SharedString::from("Test"));
+                } else {
+                    let now = Local::now();
+                    dev.invoke_alarm_set(-1, now.hour() as i32, now.minute() as i32);
+                }
+            }
             Step::Wait(ms) => {
                 let weak = ui_weak.clone();
                 Timer::single_shot(Duration::from_millis(ms.max(1)), move || run_steps(weak, steps, note, done));

@@ -78,6 +78,9 @@ export component HomeScreen inherits Rectangle {
         condition: @tr("home" => "Cloudy");
         range: HomeData.weather-range;
     }
+    // The card shows the soonest running timer, or a paused one. Rust empties
+    // the countdown when there is nothing left to show (every timer finished
+    // or none exists), and the card says so instead of sitting at "00:00".
     timer := TimerWidget {
         x: 508px; y: 330px;
         plate: root.plate;

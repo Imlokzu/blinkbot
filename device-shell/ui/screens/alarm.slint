@@ -3,7 +3,6 @@ import { Motion } from "../motion.slint";
 import { Shell } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { Device, AlarmItem } from "../device.slint";
-import { HomeData } from "home.slint";
 import { GlassPanel, FrostPlate } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
 
@@ -98,18 +97,6 @@ export component AlarmScreen inherits Rectangle {
     }
 
     property <string> edit-hhmm: pad2(root.edit-hour) + ":" + pad2(root.edit-minute);
-    property <int> now-mins: round(HomeData.h0.to-float()) * 600
-        + round(HomeData.h1.to-float()) * 60
-        + round(HomeData.m0.to-float()) * 10
-        + round(HomeData.m1.to-float());
-    property <int> edit-mins: root.edit-hour * 60 + root.edit-minute;
-    property <string> preview-when: (root.active-idx >= 0 && root.active-item.on
-            && root.active-item.hour == root.edit-hour
-            && root.active-item.minute == root.edit-minute)
-        ? root.active-item.when
-        : root.edit-mins > root.now-mins
-            ? @tr("alarm" => "Today {0}", root.edit-hhmm)
-            : @tr("alarm" => "Tomorrow {0}", root.edit-hhmm);
 
     function sync-editor-from-selection() {
         if root.active-idx >= 0 {
@@ -260,41 +247,21 @@ export component AlarmScreen inherits Rectangle {
         radius: 30px;
         plate: root.plate;
 
-        Text {
-            x: 20px;
-            y: 18px;
-            width: 172px;
-            text: @tr("alarm" => "Drag or tap");
-            font-family: "Inter";
-            font-size: 15px;
-            font-weight: 500;
-            color: Theme.fg-muted;
-            overflow: elide;
-        }
-
-        Text {
-            x: 192px;
-            y: 18px;
-            width: 136px;
-            text: root.preview-when;
-            horizontal-alignment: right;
-            font-family: "Inter";
-            font-size: 15px;
-            font-weight: 600;
-            color: Theme.fg;
-            overflow: elide;
-        }
-
+        // One affordance set per wheel, as the prototypes: the faded
+        // neighbours (06 / 08) and the drag say "this scrolls", so the hint
+        // and the second "Завтра 07:00" (the header pill already answers
+        // "when is my next alarm") are gone.
+        //
         // Hour up/down steppers & wheel (local x: 24..148).
         Rectangle {
-            x: 24px;
-            y: 52px;
-            width: 124px;
+            x: 64px;
+            y: 18px;
+            width: 44px;
             height: 44px;
-            border-radius: 18px;
-            background: Theme.fg.with-alpha(root.flash-btn == 10 ? 0.14 : 0.06);
+            border-radius: 22px;
+            background: Theme.fg.with-alpha(root.flash-btn == 10 ? 0.14 : 0.0);
             AlarmGlyph {
-                x: 50px;
+                x: 10px;
                 y: 10px;
                 name: "up";
                 color: Theme.fg;
@@ -303,7 +270,7 @@ export component AlarmScreen inherits Rectangle {
 
         Rectangle {
             x: 24px;
-            y: 102px;
+            y: 68px;
             width: 124px;
             height: 116px;
             border-radius: 24px;
@@ -349,14 +316,14 @@ export component AlarmScreen inherits Rectangle {
         }
 
         Rectangle {
-            x: 24px;
-            y: 224px;
-            width: 124px;
+            x: 64px;
+            y: 190px;
+            width: 44px;
             height: 44px;
-            border-radius: 18px;
-            background: Theme.fg.with-alpha(root.flash-btn == 11 ? 0.14 : 0.06);
+            border-radius: 22px;
+            background: Theme.fg.with-alpha(root.flash-btn == 11 ? 0.14 : 0.0);
             AlarmGlyph {
-                x: 50px;
+                x: 10px;
                 y: 10px;
                 name: "down";
                 color: Theme.fg;
@@ -377,14 +344,14 @@ export component AlarmScreen inherits Rectangle {
 
         // Minute up/down steppers & wheel (local x: 200..324).
         Rectangle {
-            x: 200px;
-            y: 52px;
-            width: 124px;
+            x: 240px;
+            y: 18px;
+            width: 44px;
             height: 44px;
-            border-radius: 18px;
-            background: Theme.fg.with-alpha(root.flash-btn == 12 ? 0.14 : 0.06);
+            border-radius: 22px;
+            background: Theme.fg.with-alpha(root.flash-btn == 12 ? 0.14 : 0.0);
             AlarmGlyph {
-                x: 50px;
+                x: 10px;
                 y: 10px;
                 name: "up";
                 color: Theme.fg;
@@ -393,7 +360,7 @@ export component AlarmScreen inherits Rectangle {
 
         Rectangle {
             x: 200px;
-            y: 102px;
+            y: 68px;
             width: 124px;
             height: 116px;
             border-radius: 24px;
@@ -439,14 +406,14 @@ export component AlarmScreen inherits Rectangle {
         }
 
         Rectangle {
-            x: 200px;
-            y: 224px;
-            width: 124px;
+            x: 240px;
+            y: 190px;
+            width: 44px;
             height: 44px;
-            border-radius: 18px;
-            background: Theme.fg.with-alpha(root.flash-btn == 13 ? 0.14 : 0.06);
+            border-radius: 22px;
+            background: Theme.fg.with-alpha(root.flash-btn == 13 ? 0.14 : 0.0);
             AlarmGlyph {
-                x: 50px;
+                x: 10px;
                 y: 10px;
                 name: "down";
                 color: Theme.fg;
@@ -528,15 +495,14 @@ export component AlarmScreen inherits Rectangle {
             radius: 28px;
             depth: false;
             plate: root.plate;
-            opacity: item.on ? 1.0 : 0.72;
 
-            // Selected border indicator.
+            // The selected row is a brighter glass pill, never an outline
+            // (DESIGN.md: "the active row is a glass pill, not a colour").
             if i == root.active-idx: Rectangle {
                 width: 100%;
                 height: 100%;
                 border-radius: 28px;
-                border-width: 2px;
-                border-color: Theme.fg;
+                background: Theme.glass-top;
             }
 
             Text {
@@ -548,37 +514,40 @@ export component AlarmScreen inherits Rectangle {
                 font-size: 40px;
                 font-weight: 300;
                 letter-spacing: -1.5px;
-                color: Theme.fg;
+                color: item.on ? Theme.fg : Theme.fg-faint;
             }
 
+            // The repeat rule, not the "when" the header pill already says.
             Text {
                 x: 20px;
                 y: 66px;
                 width: 144px;
-                text: item.when;
+                text: item.days;
                 font-family: "Inter";
                 font-size: 15px;
                 font-weight: 500;
-                color: Theme.fg-muted;
+                color: item.on ? Theme.fg-muted : Theme.fg-faint;
                 overflow: elide;
             }
 
-            // Sunrise toggle badge on row (170, 58, 124x36).
+            // Sunrise toggle badge on row (170, 58, 124x36). A switched-off
+            // row's chip is outline-only at fg-faint: it must never read as
+            // pressed or selected next to the active row's chip.
             Rectangle {
                 x: 170px;
                 y: 58px;
                 width: 124px;
                 height: 36px;
                 border-radius: 18px;
-                background: item.sunrise ? Theme.fg.with-alpha(0.18) : Theme.fg.with-alpha(0.06);
-                border-width: item.sunrise ? 1px : 0px;
-                border-color: Theme.fg;
+                background: item.on && item.sunrise ? Theme.fg.with-alpha(0.18) : transparent;
+                border-width: 1px;
+                border-color: item.on ? (item.sunrise ? Theme.fg : Theme.glass-rim) : Theme.fg-faint;
 
                 AlarmGlyph {
                     x: 10px;
                     y: 6px;
                     name: "sun";
-                    color: Theme.fg;
+                    color: item.on ? Theme.fg : Theme.fg-faint;
                     weight: 1.7px;
                 }
 
@@ -589,8 +558,8 @@ export component AlarmScreen inherits Rectangle {
                     text: @tr("alarm" => "Sunrise");
                     font-family: "Inter";
                     font-size: 15px;
-                    font-weight: item.sunrise ? 600 : 400;
-                    color: Theme.fg;
+                    font-weight: item.on && item.sunrise ? 600 : 500;
+                    color: item.on ? Theme.fg : Theme.fg-faint;
                     overflow: elide;
                 }
             }
@@ -602,20 +571,21 @@ export component AlarmScreen inherits Rectangle {
                 on: item.on;
             }
 
-            // Delete button (302, 56, 40x40).
+            // Delete button (302, 56, 40x40). A switched-off row keeps it
+            // quieter than the same button on an active alarm.
             Rectangle {
                 x: 302px;
                 y: 56px;
                 width: 40px;
                 height: 40px;
                 border-radius: 20px;
-                background: Theme.fg.with-alpha(0.08);
+                background: Theme.fg.with-alpha(item.on ? 0.08 : 0.04);
 
                 Icon {
                     x: 8px;
                     y: 8px;
                     kind: IconKind.close;
-                    color: Theme.fg-muted;
+                    color: item.on ? Theme.fg-muted : Theme.fg-faint;
                     weight: 1.8px;
                 }
             }
@@ -653,13 +623,13 @@ export component AlarmScreen inherits Rectangle {
     // and dragging on the alarms list scrolls when > 3 alarms exist.
     public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
         if phase == 0 {
-            // The two wheels are (local 24,102 + editor 40,92) = 64,194 and
-            // (local 200,102) = 240,194, both 124x116.
-            if hit(x0, y0, 64px, 194px, 124px, 116px) {
+            // The two wheels are (local 24,68 + editor 40,92) = 64,160 and
+            // (local 200,68) = 240,160, both 124x116.
+            if hit(x0, y0, 64px, 160px, 124px, 116px) {
                 root.drag-target = 1;
                 root.drag-y0 = y0;
                 root.drag-base = root.edit-hour;
-            } else if hit(x0, y0, 240px, 194px, 124px, 116px) {
+            } else if hit(x0, y0, 240px, 160px, 124px, 116px) {
                 root.drag-target = 2;
                 root.drag-y0 = y0;
                 root.drag-base = root.edit-minute;
@@ -707,16 +677,16 @@ export component AlarmScreen inherits Rectangle {
         if hit(x, y, editor.x, editor.y, editor.width, editor.height) {
             let lx = x - editor.x;
             let ly = y - editor.y;
-            if hit(lx, ly, 24px, 52px, 124px, 44px) {
+            if hit(lx, ly, 24px, 18px, 124px, 44px) {
                 root.flash-btn = 10;
                 root.edit-hour = mod(root.edit-hour + 1, 24);
-            } else if hit(lx, ly, 24px, 224px, 124px, 44px) {
+            } else if hit(lx, ly, 24px, 190px, 124px, 44px) {
                 root.flash-btn = 11;
                 root.edit-hour = mod(root.edit-hour + 23, 24);
-            } else if hit(lx, ly, 200px, 52px, 124px, 44px) {
+            } else if hit(lx, ly, 200px, 18px, 124px, 44px) {
                 root.flash-btn = 12;
                 root.edit-minute = mod(root.edit-minute + 1, 60);
-            } else if hit(lx, ly, 200px, 224px, 124px, 44px) {
+            } else if hit(lx, ly, 200px, 190px, 124px, 44px) {
                 root.flash-btn = 13;
                 root.edit-minute = mod(root.edit-minute + 59, 60);
             } else if hit(lx, ly, 16px, 286px, 152px, 52px) {

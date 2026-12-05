@@ -146,15 +146,18 @@ export component NewTimerSheet inherits Rectangle {
             }
         }
 
+        // The chosen duration is a value, not a fifth chip: Inter Light 30 px
+        // between the -1 and +1 steppers.
         Text {
             x: 174px;
-            y: 282px;
+            y: 280px;
             width: 132px;
             text: @tr("timers" => "{0} min", root.custom-mins);
             horizontal-alignment: center;
             font-family: "Inter";
-            font-size: 24px;
-            font-weight: 500;
+            font-size: 30px;
+            font-weight: 300;
+            letter-spacing: -0.6px;
             color: Theme.fg;
         }
 

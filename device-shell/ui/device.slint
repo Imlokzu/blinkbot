@@ -26,6 +26,7 @@ export struct AlarmItem {
     on: bool,
     sunrise: bool,       // brighten the screen over 20 min before ringing
     when: string,        // plain confirmation: "Tomorrow 07:00", "Today 21:30", "Off"
+    days: string,        // repeat rule on the list row: "Every day"
 }
 
 export global Device {

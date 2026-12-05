@@ -274,6 +274,22 @@ impl ClockJobs {
             .map_or(-1, |(idx, _)| idx as i32)
     }
 
+    /// Index into `timers` of the timer Home's card shows: the soonest
+    /// running one, else a paused one; `-1` when there is nothing to show.
+    /// A ringing timer never owns the card — the ring overlay does — so a
+    /// finished timer leaves Home instead of leaving "Pasta 00:00" with an
+    /// empty bar under it.
+    pub fn home_timer_index(&self) -> i32 {
+        let soonest = self.soonest_running_index();
+        if soonest >= 0 {
+            return soonest;
+        }
+        self.timers
+            .iter()
+            .position(|t| !t.ringing)
+            .map_or(-1, |idx| idx as i32)
+    }
+
     pub fn any_timer_ringing(&self) -> bool {
         self.timers.iter().any(|t| t.ringing)
     }
@@ -504,21 +520,32 @@ fn sync_to_ui(ui: &AppWindow, st: &mut ClockJobs, lang: Lang) {
     dev.set_timer_ringing(timer_ringing);
     dev.set_ringing_label(SharedString::from(st.ringing_timer_label(lang)));
 
-    // Keep Home's timer widget live with the soonest active (or first) timer.
+    // Keep Home's timer widget live with the soonest running (or a paused)
+    // timer, and leave it empty when nothing is left to show: a finished
+    // timer must not hold the card at 00:00.
+    let home_idx = st.home_timer_index();
     let home = ui.global::<HomeData<'_>>();
-    let home_timer = if soonest >= 0 {
-        st.timers.get(soonest as usize)
+    let home_timer = if home_idx >= 0 {
+        st.timers.get(home_idx as usize)
     } else {
-        st.timers.first()
+        None
     };
     if let Some(t) = home_timer {
         let total = t.total_secs.max(1) as f32;
-        home.set_timer_label(SharedString::from(t.label.as_str()));
+        let label = if t.label.trim().is_empty() {
+            match lang {
+                Lang::Uk => "Таймер",
+                Lang::En => "Timer",
+            }
+        } else {
+            t.label.as_str()
+        };
+        home.set_timer_label(SharedString::from(label));
         home.set_timer_remaining(SharedString::from(format_countdown(t.left_secs)));
         home.set_timer_progress((t.left_secs as f32 / total).clamp(0.0, 1.0));
     } else {
         home.set_timer_label(SharedString::new());
-        home.set_timer_remaining(SharedString::from("00:00"));
+        home.set_timer_remaining(SharedString::new());
         home.set_timer_progress(0.0);
     }
 
@@ -541,6 +568,11 @@ fn sync_to_ui(ui: &AppWindow, st: &mut ClockJobs, lang: Lang) {
                 a.snoozed_until,
                 lang,
             )),
+            // Every alarm rings every day: there is no weekday picker yet.
+            days: SharedString::from(match lang {
+                Lang::Uk => "Щодня",
+                Lang::En => "Every day",
+            }),
         })
         .collect();
     dev.set_alarms(ModelRc::new(VecModel::from(alarm_items)));
@@ -925,6 +957,39 @@ mod tests {
         jobs.silence_timers();
         assert!(!jobs.any_timer_ringing());
         assert!(jobs.timers.iter().all(|t| t.id != id));
+    }
+
+    #[test]
+    fn home_card_leaves_a_finished_timer() {
+        let mut jobs = ClockJobs::with_defaults(Lang::Uk);
+        // The soonest running timer (Чай, 175 s) owns the card.
+        assert_eq!(jobs.home_timer_index(), 2);
+
+        // It finishes: the card moves on to the next running one (Паста).
+        assert!(jobs.tick_timers(175));
+        assert_eq!(jobs.home_timer_index(), 0);
+
+        // Паста finishes: the card follows to the washing machine.
+        assert!(jobs.tick_timers(585));
+        assert_eq!(jobs.home_timer_index(), 1);
+
+        // Every timer rings at once: the ring overlay owns the screen and
+        // Home draws no card, not a "00:00" with an empty bar.
+        assert!(jobs.tick_timers(1530));
+        assert!(jobs.any_timer_ringing());
+        assert_eq!(jobs.home_timer_index(), -1);
+
+        // Silencing them all leaves Home without a card.
+        jobs.silence_timers();
+        assert_eq!(jobs.home_timer_index(), -1);
+
+        // A paused timer still shows (at 1:00 of 1:00), and stopping it
+        // empties Home again.
+        let id = jobs.add_timer(60, String::new());
+        jobs.toggle_timer(id);
+        assert_eq!(jobs.home_timer_index(), 0);
+        jobs.stop_timer(id);
+        assert_eq!(jobs.home_timer_index(), -1);
     }
 
     #[test]
