@@ -23,6 +23,15 @@ export global Shell {
     public pure function on-screen(r: Route) -> bool {
         r != Route.none && (route == r || under == r)
     }
+
+    // Screens that own the whole canvas: the night clock is for sleeping
+    // beside, the ringing alarm demands one action, video is the content,
+    // and first start has nothing to dock to yet. The always-open dock
+    // steps aside on these (the edge swipe still pulls the full rail in).
+    public pure function immersive(r: Route) -> bool {
+        r == Route.night-clock || r == Route.alarm || r == Route.video-player
+            || r == Route.video-shorts || r == Route.setup
+    }
 }
 
 // Navigation any screen may request, wherever it sits in the tree. Rust

@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
+import { Navigator } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { GlassPanel } from "../glass.slint";
 import { MusicArt } from "../widgets/music/art.slint";
 import {
@@ -25,6 +27,9 @@ export component NowPlayingScreen inherits Rectangle {
     property <length> knob-d: root.scrub-active ? 22px : 16px;
     property <float> clamped-progress: clamp(MusicState.progress, 0.0, 1.0);
     property <float> clamped-volume: clamp(MusicState.volume, 0.0, 1.0);
+    property <string> artist-line: MusicState.track-album == ""
+        ? MusicState.track-artist
+        : MusicState.track-artist + " · " + MusicState.track-album;
 
     playback-timer := Timer {
         interval: 250ms;
@@ -56,8 +61,31 @@ export component NowPlayingScreen inherits Rectangle {
         height: 300px;
         radius: 34px;
         cover-id: MusicState.cover-id;
+        has-cover-img: MusicState.yt-source && MusicState.has-current-cover;
+        cover-img: MusicState.current-cover;
         depth: true;
         crossfade: true;
+    }
+
+    if MusicState.yt-source && MusicState.mpv-missing: Rectangle {
+        x: 110px;
+        y: 386px;
+        width: 160px;
+        height: 28px;
+        border-radius: 14px;
+        background: Theme.fg.with-alpha(0.14);
+
+        Text {
+            width: 100%;
+            height: 100%;
+            text: @tr("now-playing" => "mpv missing");
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
     }
 
     // Header strip above title: eyebrow + quiet like & queue triggers.
@@ -88,7 +116,8 @@ export component NowPlayingScreen inherits Rectangle {
         show-dot: true;
     }
 
-    // Primary text hierarchy: Title -> Artist · Album.
+    // Primary text hierarchy: Title -> Artist · Album (the album is left out
+    // when a track has none, so a stray separator never trails).
     Text {
         x: 380px;
         y: 98px;
@@ -106,7 +135,7 @@ export component NowPlayingScreen inherits Rectangle {
         x: 380px;
         y: 154px;
         width: 380px;
-        text: MusicState.track-artist + " · " + MusicState.track-album;
+        text: root.artist-line;
         font-family: "Inter";
         font-size: 20px;
         font-weight: 500;
@@ -158,10 +187,12 @@ export component NowPlayingScreen inherits Rectangle {
         }
     }
 
+    // Times stay blank while a live track has no length from YouTube Music, so
+    // the screen never claims 0:00.
     Text {
         x: 380px;
         y: 248px;
-        text: MusicState.elapsed-text;
+        text: MusicState.duration-secs > 0 ? MusicState.elapsed-text : "";
         font-family: "Inter";
         font-size: 15px;
         font-weight: 500;
@@ -172,7 +203,7 @@ export component NowPlayingScreen inherits Rectangle {
         x: 660px;
         y: 248px;
         width: 100px;
-        text: MusicState.duration-text;
+        text: MusicState.duration-secs > 0 ? MusicState.duration-text : "";
         horizontal-alignment: right;
         font-family: "Inter";
         font-size: 15px;
@@ -301,6 +332,66 @@ export component NowPlayingScreen inherits Rectangle {
             icon: MusicIconKind.close;
         }
 
+        for item[i] in MusicState.queue-tracks: Rectangle {
+            property <bool> is-current: item.id == MusicState.current-track-id;
+
+            visible: MusicState.yt-source && MusicState.queue-tracks.length > 0 && i < 5;
+            x: 14px;
+            y: 74px + i * 66px;
+            width: 352px;
+            height: 58px;
+            border-radius: 16px;
+            background: is-current ? Theme.fg.with-alpha(0.12) : transparent;
+
+            MusicArt {
+                x: 8px;
+                y: 7px;
+                width: 44px;
+                height: 44px;
+                radius: 10px;
+                cover-id: item.cover-id;
+                has-cover-img: item.has-cover;
+                cover-img: item.cover;
+                depth: false;
+            }
+
+            Text {
+                x: 64px;
+                y: 9px;
+                width: 222px;
+                text: item.title;
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: is-current ? 600 : 500;
+                color: Theme.fg;
+                overflow: elide;
+            }
+
+            Text {
+                x: 64px;
+                y: 31px;
+                width: 222px;
+                text: item.artists;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 400;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+
+            Text {
+                x: 290px;
+                y: 19px;
+                width: 50px;
+                text: item.duration-text;
+                horizontal-alignment: right;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+            }
+        }
+
         for item[i] in [
             { idx: 0, name: @tr("music" => "Night Tram"), artist: "Solomiia Veres", dur: "3:48", cover: 4 },
             { idx: 1, name: "Paper Wing", artist: "Hanna Koval", dur: "3:36", cover: 8 },
@@ -309,6 +400,8 @@ export component NowPlayingScreen inherits Rectangle {
             { idx: 4, name: "Harbour Fog", artist: "Astrid Holm", dur: "4:18", cover: 2 },
         ]: Rectangle {
             property <bool> is-current: MusicState.track-index == item.idx;
+
+            visible: !MusicState.yt-source || MusicState.queue-tracks.length == 0;
 
             x: 14px;
             y: 74px + i * 66px;
@@ -371,11 +464,21 @@ export component NowPlayingScreen inherits Rectangle {
                 sheet-close.pulse();
                 root.queue-sheet-open = false;
             } else if x >= 394px && x < 746px && y >= 102px && y < 432px {
-                MusicState.pick-by-index(clamp(floor((y - 102px) / 66px), 0, 4));
+                let slot = clamp(floor((y - 102px) / 66px), 0, 4);
+                if MusicState.yt-source && MusicState.queue-tracks.length > 0 {
+                    if slot < MusicState.queue-tracks.length {
+                        let trk = MusicState.queue-tracks[slot];
+                        MusicState.play-ytm-track(trk.id, trk.title, trk.artists, trk.album, trk.duration-secs, trk.cover-url);
+                    }
+                } else {
+                    MusicState.pick-by-index(slot);
+                }
                 root.queue-sheet-open = false;
             } else if x < 380px {
                 root.queue-sheet-open = false;
             }
+        } else if x >= 40px && x < 340px && y >= 72px && y < 372px {
+            Navigator.go(Route.lyrics);
         } else if x >= 520px && x < 608px && y >= 288px && y < 376px {
             play-btn.trigger-morph();
             MusicState.toggle-play();

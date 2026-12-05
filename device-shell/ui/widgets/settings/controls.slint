@@ -546,31 +546,35 @@ export component SettingsPairOverlay inherits Rectangle {
             x: 24px;
             y: 78px;
             width: 312px;
-            text: @tr("settings-accounts" => "PAIRING CODE");
+            text: (root.account-idx == 0 || root.account-idx == 1)
+                ? @tr("settings-accounts" => "COOKIES FILE · NO PASSWORDS")
+                : @tr("settings-accounts" => "PAIRING CODE");
             horizontal-alignment: center;
         }
 
         Text {
             x: 24px;
-            y: 112px;
+            y: (root.account-idx == 0 || root.account-idx == 1) ? 104px : 112px;
             width: 312px;
-            text: "BLNK-7492";
+            text: (root.account-idx == 0 || root.account-idx == 1) ? "cookies.txt" : "BLNK-7492";
             horizontal-alignment: center;
             font-family: "Inter";
-            font-size: 36px;
+            font-size: (root.account-idx == 0 || root.account-idx == 1) ? 24px : 36px;
             font-weight: 600;
-            letter-spacing: 1.5px;
+            letter-spacing: (root.account-idx == 0 || root.account-idx == 1) ? -0.4px : 1.5px;
             color: Theme.fg;
         }
 
         Text {
-            x: 28px;
-            y: 178px;
-            width: 304px;
-            text: @tr("settings-accounts" => "Open blink.local/pair on your phone and enter this code.");
+            x: 24px;
+            y: (root.account-idx == 0 || root.account-idx == 1) ? 148px : 178px;
+            width: 312px;
+            text: (root.account-idx == 0 || root.account-idx == 1)
+                ? @tr("settings-accounts" => "Export Netscape cookies.txt from a logged-in browser and save with chmod 0600 to ~/.config/blink/youtube/cookies.txt.")
+                : @tr("settings-accounts" => "Open blink.local/pair on your phone and enter this code.");
             horizontal-alignment: center;
             font-family: "Inter";
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 400;
             color: Theme.fg-muted;
             wrap: word-wrap;
@@ -608,7 +612,9 @@ export component SettingsPairOverlay inherits Rectangle {
             Text {
                 width: 100%;
                 height: 100%;
-                text: @tr("settings-accounts" => "Done");
+                text: (root.account-idx == 0 || root.account-idx == 1)
+                    ? @tr("settings-accounts" => "Check")
+                    : @tr("settings-accounts" => "Done");
                 horizontal-alignment: center;
                 vertical-alignment: center;
                 font-family: "Inter";

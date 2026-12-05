@@ -4,11 +4,9 @@ import { Shell } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { VideoAssets } from "../widgets/video/assets.slint";
 import { VideoState } from "../widgets/video/state.slint";
+import { SettingsState } from "../widgets/settings/state.slint";
 import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
-import {
-    VideoPlayerBar,
-    VideoSwitch,
-} from "../widgets/video/controls.slint";
+import { VideoSwitch } from "../widgets/video/controls.slint";
 
 // Screen 23, Video settings: design/device-ui/screens/dark-23-video-settings.webp.
 // Solid dark sheet over dimmed video playback; sub-pages cross-slide 180 ms.
@@ -62,7 +60,7 @@ export component VideoSettingsScreen inherits Rectangle {
     Image {
         width: 100%;
         height: 100%;
-        source: VideoAssets.thumb(VideoState.current-vid);
+        source: VideoState.has-current-thumb ? VideoState.current-thumb : VideoAssets.thumb(VideoState.current-vid);
         image-fit: cover;
     }
 
@@ -97,6 +95,7 @@ export component VideoSettingsScreen inherits Rectangle {
         }
     }
 
+    // The player's thin progress line stays behind the sheet, as in design 22.
     Reveal {
         x: 24px;
         y: 392px;
@@ -105,17 +104,22 @@ export component VideoSettingsScreen inherits Rectangle {
         shown: root.on-screen;
         order: 0;
 
-        bar := VideoPlayerBar {
+        Rectangle {
             x: 0;
-            y: 0;
-            progress: VideoState.progress;
-            buffered: VideoState.buffered;
-            duration-secs: VideoState.duration-secs;
-            sponsorblock-on: VideoState.sponsorblock-on;
-            captions-on: VideoState.captions-on;
-            muted: VideoState.muted;
-            speed-label: VideoState.speed-label();
-            scrub-active: root.scrub-active;
+            y: 24px;
+            width: 752px;
+            height: 4px;
+            border-radius: 2px;
+            background: #ffffff33;
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width * clamp(VideoState.progress, 0.0, 1.0);
+                height: 100%;
+                border-radius: 2px;
+                background: #ffffff;
+            }
         }
     }
 
@@ -478,9 +482,12 @@ export component VideoSettingsScreen inherits Rectangle {
                     } else if y < 316px {
                         flash-row(3);
                         VideoState.sponsorblock-on = !VideoState.sponsorblock-on;
+                        SettingsState.skip-segments = VideoState.sponsorblock-on;
+                        VideoState.prefs-changed();
                     } else {
                         flash-row(4);
                         VideoState.audio-only = !VideoState.audio-only;
+                        VideoState.player-set-audio-only(VideoState.audio-only);
                     }
                 }
             } else {
@@ -494,11 +501,13 @@ export component VideoSettingsScreen inherits Rectangle {
                     let pick = clamp(floor((y - 94px) / 56px), 0, 3);
                     flash-sub(pick);
                     VideoState.quality-idx = pick;
+                    VideoState.player-set-quality(pick);
                     root.sub-page = 0;
                 } else if root.sub-page == 2 && y >= 94px && y < 364px {
                     let pick = clamp(floor((y - 94px) / 54px), 0, 4);
                     flash-sub(pick);
                     VideoState.speed-idx = pick;
+                    VideoState.player-set-speed(pick);
                     root.sub-page = 0;
                 } else if root.sub-page == 3 && y >= 94px && y < 318px {
                     let pick = clamp(floor((y - 94px) / 56px), 0, 3);
@@ -508,35 +517,15 @@ export component VideoSettingsScreen inherits Rectangle {
                         VideoState.last-subtitle-idx = pick;
                     }
                     VideoState.captions-on = pick != 3;
+                    VideoState.player-set-subtitles(pick);
                     root.sub-page = 0;
                 }
-            }
-        } else if x >= 24px && x < 776px && y >= 392px && y < 460px {
-            if x >= 30px && x < 86px {
-                bar.pulse-next();
-                VideoState.next-sample-video();
-            } else if x >= 142px && x < 488px {
-                if !Motion.reduced-motion {
-                    root.scrub-active = true;
-                    press-timer.running = true;
-                }
-                VideoState.set-progress((x - 150px) / 330px);
-            } else if x >= 544px && x < 592px {
-                bar.pulse-volume();
-                VideoState.muted = !VideoState.muted;
-            } else if x >= 594px && x < 638px {
-                bar.pulse-captions();
-                VideoState.toggle-captions();
-            } else if x >= 640px && x < 700px {
-                bar.pulse-speed();
-                VideoState.cycle-speed();
-            } else if x >= 704px && x < 756px {
-                bar.pulse-sliders();
-                root.back();
             }
         } else if root.sub-page > 0 {
             root.sub-page = 0;
         } else {
+            // Outside the sheet: close it. The player's progress line below
+            // the sheet is not a control while the sheet is open.
             root.back();
         }
     }

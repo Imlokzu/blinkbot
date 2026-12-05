@@ -1,19 +1,27 @@
 // The side rail (design/device-ui/rail-concept/rail-concept.figcraft).
 //
-// A hidden 120 px panel on the right of every screen. A right-to-left swipe
-// from the right edge pulls it in (the panel follows the finger, then
-// settles); a tap outside it or a left-to-right drag closes it. From top to
-// bottom: time and status, Back and Home, six one-tap shortcuts (Settings,
-// Controls for brightness and volume, Wi-Fi, Night clock, Timers, All apps),
-// two wide buttons (the current app's actions, or Quiet / Mic on Home), and
-// the bot. The groups slide in from the right one after another as the panel
-// opens (MOTION-PASS §1).
+// Two shapes of the same thing. The full rail is a 148 px panel on the right
+// of every screen: a right-to-left swipe from the right edge pulls it in (the
+// panel follows the finger, then settles); a tap outside it or a left-to-right
+// drag closes it. From top to bottom: time and status, Back and Home, six
+// one-tap shortcuts (Settings, Controls, Wi-Fi, Night clock, Timers, All
+// apps), two wide buttons (the current app's actions, or Quiet / Mic on
+// Home), and the bot. The groups slide in from the right one after another
+// as the panel opens (MOTION-PASS §1).
+//
+// The dock is the slim always-visible column at the right edge (Settings >
+// Display, "Панель завжди відкрита", on by default), the way the Yandex
+// Station Duo Max keeps its controls: time, Back, Home, the shortcuts as
+// icons, and the bot. The window lays screens out in `Theme.content-w`, so
+// nothing important ends up under it, and the full rail still slides over
+// the dock for labels and toggles.
 //
 // The rail lives entirely in Slint. It sits above the window's gesture
-// surface, so while it is closed only the thin edge strip takes input, and
-// its buttons reuse the window's callbacks (navigate, back, open-face,
-// cancel). Wi-Fi, Quiet and Mic are the same values the Controls and
-// Settings screens show (SettingsState).
+// surface, so while it is closed only the edge strip takes input, and its
+// buttons reuse the window's callbacks (navigate, back, open-face, cancel).
+// Wi-Fi, Quiet and Mic are the same values the Controls and Settings screens
+// show (SettingsState). Both surfaces are themed: in light mode the panel is
+// light with dark ink.
 
 import { Theme } from "../../theme.slint";
 import { Motion } from "../../motion.slint";
@@ -29,26 +37,53 @@ export global RailData {
     in property <int> battery: 87;
 }
 
+// Ink on the panel, in both modes: a dark sheet needs white ink and a light
+// one needs near-black. The live test found the rail unreadable in light mode
+// because the sheet stayed dark while the ink followed the theme.
+export global RailTheme {
+    // Nearly opaque: the status bar and the dock must not show through.
+    out property <color> panel: Theme.dark ? #121215fd : #f4f4f6fd;
+    // The dock is lighter than the panel: screens no longer run under it
+    // (the window fits them beside it), so it can let the backdrop through
+    // and read as part of the scene instead of a black slab.
+    out property <color> dock: Theme.dark ? #0e0e11b3 : #f6f6f8c2;
+    out property <color> rim: Theme.dark ? #ffffff1f : #0b0b0c1f;
+    out property <color> ink-muted: Theme.dark ? #ffffffa6 : #0b0b0c99;
+    out property <color> ink-soft: Theme.dark ? #ffffffd9 : #0b0b0cd9;
+    // Ink on an active button's solid fill (white disc in dark, near-black
+    // in light): DESIGN.md keeps liquid metal for the clock, the eyes and one
+    // hero action, and the rail is none of those.
+    out property <color> chrome-ink: Theme.on-solid;
+    // The resting fill of every button, and the quieter fill that marks
+    // where you are in the always-visible dock.
+    out property <color> button: Theme.dark ? #ffffff14 : #0b0b0c0d;
+    out property <color> here: Theme.dark ? #ffffff2e : #0b0b0c1f;
+}
+
 // One rail button: press feedback (MOTION micro scale), optional chrome fill
 // for the active item.
 component RailButton inherits Rectangle {
     in property <bool> active: false;
+    // A quiet "you are here" fill for the dock, which stays on screen all
+    // the time and must not carry a bright disc.
+    in property <bool> here: false;
     in property <bool> enabled: true;
     in property <length> radius: 16px;
     callback clicked();
 
     border-radius: root.radius;
-    background: #ffffff14;
+    background: root.here ? RailTheme.here : RailTheme.button;
+    animate background { duration: Motion.snappy; easing: Motion.ease-snappy; }
     opacity: root.enabled ? 1 : 0.35;
     transform-scale: touch.pressed && root.enabled ? 0.94 : 1;
     animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
     animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
 
-    // Chrome fill of an active button: cross-fades (snappy) instead of
-    // swapping brushes, which Slint cannot interpolate.
+    // Solid fill of an active button (a toggle that is on, the current
+    // screen in the open rail): cross-fades (snappy) in and out.
     Rectangle {
         border-radius: root.radius;
-        background: @linear-gradient(180deg, #f6f6f8 0%, #a2a2a8 55%, #e8e8ec 100%);
+        background: Theme.solid;
         opacity: root.active ? 1 : 0;
         visible: self.opacity > 0.01;
         animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
@@ -66,7 +101,7 @@ component RailRow inherits RailButton {
     in property <string> label;
     in property <string> icon;   // 24-grid SVG path
     in property <bool> on: false;
-    width: 104px;
+    width: 128px;
     height: 54px;
     radius: 18px;
     active: root.on;
@@ -80,7 +115,7 @@ component RailRow inherits RailButton {
         viewbox-height: 24;
         commands: root.icon;
         fill: transparent;
-        stroke: root.on ? #1c1c1f : Theme.fg;
+        stroke: root.on ? RailTheme.chrome-ink : Theme.fg;
         stroke-width: 2px;
         stroke-line-cap: round;
         stroke-line-join: round;
@@ -95,7 +130,7 @@ component RailRow inherits RailButton {
         font-size: 13px;
         font-weight: 500;
         overflow: elide;
-        color: root.on ? #1c1c1f : #ffffffd9;
+        color: root.on ? RailTheme.chrome-ink : RailTheme.ink-soft;
         animate color { duration: Motion.snappy; easing: Motion.ease-snappy; }
     }
 }
@@ -107,10 +142,10 @@ component RailShortcut inherits Rectangle {
     in property <string> icon;   // 24-grid SVG path
     in property <bool> on: false;
     callback clicked();
-    width: 56px;
+    width: 70px;
     height: 60px;
 
-    disc := RailButton {
+    RailButton {
         x: (parent.width - self.width) / 2;
         y: 0;
         width: 44px;
@@ -125,7 +160,7 @@ component RailShortcut inherits Rectangle {
             viewbox-height: 24;
             commands: root.icon;
             fill: transparent;
-            stroke: root.on ? #1c1c1f : Theme.fg;
+            stroke: root.on ? RailTheme.chrome-ink : Theme.fg;
             stroke-width: 2px;
             stroke-line-cap: round;
             stroke-line-join: round;
@@ -140,7 +175,40 @@ component RailShortcut inherits Rectangle {
         font-size: 10px;
         font-weight: 500;
         overflow: elide;
-        color: root.on ? Theme.fg : #ffffffa6;
+        color: root.on ? Theme.fg : RailTheme.ink-muted;
+    }
+}
+
+// A dock button: a 44 px disc with no caption. `on` marks the current
+// screen with a quiet fill and full-strength ink; the rest sit back.
+component DockButton inherits Rectangle {
+    in property <string> icon;
+    in property <bool> on: false;
+    in property <bool> enabled: true;
+    callback clicked();
+    width: 44px;
+    height: 44px;
+
+    RailButton {
+        width: 44px;
+        height: 44px;
+        radius: 22px;
+        here: root.on;
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+        Path {
+            width: 20px;
+            height: 20px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            commands: root.icon;
+            fill: transparent;
+            stroke: root.on ? Theme.fg : RailTheme.ink-soft;
+            stroke-width: 2px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            animate stroke { duration: Motion.snappy; easing: Motion.ease-snappy; }
+        }
     }
 }
 
@@ -156,12 +224,14 @@ export component Rail inherits Rectangle {
     // 0 = closed, 1 = open. Follows the finger while dragging; otherwise it
     // animates. The conditional duration keeps drag 1:1 and the release
     // settling, with one property as the single source of truth.
-    property <float> pos: 0;
+    in-out property <float> pos: 0;
     property <bool> dragging: false;
     animate pos { duration: root.dragging ? 0ms : Motion.standard; easing: Motion.ease-standard; }
 
-    property <length> rail-w: 120px;
-    property <length> edge-w: 18px;
+    property <length> rail-w: 148px;
+    // 30 px: the live test missed a swipe started 25 px from the edge when
+    // the strip was 18 px, and MOTION §3 asks for 28-30 px edge zones.
+    property <length> edge-w: 30px;
     property <bool> music-ctx: Shell.route == Route.now-playing || Shell.route == Route.queue || Shell.route == Route.lyrics;
     property <bool> talking: Shell.face-state != FaceState.idle;
     property <bool> in-settings: Shell.route == Route.settings-wifi || Shell.route == Route.settings-sound
@@ -171,6 +241,9 @@ export component Rail inherits Rectangle {
     // The panel's content groups stagger in once it is a little open; they
     // vanish only when it is almost closed again.
     property <bool> shown: root.pos > 0.05;
+    // The dock is on unless the screen owns the whole canvas (Shell.immersive).
+    property <bool> dock-on: Theme.dock-always && !Shell.immersive(Shell.route);
+    property <length> dock-w: root.dock-on ? Theme.dock-w : 0px;
 
     width: Theme.design-w;
     height: Theme.design-h;
@@ -184,23 +257,25 @@ export component Rail inherits Rectangle {
 
     // ---- closed: the edge handle and its drag strip -------------------
     Rectangle {
-        x: root.width - 9px;
+        x: root.width - 9px - root.dock-w;
         y: (root.height - 80px) / 2;
         width: 4px;
         height: 80px;
         border-radius: 2px;
-        background: #ffffff;
+        background: Theme.dark ? #ffffff : #0b0b0c;
         opacity: 0.35 * (1 - root.pos);
-        visible: root.pos < 0.99;
+        visible: root.pos < 0.99 && !root.dock-on;
     }
 
     // Always present; once the rail is open the scrim and panel above it
     // take the input. It must not be conditional: removing it mid-drag
-    // would drop the pointer grab.
+    // would drop the pointer grab. The dock's own strip is the way in while
+    // the dock is on (below), so this one steps aside then.
     edge := TouchArea {
         x: root.width - root.edge-w;
         width: root.edge-w;
         height: root.height;
+        enabled: !root.dock-on || root.pos > 0.05;
         moved => {
             root.dragging = true;
             root.pos = clamp((self.pressed-x - self.mouse-x) / root.rail-w, 0, 1);
@@ -213,7 +288,177 @@ export component Rail inherits Rectangle {
         }
     }
 
+    // ---- the always-open dock -----------------------------------------
+    // A slim column with the time, Back, Home, the shortcuts as icons and
+    // the bot. A leftward drag on it pulls the full panel in.
+    if root.dock-on: dock := Rectangle {
+        x: root.width - Theme.dock-w;
+        width: Theme.dock-w;
+        height: root.height;
+        background: RailTheme.dock;
+        border-width: 1px;
+        border-color: RailTheme.rim;
+        border-top-left-radius: 22px;
+        border-bottom-left-radius: 22px;
+
+        dgrip := TouchArea {
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                    if root.dragging {
+                        root.dragging = false;
+                        root.pos = root.pos > 0.35 ? 1 : 0;
+                    }
+                }
+            }
+            moved => {
+                if self.pressed-x - self.mouse-x > 8px {
+                    root.dragging = true;
+                    root.pos = clamp((self.pressed-x - self.mouse-x) / root.rail-w, 0, 1);
+                }
+            }
+        }
+
+        // The time, except on Home, where the big clock already says it
+        // and a second one beside it only competes.
+        Text {
+            y: 10px;
+            width: parent.width;
+            horizontal-alignment: center;
+            text: HomeData.h0 + HomeData.h1 + ":" + HomeData.m0 + HomeData.m1;
+            font-size: 15px;
+            font-weight: 600;
+            color: Theme.fg;
+            opacity: Shell.route == Route.none && !root.on-face ? 0 : 1;
+            animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
+        }
+
+        DockButton {
+            x: 6px;
+            y: 46px;
+            icon: "M15 18l-6-6 6-6";
+            enabled: Shell.route != Route.none || root.on-face;
+            clicked => {
+                root.close();
+                if Shell.route != Route.none { root.back(); } else { root.cancel(); }
+            }
+        }
+        DockButton {
+            x: 6px;
+            y: 94px;
+            icon: "M3 10l9-7 9 7v11H3z M9 21v-7h6v7";
+            on: Shell.route == Route.none && !root.on-face;
+            clicked => {
+                root.close();
+                if Shell.route != Route.none { root.navigate(Route.none); }
+                if root.on-face { root.cancel(); }
+            }
+        }
+
+        Rectangle {
+            x: 12px;
+            y: 146px;
+            width: 32px;
+            height: 1px;
+            background: RailTheme.rim;
+        }
+
+        DockButton {
+            x: 6px;
+            y: 156px;
+            icon: "M12 15a3 3 0 1 0 0-6a3 3 0 1 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z";
+            on: root.in-settings;
+            clicked => { root.go(Route.settings-wifi); }
+        }
+        DockButton {
+            x: 6px;
+            y: 200px;
+            icon: "M21 4h-7 M10 4H3 M21 12h-9 M8 12H3 M21 20h-5 M12 20H3 M14 2v4 M8 10v4 M16 18v4";
+            on: Shell.route == Route.controls;
+            clicked => { root.go(Route.controls); }
+        }
+        DockButton {
+            x: 6px;
+            y: 244px;
+            icon: SettingsState.wifi-on
+                ? "M5 12.55a11 11 0 0 1 14.08 0 M1.42 9a16 16 0 0 1 21.16 0 M8.53 16.11a6 6 0 0 1 6.95 0 M12 20h.01"
+                : "M2 2l20 20 M8.5 16.5a5 5 0 0 1 7 0 M2 8.82a15 15 0 0 1 4.17-2.65 M10.66 5c4.01-.36 8.14.9 11.34 3.76 M16.85 11.25a10 10 0 0 1 2.22 1.68 M5 13a10 10 0 0 1 5.24-2.76 M12 20h.01";
+            // Wi-Fi on is the normal state, so the dock does not mark it;
+            // the slashed icon is what says it is off.
+            on: false;
+            clicked => { SettingsState.wifi-on = !SettingsState.wifi-on; }
+        }
+        DockButton {
+            x: 6px;
+            y: 288px;
+            icon: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z";
+            on: Shell.route == Route.night-clock;
+            clicked => { root.go(Route.night-clock); }
+        }
+        DockButton {
+            x: 6px;
+            y: 332px;
+            icon: "M10 2h4 M12 14l3-3 M12 22a8 8 0 1 0 0-16a8 8 0 1 0 0 16z";
+            on: Shell.route == Route.timers;
+            clicked => { root.go(Route.timers); }
+        }
+        DockButton {
+            x: 6px;
+            y: 376px;
+            icon: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z";
+            on: Shell.route == Route.apps;
+            clicked => { root.go(Route.apps); }
+        }
+
+        RailButton {
+            x: 6px;
+            y: 426px;
+            width: 44px;
+            height: 44px;
+            radius: 22px;
+            active: root.talking;
+            border-width: root.talking ? 0 : 1px;
+            border-color: RailTheme.rim;
+            clicked => {
+                root.close();
+                if Shell.face-state != FaceState.idle { root.cancel(); } else { root.open-face(); }
+            }
+            for i in 2: Rectangle {
+                x: i == 0 ? 13px : 24px;
+                y: 12px;
+                width: 7px;
+                height: 20px;
+                border-radius: 3.5px;
+                background: parent.active
+                    ? @linear-gradient(180deg, #3a3a40 0%, #1c1c1f 100%)
+                    : @linear-gradient(180deg, Theme.eye-top 0%, #9c9ca3 55%, #e9e9ed 100%);
+            }
+        }
+    }
+
+    // The dock's left 14 px is the way into the full rail: above the dock
+    // buttons, so a drag here is not swallowed by one of them.
+    if root.dock-on: Rectangle {
+        x: root.width - Theme.dock-w;
+        width: 14px;
+        height: root.height;
+        dock-edge := TouchArea {
+            moved => {
+                root.dragging = true;
+                root.pos = clamp((self.pressed-x - self.mouse-x) / root.rail-w, 0, 1);
+            }
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                    root.dragging = false;
+                    root.pos = root.pos > 0.35 ? 1 : 0;
+                }
+            }
+        }
+    }
+
     // ---- open: scrim, which closes on tap or a rightward drag ---------
+    // `enabled` keeps the scrim out of the way while the panel is closing,
+    // so the edge strip can reopen it straight away (the live test's
+    // "cannot reopen while its close animation runs").
     if root.pos > 0.001 || root.dragging: Rectangle {
         width: root.width;
         height: root.height;
@@ -221,6 +466,7 @@ export component Rail inherits Rectangle {
         opacity: 0.3 * root.pos;
 
         TouchArea {
+            enabled: root.pos > 0.05;
             property <float> start: 1;
             pointer-event(e) => {
                 if e.kind == PointerEventKind.down {
@@ -252,7 +498,7 @@ export component Rail inherits Rectangle {
         x: root.width - root.rail-w * root.pos;
         width: root.rail-w;
         height: root.height;
-        background: #121215f7;
+        background: RailTheme.panel;
         border-top-left-radius: 28px;
         border-bottom-left-radius: 28px;
         // Fixed size, so Slint blurs this shadow once and reuses it while
@@ -302,7 +548,7 @@ export component Rail inherits Rectangle {
                 text: RailData.battery + "%" + (SettingsState.wifi-on ? "  ·  Wi-Fi" : "");
                 font-size: 11px;
                 font-weight: 500;
-                color: #ffffff80;
+                color: RailTheme.ink-muted;
                 overflow: elide;
             }
         }
@@ -312,7 +558,7 @@ export component Rail inherits Rectangle {
             y: 52px; width: parent.width; height: 54px;
             shown: root.shown; order: 1; rise: 0px; slide-x: 10px;
             RailButton {
-                x: 8px;
+                x: 20px;
                 y: 2px;
                 width: 50px;
                 height: 50px;
@@ -335,7 +581,7 @@ export component Rail inherits Rectangle {
                 }
             }
             RailButton {
-                x: 62px;
+                x: 78px;
                 y: 2px;
                 width: 50px;
                 height: 50px;
@@ -352,7 +598,7 @@ export component Rail inherits Rectangle {
                     viewbox-height: 24;
                     commands: "M3 10l9-7 9 7v11H3z M9 21v-7h6v7";
                     fill: transparent;
-                    stroke: parent.active ? #1c1c1f : Theme.fg;
+                    stroke: parent.active ? RailTheme.chrome-ink : Theme.fg;
                     stroke-width: 2.2px;
                     stroke-line-cap: round;
                     stroke-line-join: round;
@@ -372,7 +618,7 @@ export component Rail inherits Rectangle {
                 clicked => { root.go(Route.settings-wifi); }
             }
             RailShortcut {
-                x: 60px;
+                x: 74px;
                 label: @tr("rail" => "Controls");
                 icon: "M21 4h-7 M10 4H3 M21 12h-9 M8 12H3 M21 20h-5 M12 20H3 M14 2v4 M8 10v4 M16 18v4";
                 on: Shell.route == Route.controls;
@@ -392,7 +638,7 @@ export component Rail inherits Rectangle {
                 clicked => { SettingsState.wifi-on = !SettingsState.wifi-on; }
             }
             RailShortcut {
-                x: 60px;
+                x: 74px;
                 label: @tr("rail" => "Night clock");
                 icon: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z";
                 on: Shell.route == Route.night-clock;
@@ -410,7 +656,7 @@ export component Rail inherits Rectangle {
                 clicked => { root.go(Route.timers); }
             }
             RailShortcut {
-                x: 60px;
+                x: 74px;
                 label: @tr("rail" => "Apps");
                 icon: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z";
                 on: Shell.route == Route.apps;
@@ -421,9 +667,9 @@ export component Rail inherits Rectangle {
         Rectangle {
             x: 20px;
             y: 302px;
-            width: 80px;
+            width: 108px;
             height: 1px;
-            background: #ffffff1f;
+            background: RailTheme.rim;
             opacity: root.shown ? 1 : 0;
         }
 
@@ -432,7 +678,7 @@ export component Rail inherits Rectangle {
             y: 310px; width: parent.width; height: 92px;
             shown: root.shown; order: 5; rise: 0px; slide-x: 10px;
             if root.music-ctx: RailRow {
-                x: 8px;
+                x: 10px;
                 y: 0;
                 height: 44px;
                 label: @tr("rail" => "Queue");
@@ -441,7 +687,7 @@ export component Rail inherits Rectangle {
                 clicked => { root.go(Route.queue); }
             }
             if root.music-ctx: RailRow {
-                x: 8px;
+                x: 10px;
                 y: 48px;
                 height: 44px;
                 label: @tr("rail" => "Lyrics");
@@ -450,7 +696,7 @@ export component Rail inherits Rectangle {
                 clicked => { root.go(Route.lyrics); }
             }
             if !root.music-ctx: RailRow {
-                x: 8px;
+                x: 10px;
                 y: 0;
                 height: 44px;
                 label: @tr("rail" => "Quiet");
@@ -459,7 +705,7 @@ export component Rail inherits Rectangle {
                 clicked => { SettingsState.dnd-on = !SettingsState.dnd-on; }
             }
             if !root.music-ctx: RailRow {
-                x: 8px;
+                x: 10px;
                 y: 48px;
                 height: 44px;
                 label: SettingsState.mic-on ? @tr("rail" => "Mic") : @tr("rail" => "Mic off");
@@ -476,20 +722,20 @@ export component Rail inherits Rectangle {
             y: 408px; width: parent.width; height: 64px;
             shown: root.shown; order: 5; rise: 0px; slide-x: 10px;
             RailButton {
-                x: 8px;
+                x: 10px;
                 y: 0;
-                width: 104px;
+                width: 128px;
                 height: 62px;
                 radius: 31px;
                 active: root.talking;
                 border-width: root.talking ? 0 : 1px;
-                border-color: #ffffff1f;
+                border-color: RailTheme.rim;
                 clicked => {
                     root.close();
                     if Shell.face-state != FaceState.idle { root.cancel(); } else { root.open-face(); }
                 }
                 for i in 2: Rectangle {
-                    x: i == 0 ? 38px : 55px;
+                    x: i == 0 ? 48px : 65px;
                     y: 18px;
                     width: 11px;
                     height: 26px;

@@ -2,7 +2,8 @@ import { Theme } from "../theme.slint";
 import { GlassPanel } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
 
-// Home widget: the running kitchen timer (panel 156x114 at x 508).
+// Home widget: the running kitchen timer. Laid out from the card's own
+// width (144 px small, 288 px wide), not a fixed 156 px panel.
 export component TimerWidget inherits GlassPanel {
     in property <string> label;       // "Pasta"
     in property <string> remaining;   // "12:40"
@@ -18,14 +19,15 @@ export component TimerWidget inherits GlassPanel {
         color: Theme.fg;
     }
     Text {
-        x: 62px; y: 21px; width: 78px;
+        x: 62px; y: 21px; width: root.width - 62px - 16px;
         text: root.label;
+        overflow: elide;
         horizontal-alignment: right;
         font-family: "Inter"; font-size: 15px; font-weight: 500;
         color: Theme.fg-muted;
     }
     Rectangle {
-        x: 18px; y: 92px; width: 120px; height: 3px;
+        x: 18px; y: 92px; width: root.width - 36px; height: 3px;
         border-radius: 2px;
         background: Theme.fg-faint;
         Rectangle {

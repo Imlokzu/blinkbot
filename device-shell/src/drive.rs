@@ -110,10 +110,13 @@ fn parse(line: &str) -> Result<Cmd, String> {
         }
         "go" => {
             let slug = line.split_whitespace().nth(1).ok_or("`go` needs a route slug")?;
+            // Both spellings work: `video-home` (docs, scripts) and
+            // `video_home` (the canonical slug).
+            let normalized = slug.replace('-', "_");
             let route = crate::walk::all_pushed_routes()
                 .iter()
                 .copied()
-                .find(|r| route_slug(*r) == slug)
+                .find(|r| route_slug(*r) == normalized)
                 .ok_or_else(|| format!("unknown route `{slug}`"))?;
             Cmd::Steps { steps: vec![Step::Navigate(route), Step::Wait(700)], shot: Some(format!("go-{slug}")) }
         }

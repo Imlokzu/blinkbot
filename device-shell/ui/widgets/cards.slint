@@ -1,0 +1,127 @@
+// The launcher's three remaining Home widgets: the next alarm, the day, and
+// the shopping list. Same 156x114 glass card as the weather and the timer,
+// so the widget row is one rhythm whatever the owner arranges.
+
+import { Theme } from "../theme.slint";
+import { GlassPanel } from "../glass.slint";
+
+// Next alarm: when it rings and whether it is armed.
+export component AlarmWidget inherits GlassPanel {
+    in property <string> time: "07:00";
+    in property <string> sub: @tr("home" => "Tomorrow");
+    width: 156px;
+    height: 114px;
+
+    Text {
+        x: 18px;
+        y: 16px;
+        text: @tr("home" => "Alarm");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+    }
+    Text {
+        x: 18px;
+        y: 40px;
+        text: root.time;
+        font-family: "Inter";
+        font-size: 34px;
+        font-weight: 300;
+        letter-spacing: -1px;
+        color: Theme.fg;
+    }
+    Text {
+        x: 18px;
+        y: 84px;
+        text: root.sub;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+}
+
+// The day: what is next, so the morning glance answers "what now".
+export component DayWidget inherits GlassPanel {
+    in property <string> eyebrow: @tr("home" => "Today");
+    in property <string> next: "10:30";
+    in property <string> when: @tr("home" => "Standup");
+    width: 156px;
+    height: 114px;
+
+    Text {
+        x: 18px;
+        y: 16px;
+        text: root.eyebrow;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+    Text {
+        x: 18px;
+        y: 40px;
+        width: 120px;
+        text: root.next;
+        font-family: "Inter";
+        font-size: 25px;
+        font-weight: 400;
+        letter-spacing: -0.6px;
+        color: Theme.fg;
+        overflow: elide;
+    }
+    Text {
+        x: 18px;
+        y: 84px;
+        width: 120px;
+        text: root.when;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+}
+
+// The shopping list: how much is left, and the next thing to pick up.
+export component ShoppingWidget inherits GlassPanel {
+    in property <string> next: @tr("home" => "Milk");
+    in property <string> left: @tr("home" => "3 of 8 left");
+    width: 156px;
+    height: 114px;
+
+    Text {
+        x: 18px;
+        y: 16px;
+        text: @tr("home" => "Shopping");
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+    }
+    Text {
+        x: 18px;
+        y: 40px;
+        width: 120px;
+        text: root.next;
+        font-family: "Inter";
+        font-size: 25px;
+        font-weight: 400;
+        letter-spacing: -0.6px;
+        color: Theme.fg;
+        overflow: elide;
+    }
+    Text {
+        x: 18px;
+        y: 84px;
+        text: root.left;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+}

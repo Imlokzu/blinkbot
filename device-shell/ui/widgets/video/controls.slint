@@ -2,7 +2,7 @@ import { Theme } from "../../theme.slint";
 import { Motion } from "../../motion.slint";
 import { VideoIcon, VideoIconKind } from "icon.slint";
 import { VideoAssets } from "assets.slint";
-import { VideoTheme, VideoState } from "state.slint";
+import { VideoTheme, VideoState, SponsorMarkerModel } from "state.slint";
 
 // Dark pill badge on thumbnails (duration, seek feedback). Always dark over media.
 export component VideoBadge inherits Rectangle {
@@ -31,6 +31,8 @@ export component VideoBadge inherits Rectangle {
 // Rounded video thumbnail with optional duration badge and watched progress bar.
 export component VideoThumb inherits Rectangle {
     in property <string> vid;
+    in property <image> img;
+    in property <bool> has-img: false;
     in property <length> radius: 16px;
     in property <string> duration-text: "";
     in property <bool> show-badge: true;
@@ -42,14 +44,19 @@ export component VideoThumb inherits Rectangle {
     background: #111111;
     clip: true;
 
+    // The related and recommended feeds often have no length for a video; a
+    // 0:00 pill would claim one, so the badge stays away until it is known.
+    property <bool> badge-on: root.show-badge && root.duration-text != ""
+        && root.duration-text != "0:00";
+
     Image {
         width: 100%;
         height: 100%;
-        source: VideoAssets.thumb(root.vid);
+        source: root.has-img ? root.img : VideoAssets.thumb(root.vid);
         image-fit: cover;
     }
 
-    if root.show-badge && root.duration-text != "": VideoBadge {
+    if root.badge-on: VideoBadge {
         x: parent.width - 8px - self.width;
         y: parent.height - 32px;
         label: root.duration-text;
@@ -82,9 +89,11 @@ export component VideoThumb inherits Rectangle {
     }
 }
 
-// Circular channel avatar from CC asset directory.
+// Circular channel avatar from downloaded image or CC asset directory.
 export component VideoAvatar inherits Rectangle {
     in property <string> cid;
+    in property <image> img;
+    in property <bool> has-img: false;
     in property <length> size: 36px;
 
     width: root.size;
@@ -96,22 +105,22 @@ export component VideoAvatar inherits Rectangle {
     Image {
         width: 100%;
         height: 100%;
-        source: VideoAssets.avatar(root.cid);
+        source: root.has-img ? root.img : VideoAssets.avatar(root.cid);
         image-fit: cover;
     }
 }
 
 // Circular monogram avatar for profile badge and comment authors.
+// Solid tone with Inter SemiBold initials: a fallback name must look drawn by
+// this app, never like a system font (design review 2).
 export component VideoInitialAvatar inherits Rectangle {
     in property <length> size: 48px;
     in property <string> letter: "Y";
-    in property <color> tone-top: #9a9a98;
-    in property <color> tone-bottom: #4a4a4c;
 
     width: root.size;
     height: root.size;
     border-radius: root.size / 2;
-    background: @linear-gradient(180deg, root.tone-top 0%, root.tone-bottom 100%);
+    background: Theme.dark ? #2a2a2e : #e4e4e7;
 
     Text {
         x: 0;
@@ -124,7 +133,7 @@ export component VideoInitialAvatar inherits Rectangle {
         font-family: "Inter";
         font-size: root.size * 0.42;
         font-weight: 600;
-        color: #ffffff;
+        color: Theme.dark ? #ffffff : #0b0b0c;
     }
 }
 
@@ -133,6 +142,10 @@ export component VideoCard inherits Rectangle {
     in property <length> card-width: 352px;
     in property <string> vid;
     in property <string> cid;
+    in property <image> thumb;
+    in property <bool> has-thumb: false;
+    in property <image> avatar;
+    in property <bool> has-avatar: false;
     in property <string> title;
     in property <string> meta-text;
     in property <string> duration-text;
@@ -153,6 +166,8 @@ export component VideoCard inherits Rectangle {
         height: root.thumb-h;
         radius: 16px;
         vid: root.vid;
+        img: root.thumb;
+        has-img: root.has-thumb;
         duration-text: root.duration-text;
         pressed: root.pressed;
     }
@@ -162,6 +177,8 @@ export component VideoCard inherits Rectangle {
         y: root.thumb-h + 12px;
         size: 36px;
         cid: root.cid;
+        img: root.avatar;
+        has-img: root.has-avatar;
     }
 
     if root.show-meta: Rectangle {
@@ -607,6 +624,7 @@ export component VideoPlayerBar inherits Rectangle {
     in property <bool> muted: false;
     in property <string> speed-label: @tr("video-speed" => "1.0×");
     in property <bool> scrub-active: false;
+    in property <[SponsorMarkerModel]> sponsor-markers;
 
     property <float> p: clamp(root.progress, 0.0, 1.0);
     property <float> b: clamp(root.buffered, 0.0, 1.0);
@@ -729,54 +747,36 @@ export component VideoPlayerBar inherits Rectangle {
         }
     }
 
-    // SponsorBlock skipped segments (0.07..0.11 and 0.71..0.75) drawn as dashed outlines.
+    // SponsorBlock skipped segments drawn dynamically as dashed outlines on the scrubber.
     if root.sponsorblock-on: Rectangle {
-        x: 126px + 330px * 0.07;
-        y: 31px;
-        width: 330px * 0.04;
-        height: 6px;
-        border-radius: 2px;
-        background: #000000;
-        clip: true;
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
 
-        for d in 4: Rectangle {
-            x: d * 4px;
-            y: 0;
-            width: 2px;
-            height: 1px;
-            background: #ffffffb3;
-        }
-        for d in 4: Rectangle {
-            x: d * 4px;
-            y: 5px;
-            width: 2px;
-            height: 1px;
-            background: #ffffffb3;
-        }
-    }
+        for seg in root.sponsor-markers: Rectangle {
+            x: 126px + 330px * clamp(seg.start-frac, 0.0, 1.0);
+            y: 31px;
+            width: max(6px, 330px * clamp(seg.width-frac, 0.0, 1.0));
+            height: 6px;
+            border-radius: 2px;
+            background: #000000;
+            clip: true;
 
-    if root.sponsorblock-on: Rectangle {
-        x: 126px + 330px * 0.71;
-        y: 31px;
-        width: 330px * 0.04;
-        height: 6px;
-        border-radius: 2px;
-        background: #000000;
-        clip: true;
-
-        for d in 4: Rectangle {
-            x: d * 4px;
-            y: 0;
-            width: 2px;
-            height: 1px;
-            background: #ffffffb3;
-        }
-        for d in 4: Rectangle {
-            x: d * 4px;
-            y: 5px;
-            width: 2px;
-            height: 1px;
-            background: #ffffffb3;
+            for d in 8: Rectangle {
+                x: d * 4px;
+                y: 0;
+                width: 2px;
+                height: 1px;
+                background: #ffffffb3;
+            }
+            for d in 8: Rectangle {
+                x: d * 4px;
+                y: 5px;
+                width: 2px;
+                height: 1px;
+                background: #ffffffb3;
+            }
         }
     }
 

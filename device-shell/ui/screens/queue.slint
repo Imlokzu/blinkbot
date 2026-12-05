@@ -21,6 +21,7 @@ export component QueueScreen inherits Rectangle {
     property <int> pos3: 3;
     property <int> pos4: 4;
     property <int> pos5: 5;
+    property <bool> ytm-queue: MusicState.yt-source && MusicState.queue-tracks.length > 0;
     property <int> lifted-item: -1;
     property <bool> rows-entered: true;
 
@@ -77,6 +78,17 @@ export component QueueScreen inherits Rectangle {
     }
 
     function promote-slot(target-slot: int) {
+        if root.ytm-queue {
+            if target-slot >= 0 && target-slot < MusicState.queue-tracks.length && target-slot < 6 {
+                if !Motion.reduced-motion {
+                    root.lifted-item = target-slot;
+                    lift-timer.running = true;
+                }
+                let trk = MusicState.queue-tracks[target-slot];
+                MusicState.play-ytm-track(trk.id, trk.title, trk.artists, trk.album, trk.duration-secs, trk.cover-url);
+            }
+            return;
+        }
         if target-slot > 0 && target-slot < 6 {
             if root.pos0 == target-slot {
                 root.activate-item(0);
@@ -151,6 +163,89 @@ export component QueueScreen inherits Rectangle {
         plate: root.plate;
     }
 
+    for row[i] in MusicState.queue-tracks: Rectangle {
+        property <bool> is-now: row.id == MusicState.current-track-id;
+        property <bool> lifted: root.lifted-item == i;
+
+        visible: root.ytm-queue && i < 6;
+        x: lifted ? 34px : 40px;
+        y: 96px + i * 62px - (lifted ? 1px : 0px);
+        width: lifted ? 732px : 720px;
+        height: lifted ? 58px : 56px;
+        border-radius: 22px;
+        background: lifted ? Theme.fg.with-alpha(0.08) : transparent;
+
+        if !is-now: MusicIcon {
+            x: 10px;
+            y: 18px;
+            width: 20px;
+            height: 20px;
+            kind: MusicIconKind.grip;
+            color: Theme.fg-muted;
+            weight: 1.8px;
+        }
+
+        MusicArt {
+            x: is-now ? 16px : 44px;
+            y: 8px;
+            width: 40px;
+            height: 40px;
+            radius: 10px;
+            cover-id: row.cover-id;
+            has-cover-img: row.has-cover;
+            cover-img: row.cover;
+            depth: false;
+        }
+
+        Text {
+            x: is-now ? 72px : 100px;
+            y: 8px;
+            width: 440px;
+            text: row.title;
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: is-now ? 600 : 400;
+            color: Theme.fg;
+            overflow: elide;
+        }
+
+        Text {
+            x: is-now ? 72px : 100px;
+            y: 31px;
+            width: 440px;
+            text: row.artists;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+
+        if is-now: Text {
+            x: 520px;
+            y: 18px;
+            width: 110px;
+            text: @tr("queue" => "Now");
+            horizontal-alignment: right;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            color: Theme.fg-muted;
+        }
+
+        Text {
+            x: 640px;
+            y: 18px;
+            width: 64px;
+            text: row.duration-secs > 0 ? row.duration-text : "";
+            horizontal-alignment: right;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+    }
+
     for row[i] in [
         { name: @tr("queue" => "Night Tram"), artist: "Solomiia Veres", dur: "3:48", cover: 4 },
         { name: "Paper Wing", artist: "Hanna Koval", dur: "3:36", cover: 8 },
@@ -167,6 +262,8 @@ export component QueueScreen inherits Rectangle {
             : root.pos5;
         property <bool> is-now: slot == 0;
         property <bool> lifted: root.lifted-item == i;
+
+        visible: !root.ytm-queue;
 
         x: lifted ? 34px : 40px;
         y: 96px + slot * 62px - (lifted ? 1px : 0px);

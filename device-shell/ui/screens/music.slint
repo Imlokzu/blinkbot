@@ -1,5 +1,7 @@
 import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
+import { Navigator } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { MusicArt } from "../widgets/music/art.slint";
 import { MusicBackdropScrim, MusicGlassButton } from "../widgets/music/controls.slint";
 import { MiniPlayer } from "../widgets/music/mini-player.slint";
@@ -70,12 +72,35 @@ export component MusicScreen inherits Rectangle {
     }
 
     function tap-continue(idx: int, tx: length) {
+        if MusicState.yt-source {
+            if idx >= 0 && idx < MusicState.ytm-continue.length && idx < 5 && tx < 40px + idx * 148px + 128px {
+                if !Motion.reduced-motion {
+                    root.pressed-continue = idx;
+                    press-timer.running = true;
+                }
+                let trk = MusicState.ytm-continue[idx];
+                MusicState.play-ytm-track(trk.id, trk.title, trk.artists, trk.album, trk.duration-secs, trk.cover-url);
+            }
+            return;
+        }
         if idx >= 0 && idx < 5 && tx < 40px + idx * 148px + 128px {
             flash-continue(idx);
         }
     }
 
     function tap-mix(idx: int, tx: length) {
+        if MusicState.yt-source {
+            if idx >= 0 && idx < MusicState.ytm-mixes.length && idx < 5 && tx < 40px + idx * 148px + 128px {
+                if !Motion.reduced-motion {
+                    root.pressed-mix = idx;
+                    press-timer.running = true;
+                }
+                let mix = MusicState.ytm-mixes[idx];
+                MusicState.open-ytm-album(mix.id, mix.is-playlist, mix.title, mix.subtitle, mix.cover-url);
+                Navigator.go(Route.album);
+            }
+            return;
+        }
         if idx >= 0 && idx < 5 && tx < 40px + idx * 148px + 128px {
             flash-mix(idx);
         }
@@ -86,8 +111,19 @@ export component MusicScreen inherits Rectangle {
         scrim-alpha: 0.55;
     }
 
-    Text {
+    // YouTube Music's own logo, because this client runs on it: the one
+    // place the real service is named on every music screen.
+    Image {
         x: 40px;
+        y: 30px;
+        width: 44px;
+        height: 44px;
+        source: @image-url("../assets/app-icons/youtube-music.png");
+        image-fit: fill;
+    }
+
+    Text {
+        x: 96px;
         y: 34px;
         text: @tr("music" => "Music");
         font-family: "Inter";
@@ -106,7 +142,7 @@ export component MusicScreen inherits Rectangle {
         icon: MusicIconKind.music;
         label: @tr("music" => "YT Music");
         font-size: 15px;
-        active: root.yt-only;
+        active: MusicState.yt-source;
     }
 
     search-btn := MusicGlassButton {
@@ -120,9 +156,14 @@ export component MusicScreen inherits Rectangle {
 
     property <length> scroll-top: 82px;
     property <length> mini-player-h: 60px;
+    // With nothing played there is no mini player: the mixes row is then the
+    // last thing on the page instead of running under empty space.
+    property <bool> has-now-playing: MusicState.track-title != "";
+    property <length> scroll-bottom-reserve: root.has-now-playing
+        ? root.mini-player-h + root.mini-player-bottom + root.mini-player-gap
+        : 12px;
     property <length> mini-player-bottom: 16px;
     property <length> mini-player-gap: Theme.gap;
-    property <length> scroll-bottom-reserve: root.mini-player-h + root.mini-player-bottom + root.mini-player-gap;
     property <length> scroll-h: Theme.design-h - root.scroll-top - root.scroll-bottom-reserve;
 
     function tap-content(tx: length, sy: length) {
@@ -154,6 +195,82 @@ export component MusicScreen inherits Rectangle {
             color: Theme.fg-muted;
         }
 
+        if MusicState.yt-source && MusicState.ytm-loading && MusicState.ytm-continue.length == 0: Text {
+            x: 40px;
+            y: 96px;
+            width: 720px;
+            text: @tr("music" => "Loading YouTube Music...");
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+
+        if MusicState.yt-source && !MusicState.ytm-loading && MusicState.ytm-continue.length == 0: Text {
+            x: 40px;
+            y: 96px;
+            width: 720px;
+            text: MusicState.ytm-status != "" ? MusicState.ytm-status : @tr("music" => "Tap Search to explore YouTube Music.");
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+
+        for item[i] in MusicState.ytm-continue: Rectangle {
+            visible: MusicState.yt-source && i < 5;
+            x: 40px + i * 148px;
+            y: 34px;
+            width: 128px;
+            height: 184px;
+
+            MusicArt {
+                x: 0;
+                y: 0;
+                width: 128px;
+                height: 128px;
+                radius: 22px;
+                cover-id: item.cover-id;
+                has-cover-img: item.has-cover;
+                cover-img: item.cover;
+                depth: true;
+            }
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: 128px;
+                height: 128px;
+                border-radius: 22px;
+                background: root.pressed-continue == i ? Theme.fg.with-alpha(0.18) : transparent;
+                animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+            }
+
+            Text {
+                x: 0;
+                y: 138px;
+                width: 128px;
+                text: item.title;
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: 600;
+                color: Theme.fg;
+                overflow: elide;
+            }
+
+            Text {
+                x: 0;
+                y: 160px;
+                width: 128px;
+                text: item.artists;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+        }
+
         for item[i] in [
             { name: @tr("music" => "Night Tram"), sub: "Solomiia Veres", cover: 4 },
             { name: "Amber & Felt", sub: "Marek Sadowski", cover: 1 },
@@ -161,6 +278,7 @@ export component MusicScreen inherits Rectangle {
             { name: "Moss & Cedar", sub: "Taras Levytsky", cover: 7 },
             { name: "Lighter Than Air", sub: "Hanna Koval", cover: 8 },
         ]: Rectangle {
+            visible: !MusicState.yt-source;
             x: 40px + i * 148px;
             y: 34px;
             width: 128px;
@@ -222,6 +340,36 @@ export component MusicScreen inherits Rectangle {
             color: Theme.fg-muted;
         }
 
+        for mix[i] in MusicState.ytm-mixes: Rectangle {
+            visible: MusicState.yt-source && i < 5;
+            x: 40px + i * 148px;
+            y: 258px;
+            width: 128px;
+            height: 128px;
+
+            MusicArt {
+                x: 0;
+                y: 0;
+                width: 128px;
+                height: 128px;
+                radius: 22px;
+                cover-id: mix.cover-id;
+                has-cover-img: mix.has-cover;
+                cover-img: mix.cover;
+                depth: true;
+            }
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: 128px;
+                height: 128px;
+                border-radius: 22px;
+                background: root.pressed-mix == i ? Theme.fg.with-alpha(0.18) : transparent;
+                animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+            }
+        }
+
         for mix[i] in [
             { cover: 3 },
             { cover: 5 },
@@ -229,6 +377,7 @@ export component MusicScreen inherits Rectangle {
             { cover: 1 },
             { cover: 2 },
         ]: Rectangle {
+            visible: !MusicState.yt-source;
             x: 40px + i * 148px;
             y: 258px;
             width: 128px;
@@ -256,31 +405,41 @@ export component MusicScreen inherits Rectangle {
         }
     }
 
+    // Nothing is played at start: the mini player appears with the first real
+    // track (YouTube Music or the sample catalog) and stays one tap away after.
     mini := MiniPlayer {
         x: 40px;
         y: 404px;
+        visible: MusicState.track-title != "";
         plate: root.plate;
         title: MusicState.track-title;
         artist: MusicState.track-artist;
         progress: MusicState.progress;
         playing: MusicState.playing;
         cover-id: MusicState.cover-id;
+        has-cover-img: MusicState.yt-source && MusicState.has-current-cover;
+        cover-img: MusicState.current-cover;
     }
 
     public function tapped(x: length, y: length) {
-        if x >= 40px && x < 760px && y >= 404px && y < 464px {
+        if x >= 40px && x < 760px && y >= 404px && y < 464px && MusicState.track-title != "" {
             if x >= 632px && x < 692px {
                 mini.trigger-play-morph();
                 MusicState.toggle-play();
             } else if x >= 692px && x < 760px {
                 mini.trigger-next-pulse();
                 MusicState.step-track(1);
+            } else {
+                Navigator.go(Route.now_playing);
             }
         } else if x >= 560px && x < 712px && y >= 24px && y < 78px {
             yt-btn.pulse();
-            root.yt-only = !root.yt-only;
+            MusicState.yt-source = !MusicState.yt-source;
+            root.yt-only = MusicState.yt-source;
+            MusicState.toggle-yt-source(MusicState.yt-source);
         } else if x >= 716px && x < 760px && y >= 24px && y < 78px {
             search-btn.pulse();
+            Navigator.go(Route.music_search);
         } else if y >= root.scroll-top && y < root.scroll-top + root.scroll-h && x >= 40px && x < 760px {
             tap-content(x, y - root.scroll-top - scroll-view.content-y);
         }

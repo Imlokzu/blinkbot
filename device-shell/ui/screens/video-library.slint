@@ -1,18 +1,24 @@
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
-import { Shell } from "../shell.slint";
+import { Shell, Navigator } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { VideoTheme, VideoState } from "../widgets/video/state.slint";
-import { VideoThumb } from "../widgets/video/controls.slint";
+import { VideoFlatButton, VideoThumb } from "../widgets/video/controls.slint";
 
 // Screen 21, Video library: design/device-ui/screens/dark-21-video-library.webp.
-// Flat surfaces; coordinates match build_prototypes.py video_library().
+// Flat surfaces; wired to watch history & playlists (cookies) with local fallback.
 export component VideoLibraryScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
     property <int> pressed-continue: -1;
     property <int> pressed-playlist: -1;
+
+    changed visible => {
+        if self.visible {
+            VideoState.load-library();
+        }
+    }
 
     press-timer := Timer {
         interval: 90ms;
@@ -25,25 +31,19 @@ export component VideoLibraryScreen inherits Rectangle {
     }
 
     function tap-continue(idx: int) {
-        if idx >= 0 && idx < 4 {
+        if idx >= 0 && idx < VideoState.library-continue.length && idx < 4 {
             if !Motion.reduced-motion {
                 root.pressed-continue = idx;
                 press-timer.running = true;
             }
-            if idx == 0 {
-                VideoState.select-player-video("tCY7p6dVAGE", "impl Rust: One Billion Row Challenge", "Jon Gjengset", 38217);
-            } else if idx == 1 {
-                VideoState.select-player-video("E7r0wUHrgjM", "Lecture 09: Memories and Consciousness", "caltech", 3355);
-            } else if idx == 2 {
-                VideoState.select-player-video("xpfGkudyhhE", "New Budget Espresso King!? - HiBrew H13 Review", "Tech Dunk and HiBREW Coffee", 739);
-            } else {
-                VideoState.select-player-video("E-b1-2OJu-g", "Smooth Piano Jazz Relaxing Music at Cofee Shop", "Harmony Jazz Relax", 1810);
-            }
+            let item = VideoState.library-continue[idx];
+            VideoState.open-video(item.vid, item.cid, item.title, item.channel, item.duration-secs, item.thumb-url);
+            Navigator.go(Route.video_watch);
         }
     }
 
     function tap-playlist(idx: int) {
-        if idx >= 0 && idx < 3 {
+        if idx >= 0 && idx < VideoState.library-playlists.length && idx < 3 {
             if !Motion.reduced-motion {
                 root.pressed-playlist = idx;
                 press-timer.running = true;
@@ -56,8 +56,8 @@ export component VideoLibraryScreen inherits Rectangle {
     Reveal {
         x: 40px;
         y: 30px;
-        width: 200px;
-        height: 40px;
+        width: 720px;
+        height: 44px;
         shown: Shell.on-screen(Route.video_library);
         order: 0;
 
@@ -70,6 +70,16 @@ export component VideoLibraryScreen inherits Rectangle {
             font-weight: 600;
             letter-spacing: -1.2px;
             color: Theme.fg;
+        }
+
+        if !VideoState.library-signed-in: VideoFlatButton {
+            x: 460px;
+            y: 0;
+            width: 260px;
+            height: 44px;
+            has-icon: false;
+            font-size: 15px;
+            label: @tr("video-library" => "Add cookies in Accounts");
         }
     }
 
@@ -92,12 +102,19 @@ export component VideoLibraryScreen inherits Rectangle {
             color: Theme.fg-muted;
         }
 
-        for item[i] in [
-            { vid: "tCY7p6dVAGE", title: "impl Rust: One Billion Row Challenge", dur: "10:36:57", prog: 0.42 },
-            { vid: "E7r0wUHrgjM", title: "Lecture 09: Memories and Consciousness", dur: "55:55", prog: 0.77 },
-            { vid: "xpfGkudyhhE", title: "New Budget Espresso King!? - HiBrew H13 Review", dur: "12:19", prog: 0.20 },
-            { vid: "E-b1-2OJu-g", title: "Smooth Piano Jazz Relaxing Music at Cofee Shop", dur: "30:10", prog: 0.60 },
-        ]: Rectangle {
+        if VideoState.library-continue.length == 0: Text {
+            x: 0;
+            y: 52px;
+            width: 720px;
+            text: @tr("video-library" => "Videos you watch will appear here.");
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 400;
+            color: Theme.fg-muted;
+        }
+
+        for item[i] in VideoState.library-continue: Rectangle {
+            visible: i < 4;
             x: i * 184px;
             y: 28px;
             width: 168px;
@@ -112,9 +129,11 @@ export component VideoLibraryScreen inherits Rectangle {
                 height: 94px;
                 radius: 14px;
                 vid: item.vid;
-                duration-text: item.dur;
-                has-progress: true;
-                progress: item.prog;
+                has-img: item.has-thumb;
+                img: item.thumb;
+                duration-text: item.duration;
+                has-progress: item.progress > 0.0;
+                progress: item.progress;
                 pressed: root.pressed-continue == i;
             }
 
@@ -151,11 +170,21 @@ export component VideoLibraryScreen inherits Rectangle {
             color: Theme.fg-muted;
         }
 
-        for pl[i] in [
-            { name: @tr("video-library" => "Watch later"), count: @tr("video-library" => "12 videos"), vid: "pEK4Xjxs2Bg" },
-            { name: @tr("video-library" => "Liked"), count: @tr("video-library" => "230 videos"), vid: "t5-NlTpmOhw" },
-            { name: @tr("video-library" => "For bot: tonight"), count: @tr("video-library" => "8 videos"), vid: "L2B_g3Y505s" },
-        ]: Rectangle {
+        if VideoState.library-playlists.length == 0: Text {
+            x: 0;
+            y: 44px;
+            width: 720px;
+            text: VideoState.library-signed-in
+                ? @tr("video-library" => "No playlists found.")
+                : @tr("video-library" => "Sign in with cookies.txt in Settings > Accounts to sync playlists.");
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 400;
+            color: Theme.fg-muted;
+        }
+
+        for pl[i] in VideoState.library-playlists: Rectangle {
+            visible: i < 3;
             x: i * 248px;
             y: 26px;
             width: 224px;
@@ -187,7 +216,9 @@ export component VideoLibraryScreen inherits Rectangle {
                 width: 224px;
                 height: 116px;
                 radius: 14px;
-                vid: pl.vid;
+                vid: pl.pid;
+                has-img: pl.has-thumb;
+                img: pl.thumb;
                 show-badge: false;
                 pressed: root.pressed-playlist == i;
             }
@@ -196,7 +227,7 @@ export component VideoLibraryScreen inherits Rectangle {
                 x: 0;
                 y: 136px;
                 width: 144px;
-                text: pl.name;
+                text: pl.title;
                 font-family: "Inter";
                 font-size: 15px;
                 font-weight: 600;
@@ -208,7 +239,7 @@ export component VideoLibraryScreen inherits Rectangle {
                 x: 144px;
                 y: 136px;
                 width: 80px;
-                text: pl.count;
+                text: pl.count-text;
                 horizontal-alignment: right;
                 font-family: "Inter";
                 font-size: 15px;
@@ -219,7 +250,9 @@ export component VideoLibraryScreen inherits Rectangle {
     }
 
     public function tapped(x: length, y: length) {
-        if y >= 116px && y < 242px && x >= 40px && x < 760px {
+        if !VideoState.library-signed-in && x >= 500px && x < 760px && y >= 30px && y < 74px {
+            Navigator.go(Route.settings_accounts);
+        } else if y >= 116px && y < 242px && x >= 40px && x < 760px {
             tap-continue(floor((x - 40px) / 184px));
         } else if y >= 296px && y < 454px && x >= 40px && x < 760px {
             tap-playlist(floor((x - 40px) / 248px));

@@ -1,5 +1,5 @@
 import { Theme } from "../../theme.slint";
-import { Motion } from "../../motion.slint";
+import { Motion, Reveal } from "../../motion.slint";
 import { GlassPanel } from "../../glass.slint";
 import { MusicBackdropScrim } from "../music/controls.slint";
 import { SettingsIcon, SettingsIconKind } from "icon.slint";
@@ -152,100 +152,96 @@ export component SettingsShell inherits Rectangle {
         width: 454px;
         height: 480px;
 
-        Rectangle {
-            x: root.current-section == 0 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+        // The pane enters with a fade + 10 px nudge and leaves at once. Two
+        // panes must never be on screen together: the rows are glass, and a
+        // half-faded outgoing pane behind them showed through as a white
+        // flash over the first row (the Wi-Fi row's glass) on every switch.
+        Reveal {
+            x: 0;
             y: 0;
             width: 444px;
             height: 480px;
-            opacity: root.current-section == 0 ? 1.0 : 0.0;
-            visible: self.opacity > 0.01;
-            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
-            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
-            pane0 := SettingsWifiPane { plate: root.plate; }
+            shown: root.current-section == 0;
+            slide-x: 10px;
+            rise: 0px;
+            pane0 := SettingsWifiPane { width: 444px; height: 480px; plate: root.plate; }
         }
 
-        Rectangle {
-            x: root.current-section == 1 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+        Reveal {
+            x: 0;
             y: 0;
             width: 444px;
             height: 480px;
-            opacity: root.current-section == 1 ? 1.0 : 0.0;
-            visible: self.opacity > 0.01;
-            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
-            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
-            pane1 := SettingsSoundPane { plate: root.plate; }
+            shown: root.current-section == 1;
+            slide-x: 10px;
+            rise: 0px;
+            pane1 := SettingsSoundPane { width: 444px; height: 480px; plate: root.plate; }
         }
 
-        Rectangle {
-            x: root.current-section == 2 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+        Reveal {
+            x: 0;
             y: 0;
             width: 444px;
             height: 480px;
-            opacity: root.current-section == 2 ? 1.0 : 0.0;
-            visible: self.opacity > 0.01;
-            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
-            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
-            pane2 := SettingsDisplayPane { plate: root.plate; }
+            shown: root.current-section == 2;
+            slide-x: 10px;
+            rise: 0px;
+            pane2 := SettingsDisplayPane { width: 444px; height: 480px; plate: root.plate; }
         }
 
-        Rectangle {
-            x: root.current-section == 3 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+        Reveal {
+            x: 0;
             y: 0;
             width: 444px;
             height: 480px;
-            opacity: root.current-section == 3 ? 1.0 : 0.0;
-            visible: self.opacity > 0.01;
-            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
-            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
-            pane3 := SettingsVoicePane { plate: root.plate; }
+            shown: root.current-section == 3;
+            slide-x: 10px;
+            rise: 0px;
+            pane3 := SettingsVoicePane { width: 444px; height: 480px; plate: root.plate; }
         }
 
-        Rectangle {
-            x: root.current-section == 4 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+        Reveal {
+            x: 0;
             y: 0;
             width: 444px;
             height: 480px;
-            opacity: root.current-section == 4 ? 1.0 : 0.0;
-            visible: self.opacity > 0.01;
-            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
-            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
-            pane4 := SettingsPrivacyPane { plate: root.plate; }
+            shown: root.current-section == 4;
+            slide-x: 10px;
+            rise: 0px;
+            pane4 := SettingsPrivacyPane { width: 444px; height: 480px; plate: root.plate; }
         }
 
-        Rectangle {
-            x: root.current-section == 5 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+        Reveal {
+            x: 0;
             y: 0;
             width: 444px;
             height: 480px;
-            opacity: root.current-section == 5 ? 1.0 : 0.0;
-            visible: self.opacity > 0.01;
-            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
-            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
-            pane5 := SettingsAccountsPane { plate: root.plate; }
+            shown: root.current-section == 5;
+            slide-x: 10px;
+            rise: 0px;
+            pane5 := SettingsAccountsPane { width: 444px; height: 480px; plate: root.plate; }
         }
 
-        Rectangle {
-            x: root.current-section == 6 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+        Reveal {
+            x: 0;
             y: 0;
             width: 444px;
             height: 480px;
-            opacity: root.current-section == 6 ? 1.0 : 0.0;
-            visible: self.opacity > 0.01;
-            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
-            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
-            pane6 := SettingsVideoPane { plate: root.plate; }
+            shown: root.current-section == 6;
+            slide-x: 10px;
+            rise: 0px;
+            pane6 := SettingsVideoPane { width: 444px; height: 480px; plate: root.plate; }
         }
 
-        Rectangle {
-            x: root.current-section == 7 ? 0px : (Motion.reduced-motion ? 0px : 10px);
+        Reveal {
+            x: 0;
             y: 0;
             width: 444px;
             height: 480px;
-            opacity: root.current-section == 7 ? 1.0 : 0.0;
-            visible: self.opacity > 0.01;
-            animate x { duration: Motion.snappy; easing: Motion.ease-standard; }
-            animate opacity { duration: Motion.snappy; easing: Motion.ease-standard; }
-            pane7 := SettingsAboutPane { plate: root.plate; }
+            shown: root.current-section == 7;
+            slide-x: 10px;
+            rise: 0px;
+            pane7 := SettingsAboutPane { width: 444px; height: 480px; plate: root.plate; }
         }
     }
 
@@ -276,9 +272,9 @@ export component SettingsShell inherits Rectangle {
         }
         if SettingsState.pair-account >= 0 && root.current-section == 5 {
             if x >= 408px && x < 552px && y >= 344px && y < 390px {
-                if SettingsState.pair-account == 0 { SettingsState.yt-connected = true; }
-                else if SettingsState.pair-account == 1 { SettingsState.ytm-connected = true; }
-                else if SettingsState.pair-account == 2 { SettingsState.tg-connected = true; }
+                if SettingsState.pair-account == 0 || SettingsState.pair-account == 1 {
+                    SettingsState.reload-yt-cookies();
+                } else if SettingsState.pair-account == 2 { SettingsState.tg-connected = true; }
                 else if SettingsState.pair-account == 3 { SettingsState.cal-connected = true; }
                 else if SettingsState.pair-account == 4 { SettingsState.phone-connected = true; }
                 SettingsState.pair-account = -1;

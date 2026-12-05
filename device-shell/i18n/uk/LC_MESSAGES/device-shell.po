@@ -201,7 +201,7 @@ msgstr "Без звуку"
 
 msgctxt "controls"
 msgid "Night mode"
-msgstr "Нічний режим"
+msgstr "Нічний"
 
 msgctxt "controls"
 msgid "Off"
@@ -2212,7 +2212,7 @@ msgstr "та сьогодні поле належить нам."
 # --- rail (shortcuts, motion pass) ---
 msgctxt "rail"
 msgid "Settings"
-msgstr "Параметри"
+msgstr "Налаштування"
 
 msgctxt "rail"
 msgid "Controls"
@@ -2233,3 +2233,495 @@ msgstr "Таймери"
 msgctxt "rail"
 msgid "Apps"
 msgstr "Програми"
+
+# --- launcher, the always-open dock, the real services (2026-12) ---
+
+msgctxt "launcher"
+msgid "Music"
+msgstr "Музика"
+
+msgctxt "launcher"
+msgid "Weather"
+msgstr "Погода"
+
+msgctxt "launcher"
+msgid "Timer"
+msgstr "Таймер"
+
+msgctxt "launcher"
+msgid "Alarm"
+msgstr "Будильник"
+
+msgctxt "launcher"
+msgid "Face"
+msgstr "Обличчя"
+
+msgctxt "launcher"
+msgid "Day"
+msgstr "День"
+
+msgctxt "launcher"
+msgid "Shopping"
+msgstr "Покупки"
+
+msgctxt "launcher"
+msgid "Clock"
+msgstr "Годинник"
+
+msgctxt "launcher"
+msgid "Background"
+msgstr "Фон"
+
+msgctxt "launcher"
+msgid "Widgets"
+msgstr "Віджети"
+
+msgctxt "launcher"
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgctxt "launcher"
+msgid "Done"
+msgstr "Готово"
+
+msgctxt "launcher"
+msgid "Metal"
+msgstr "Метал"
+
+msgctxt "launcher"
+msgid "Thin"
+msgstr "Тонкий"
+
+msgctxt "launcher"
+msgid "Bold"
+msgstr "Жирний"
+
+msgctxt "launcher"
+msgid "Mono"
+msgstr "Моно"
+
+msgctxt "launcher"
+msgid "Analog"
+msgstr "Аналог"
+
+msgctxt "launcher"
+msgid "Stacked"
+msgstr "Яруси"
+
+msgctxt "launcher"
+msgid "Mountains"
+msgstr "Гори"
+
+msgctxt "launcher"
+msgid "Dusk"
+msgstr "Сутінки"
+
+msgctxt "launcher"
+msgid "Dawn"
+msgstr "Світанок"
+
+msgctxt "launcher"
+msgid "Aurora"
+msgstr "Полярне сяйво"
+
+msgctxt "launcher"
+msgid "Fog"
+msgstr "Туман"
+
+msgctxt "launcher"
+msgid "Night"
+msgstr "Ніч"
+
+msgctxt "launcher"
+msgid "Deep"
+msgstr "Глибина"
+
+msgctxt "launcher"
+msgid "Soft"
+msgstr "М'який"
+
+msgctxt "launcher"
+msgid "Own"
+msgstr "Свій"
+
+msgctxt "launcher"
+msgid "wide"
+msgstr "широкий"
+
+msgctxt "launcher"
+msgid "Pick a widget to move it, resize it or remove it"
+msgstr "Обери віджет, щоб пересунути, змінити розмір або прибрати"
+
+msgctxt "launcher"
+msgid "Tap a clock or a background to preview it here"
+msgstr "Торкнись годинника чи фону, щоб побачити його тут"
+
+
+msgctxt "settings-display"
+msgid "Panel always open"
+msgstr "Панель завжди відкрита"
+
+msgctxt "settings-display"
+msgid "Clock, Back and Home on the right"
+msgstr "Годинник, назад і додому праворуч"
+
+
+msgctxt "home"
+msgid "Alarm"
+msgstr "Будильник"
+
+msgctxt "home"
+msgid "Tomorrow"
+msgstr "Завтра"
+
+msgctxt "home"
+msgid "Today"
+msgstr "Сьогодні"
+
+msgctxt "home"
+msgid "Standup"
+msgstr "Планерка"
+
+msgctxt "home"
+msgid "Milk"
+msgstr "Молоко"
+
+msgctxt "home"
+msgid "3 of 8 left"
+msgstr "3 з 8 лишилось"
+
+msgctxt "home"
+msgid "Shopping"
+msgstr "Покупки"
+
+
+msgctxt "apps"
+msgid "YouTube"
+msgstr "YouTube"
+
+msgctxt "apps"
+msgid "YouTube Music"
+msgstr "YouTube Music"
+
+msgctxt "apps"
+msgid "Telegram"
+msgstr "Telegram"
+
+msgctxt "apps"
+msgid "Spotify"
+msgstr "Spotify"
+
+msgctxt "apps"
+msgid "This app has no screen yet"
+msgstr "Цей застосунок ще без екрана"
+
+
+msgctxt "store"
+msgid "YouTube Music"
+msgstr "YouTube Music"
+
+msgctxt "store"
+msgid "YouTube"
+msgstr "YouTube"
+
+msgctxt "store"
+msgid "Spotify"
+msgstr "Spotify"
+
+msgctxt "store"
+msgid "Telegram"
+msgstr "Telegram"
+
+msgctxt "store"
+msgid "Video"
+msgstr "Відео"
+
+msgctxt "store"
+msgid "Messages"
+msgstr "Повідомлення"
+
+msgctxt "store"
+msgid "Mixes, playlists and the bot's own picks — every music screen runs on it."
+msgstr "Мікси, плейлисти й добірки бота — на ньому працює кожен музичний екран."
+
+
+msgctxt "controls"
+msgid "Tap a slider to set brightness or volume"
+msgstr "Торкнись смуги, щоб задати яскравість чи гучність"
+
+msgctxt "launcher"
+msgid "Segment"
+msgstr "Сегменти"
+
+msgctxt "launcher"
+msgid "Italic"
+msgstr "Курсив"
+
+msgctxt "launcher"
+msgid "Station"
+msgstr "Станція"
+
+msgctxt "launcher"
+msgid "Duo"
+msgstr "Дует"
+
+msgctxt "launcher"
+msgid "Dots"
+msgstr "Крапки"
+
+msgctxt "launcher"
+msgid "Flip"
+msgstr "Перекидний"
+
+msgctxt "launcher"
+msgid "Swiss"
+msgstr "Вокзальний"
+
+msgctxt "launcher"
+msgid "Ridges"
+msgstr "Хребти"
+
+msgctxt "launcher"
+msgid "Lake"
+msgstr "Озеро"
+
+msgctxt "launcher"
+msgid "Dunes"
+msgstr "Дюни"
+
+msgctxt "launcher"
+msgid "Mist"
+msgstr "Імла"
+
+msgctxt "launcher"
+msgid "Sea"
+msgstr "Море"
+
+# --- youtube & keyboard ---
+msgctxt "apps"
+msgid "Video"
+msgstr "Відео"
+
+msgctxt "keyboard"
+msgid "Type to search..."
+msgstr "Введіть запит..."
+
+msgctxt "keyboard"
+msgid "Search"
+msgstr "Шукати"
+
+msgctxt "keyboard"
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgctxt "keyboard"
+msgid "Space"
+msgstr "Пробіл"
+
+msgctxt "lyrics"
+msgid "Loading lyrics..."
+msgstr "Завантаження тексту..."
+
+msgctxt "lyrics"
+msgid "No lyrics available"
+msgstr "Текст пісні недоступний"
+
+msgctxt "music-search"
+msgid "Search YouTube Music..."
+msgstr "Пошук у YouTube Music..."
+
+msgctxt "music-search"
+msgid "No results"
+msgstr "Нічого не знайдено"
+
+msgctxt "music-search"
+msgid "Searching..."
+msgstr "Пошук..."
+
+msgctxt "music-search"
+msgid "ALBUMS & PLAYLISTS"
+msgstr "АЛЬБОМИ ТА СПИСКИ"
+
+msgctxt "music"
+msgid "Loading YouTube Music..."
+msgstr "Завантаження YouTube Music..."
+
+msgctxt "music"
+msgid "Tap Search to explore YouTube Music."
+msgstr "Натисніть Пошук для YouTube Music."
+
+msgctxt "now-playing"
+msgid "mpv missing"
+msgstr "mpv відсутній"
+
+msgctxt "video-channel"
+msgid "No channel description."
+msgstr "Опис каналу відсутній."
+
+msgctxt "video-comments"
+msgid "No description."
+msgstr "Опис відсутній."
+
+msgctxt "video-comments"
+msgid "Loading comments..."
+msgstr "Завантаження коментарів..."
+
+msgctxt "video-comments"
+msgid "No comments loaded."
+msgstr "Коментарів не завантажено."
+
+msgctxt "video-home"
+msgid "Loading videos..."
+msgstr "Завантаження відео..."
+
+msgctxt "video-home"
+msgid "No videos loaded yet."
+msgstr "Відео ще не завантажено."
+
+msgctxt "video-home"
+msgid "Retry"
+msgstr "Повторити"
+
+msgctxt "video-home"
+msgid "Subs"
+msgstr "Підписки"
+
+msgctxt "video-home"
+msgid "Library"
+msgstr "Бібліотека"
+
+msgctxt "video-library"
+msgid "Add cookies in Accounts"
+msgstr "Додайте cookies в Акаунтах"
+
+msgctxt "video-library"
+msgid "Videos you watch will appear here."
+msgstr "Переглянуті відео з’являться тут."
+
+msgctxt "video-library"
+msgid "No playlists found."
+msgstr "Списки відтворення не знайдено."
+
+msgctxt "video-library"
+msgid "Sign in with cookies.txt in Settings > Accounts to sync playlists."
+msgstr "Увійдіть через cookies.txt у Параметри > Акаунти, щоб синхронізувати списки."
+
+msgctxt "video-player"
+msgid "mpv missing — audio/video backend unavailable"
+msgstr "mpv відсутній — відтворення недоступне"
+
+msgctxt "video-player"
+msgid "Audio only"
+msgstr "Лише аудіо"
+
+msgctxt "video-search"
+msgid "Search YouTube..."
+msgstr "Пошук на YouTube..."
+
+msgctxt "video-search"
+msgid "Searching..."
+msgstr "Пошук..."
+
+msgctxt "video-search"
+msgid "4K UHD"
+msgstr "4K UHD"
+
+msgctxt "video-subs"
+msgid "Sign in with YouTube cookies"
+msgstr "Увійдіть через YouTube cookies"
+
+msgctxt "video-subs"
+msgid "Save cookies.txt to ~/.config/blink/youtube/cookies.txt to load your subscriptions and history."
+msgstr "Збережіть cookies.txt у ~/.config/blink/youtube/cookies.txt, щоб завантажити підписки й історію."
+
+msgctxt "video-subs"
+msgid "Open Settings > Accounts"
+msgstr "Відкрити Параметри > Акаунти"
+
+msgctxt "video-subs"
+msgid "LOADING..."
+msgstr "ЗАВАНТАЖЕННЯ..."
+
+msgctxt "video-summary"
+msgid "No description available for this video."
+msgstr "Опис для цього відео відсутній."
+
+msgctxt "video-summary"
+msgid "Compact"
+msgstr "Стисло"
+
+msgctxt "video-summary"
+msgid "Chapters"
+msgstr "Розділи"
+
+msgctxt "video-summary"
+msgid "Up next"
+msgstr "Далі"
+
+msgctxt "video-summary"
+msgid "No chapters found."
+msgstr "Розділи відсутні."
+
+msgctxt "video-watch"
+msgid "Summary"
+msgstr "Огляд"
+
+msgctxt "video-watch"
+msgid "Loading related videos..."
+msgstr "Завантаження схожих відео..."
+
+msgctxt "settings-accounts"
+msgid "COOKIES FILE · NO PASSWORDS"
+msgstr "ФАЙЛ COOKIES · БЕЗ ПАРОЛІВ"
+
+msgctxt "settings-accounts"
+msgid "Export Netscape cookies.txt from a logged-in browser and save with chmod 0600 to ~/.config/blink/youtube/cookies.txt."
+msgstr "Експортуйте cookies.txt у форматі Netscape з браузера та збережіть із правами chmod 0600 у ~/.config/blink/youtube/cookies.txt."
+
+msgctxt "settings-accounts"
+msgid "Check"
+msgstr "Перевірити"
+
+msgctxt "settings-accounts"
+msgid "Signed in via cookies.txt"
+msgstr "Вхід через cookies.txt"
+
+msgctxt "settings-accounts"
+msgid "Not signed in · add cookies.txt"
+msgstr "Немає входу · додайте cookies.txt"
+
+msgctxt "settings-accounts"
+msgid "Cookies"
+msgstr "Cookies"
+
+
+# --- youtube client: real data states ---
+msgctxt "album"
+msgid "Album"
+msgstr "Альбом"
+
+msgctxt "album"
+msgid "Open a mix or a search result to see an album."
+msgstr "Відкрийте мікс або результат пошуку, щоб побачити альбом."
+
+msgctxt "music-search"
+msgid "Nothing found. Try another artist or song."
+msgstr "Нічого не знайдено. Спробуйте іншого виконавця чи пісню."
+
+
+# --- design review: header sheet, player, watch actions ---
+msgctxt "video-home"
+msgid "Video settings"
+msgstr "Налаштування відео"
+
+msgctxt "video-home"
+msgid "MY YOUTUBE"
+msgstr "МІЙ YOUTUBE"
+
+msgctxt "video-player"
+msgid "Can't play this video"
+msgstr "Не вдається відтворити відео"
+
+msgctxt "video-player"
+msgid "Try again"
+msgstr "Ще раз"

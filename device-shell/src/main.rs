@@ -6,9 +6,11 @@ mod bench;
 mod clock;
 mod drive;
 mod gesture;
+mod launcher;
 mod nav;
 mod spring;
 mod walk;
+mod youtube;
 
 slint::include_modules!();
 

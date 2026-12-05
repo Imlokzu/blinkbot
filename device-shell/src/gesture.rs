@@ -6,8 +6,12 @@
 
 /// Movement before a press stops being a tap.
 pub const TAP_SLOP: f32 = 8.0;
-/// A press held longer than this is not a tap.
+/// A press held longer than this is not a tap...
 pub const TAP_MAX_S: f64 = 0.6;
+/// ...and one held at least this long that never moved is a long press
+/// (the launcher's edit mode, `ui/screens/home.slint`). The same 600 ms, so
+/// a press is one of three things and never two at once.
+pub const LONG_PRESS_S: f64 = 0.6;
 /// |dx| > AXIS_LOCK * |dy| locks horizontal (and vice versa for vertical).
 pub const AXIS_LOCK: f32 = 1.30;
 /// Velocity: the last N samples, none older than the window (MOTION §3).
@@ -35,6 +39,9 @@ pub enum Out {
     None,
     /// A press released without moving: (x, y) of the press.
     Tap { x: f32, y: f32 },
+    /// A press held `LONG_PRESS_S` without moving, then released: (x, y) of
+    /// the press. Never also a tap.
+    LongPress { x: f32, y: f32 },
     /// The press just became a drag along `axis`; (x, y) is where it began.
     Start { axis: Axis, x: f32, y: f32 },
     /// Live displacement from the press point.
@@ -128,7 +135,8 @@ impl Recognizer {
                 let Some((x0, y0, t0)) = self.down.take() else { return Out::None };
                 self.push((x, y, t));
                 let out = match self.axis {
-                    None if t - t0 <= TAP_MAX_S => Out::Tap { x: x0, y: y0 },
+                    None if t - t0 < TAP_MAX_S => Out::Tap { x: x0, y: y0 },
+                    None if t - t0 >= LONG_PRESS_S => Out::LongPress { x: x0, y: y0 },
                     None => Out::None,
                     Some(axis) => {
                         let (vx, vy) = self.velocity();
@@ -175,7 +183,30 @@ mod tests {
     #[test]
     fn long_press_is_not_a_tap() {
         let mut r = Recognizer::new();
-        assert!(feed_all(&mut r, &[Down(1., 1., 0.0), Up(1., 1., 0.9)]).is_empty());
+        assert_eq!(
+            feed_all(&mut r, &[Down(1., 1., 0.0), Up(1., 1., 0.9)]),
+            vec![Out::LongPress { x: 1., y: 1. }]
+        );
+    }
+
+    #[test]
+    fn long_press_is_a_long_press() {
+        let mut r = Recognizer::new();
+        assert_eq!(
+            feed_all(&mut r, &[Down(200., 300., 0.0), Up(200., 300., 0.6)]),
+            vec![Out::LongPress { x: 200., y: 300. }]
+        );
+    }
+
+    #[test]
+    fn long_press_that_moved_is_a_drag_not_a_long_press() {
+        let mut r = Recognizer::new();
+        let out = feed_all(
+            &mut r,
+            &[Down(200., 300., 0.0), Move(200., 330., 0.05), Up(200., 330., 0.9)],
+        );
+        assert!(matches!(out[0], Out::Start { .. }));
+        assert!(matches!(out.last(), Some(Out::Release { .. })));
     }
 
     #[test]

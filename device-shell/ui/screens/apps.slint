@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
-import { Shell } from "../shell.slint";
+import { Shell, Navigator } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { GlassPanel } from "../glass.slint";
 import {
@@ -11,13 +11,15 @@ import {
 import { AppsIconKind } from "../widgets/apps/icon.slint";
 
 // Screen 27, All apps: design/device-ui/screens/dark-27-apps.webp.
-// 6x2 coloured icon grid matching build_prototypes.py apps(), with page swipe
-// dots and a zoom-from-icon launch transition (MOTION.md §4).
+// One 6x2 grid of twelve apps: the real services the bot talks to keep
+// their own logo (YouTube, YouTube Music, Telegram, Spotify), the bot's own
+// apps keep the monochrome discs. Every app with a screen opens it; only
+// Notes is still a card (there is no Notes screen yet). A launch zooms out
+// of the tapped icon (MOTION.md §4).
 export component AppsScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
-    property <int> active-page: 0;
     property <int> pressed-idx: -1;
 
     changed visible => {
@@ -26,7 +28,7 @@ export component AppsScreen inherits Rectangle {
         }
     }
 
-    // App launch zoom-from-icon state (340 ms deliberate expand, 260 ms reverse).
+    // App launch zoom-from-icon state (340 ms deliberate expand).
     property <bool> launching: false;
     property <bool> launched-content: false;
     property <length> launch-x: 40px;
@@ -54,11 +56,24 @@ export component AppsScreen inherits Rectangle {
         }
     }
 
-    function open-app(idx: int, ax: length, ay: length, label: string, icon: image) {
+    // `route`: -1 opens the card (no screen yet), else the screen to push.
+    function open-app(idx: int, ax: length, ay: length, label: string, icon: image, route: int) {
         if !Motion.reduced-motion {
             root.pressed-idx = idx;
             press-timer.running = true;
         }
+        if route == 0 { Navigator.go(Route.video_home); return; }
+        if route == 1 { Navigator.go(Route.music); return; }
+        if route == 2 { Navigator.go(Route.message); return; }
+        if route == 3 { Navigator.go(Route.music_search); return; }
+        if route == 4 { Navigator.go(Route.alarm); return; }
+        if route == 5 { Navigator.go(Route.timers); return; }
+        if route == 6 { Navigator.go(Route.weather); return; }
+        if route == 7 { Navigator.go(Route.day); return; }
+        if route == 9 { Navigator.go(Route.shopping_list); return; }
+        if route == 10 { Navigator.go(Route.converter); return; }
+        if route == 11 { Navigator.go(Route.settings_wifi); return; }
+
         root.launch-x = ax + 10px;
         root.launch-y = ay + 10px;
         root.launch-title = label;
@@ -100,8 +115,19 @@ export component AppsScreen inherits Rectangle {
             color: Theme.fg;
         }
 
+        video-btn := AppsGlassButton {
+            x: 484px;
+            y: 0px;
+            width: 124px;
+            height: 48px;
+            plate: root.plate;
+            has-icon: false;
+            label: @tr("apps" => "Video");
+            font-size: 16px;
+        }
+
         store-btn := AppsGlassButton {
-            x: 620px;
+            x: 596px;
             y: 0px;
             width: 140px;
             height: 48px;
@@ -114,7 +140,6 @@ export component AppsScreen inherits Rectangle {
     }
 
     // 6x2 grid: 96x96 icons with 28.8 px horizontal gaps, 168 px row pitch.
-    // Fades in by row (MOTION-PASS.md §2); each row slides across 3 pages.
     Reveal {
         x: 0px;
         y: 96px;
@@ -123,122 +148,38 @@ export component AppsScreen inherits Rectangle {
         shown: Shell.on-screen(Route.apps);
         order: 1;
 
-        Rectangle {
-            width: parent.width;
-            height: parent.height;
-            clip: true;
+        for item[i] in [
+            { label: @tr("apps" => "YouTube"), img: @image-url("../assets/app-icons/youtube.png") },
+            { label: @tr("apps" => "YouTube Music"), img: @image-url("../assets/app-icons/youtube-music.png") },
+            { label: @tr("apps" => "Telegram"), img: @image-url("../assets/app-icons/telegram.png") },
+            { label: @tr("apps" => "Spotify"), img: @image-url("../assets/app-icons/spotify.png") },
+            { label: @tr("apps" => "Alarm"), img: @image-url("../assets/app-icons/alarm.png") },
+            { label: @tr("apps" => "Timer"), img: @image-url("../assets/app-icons/hourglass.png") },
+        ]: Rectangle {
+            x: 24px + i * 122.4px;
+            y: 8px;
+            width: 96px;
+            height: 140px;
 
-            Rectangle {
-                x: -root.active-page * Theme.design-w;
+            AppIconDisc {
+                x: 0;
                 y: 0;
-                width: Theme.design-w * 3;
-                height: 160px;
+                size: 96px;
+                icon-source: item.img;
+                pressed: root.pressed-idx == i;
+            }
 
-                animate x {
-                    duration: Motion.standard;
-                    easing: Motion.ease-standard;
-                }
-
-                // Page 0, row 0.
-                for item[i] in [
-                    { label: @tr("apps" => "Alarm"), img: @image-url("../assets/app-icons/alarm.png") },
-                    { label: @tr("apps" => "Timer"), img: @image-url("../assets/app-icons/hourglass.png") },
-                    { label: @tr("apps" => "Music"), img: @image-url("../assets/app-icons/note.png") },
-                    { label: @tr("apps" => "Weather"), img: @image-url("../assets/app-icons/weather.png") },
-                    { label: @tr("apps" => "Calendar"), img: @image-url("../assets/app-icons/calendar.png") },
-                    { label: @tr("apps" => "Notes"), img: @image-url("../assets/app-icons/notebook.png") },
-                ]: Rectangle {
-                    x: 40px + i * 124.8px;
-                    y: 8px;
-                    width: 96px;
-                    height: 140px;
-
-                    AppIconDisc {
-                        x: 0;
-                        y: 0;
-                        size: 96px;
-                        icon-source: item.img;
-                        pressed: root.pressed-idx == i;
-                    }
-
-                    Text {
-                        x: -20px;
-                        y: 108px;
-                        width: 136px;
-                        text: item.label;
-                        horizontal-alignment: center;
-                        font-family: "Inter";
-                        font-size: 15px;
-                        font-weight: 500;
-                        color: Theme.fg;
-                        overflow: elide;
-                    }
-                }
-
-                // Page 1 & Page 2 sample slots so paging dots are interactive.
-                for item[i] in [
-                    { label: @tr("apps" => "Store"), img: @image-url("../assets/app-icons/home.png") },
-                    { label: @tr("apps" => "Shopping"), img: @image-url("../assets/app-icons/checklist.png") },
-                    { label: @tr("apps" => "Converter"), img: @image-url("../assets/app-icons/convert.png") },
-                    { label: @tr("apps" => "Focus"), img: @image-url("../assets/app-icons/tomato.png") },
-                ]: Rectangle {
-                    x: Theme.design-w + 40px + i * 124.8px;
-                    y: 8px;
-                    width: 96px;
-                    height: 140px;
-
-                    AppIconDisc {
-                        x: 0;
-                        y: 0;
-                        size: 96px;
-                        icon-source: item.img;
-                        pressed: root.pressed-idx == 100 + i;
-                    }
-
-                    Text {
-                        x: -20px;
-                        y: 108px;
-                        width: 136px;
-                        text: item.label;
-                        horizontal-alignment: center;
-                        font-family: "Inter";
-                        font-size: 15px;
-                        font-weight: 500;
-                        color: Theme.fg;
-                        overflow: elide;
-                    }
-                }
-
-                for item[i] in [
-                    { label: @tr("apps" => "Weather"), img: @image-url("../assets/app-icons/weather.png") },
-                    { label: @tr("apps" => "Radio"), img: @image-url("../assets/app-icons/radio.png") },
-                ]: Rectangle {
-                    x: Theme.design-w * 2 + 40px + i * 124.8px;
-                    y: 8px;
-                    width: 96px;
-                    height: 140px;
-
-                    AppIconDisc {
-                        x: 0;
-                        y: 0;
-                        size: 96px;
-                        icon-source: item.img;
-                        pressed: root.pressed-idx == 200 + i;
-                    }
-
-                    Text {
-                        x: -20px;
-                        y: 108px;
-                        width: 136px;
-                        text: item.label;
-                        horizontal-alignment: center;
-                        font-family: "Inter";
-                        font-size: 15px;
-                        font-weight: 500;
-                        color: Theme.fg;
-                        overflow: elide;
-                    }
-                }
+            Text {
+                x: -28px;
+                y: 108px;
+                width: 152px;
+                text: item.label;
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg;
+                overflow: elide;
             }
         }
     }
@@ -251,89 +192,38 @@ export component AppsScreen inherits Rectangle {
         shown: Shell.on-screen(Route.apps);
         order: 2;
 
-        Rectangle {
-            width: parent.width;
-            height: parent.height;
-            clip: true;
+        for item[i] in [
+            { label: @tr("apps" => "Weather"), img: @image-url("../assets/app-icons/weather.png") },
+            { label: @tr("apps" => "Calendar"), img: @image-url("../assets/app-icons/calendar.png") },
+            { label: @tr("apps" => "Notes"), img: @image-url("../assets/app-icons/notebook.png") },
+            { label: @tr("apps" => "Shopping"), img: @image-url("../assets/app-icons/checklist.png") },
+            { label: @tr("apps" => "Converter"), img: @image-url("../assets/app-icons/convert.png") },
+            { label: @tr("apps" => "Settings"), img: @image-url("../assets/app-icons/gear.png") },
+        ]: Rectangle {
+            x: 24px + i * 122.4px;
+            y: 8px;
+            width: 96px;
+            height: 140px;
 
-            Rectangle {
-                x: -root.active-page * Theme.design-w;
+            AppIconDisc {
+                x: 0;
                 y: 0;
-                width: Theme.design-w * 3;
-                height: 168px;
-
-                animate x {
-                    duration: Motion.standard;
-                    easing: Motion.ease-standard;
-                }
-
-                // Page 0, row 1.
-                for item[i] in [
-                    { label: @tr("apps" => "Shopping"), img: @image-url("../assets/app-icons/checklist.png") },
-                    { label: @tr("apps" => "Converter"), img: @image-url("../assets/app-icons/convert.png") },
-                    { label: @tr("apps" => "Radio"), img: @image-url("../assets/app-icons/radio.png") },
-                    { label: @tr("apps" => "Focus"), img: @image-url("../assets/app-icons/tomato.png") },
-                    { label: @tr("apps" => "Home"), img: @image-url("../assets/app-icons/home.png") },
-                    { label: @tr("apps" => "Settings"), img: @image-url("../assets/app-icons/gear.png") },
-                ]: Rectangle {
-                    x: 40px + i * 124.8px;
-                    y: 8px;
-                    width: 96px;
-                    height: 140px;
-
-                    AppIconDisc {
-                        x: 0;
-                        y: 0;
-                        size: 96px;
-                        icon-source: item.img;
-                        pressed: root.pressed-idx == 6 + i;
-                    }
-
-                    Text {
-                        x: -20px;
-                        y: 108px;
-                        width: 136px;
-                        text: item.label;
-                        horizontal-alignment: center;
-                        font-family: "Inter";
-                        font-size: 15px;
-                        font-weight: 500;
-                        color: Theme.fg;
-                        overflow: elide;
-                    }
-                }
+                size: 96px;
+                icon-source: item.img;
+                pressed: root.pressed-idx == 6 + i;
             }
-        }
-    }
 
-    // Paging dots at y=446 (width/opacity snappy per MOTION.md §4).
-    Reveal {
-        x: 360px;
-        y: 440px;
-        width: 80px;
-        height: 20px;
-        shown: Shell.on-screen(Route.apps);
-        order: 3;
-
-        HorizontalLayout {
-            x: 0px;
-            y: 6px;
-            width: 80px;
-            height: 8px;
-            alignment: center;
-            spacing: 6px;
-
-            for i in 3: Rectangle {
-                width: root.active-page == i ? 16px : 8px;
-                height: 8px;
-                border-radius: 4px;
-                background: Theme.fg;
-                opacity: root.active-page == i ? 1.0 : 0.35;
-
-                animate width, opacity {
-                    duration: Motion.snappy;
-                    easing: Motion.ease-snappy;
-                }
+            Text {
+                x: -28px;
+                y: 108px;
+                width: 152px;
+                text: item.label;
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg;
+                overflow: elide;
             }
         }
     }
@@ -374,7 +264,7 @@ export component AppsScreen inherits Rectangle {
             }
         }
 
-        // Launched app card fades in during 120..340 ms.
+        // The launched app's card fades in during 120..340 ms.
         Rectangle {
             width: Theme.design-w;
             height: Theme.design-h;
@@ -391,18 +281,8 @@ export component AppsScreen inherits Rectangle {
                 scrim-alpha: 0.55;
             }
 
-            launch-back := AppsGlassButton {
-                x: 40px;
-                y: 28px;
-                width: 44px;
-                height: 44px;
-                plate: root.plate;
-                has-icon: true;
-                icon: AppsIconKind.back;
-            }
-
             Text {
-                x: 100px;
+                x: 40px;
                 y: 34px;
                 text: root.launch-title;
                 font-family: "Inter";
@@ -444,7 +324,7 @@ export component AppsScreen inherits Rectangle {
                     x: 0;
                     y: 230px;
                     width: 720px;
-                    text: @tr("apps" => "Tap back to return to apps");
+                    text: @tr("apps" => "This app has no screen yet");
                     horizontal-alignment: center;
                     font-family: "Inter";
                     font-size: 16px;
@@ -455,89 +335,49 @@ export component AppsScreen inherits Rectangle {
         }
     }
 
-    function trigger-page0(idx: int) {
-        if idx == 0 {
-            open-app(0, 40px, 104px, @tr("apps" => "Alarm"), @image-url("../assets/app-icons/alarm.png"));
-        } else if idx == 1 {
-            open-app(1, 164.8px, 104px, @tr("apps" => "Timer"), @image-url("../assets/app-icons/hourglass.png"));
-        } else if idx == 2 {
-            open-app(2, 289.6px, 104px, @tr("apps" => "Music"), @image-url("../assets/app-icons/note.png"));
-        } else if idx == 3 {
-            open-app(3, 414.4px, 104px, @tr("apps" => "Weather"), @image-url("../assets/app-icons/weather.png"));
-        } else if idx == 4 {
-            open-app(4, 539.2px, 104px, @tr("apps" => "Calendar"), @image-url("../assets/app-icons/calendar.png"));
-        } else if idx == 5 {
-            open-app(5, 664px, 104px, @tr("apps" => "Notes"), @image-url("../assets/app-icons/notebook.png"));
-        } else if idx == 6 {
-            open-app(6, 40px, 272px, @tr("apps" => "Shopping"), @image-url("../assets/app-icons/checklist.png"));
-        } else if idx == 7 {
-            open-app(7, 164.8px, 272px, @tr("apps" => "Converter"), @image-url("../assets/app-icons/convert.png"));
-        } else if idx == 8 {
-            open-app(8, 289.6px, 272px, @tr("apps" => "Radio"), @image-url("../assets/app-icons/radio.png"));
-        } else if idx == 9 {
-            open-app(9, 414.4px, 272px, @tr("apps" => "Focus"), @image-url("../assets/app-icons/tomato.png"));
-        } else if idx == 10 {
-            open-app(10, 539.2px, 272px, @tr("apps" => "Home"), @image-url("../assets/app-icons/home.png"));
-        } else if idx == 11 {
-            open-app(11, 664px, 272px, @tr("apps" => "Settings"), @image-url("../assets/app-icons/gear.png"));
-        }
-    }
-
-    function trigger-page1(idx: int) {
-        if idx == 0 {
-            open-app(100, 40px, 104px, @tr("apps" => "Store"), @image-url("../assets/app-icons/home.png"));
-        } else if idx == 1 {
-            open-app(101, 164.8px, 104px, @tr("apps" => "Shopping"), @image-url("../assets/app-icons/checklist.png"));
-        } else if idx == 2 {
-            open-app(102, 289.6px, 104px, @tr("apps" => "Converter"), @image-url("../assets/app-icons/convert.png"));
-        } else if idx == 3 {
-            open-app(103, 414.4px, 104px, @tr("apps" => "Focus"), @image-url("../assets/app-icons/tomato.png"));
-        }
-    }
-
-    function trigger-page2(idx: int) {
-        if idx == 0 {
-            open-app(200, 40px, 104px, @tr("apps" => "Weather"), @image-url("../assets/app-icons/weather.png"));
-        } else if idx == 1 {
-            open-app(201, 164.8px, 104px, @tr("apps" => "Radio"), @image-url("../assets/app-icons/radio.png"));
-        }
-    }
-
     public function tapped(x: length, y: length) {
         if root.launching {
             if x >= 28px && x < 96px && y >= 16px && y < 84px {
-                launch-back.pulse();
                 close-launch();
             }
             return;
         }
-        if x >= header-band.x + store-btn.x && x < header-band.x + store-btn.x + store-btn.width
+        if x >= header-band.x + video-btn.x && x < header-band.x + video-btn.x + video-btn.width
+            && y >= header-band.y + video-btn.y && y < header-band.y + video-btn.y + video-btn.height {
+            video-btn.pulse();
+            Navigator.go(Route.video-home);
+        } else if x >= header-band.x + store-btn.x && x < header-band.x + store-btn.x + store-btn.width
             && y >= header-band.y + store-btn.y && y < header-band.y + store-btn.y + store-btn.height {
             store-btn.pulse();
-        } else if y >= 430px && y < 476px && x >= 360px && x < 440px {
-            if x < 394px {
-                root.active-page = 0;
-            } else if x < 410px {
-                root.active-page = 1;
-            } else {
-                root.active-page = 2;
-            }
-        } else if x >= 40px && x < 760px && y >= 104px && y < 424px {
-            let col = floor((x - 40px) / 124.8px);
+            Navigator.go(Route.store);
+            return;
+        }
+        if x >= 24px && x < 756px && y >= 104px && y < 424px {
+            let col = floor((x - 24px) / 122.4px);
             let row = floor((y - 104px) / 168px);
             if col >= 0 && col < 6 && row >= 0 && row < 2 {
-                let cell-x = 40px + col * 124.8px;
+                let cell-x = 24px + col * 122.4px;
                 let cell-y = 104px + row * 168px;
                 if x < cell-x + 96px && y < cell-y + 132px {
-                    if root.active-page == 0 {
-                        trigger-page0(row * 6 + col);
-                    } else if root.active-page == 1 && row == 0 && col < 4 {
-                        trigger-page1(col);
-                    } else if root.active-page == 2 && row == 0 && col < 2 {
-                        trigger-page2(col);
-                    }
+                    trigger(row * 6 + col);
                 }
             }
         }
+    }
+
+    // One call per icon: the screen to push, or -1 for the card.
+    function trigger(idx: int) {
+        if idx == 0 { open-app(0, 24.0px, 104px, @tr("apps" => "YouTube"), @image-url("../assets/app-icons/youtube.png"), 0); }
+        else if idx == 1 { open-app(1, 146.4px, 104px, @tr("apps" => "YouTube Music"), @image-url("../assets/app-icons/youtube-music.png"), 1); }
+        else if idx == 2 { open-app(2, 268.8px, 104px, @tr("apps" => "Telegram"), @image-url("../assets/app-icons/telegram.png"), 2); }
+        else if idx == 3 { open-app(3, 391.2px, 104px, @tr("apps" => "Spotify"), @image-url("../assets/app-icons/spotify.png"), 3); }
+        else if idx == 4 { open-app(4, 513.6px, 104px, @tr("apps" => "Alarm"), @image-url("../assets/app-icons/alarm.png"), 4); }
+        else if idx == 5 { open-app(5, 636.0px, 104px, @tr("apps" => "Timer"), @image-url("../assets/app-icons/hourglass.png"), 5); }
+        else if idx == 6 { open-app(6, 24.0px, 272px, @tr("apps" => "Weather"), @image-url("../assets/app-icons/weather.png"), 6); }
+        else if idx == 7 { open-app(7, 146.4px, 272px, @tr("apps" => "Calendar"), @image-url("../assets/app-icons/calendar.png"), 7); }
+        else if idx == 8 { open-app(8, 268.8px, 272px, @tr("apps" => "Notes"), @image-url("../assets/app-icons/notebook.png"), -1); }
+        else if idx == 9 { open-app(9, 391.2px, 272px, @tr("apps" => "Shopping"), @image-url("../assets/app-icons/checklist.png"), 9); }
+        else if idx == 10 { open-app(10, 513.6px, 272px, @tr("apps" => "Converter"), @image-url("../assets/app-icons/convert.png"), 10); }
+        else if idx == 11 { open-app(11, 636.0px, 272px, @tr("apps" => "Settings"), @image-url("../assets/app-icons/gear.png"), 11); }
     }
 }

@@ -11,9 +11,18 @@ export component AlbumScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
-    property <int> local-track: 1;
-    property <bool> is-this-album: MusicState.track-album == "Amber & Felt";
-    property <int> active-track: root.is-this-album ? clamp(MusicState.track-index, 0, 6) : root.local-track;
+    property <int> local-track: 0;
+    // YouTube Music is the real source: an album is only ever opened from a
+    // mix or a search result, so until one is, the screen shows nothing
+    // rather than a made-up record. The sample album is the sample source.
+    property <bool> ytm-mode: MusicState.yt-source;
+    property <bool> has-tracks: MusicState.album-tracks.length > 0;
+    property <bool> is-this-album: root.ytm-mode
+        ? (MusicState.album-title != "" && MusicState.track-album == MusicState.album-title)
+        : (MusicState.track-album == "Amber & Felt");
+    property <int> active-track: root.ytm-mode
+        ? root.local-track
+        : (root.is-this-album ? clamp(MusicState.track-index, 0, 6) : root.local-track);
     property <int> pressed-track: -1;
     property <bool> play-squashed: false;
 
@@ -28,6 +37,18 @@ export component AlbumScreen inherits Rectangle {
     }
 
     function select-album-track(idx: int) {
+        if root.ytm-mode {
+            if idx >= 0 && idx < MusicState.album-tracks.length && idx < 7 {
+                root.local-track = idx;
+                if !Motion.reduced-motion {
+                    root.pressed-track = idx;
+                    press-timer.running = true;
+                }
+                let trk = MusicState.album-tracks[idx];
+                MusicState.play-ytm-track(trk.id, trk.title, trk.artists, trk.album, trk.duration-secs, trk.cover-url);
+            }
+            return;
+        }
         if idx >= 0 && idx < 7 {
             root.local-track = idx;
             if !Motion.reduced-motion {
@@ -73,6 +94,8 @@ export component AlbumScreen inherits Rectangle {
         height: 224px;
         radius: 30px;
         cover-id: 1;
+        has-cover-img: root.ytm-mode && MusicState.has-album-cover;
+        cover-img: MusicState.album-cover;
         depth: true;
     }
 
@@ -80,7 +103,9 @@ export component AlbumScreen inherits Rectangle {
         x: 40px;
         y: 322px;
         width: 232px;
-        text: "Amber & Felt";
+        text: root.ytm-mode
+            ? (MusicState.album-title != "" ? MusicState.album-title : @tr("album" => "Album"))
+            : "Amber & Felt";
         font-family: "Inter";
         font-size: 28px;
         font-weight: 600;
@@ -93,7 +118,8 @@ export component AlbumScreen inherits Rectangle {
         x: 40px;
         y: 360px;
         width: 240px;
-        text: @tr("album" => "Marek Sadowski · 2024");
+        visible: !root.ytm-mode || MusicState.album-subtitle != "";
+        text: root.ytm-mode ? MusicState.album-subtitle : @tr("album" => "Marek Sadowski · 2024");
         font-family: "Inter";
         font-size: 15px;
         font-weight: 500;
@@ -102,11 +128,13 @@ export component AlbumScreen inherits Rectangle {
     }
 
     // Play solid pill (140x56 at x=40, y=396) with 90 ms press squash.
+    // Nothing to play until a real album or the sample album is open.
     Rectangle {
         x: 40px;
         y: 396px;
         width: 140px;
         height: 56px;
+        visible: !root.ytm-mode || root.has-tracks;
 
         // Static shadow caster kept smaller than the squashed pill so blur never re-renders on tap.
         Rectangle {
@@ -163,24 +191,122 @@ export component AlbumScreen inherits Rectangle {
         y: 396px;
         width: 56px;
         height: 56px;
+        visible: !root.ytm-mode || root.has-tracks;
         plate: root.plate;
         icon: MusicIconKind.shuffle;
         active: MusicState.shuffle-on;
     }
 
     // Sliding glass pill behind the currently selected/playing track.
+    // Only over a row that exists: a short album (one track) must not show a
+    // pill floating below its list.
     GlassPanel {
         x: 296px;
         y: 40px + root.active-track * 58px;
         width: 464px;
         height: 54px;
         radius: 20px;
+        visible: !root.ytm-mode || (root.has-tracks && root.is-this-album);
         depth: false;
         plate: root.plate;
 
         animate y {
             duration: Motion.snappy;
             easing: Motion.ease-snappy;
+        }
+    }
+
+    // No album opened yet in YouTube Music mode: say where albums come from.
+    if root.ytm-mode && !root.has-tracks: Text {
+        x: 296px;
+        y: 44px;
+        width: 464px;
+        text: @tr("album" => "Open a mix or a search result to see an album.");
+        font-family: "Inter";
+        font-size: 16px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        wrap: word-wrap;
+    }
+
+    for row[i] in MusicState.album-tracks: Rectangle {
+        property <bool> current: i == root.active-track;
+
+        visible: root.ytm-mode && i < 7;
+        x: 296px;
+        y: 40px + i * 58px;
+        width: 464px;
+        height: 54px;
+        border-radius: 20px;
+        background: root.pressed-track == i ? Theme.fg.with-alpha(0.10) : transparent;
+        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+        if current: Rectangle {
+            x: 20px;
+            y: 16px;
+            width: 16px;
+            height: 18px;
+
+            for bar[b] in [
+                { h: 10px },
+                { h: 18px },
+                { h: 13px },
+            ]: Rectangle {
+                x: b * 6px;
+                width: 3px;
+                height: MusicState.playing ? bar.h : 4px;
+                y: 18px - self.height;
+                border-radius: 1px;
+                background: Theme.fg;
+                animate height, y {
+                    duration: Motion.snappy;
+                    easing: Motion.ease-snappy;
+                }
+            }
+        }
+
+        if !current: Text {
+            x: 16px;
+            y: 17px;
+            width: 24px;
+            text: "" + (i + 1);
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+
+        if !current: Rectangle {
+            x: 52px;
+            y: 54px;
+            width: 412px;
+            height: 1px;
+            background: Theme.fg.with-alpha(0.08);
+        }
+
+        Text {
+            x: 52px;
+            y: 16px;
+            width: 308px;
+            text: row.title;
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: current ? 600 : 400;
+            color: Theme.fg;
+            overflow: elide;
+        }
+
+        Text {
+            x: 364px;
+            y: 17px;
+            width: 84px;
+            text: row.duration-secs > 0 ? row.duration-text : "";
+            horizontal-alignment: right;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
         }
     }
 
@@ -194,6 +320,8 @@ export component AlbumScreen inherits Rectangle {
         { name: "Last Chord", dur: "6:12" },
     ]: Rectangle {
         property <bool> current: i == root.active-track;
+
+        visible: !root.ytm-mode;
 
         x: 296px;
         y: 40px + i * 58px;

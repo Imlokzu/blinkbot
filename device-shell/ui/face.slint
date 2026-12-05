@@ -28,41 +28,54 @@ export enum FaceState {
     asleep,
 }
 
+// One eye: a flat pill with a liquid-metal pupil in the middle.
+//
+// The eyes used to lag behind the level and the blink because the halo was a
+// `drop-shadow` on the pill: Slint re-blurs a shadow whenever its element's
+// size or colour changes, and an eye changes size on every frame while it
+// listens. The halo is now a fixed radial gradient (no blur, no cache, no
+// per-frame rebuild), and the pupil is one fixed-size metal sprite, so a
+// morphing eye only moves and rescales what it already has.
 component Eye inherits Rectangle {
     in property <length> radius;
     in property <float> glow;          // 0..1, the soft halo of every eye
-    in property <image> metal;
+    in property <image> metal;         // the pupil's liquid metal disc
+    in property <bool> pupil: true;     // asleep eyes have none
 
-    // The halo is a blurred shadow. Slint caches shadows by size and
-    // colour, and the eye's size changes every frame while it listens, so
-    // the shadow sits on its own pill whose size is snapped to 4 px steps
-    // and whose colour never changes (its opacity carries `glow`). A
-    // handful of cached shadows then cover every eye size (MOTION-PASS §3).
-    property <length> step: 4px;
-    property <length> gw: max(step, round(root.width / step) * step - 2px);
-    property <length> gh: max(step, round(root.height / step) * step - 2px);
+    // The halo: a gradient, sized from the eye's own box. Nothing here is
+    // blurred per frame.
     Rectangle {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
-        width: root.gw;
-        height: root.gh;
-        border-radius: min(self.width, self.height) / 2;
-        background: Theme.eye-bottom;
+        width: root.width * 2.8;
+        height: root.height * 2.5;
+        background: @radial-gradient(ellipse, Theme.eye-glow.with-alpha(0.367) 0%, Theme.eye-glow.with-alpha(0) 70%);
         opacity: root.glow;
         visible: root.glow > 0.01;
-        drop-shadow-color: Theme.eye-glow;
-        // 0.45 x width like the original halo, snapped to 4 px so a whole
-        // listening session hits a few cache entries.
-        drop-shadow-blur: max(8px, round(root.width * 0.45 / root.step) * root.step);
     }
+
+    // The eye itself: flat, both modes, no metal.
     Rectangle {
         border-radius: root.radius;
         background: @linear-gradient(180deg, Theme.eye-top 0%, Theme.eye-bottom 100%);
+    }
+
+    // The pupil: a small pill of liquid metal with the eye's own proportions,
+    // centred. The metal sprite is clipped by a rounded rectangle, which is a
+    // cheap clip path, not a blur, so morphing stays smooth.
+    if root.pupil && root.width >= 12px && root.height >= 12px: Rectangle {
+        width: min(root.width * 0.46, 32px);
+        height: min(self.width * root.height / root.width, root.height * 0.62);
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: self.width / 2;
+        clip: true;
+
         Image {
-            width: 100%;
-            height: 100%;
+            width: parent.width;
+            height: parent.height;
             source: root.metal;
-            image-fit: fill;
+            image-fit: cover;
         }
     }
 }
@@ -187,10 +200,13 @@ export component Face inherits Rectangle {
     property <image> metal: Theme.dark ? @image-url("assets/metal/chrome-r-62x144-r31.png") : @image-url("assets/metal/gunmetal-r-62x144-r31.png");
 
     // Halo: the prototype's radial ellipse (gap + 2w) * 2.8 by h * 2.5.
+    // Its size comes from the state's own box plus the whole live range, not
+    // from the level: a level-driven size would resize (and re-rasterise)
+    // the gradient on every frame while the bot listens.
     // 70% stop avoids hard box clipping on the fade edge.
     if glow-in > 0.01: Rectangle {
-        width: (gap + 2 * w) * 2.8 * 1px;
-        height: h-max * 2.5 * 1px;
+        width: (base-gap + 2 * base-w) * eff-scale * 2.8 * 1px;
+        height: (max(base-h-l, base-h-r) + live-amp) * eff-scale * 2.5 * 1px;
         x: cx - self.width / 2;
         y: cy - self.height / 2;
         opacity: glow-in;
@@ -284,6 +300,10 @@ export component Face inherits Rectangle {
         x: badge-cx - self.width / 2;
         y: badge-cy - self.height / 2;
         border-radius: self.width / 2;
+        // The shadow needs a painted root: the badge's own disc colour
+        // carries it, the metal sprite stays on top.
+        background: Theme.dark ? #3a3b40 : #d8d9dc;
+        clip: true;
         opacity: badge-opacity;
         drop-shadow-color: Theme.shadow;
         drop-shadow-blur: 10px;

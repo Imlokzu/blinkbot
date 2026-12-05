@@ -22,6 +22,13 @@ slint = { version = "=1.19.1", default-features = false }
 # Local time (Europe/Kyiv) from /etc/localtime. Pinned by Cargo.lock.
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 png = "0.18"
+rustypipe = { version = "=0.11.4", default-features = false, features = ["rustls-tls-webpki-roots", "userdata"] }
+tokio = { version = "=1.54.1", default-features = false, features = ["rt", "rt-multi-thread", "sync", "time", "macros"] }
+reqwest = { version = "=0.12.28", default-features = false, features = ["json", "rustls-tls-webpki-roots"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+sha2 = "=0.10.9"
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.19.1"

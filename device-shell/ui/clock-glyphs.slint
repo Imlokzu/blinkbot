@@ -23,6 +23,21 @@ export global ClockGlyphs {
         return 0px;
     }
 
+    // Seven-bar masks for the segmented face: a=1 b=2 c=4 d=8 e=16 f=32 g=64.
+    public pure function mask(c: string) -> int {
+        if (c == "0") { return 63; }
+        if (c == "1") { return 6; }
+        if (c == "2") { return 91; }
+        if (c == "3") { return 79; }
+        if (c == "4") { return 102; }
+        if (c == "5") { return 109; }
+        if (c == "6") { return 125; }
+        if (c == "7") { return 7; }
+        if (c == "8") { return 127; }
+        if (c == "9") { return 111; }
+        return 0;
+    }
+
     public pure function dark(c: string) -> image {
         if (c == "0") { return @image-url("assets/clock/dark-0.png"); }
         if (c == "1") { return @image-url("assets/clock/dark-1.png"); }

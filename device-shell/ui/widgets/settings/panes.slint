@@ -2,6 +2,7 @@ import { Theme } from "../../theme.slint";
 import { Motion } from "../../motion.slint";
 import { GlassPanel } from "../../glass.slint";
 import { Shell } from "../../shell.slint";
+import { Launcher } from "../../launcher.slint";
 import { Face, FaceState } from "../../face.slint";
 import { HomeData } from "../../screens/home.slint";
 import { VideoState } from "../video/state.slint";
@@ -287,9 +288,21 @@ export component SettingsDisplayPane inherits Rectangle {
         plate: root.plate;
         label: @tr("settings-display" => "Backdrop");
         kind: SettingsRowKind.chevron;
-        value: SettingsState.backdrop-idx == 0 ? @tr("settings-display" => "Mountains")
-            : SettingsState.backdrop-idx == 1 ? @tr("settings-display" => "Mist")
-            : @tr("settings-display" => "Minimal");
+        value: Launcher.scene == 0 ? @tr("settings-display" => "Mountains")
+            : Launcher.backdrop-name();
+    }
+
+    // The always-open rail dock (rail.slint): a slim column on the right
+    // edge that keeps the clock, Back and Home one tap away, the way the
+    // Yandex Station Duo Max does.
+    row-dock := SettingsRow {
+        x: 0;
+        y: 404px;
+        plate: root.plate;
+        label: @tr("settings-display" => "Panel always open");
+        sub: @tr("settings-display" => "Clock, Back and Home on the right");
+        kind: SettingsRowKind.toggle;
+        switch-on: Theme.dock-always;
     }
 
     public function tapped(lx: length, ly: length) {
@@ -315,7 +328,10 @@ export component SettingsDisplayPane inherits Rectangle {
             SettingsState.night-clock = !SettingsState.night-clock;
         } else if ly >= 338px && ly < 396px {
             row-bg.pulse();
-            SettingsState.backdrop-idx = mod(SettingsState.backdrop-idx + 1, 3);
+            Launcher.next-scene();
+        } else if ly >= 404px && ly < 462px {
+            row-dock.pulse();
+            Theme.dock-always = !Theme.dock-always;
         }
     }
 }
@@ -766,9 +782,11 @@ export component SettingsAccountsPane inherits Rectangle {
         has-icon: true;
         icon: SettingsIconKind.play;
         label: @tr("settings-accounts" => "YouTube");
-        sub: SettingsState.yt-connected ? @tr("settings-accounts" => "Subscriptions, likes, playlists") : @tr("settings-accounts" => "Not connected");
+        sub: SettingsState.yt-connected
+            ? @tr("settings-accounts" => "Signed in via cookies.txt")
+            : (SettingsState.yt-cookies-status != "" ? SettingsState.yt-cookies-status : @tr("settings-accounts" => "Not signed in · add cookies.txt"));
         kind: SettingsRowKind.button;
-        value: SettingsState.yt-connected ? @tr("settings-accounts" => "Sign out") : @tr("settings-accounts" => "Connect");
+        value: SettingsState.yt-connected ? @tr("settings-accounts" => "Sign out") : @tr("settings-accounts" => "Cookies");
     }
 
     row-ytm := SettingsRow {
@@ -778,9 +796,11 @@ export component SettingsAccountsPane inherits Rectangle {
         has-icon: true;
         icon: SettingsIconKind.music;
         label: @tr("settings-accounts" => "YouTube Music");
-        sub: SettingsState.ytm-connected ? @tr("settings-accounts" => "Your mixes and library") : @tr("settings-accounts" => "Not connected");
+        sub: SettingsState.ytm-connected
+            ? @tr("settings-accounts" => "Signed in via cookies.txt")
+            : @tr("settings-accounts" => "Not signed in · add cookies.txt");
         kind: SettingsRowKind.button;
-        value: SettingsState.ytm-connected ? @tr("settings-accounts" => "Sign out") : @tr("settings-accounts" => "Connect");
+        value: SettingsState.ytm-connected ? @tr("settings-accounts" => "Sign out") : @tr("settings-accounts" => "Cookies");
     }
 
     row-tg := SettingsRow {
@@ -823,14 +843,14 @@ export component SettingsAccountsPane inherits Rectangle {
         if ly >= 112px && ly < 170px {
             row-yt.pulse();
             if SettingsState.yt-connected {
-                SettingsState.yt-connected = false;
+                SettingsState.sign-out-yt();
             } else {
                 SettingsState.pair-account = 0;
             }
         } else if ly >= 178px && ly < 236px {
             row-ytm.pulse();
             if SettingsState.ytm-connected {
-                SettingsState.ytm-connected = false;
+                SettingsState.sign-out-yt();
             } else {
                 SettingsState.pair-account = 1;
             }
@@ -933,18 +953,24 @@ export component SettingsVideoPane inherits Rectangle {
             row-skip.pulse();
             VideoState.sponsorblock-on = !VideoState.sponsorblock-on;
             SettingsState.skip-segments = VideoState.sponsorblock-on;
+            SettingsState.video-prefs-changed();
         } else if ly >= 152px && ly < 210px {
             row-cats.pulse();
             SettingsState.skip-cats = SettingsState.skip-cats >= 5 ? 2 : SettingsState.skip-cats + 1;
+            SettingsState.video-prefs-changed();
         } else if ly >= 218px && ly < 276px {
             row-announce.pulse();
             SettingsState.announce-skip = !SettingsState.announce-skip;
+            SettingsState.video-prefs-changed();
         } else if ly >= 284px && ly < 342px {
             row-dislikes.pulse();
             SettingsState.show-dislikes = !SettingsState.show-dislikes;
+            VideoState.show-dislikes = SettingsState.show-dislikes;
+            SettingsState.video-prefs-changed();
         } else if ly >= 350px && ly < 408px {
             row-thumbs.pulse();
             SettingsState.proxy-thumbs = !SettingsState.proxy-thumbs;
+            SettingsState.video-prefs-changed();
         }
     }
 }

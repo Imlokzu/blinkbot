@@ -85,6 +85,11 @@ pub struct ClockParts {
     pub h1: &'static str,
     pub m0: &'static str,
     pub m1: &'static str,
+    /// Numeric time, for the launcher's analog clock (hands) and the
+    /// day/calendar widget; the digits alone cannot drive an angle.
+    pub hour: i32,
+    pub minute: i32,
+    pub second: i32,
     pub date_line: String,
 }
 
@@ -106,6 +111,9 @@ pub fn format_datetime<T: Datelike + Timelike>(dt: &T, lang: Lang) -> ClockParts
         h1: DIGITS[hour % 10],
         m0: DIGITS[minute / 10],
         m1: DIGITS[minute % 10],
+        hour: hour as i32,
+        minute: minute as i32,
+        second: dt.second().min(59) as i32,
         date_line: format!("{weekday}, {day} {month_name}"),
     }
 }

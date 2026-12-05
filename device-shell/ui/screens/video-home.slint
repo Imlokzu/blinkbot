@@ -1,26 +1,38 @@
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
-import { Shell } from "../shell.slint";
+import { Shell, Navigator } from "../shell.slint";
 import { Route } from "../routes.slint";
-import { VideoTheme, VideoState } from "../widgets/video/state.slint";
+import { VideoTheme, VideoState, VideoCardModel } from "../widgets/video/state.slint";
 import {
     VideoCard,
     VideoChip,
+    VideoFlatButton,
     VideoInitialAvatar,
     VideoSearchPill,
 } from "../widgets/video/controls.slint";
 
 // Screen 16, Video feed: design/device-ui/screens/dark-16-video-home.webp.
-// Flat bold surfaces (no glass/blur); coordinates match build_prototypes.py video_home().
+// Flat bold surfaces (no glass/blur); wired to live YouTube feed from Rust.
 export component VideoHomeScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
     property <int> active-chip: 0;
+    property <int> row-offset: 0;
     property <int> pressed-card: -1;
-    property <bool> scrolled-down: false;
+    // The avatar opens a sheet with the video account's places (dark-16 has
+    // no room for two more header pills: title, search, avatar only).
+    property <bool> menu-open: false;
+    property <[VideoCardModel]> items: VideoState.feed-items;
+    property <int> item-count: root.items.length;
+    property <int> total-rows: ceil(root.item-count / 2.0);
+    property <int> max-row-offset: max(0, root.total-rows - 2);
 
-    property <length> feed-offset-y: root.scrolled-down ? -292px : 0px;
+    changed visible => {
+        if self.visible && VideoState.feed-items.length == 0 && !VideoState.feed-loading {
+            VideoState.request-feed(root.active-chip);
+        }
+    }
 
     press-timer := Timer {
         interval: 90ms;
@@ -31,81 +43,27 @@ export component VideoHomeScreen inherits Rectangle {
         }
     }
 
-    function flash-card(idx: int, vid: string, title: string, ch: string, secs: int) {
-        if !Motion.reduced-motion {
-            root.pressed-card = idx;
-            press-timer.running = true;
-        }
-        VideoState.select-player-video(vid, title, ch, secs);
-    }
-
-    function tap-row1(col: int) {
-        if col == 0 {
-            if root.active-chip == 1 {
-                flash-card(0, "NHeOE4-3BZI", "How the tokamak became king of fusion - Thomson Scattering and the Cold War", "Improbable Matter", 987);
-            } else if root.active-chip == 2 {
-                flash-card(0, "pEK4Xjxs2Bg", "Constructing The World Largest Telescope - Space Documentary", "DEEP SPACE TV", 379);
-            } else if root.active-chip == 3 {
-                flash-card(0, "7_eajtCx36I", "Carpathian Dreams. Cinematic Drone Film 4K", "Mike on Tour", 604);
-            } else if root.active-chip == 4 {
-                flash-card(0, "tCY7p6dVAGE", "impl Rust: One Billion Row Challenge", "Jon Gjengset", 38217);
-            } else if root.active-chip == 5 {
-                flash-card(0, "E-b1-2OJu-g", "Smooth Piano Jazz Relaxing Music at Cofee Shop", "Harmony Jazz Relax", 1810);
-            } else {
-                flash-card(0, "gwOrbr8KWDs", "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators", "Improbable Matter", 1435);
+    function open-card(idx: int) {
+        if idx >= 0 && idx < root.item-count {
+            if !Motion.reduced-motion {
+                root.pressed-card = idx;
+                press-timer.running = true;
             }
-        } else if col == 1 {
-            if root.active-chip == 1 {
-                flash-card(1, "mh6T_SEDN3Q", "VLA on Raspberry Pi?", "Hardware.ai", 402);
-            } else if root.active-chip == 2 {
-                flash-card(1, "E7r0wUHrgjM", "Lecture 09: Memories and Consciousness", "caltech", 3355);
-            } else if root.active-chip == 3 {
-                flash-card(1, "t5-NlTpmOhw", "Beautiful mountain systems of the Carpathians. 4k Video.", "space to live", 1079);
-            } else if root.active-chip == 4 {
-                flash-card(1, "ROYk9_7Dyrk", "Rust for Dummies in 7 Minutes", "The Coding Gopher", 429);
-            } else if root.active-chip == 5 {
-                flash-card(1, "L2B_g3Y505s", "CHILL COFFEE SHOP MUSIC - Jazz Piano, Slow Bossanova", "Music For The Soul", 3626);
-            } else {
-                flash-card(1, "t5-NlTpmOhw", "Beautiful mountain systems of the Carpathians. 4k Video.", "space to live", 1079);
-            }
+            let item = root.items[idx];
+            VideoState.open-video(item.vid, item.cid, item.title, item.channel, item.duration-secs, item.thumb-url);
+            Navigator.go(Route.video_watch);
         }
     }
 
-    function tap-row2(col: int) {
-        if col == 0 {
-            if root.active-chip == 1 {
-                flash-card(2, "evLObxKOiEQ", "Lviv city center walk", "Fragmenta Vitae", 400);
-            } else if root.active-chip == 2 {
-                flash-card(2, "mxmxZI2Ltvs", "How nuclear fusion works (2) - confinement, stars, nukes, inertial fusion energy", "Improbable Matter", 1415);
-            } else if root.active-chip == 3 {
-                flash-card(2, "ydyOKIzOp5I", "Walking in LVIV / Ukraine - 4K 60fps (UHD)", "POPtravel", 3447);
-            } else if root.active-chip == 4 {
-                flash-card(2, "FUFWGhuHwh8", "How To Run AI On Raspberry Pi 5 With Ollama", "Jake Grim", 640);
-            } else if root.active-chip == 5 {
-                flash-card(2, "L2B_g3Y505s", "CHILL COFFEE SHOP MUSIC - Jazz Piano, Slow Bossanova", "Music For The Soul", 3626);
-            } else {
-                flash-card(2, "ROYk9_7Dyrk", "Rust for Dummies in 7 Minutes", "The Coding Gopher", 429);
-            }
-        } else if col == 1 {
-            if root.active-chip == 1 {
-                flash-card(3, "2DzKXN1pcwY", "How nuclear fusion works (1) - fusors, thermonuclear reactions, lattice fusion", "Improbable Matter", 884);
-            } else if root.active-chip == 2 {
-                flash-card(3, "ZHmHBMaS6Sw", "How nuclear fusion (maybe) works (4) - reactor practicalities", "Improbable Matter", 1812);
-            } else if root.active-chip == 3 {
-                flash-card(3, "evLObxKOiEQ", "Lviv city center walk", "Fragmenta Vitae", 400);
-            } else if root.active-chip == 4 {
-                flash-card(3, "mh6T_SEDN3Q", "VLA on Raspberry Pi?", "Hardware.ai", 402);
-            } else if root.active-chip == 5 {
-                flash-card(3, "E-b1-2OJu-g", "Smooth Piano Jazz Relaxing Music at Cofee Shop", "Harmony Jazz Relax", 1810);
-            } else {
-                flash-card(3, "FUFWGhuHwh8", "How To Run AI On Raspberry Pi 5 With Ollama", "Jake Grim", 640);
-            }
-        }
+    function select-chip(idx: int) {
+        root.active-chip = idx;
+        root.row-offset = 0;
+        VideoState.request-feed(idx);
     }
 
     background: VideoTheme.bg;
 
-    // Scrollable feed area behind the fixed header bar.
+    // Feed area behind the fixed header bar.
     Reveal {
         x: 0;
         y: 144px;
@@ -121,166 +79,65 @@ export component VideoHomeScreen inherits Rectangle {
             height: parent.height;
             clip: true;
 
-            Rectangle {
+            if root.item-count == 0: Rectangle {
+                x: 40px;
+                y: 28px;
+                width: 720px;
+                height: 200px;
+                border-radius: 24px;
+                background: VideoTheme.surface;
+
+                Text {
+                    x: 24px;
+                    y: 44px;
+                    width: 672px;
+                    text: VideoState.feed-loading
+                        ? @tr("video-home" => "Loading videos...")
+                        : (VideoState.feed-status != "" ? VideoState.feed-status : @tr("video-home" => "No videos loaded yet."));
+                    horizontal-alignment: center;
+                    font-family: "Inter";
+                    font-size: 20px;
+                    font-weight: 500;
+                    color: Theme.fg-muted;
+                    wrap: word-wrap;
+                }
+
+                if !VideoState.feed-loading: VideoFlatButton {
+                    x: 280px;
+                    y: 120px;
+                    width: 160px;
+                    height: 44px;
+                    has-icon: false;
+                    label: @tr("video-home" => "Retry");
+                    font-size: 16px;
+                }
+            }
+
+            if root.item-count > 0: Rectangle {
                 x: 0;
-                y: root.feed-offset-y;
+                y: -root.row-offset * 292px;
                 width: Theme.design-w;
-                height: 760px;
+                height: max(336px, root.total-rows * 292px + 48px);
 
-            animate y { duration: Motion.standard; easing: Motion.ease-standard; }
+                animate y { duration: Motion.standard; easing: Motion.ease-standard; }
 
-            // Row 1 (y=152 on screen -> y=8 inside viewport).
-            VideoCard {
-                x: 40px;
-                y: 8px;
-                card-width: 352px;
-                vid: root.active-chip == 1 ? "NHeOE4-3BZI"
-                    : root.active-chip == 2 ? "pEK4Xjxs2Bg"
-                    : root.active-chip == 3 ? "7_eajtCx36I"
-                    : root.active-chip == 4 ? "tCY7p6dVAGE"
-                    : root.active-chip == 5 ? "E-b1-2OJu-g"
-                    : "gwOrbr8KWDs";
-                cid: root.active-chip == 1 ? "UCXKouECowMMRtZBm0SxLwZA"
-                    : root.active-chip == 2 ? "UCt0fTBzSkTG6XF0sYZduOmQ"
-                    : root.active-chip == 3 ? "UCn_xjSIdYnGS44KBbMY1r0A"
-                    : root.active-chip == 4 ? "UC_iD0xppBwwsrM9DegC5cQQ"
-                    : root.active-chip == 5 ? "UCFDGPQ06YvJNOal6G_-WBTw"
-                    : "UCXKouECowMMRtZBm0SxLwZA";
-                title: root.active-chip == 1 ? "How the tokamak became king of fusion - Thomson Scattering and the Cold War"
-                    : root.active-chip == 2 ? "Constructing The World Largest Telescope - Space Documentary"
-                    : root.active-chip == 3 ? "Carpathian Dreams. Cinematic Drone Film 4K"
-                    : root.active-chip == 4 ? "impl Rust: One Billion Row Challenge"
-                    : root.active-chip == 5 ? "Smooth Piano Jazz Relaxing Music at Cofee Shop"
-                    : "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators";
-                meta-text: root.active-chip == 1 ? "Improbable Matter · " + @tr("video-home" => "19K")
-                    : root.active-chip == 2 ? "DEEP SPACE TV · " + @tr("video-home" => "13K")
-                    : root.active-chip == 3 ? "Mike on Tour · 145"
-                    : root.active-chip == 4 ? "Jon Gjengset · " + @tr("video-home" => "155K")
-                    : root.active-chip == 5 ? "Harmony Jazz Relax · " + @tr("video-home" => "1.5K")
-                    : "Improbable Matter · " + @tr("video-home" => "144K");
-                duration-text: root.active-chip == 1 ? "16:27"
-                    : root.active-chip == 2 ? "6:19"
-                    : root.active-chip == 3 ? "10:04"
-                    : root.active-chip == 4 ? "10:36:57"
-                    : root.active-chip == 5 ? "30:10"
-                    : "23:55";
-                pressed: root.pressed-card == 0;
+                for item[i] in root.items: VideoCard {
+                    x: mod(i, 2) == 0 ? 40px : 408px;
+                    y: 8px + floor(i / 2) * 292px;
+                    card-width: 352px;
+                    vid: item.vid;
+                    cid: item.cid;
+                    thumb: item.thumb;
+                    has-thumb: item.has-thumb;
+                    avatar: item.avatar;
+                    has-avatar: item.has-avatar;
+                    title: item.title;
+                    meta-text: item.meta;
+                    duration-text: item.duration;
+                    show-meta: floor(i / 2) != root.row-offset + 1 || root.row-offset > 0;
+                    pressed: root.pressed-card == i;
+                }
             }
-
-            VideoCard {
-                x: 408px;
-                y: 8px;
-                card-width: 352px;
-                vid: root.active-chip == 1 ? "mh6T_SEDN3Q"
-                    : root.active-chip == 2 ? "E7r0wUHrgjM"
-                    : root.active-chip == 3 ? "t5-NlTpmOhw"
-                    : root.active-chip == 4 ? "ROYk9_7Dyrk"
-                    : root.active-chip == 5 ? "L2B_g3Y505s"
-                    : "t5-NlTpmOhw";
-                cid: root.active-chip == 1 ? "UCCBSoR9ZO0Uj7W6jH9Y317g"
-                    : root.active-chip == 2 ? "UClGTZDyz3CSl92TgDqIr0nw"
-                    : root.active-chip == 3 ? "UCXrBsphhnDzaUnVr4Nt4DpA"
-                    : root.active-chip == 4 ? "UC-mTIBh__DzAqW495JHXy5A"
-                    : root.active-chip == 5 ? "UC5KRzaMZFsf4FIhD-3hpCYQ"
-                    : "UCXrBsphhnDzaUnVr4Nt4DpA";
-                title: root.active-chip == 1 ? "VLA on Raspberry Pi?"
-                    : root.active-chip == 2 ? "Lecture 09: Memories and Consciousness"
-                    : root.active-chip == 3 ? "Beautiful mountain systems of the Carpathians. 4k Video."
-                    : root.active-chip == 4 ? "Rust for Dummies in 7 Minutes"
-                    : root.active-chip == 5 ? "CHILL COFFEE SHOP MUSIC - Jazz Piano, Slow Bossanova"
-                    : "Beautiful mountain systems of the Carpathians. 4k Video.";
-                meta-text: root.active-chip == 1 ? "Hardware.ai · 734"
-                    : root.active-chip == 2 ? "caltech · " + @tr("video-home" => "1.7K")
-                    : root.active-chip == 3 ? "space to live · 159"
-                    : root.active-chip == 4 ? "The Coding Gopher · " + @tr("video-home" => "17K")
-                    : root.active-chip == 5 ? "Music For The Soul · 102"
-                    : "space to live · 159";
-                duration-text: root.active-chip == 1 ? "6:42"
-                    : root.active-chip == 2 ? "55:55"
-                    : root.active-chip == 3 ? "17:59"
-                    : root.active-chip == 4 ? "7:09"
-                    : root.active-chip == 5 ? "1:00:26"
-                    : "17:59";
-                pressed: root.pressed-card == 1;
-            }
-
-            // Row 2 peeking at bottom edge (y=444 on screen -> y=300 inside viewport).
-            VideoCard {
-                x: 40px;
-                y: 300px;
-                card-width: 352px;
-                vid: root.active-chip == 1 ? "evLObxKOiEQ"
-                    : root.active-chip == 2 ? "mxmxZI2Ltvs"
-                    : root.active-chip == 3 ? "ydyOKIzOp5I"
-                    : root.active-chip == 4 ? "FUFWGhuHwh8"
-                    : root.active-chip == 5 ? "L2B_g3Y505s"
-                    : "ROYk9_7Dyrk";
-                cid: root.active-chip == 1 ? "UCv6k5WVENPhHXosNoPBlMXA"
-                    : root.active-chip == 2 ? "UCXKouECowMMRtZBm0SxLwZA"
-                    : root.active-chip == 3 ? "UClODDXeUIz1-FaKyN8dsNrA"
-                    : root.active-chip == 4 ? "UC46Kc-aOIqLJ0YR6w8i7mcg"
-                    : root.active-chip == 5 ? "UC5KRzaMZFsf4FIhD-3hpCYQ"
-                    : "UC-mTIBh__DzAqW495JHXy5A";
-                title: root.active-chip == 1 ? "Lviv city center walk"
-                    : root.active-chip == 2 ? "How nuclear fusion works (2) - confinement, stars, nukes, inertial fusion energy"
-                    : root.active-chip == 3 ? "Walking in LVIV / Ukraine - 4K 60fps (UHD)"
-                    : root.active-chip == 4 ? "How To Run AI On Raspberry Pi 5 With Ollama"
-                    : root.active-chip == 5 ? "CHILL COFFEE SHOP MUSIC - Jazz Piano, Slow Bossanova"
-                    : "Rust for Dummies in 7 Minutes";
-                meta-text: root.active-chip == 1 ? "Fragmenta Vitae · 115"
-                    : root.active-chip == 2 ? "Improbable Matter · " + @tr("video-home" => "144K")
-                    : root.active-chip == 3 ? "POPtravel · " + @tr("video-home" => "19K")
-                    : root.active-chip == 4 ? "Jake Grim · " + @tr("video-home" => "57K")
-                    : root.active-chip == 5 ? "Music For The Soul · 102"
-                    : "The Coding Gopher · " + @tr("video-home" => "17K");
-                duration-text: root.active-chip == 1 ? "6:40"
-                    : root.active-chip == 2 ? "23:35"
-                    : root.active-chip == 3 ? "57:27"
-                    : root.active-chip == 4 ? "10:40"
-                    : root.active-chip == 5 ? "1:00:26"
-                    : "7:09";
-                show-meta: root.scrolled-down;
-                pressed: root.pressed-card == 2;
-            }
-
-            VideoCard {
-                x: 408px;
-                y: 300px;
-                card-width: 352px;
-                vid: root.active-chip == 1 ? "2DzKXN1pcwY"
-                    : root.active-chip == 2 ? "ZHmHBMaS6Sw"
-                    : root.active-chip == 3 ? "evLObxKOiEQ"
-                    : root.active-chip == 4 ? "mh6T_SEDN3Q"
-                    : root.active-chip == 5 ? "E-b1-2OJu-g"
-                    : "FUFWGhuHwh8";
-                cid: root.active-chip == 1 ? "UCXKouECowMMRtZBm0SxLwZA"
-                    : root.active-chip == 2 ? "UCXKouECowMMRtZBm0SxLwZA"
-                    : root.active-chip == 3 ? "UCv6k5WVENPhHXosNoPBlMXA"
-                    : root.active-chip == 4 ? "UCCBSoR9ZO0Uj7W6jH9Y317g"
-                    : root.active-chip == 5 ? "UCFDGPQ06YvJNOal6G_-WBTw"
-                    : "UC46Kc-aOIqLJ0YR6w8i7mcg";
-                title: root.active-chip == 1 ? "How nuclear fusion works (1) - fusors, thermonuclear reactions, lattice fusion"
-                    : root.active-chip == 2 ? "How nuclear fusion (maybe) works (4) - reactor practicalities"
-                    : root.active-chip == 3 ? "Lviv city center walk"
-                    : root.active-chip == 4 ? "VLA on Raspberry Pi?"
-                    : root.active-chip == 5 ? "Smooth Piano Jazz Relaxing Music at Cofee Shop"
-                    : "How To Run AI On Raspberry Pi 5 With Ollama";
-                meta-text: root.active-chip == 1 ? "Improbable Matter · " + @tr("video-home" => "144K")
-                    : root.active-chip == 2 ? "Improbable Matter · " + @tr("video-home" => "19K")
-                    : root.active-chip == 3 ? "Fragmenta Vitae · 115"
-                    : root.active-chip == 4 ? "Hardware.ai · 734"
-                    : root.active-chip == 5 ? "Harmony Jazz Relax · " + @tr("video-home" => "1.5K")
-                    : "Jake Grim · " + @tr("video-home" => "57K");
-                duration-text: root.active-chip == 1 ? "14:44"
-                    : root.active-chip == 2 ? "30:12"
-                    : root.active-chip == 3 ? "6:40"
-                    : root.active-chip == 4 ? "6:42"
-                    : root.active-chip == 5 ? "30:10"
-                    : "10:40";
-                show-meta: root.scrolled-down;
-                pressed: root.pressed-card == 3;
-            }
-        }
         }
     }
 
@@ -300,8 +157,18 @@ export component VideoHomeScreen inherits Rectangle {
             shown: Shell.on-screen(Route.video_home);
             order: 0;
 
-            Text {
+            // YouTube's own logo: this client is the bot's front end for it.
+            Image {
                 x: 0;
+                y: 10px;
+                width: 48px;
+                height: 34px;
+                source: @image-url("../assets/app-icons/youtube.png");
+                image-fit: fill;
+            }
+
+            Text {
+                x: 62px;
                 y: 4px;
                 text: @tr("video-home" => "Video");
                 font-family: "Inter";
@@ -312,7 +179,7 @@ export component VideoHomeScreen inherits Rectangle {
             }
 
             search-pill := VideoSearchPill {
-                x: 320px;
+                x: 360px;
                 y: 0;
                 width: 340px;
                 height: 52px;
@@ -320,8 +187,10 @@ export component VideoHomeScreen inherits Rectangle {
                 placeholder: true;
             }
 
-            VideoInitialAvatar {
-                x: 672px;
+            // Library, history and the video settings live behind the avatar:
+            // the header keeps the room for the search pill (design 16).
+            avatar-btn := VideoInitialAvatar {
+                x: 712px;
                 y: 2px;
                 size: 48px;
                 letter: @tr("video-home" => "Y");
@@ -376,50 +245,125 @@ export component VideoHomeScreen inherits Rectangle {
         }
     }
 
+    // Account sheet: the avatar opens library, subscriptions and the video
+    // settings, so the header itself keeps title, search and avatar only.
+    if root.menu-open: Rectangle {
+        x: 0;
+        y: 0;
+        width: Theme.design-w;
+        height: Theme.design-h;
+        background: #00000080;
+
+        Rectangle {
+            x: 456px;
+            y: 12px;
+            width: 320px;
+            height: 232px;
+            border-radius: 30px;
+            background: VideoTheme.surface;
+
+            Text {
+                x: 24px;
+                y: 16px;
+                text: @tr("video-home" => "MY YOUTUBE");
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 600;
+                letter-spacing: 1.4px;
+                color: Theme.fg-muted;
+            }
+
+            for row[i] in [
+                { label: @tr("video-home" => "Library") },
+                { label: @tr("video-home" => "Subscriptions") },
+                { label: @tr("video-home" => "Video settings") },
+            ]: Rectangle {
+                x: 8px;
+                y: 56px + i * 56px;
+                width: 304px;
+                height: 52px;
+                border-radius: 18px;
+                background: transparent;
+
+                Text {
+                    x: 16px;
+                    y: 0;
+                    height: parent.height;
+                    text: row.label;
+                    vertical-alignment: center;
+                    font-family: "Inter";
+                    font-size: 17px;
+                    font-weight: 500;
+                    color: Theme.fg;
+                }
+            }
+        }
+    }
+
     public function tapped(x: length, y: length) {
+        if root.menu-open {
+            if x >= 456px && x < 776px && y >= 56px && y < 360px {
+                let row = floor((y - 56px) / 56px);
+                root.menu-open = false;
+                if row == 0 {
+                    Navigator.go(Route.video_library);
+                } else if row == 1 {
+                    Navigator.go(Route.video_subscriptions);
+                } else if row == 2 {
+                    Navigator.go(Route.settings_video);
+                }
+            } else {
+                root.menu-open = false;
+            }
+            return;
+        }
         if x >= 360px && x < 700px && y >= 26px && y < 78px {
             if x >= 654px {
                 search-pill.pulse-mic();
             } else {
                 search-pill.pulse-pill();
             }
+            Navigator.go(Route.video_search);
+        } else if x >= 704px && x < 768px && y >= 20px && y < 84px {
+            root.menu-open = true;
         } else if y >= 90px && y < 134px {
             let cx = chips-band.x + chips-row.x;
-            root.scrolled-down = false;
             if x >= cx + chip0.x && x < cx + chip0.x + chip0.width {
                 chip0.pulse();
-                root.active-chip = 0;
+                select-chip(0);
             } else if x >= cx + chip1.x && x < cx + chip1.x + chip1.width {
+                // Subscriptions keeps its chip: it is the signed-in feed.
                 chip1.pulse();
-                root.active-chip = 1;
+                select-chip(1);
             } else if x >= cx + chip2.x && x < cx + chip2.x + chip2.width {
                 chip2.pulse();
-                root.active-chip = 2;
+                select-chip(2);
             } else if x >= cx + chip3.x && x < cx + chip3.x + chip3.width {
                 chip3.pulse();
-                root.active-chip = 3;
+                select-chip(3);
             } else if x >= cx + chip4.x && x < cx + chip4.x + chip4.width {
                 chip4.pulse();
-                root.active-chip = 4;
+                select-chip(4);
             } else if x >= cx + chip5.x && x < cx + chip5.x + chip5.width {
                 chip5.pulse();
-                root.active-chip = 5;
+                select-chip(5);
             }
-        } else if y >= 26px && y < 80px && x >= 40px && x < 200px {
-            root.scrolled-down = false;
-        } else if !root.scrolled-down && y >= 152px && y < 430px {
+        } else if y >= 26px && y < 80px && x >= 40px && x < 140px {
+            root.row-offset = 0;
+        } else if root.item-count == 0 && !VideoState.feed-loading && x >= 320px && x < 480px && y >= 260px && y < 320px {
+            VideoState.request-feed(root.active-chip);
+        } else if y >= 152px && y < 430px {
+            let row = root.row-offset;
             if x >= 40px && x < 392px {
-                tap-row1(0);
+                open-card(row * 2);
             } else if x >= 408px && x < 760px {
-                tap-row1(1);
+                open-card(row * 2 + 1);
             }
-        } else if !root.scrolled-down && y >= 436px && x >= 40px && x < 760px {
-            root.scrolled-down = true;
-        } else if root.scrolled-down && y >= 152px && y < 430px {
-            if x >= 40px && x < 392px {
-                tap-row2(0);
-            } else if x >= 408px && x < 760px {
-                tap-row2(1);
+        } else if y >= 436px && x >= 40px && x < 760px {
+            if root.row-offset < root.max-row-offset {
+                root.row-offset += 1;
+            } else {
+                root.row-offset = 0;
             }
         }
     }

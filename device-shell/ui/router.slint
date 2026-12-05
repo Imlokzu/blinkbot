@@ -1,7 +1,7 @@
 import { Theme } from "theme.slint";
 import { Motion } from "motion.slint";
 import { Shell } from "shell.slint";
-import { BackdropLayer } from "backdrop.slint";
+import { Launcher, LauncherBackdrop } from "launcher.slint";
 import { Route } from "routes.slint";
 import { MusicScreen } from "screens/music.slint";
 import { TimersScreen } from "screens/timers.slint";
@@ -54,6 +54,10 @@ export component Router inherits Rectangle {
     // swap-x over its own copy of the backdrop; the one underneath drifts at
     // 0.3x and dims. Reduced motion: no travel, the top screen cross-fades.
     property <bool> swapping: Shell.under != Route.none;
+    // Route active when the tap arrived. A screen handler may navigate while
+    // dispatching; later checks must not then hit the destination screen with
+    // the same tap (that made a feed tap open the player in one press).
+    property <Route> tap-route: Route.none;
     property <float> swap-t: clamp(Shell.swap-x / Theme.design-w, 0, 1); // 0 = top fully in
     property <bool> fade-only: Motion.reduced-motion;
 
@@ -94,51 +98,60 @@ export component Router inherits Rectangle {
             }
             Rectangle {
                 clip: true;
-                BackdropLayer { x: root.fade-only ? 0px : -Shell.swap-x; }
+                // The wallpaper of the scene, never the old mountains.
+                LauncherBackdrop {
+                    x: root.fade-only ? 0px : -Shell.swap-x;
+                    width: Theme.design-w;
+                    height: Theme.design-h;
+                    style: Launcher.scene;
+                    own: Launcher.own-wallpaper;
+                    has-own: Launcher.own-name != "";
+                }
             }
         }
     }
     // Forwarded from the window's gesture layer (page coordinates).
     public function tapped(x: length, y: length) {
-        if Shell.route == Route.music { music.tapped(x, y); }
-        if Shell.route == Route.timers { timers.tapped(x, y); }
-        if Shell.route == Route.weather { weather.tapped(x, y); }
-        if Shell.route == Route.alarm { alarm.tapped(x, y); }
-        if Shell.route == Route.controls { controls.tapped(x, y); }
-        if Shell.route == Route.day { day.tapped(x, y); }
-        if Shell.route == Route.night_clock { night-clock.tapped(x, y); }
-        if Shell.route == Route.now_playing { now-playing.tapped(x, y); }
-        if Shell.route == Route.album { album.tapped(x, y); }
-        if Shell.route == Route.queue { queue.tapped(x, y); }
-        if Shell.route == Route.lyrics { lyrics.tapped(x, y); }
-        if Shell.route == Route.music_search { music-search.tapped(x, y); }
-        if Shell.route == Route.video_home { video-home.tapped(x, y); }
-        if Shell.route == Route.video_search { video-search.tapped(x, y); }
-        if Shell.route == Route.video_subscriptions { video-subscriptions.tapped(x, y); }
-        if Shell.route == Route.video_channel { video-channel.tapped(x, y); }
-        if Shell.route == Route.video_shorts { video-shorts.tapped(x, y); }
-        if Shell.route == Route.video_library { video-library.tapped(x, y); }
-        if Shell.route == Route.video_player { video-player.tapped(x, y); }
-        if Shell.route == Route.video_settings { video-settings.tapped(x, y); }
-        if Shell.route == Route.video_watch { video-watch.tapped(x, y); }
-        if Shell.route == Route.video_comments { video-comments.tapped(x, y); }
-        if Shell.route == Route.video_summary { video-summary.tapped(x, y); }
-        if Shell.route == Route.apps { apps.tapped(x, y); }
-        if Shell.route == Route.store { store.tapped(x, y); }
-        if Shell.route == Route.app_detail { app-detail.tapped(x, y); }
-        if Shell.route == Route.shopping_list { shopping-list.tapped(x, y); }
-        if Shell.route == Route.converter { converter.tapped(x, y); }
-        if Shell.route == Route.message { message.tapped(x, y); }
-        if Shell.route == Route.offline { offline.tapped(x, y); }
-        if Shell.route == Route.setup { setup.tapped(x, y); }
-        if Shell.route == Route.settings_wifi { settings-wifi.tapped(x, y); }
-        if Shell.route == Route.settings_sound { settings-sound.tapped(x, y); }
-        if Shell.route == Route.settings_display { settings-display.tapped(x, y); }
-        if Shell.route == Route.settings_voice { settings-voice.tapped(x, y); }
-        if Shell.route == Route.settings_privacy { settings-privacy.tapped(x, y); }
-        if Shell.route == Route.settings_accounts { settings-accounts.tapped(x, y); }
-        if Shell.route == Route.settings_video { settings-video.tapped(x, y); }
-        if Shell.route == Route.settings_about { settings-about.tapped(x, y); }
+        root.tap-route = Shell.route;
+        if root.tap-route == Route.music { music.tapped(x, y); }
+        if root.tap-route == Route.timers { timers.tapped(x, y); }
+        if root.tap-route == Route.weather { weather.tapped(x, y); }
+        if root.tap-route == Route.alarm { alarm.tapped(x, y); }
+        if root.tap-route == Route.controls { controls.tapped(x, y); }
+        if root.tap-route == Route.day { day.tapped(x, y); }
+        if root.tap-route == Route.night_clock { night-clock.tapped(x, y); }
+        if root.tap-route == Route.now_playing { now-playing.tapped(x, y); }
+        if root.tap-route == Route.album { album.tapped(x, y); }
+        if root.tap-route == Route.queue { queue.tapped(x, y); }
+        if root.tap-route == Route.lyrics { lyrics.tapped(x, y); }
+        if root.tap-route == Route.music_search { music-search.tapped(x, y); }
+        if root.tap-route == Route.video_home { video-home.tapped(x, y); }
+        if root.tap-route == Route.video_search { video-search.tapped(x, y); }
+        if root.tap-route == Route.video_subscriptions { video-subscriptions.tapped(x, y); }
+        if root.tap-route == Route.video_channel { video-channel.tapped(x, y); }
+        if root.tap-route == Route.video_shorts { video-shorts.tapped(x, y); }
+        if root.tap-route == Route.video_library { video-library.tapped(x, y); }
+        if root.tap-route == Route.video_player { video-player.tapped(x, y); }
+        if root.tap-route == Route.video_settings { video-settings.tapped(x, y); }
+        if root.tap-route == Route.video_watch { video-watch.tapped(x, y); }
+        if root.tap-route == Route.video_comments { video-comments.tapped(x, y); }
+        if root.tap-route == Route.video_summary { video-summary.tapped(x, y); }
+        if root.tap-route == Route.apps { apps.tapped(x, y); }
+        if root.tap-route == Route.store { store.tapped(x, y); }
+        if root.tap-route == Route.app_detail { app-detail.tapped(x, y); }
+        if root.tap-route == Route.shopping_list { shopping-list.tapped(x, y); }
+        if root.tap-route == Route.converter { converter.tapped(x, y); }
+        if root.tap-route == Route.message { message.tapped(x, y); }
+        if root.tap-route == Route.offline { offline.tapped(x, y); }
+        if root.tap-route == Route.setup { setup.tapped(x, y); }
+        if root.tap-route == Route.settings_wifi { settings-wifi.tapped(x, y); }
+        if root.tap-route == Route.settings_sound { settings-sound.tapped(x, y); }
+        if root.tap-route == Route.settings_display { settings-display.tapped(x, y); }
+        if root.tap-route == Route.settings_voice { settings-voice.tapped(x, y); }
+        if root.tap-route == Route.settings_privacy { settings-privacy.tapped(x, y); }
+        if root.tap-route == Route.settings_accounts { settings-accounts.tapped(x, y); }
+        if root.tap-route == Route.settings_video { settings-video.tapped(x, y); }
+        if root.tap-route == Route.settings_about { settings-about.tapped(x, y); }
     }
 
     music := MusicScreen {

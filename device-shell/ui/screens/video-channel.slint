@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
-import { Shell } from "../shell.slint";
+import { Shell, Navigator } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { VideoAssets } from "../widgets/video/assets.slint";
 import { VideoTheme, VideoState } from "../widgets/video/state.slint";
@@ -33,31 +33,27 @@ export component VideoChannelScreen inherits Rectangle {
     }
 
     function flash-upload(idx: int) {
-        if idx >= 0 && idx < 3 {
+        if idx >= 0 && idx < VideoState.channel-videos.length && idx < 3 {
             if !Motion.reduced-motion {
                 root.pressed-item = idx;
                 press-timer.running = true;
             }
-            if idx == 0 {
-                VideoState.select-player-video("gwOrbr8KWDs", "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators", "Improbable Matter", 1435);
-            } else if idx == 1 {
-                VideoState.select-player-video("mxmxZI2Ltvs", "How nuclear fusion works (2) - confinement, stars, nukes, inertial fusion energy", "Improbable Matter", 1415);
-            } else {
-                VideoState.select-player-video("2DzKXN1pcwY", "How nuclear fusion works (1) - fusors, thermonuclear reactions, lattice fusion", "Improbable Matter", 884);
-            }
+            let item = VideoState.channel-videos[idx];
+            VideoState.open-video(item.vid, item.cid, item.title, VideoState.channel-name, item.duration-secs, item.thumb-url);
+            Navigator.go(Route.video_watch);
         }
     }
 
     function flash-playlist(idx: int) {
-        if idx >= 0 && idx < 2 {
+        if idx >= 0 && idx < VideoState.channel-playlists.length && idx < 2 {
             if !Motion.reduced-motion {
                 root.pressed-item = 10 + idx;
                 press-timer.running = true;
             }
-            if idx == 0 {
-                VideoState.select-player-video("gwOrbr8KWDs", "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators", "Improbable Matter", 1435);
-            } else {
-                VideoState.select-player-video("NHeOE4-3BZI", "How the tokamak became king of fusion - Thomson Scattering and the Cold War", "Improbable Matter", 987);
+            if VideoState.channel-videos.length > 0 {
+                let first = VideoState.channel-videos[0];
+                VideoState.open-video(first.vid, first.cid, first.title, VideoState.channel-name, first.duration-secs, first.thumb-url);
+                Navigator.go(Route.video_watch);
             }
         }
     }
@@ -85,7 +81,9 @@ export component VideoChannelScreen inherits Rectangle {
             Image {
                 width: 100%;
                 height: 100%;
-                source: VideoAssets.banner("UCXKouECowMMRtZBm0SxLwZA");
+                source: VideoState.has-channel-banner
+                    ? VideoState.channel-banner
+                    : VideoAssets.banner(VideoState.channel-id != "" ? VideoState.channel-id : "UCXKouECowMMRtZBm0SxLwZA");
                 image-fit: cover;
             }
         }
@@ -119,14 +117,16 @@ export component VideoChannelScreen inherits Rectangle {
             x: 0;
             y: 0;
             size: 88px;
-            cid: "UCXKouECowMMRtZBm0SxLwZA";
+            cid: VideoState.channel-id != "" ? VideoState.channel-id : "UCXKouECowMMRtZBm0SxLwZA";
+            has-img: VideoState.has-channel-avatar;
+            img: VideoState.channel-avatar;
         }
 
         Text {
             x: 104px;
             y: 44px;
             width: 460px;
-            text: "Improbable Matter";
+            text: VideoState.channel-name != "" ? VideoState.channel-name : "Improbable Matter";
             font-family: "Inter";
             font-size: 26px;
             font-weight: 600;
@@ -139,7 +139,7 @@ export component VideoChannelScreen inherits Rectangle {
             x: 104px;
             y: 80px;
             width: 460px;
-            text: @tr("video-channel" => "6 CC-licensed videos");
+            text: VideoState.channel-sub-text != "" ? VideoState.channel-sub-text : "";
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
@@ -275,11 +275,8 @@ export component VideoChannelScreen inherits Rectangle {
             visible: self.opacity > 0.01;
             animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
 
-            for item[i] in [
-                { vid: "gwOrbr8KWDs", title: "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators", dur: "23:55" },
-                { vid: "mxmxZI2Ltvs", title: "How nuclear fusion works (2) - confinement, stars, nukes, inertial fusion energy", dur: "23:35" },
-                { vid: "2DzKXN1pcwY", title: "How nuclear fusion works (1) - fusors, thermonuclear reactions, lattice fusion", dur: "14:44" },
-            ]: Rectangle {
+            for item[i] in VideoState.channel-videos: Rectangle {
+                visible: i < 3;
                 x: 40px + i * 248px;
                 y: 0;
                 width: 224px;
@@ -294,7 +291,9 @@ export component VideoChannelScreen inherits Rectangle {
                     height: 126px;
                     radius: 16px;
                     vid: item.vid;
-                    duration-text: item.dur;
+                    has-img: item.has-thumb;
+                    img: item.thumb;
+                    duration-text: item.duration;
                     pressed: root.pressed-item == i;
                 }
 
@@ -324,10 +323,8 @@ export component VideoChannelScreen inherits Rectangle {
             visible: self.opacity > 0.01;
             animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
 
-            for pl[i] in [
-                { vid: "gwOrbr8KWDs", name: @tr("video-channel" => "How nuclear fusion works"), count: @tr("video-channel" => "4 videos") },
-                { vid: "NHeOE4-3BZI", name: @tr("video-channel" => "Fusion history & astrophysics"), count: @tr("video-channel" => "2 videos") },
-            ]: Rectangle {
+            for pl[i] in VideoState.channel-playlists: Rectangle {
+                visible: i < 2;
                 x: 40px + i * 248px;
                 y: 0;
                 width: 224px;
@@ -341,7 +338,9 @@ export component VideoChannelScreen inherits Rectangle {
                     width: 224px;
                     height: 126px;
                     radius: 16px;
-                    vid: pl.vid;
+                    vid: pl.pid;
+                    has-img: pl.has-thumb;
+                    img: pl.thumb;
                     show-badge: false;
                     pressed: root.pressed-item == 10 + i;
                 }
@@ -350,7 +349,7 @@ export component VideoChannelScreen inherits Rectangle {
                     x: 0;
                     y: 136px;
                     width: 224px;
-                    text: pl.name;
+                    text: pl.title;
                     font-family: "Inter";
                     font-size: 15px;
                     font-weight: 600;
@@ -362,7 +361,7 @@ export component VideoChannelScreen inherits Rectangle {
                     x: 0;
                     y: 158px;
                     width: 224px;
-                    text: pl.count;
+                    text: pl.count-text;
                     font-family: "Inter";
                     font-size: 15px;
                     font-weight: 500;
@@ -388,19 +387,23 @@ export component VideoChannelScreen inherits Rectangle {
                 x: 24px;
                 y: 22px;
                 width: 672px;
-                text: @tr("video-channel" => "Independent science explainers on thermonuclear fusion, plasma physics, tokamaks, and stellarators. All featured episodes are published under Creative Commons.");
+                height: 92px;
+                text: VideoState.channel-description != ""
+                    ? VideoState.channel-description
+                    : @tr("video-channel" => "No channel description.");
                 font-family: "Inter";
                 font-size: 17px;
                 font-weight: 400;
                 wrap: word-wrap;
+                overflow: elide;
                 color: Theme.fg;
             }
 
             Text {
                 x: 24px;
-                y: 120px;
+                y: 124px;
                 width: 672px;
-                text: @tr("video-channel" => "6 videos · 541K total views · Creative Commons");
+                text: VideoState.channel-sub-text;
                 font-family: "Inter";
                 font-size: 15px;
                 font-weight: 500;

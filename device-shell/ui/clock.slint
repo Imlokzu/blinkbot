@@ -70,3 +70,474 @@ export component MetalClock inherits Rectangle {
     Glyph { c: root.m0; at: root.x3; }
     Glyph { c: root.m1; at: root.x4; }
 }
+
+
+
+// One digit of the segmented face: seven bars, on or off. The bars are the
+// same ink as the rest of the clock, so the face stays monochrome; the masks
+// come from `ClockGlyphs.mask()` (one char -> seven segments).
+export component SegDigit inherits Rectangle {
+    in property <string> c: "0";
+
+    // `t` is the bar thickness; the previews scale it down.
+    in property <length> t: 13px;
+    property <int> mask: ClockGlyphs.mask(root.c);
+    property <length> bar: (root.height - 3 * root.t) / 2;
+
+    width: 86px;
+    height: 150px;
+
+    // a b c d e f g, clockwise from the top bar.
+    Rectangle { background: Theme.fg; x: root.t; y: 0; width: parent.width - 2 * root.t; height: root.t; opacity: mod(root.mask, 2) == 1 ? 1 : 0.07; }
+    Rectangle { background: Theme.fg; x: parent.width - root.t; y: root.t; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 2), 2) == 1 ? 1 : 0.07; }
+    Rectangle { background: Theme.fg; x: parent.width - root.t; y: 2 * root.t + root.bar; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 4), 2) == 1 ? 1 : 0.07; }
+    Rectangle { background: Theme.fg; x: root.t; y: parent.height - root.t; width: parent.width - 2 * root.t; height: root.t; opacity: mod(floor(root.mask / 8), 2) == 1 ? 1 : 0.07; }
+    Rectangle { background: Theme.fg; x: 0; y: 2 * root.t + root.bar; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 16), 2) == 1 ? 1 : 0.07; }
+    Rectangle { background: Theme.fg; x: 0; y: root.t; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 32), 2) == 1 ? 1 : 0.07; }
+    Rectangle { background: Theme.fg; x: root.t; y: root.t + root.bar; width: parent.width - 2 * root.t; height: root.t; opacity: mod(floor(root.mask / 64), 2) == 1 ? 1 : 0.07; }
+}
+
+// One fixed-width, centred digit that slides in when its character changes.
+// Proportional Inter digits would make a ticking clock jitter sideways, so
+// the new faces give every digit its own cell. `kick-dy` is where the new
+// digit starts (+8 px = rises, -10 px = drops); like `Glyph`, the one-frame
+// timer is what lets the jump be instant and the return animated.
+component TickText inherits Rectangle {
+    in property <string> c;
+    in property <length> size: 128px;
+    in property <int> weight: 300;
+    in property <brush> ink: Theme.fg;
+    in property <length> kick-dy: 8px;
+    in property <duration> dur: 140ms;
+    property <bool> jump: false;
+    property <length> dy: 0px;
+
+    Text {
+        y: root.dy;
+        width: 100%;
+        height: 100%;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        text: root.c;
+        font-family: "Inter";
+        font-size: root.size;
+        font-weight: root.weight;
+        color: root.ink;
+        opacity: root.dy == 0px ? 1 : 0.2;
+        animate y { duration: root.jump ? 0ms : root.dur; easing: Motion.ease-standard; }
+        animate opacity { duration: root.jump ? 0ms : root.dur; easing: Motion.ease-snappy; }
+    }
+
+    changed c => {
+        if !Motion.reduced-motion {
+            root.jump = true;
+            root.dy = root.kick-dy;
+            kick.running = true;
+        }
+    }
+    kick := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.jump = false;
+            root.dy = 0px;
+        }
+    }
+}
+
+// Classic 5x7 LED font, one 5-bit mask per row (bit 4 = leftmost column).
+// A pure function so the face needs no assets and the bitmaps stay readable.
+global DotFont {
+    pure public function row(c: string, r: int) -> int {
+        if c == "0" { return [14, 17, 19, 21, 25, 17, 14][r]; }
+        if c == "1" { return [4, 12, 4, 4, 4, 4, 14][r]; }
+        if c == "2" { return [14, 17, 1, 2, 4, 8, 31][r]; }
+        if c == "3" { return [31, 2, 4, 2, 1, 17, 14][r]; }
+        if c == "4" { return [2, 6, 10, 18, 31, 2, 2][r]; }
+        if c == "5" { return [31, 16, 30, 1, 1, 17, 14][r]; }
+        if c == "6" { return [6, 8, 16, 30, 17, 17, 14][r]; }
+        if c == "7" { return [31, 1, 2, 4, 8, 8, 8][r]; }
+        if c == "8" { return [14, 17, 17, 14, 17, 17, 14][r]; }
+        if c == "9" { return [14, 17, 17, 15, 1, 2, 12][r]; }
+        return 0;
+    }
+    // Is the dot at (col, row) lit for this character?
+    pure public function lit(c: string, col: int, r: int) -> bool {
+        return mod(floor(row(c, r) / pow(2, 4 - col)), 2) == 1;
+    }
+}
+
+// One dot-matrix digit: 35 round dots on an 18 px pitch. Unlit dots stay as
+// a faint grid so the digit reads as a display, not as loose dots.
+component DotDigit inherits Rectangle {
+    in property <string> c: "0";
+    width: 84px;
+    height: 120px;
+    for i in 35: Rectangle {
+        x: mod(i, 5) * 18px;
+        y: floor(i / 5) * 18px;
+        width: 12px;
+        height: 12px;
+        border-radius: 6px;
+        background: Theme.fg;
+        opacity: DotFont.lit(root.c, mod(i, 5), floor(i / 5)) ? 1 : 0.07;
+    }
+}
+
+// One flip card: a glass tile with a seam at mid-height. The digit drops in
+// from -10 px on a change; the seam is drawn over it so the card still reads
+// as two halves.
+component FlipCard inherits Rectangle {
+    in property <string> c: "0";
+    width: 104px;
+    height: 160px;
+    border-radius: 14px;
+    background: Theme.dark ? #ffffff14 : #0b0b0c0f;
+    border-width: 1px;
+    border-color: Theme.dark ? #ffffff1f : #0b0b0c1a;
+    clip: true;
+
+    TickText {
+        width: 100%;
+        height: 100%;
+        c: root.c;
+        size: 128px;
+        weight: 600;
+        kick-dy: -10px;
+        dur: 180ms;
+    }
+    Rectangle {
+        y: parent.height / 2 - 1px;
+        width: 100%;
+        height: 2px;
+        background: Theme.dark ? #000000aa : #ffffffcc;
+    }
+}
+
+// The liquid-metal brush for vector shapes (the sprites cover glyphs only).
+global MetalBrush {
+    out property <brush> fill: Theme.dark
+        ? @linear-gradient(180deg, #f6f6f8 0%, #a2a2a8 55%, #e8e8ec 100%)
+        : @linear-gradient(180deg, #4a4a50 0%, #0b0b0c 55%, #3a3a40 100%);
+}
+
+// The Home clock in any of the launcher's twelve styles (ui/launcher.slint):
+// 0 the owner's liquid metal, 1 a minimal thin face, 2 a bold geometric face,
+// 3 a segmented seven-bar face with the date and weather under it, 4 an
+// analog dial, 5 a big italic face with a sweeping seconds hand through the
+// digits, 6 hours stacked over minutes, 7 Station (light digits, metal dots
+// for the colon), 8 Duo (bold hours, light minutes), 9 Dots (5x7 dot matrix),
+// 10 Flip (four glass cards), 11 Swiss (railway dial in ink). One fixed 520x212 box for every style, so
+// Home centres one box and the date line and widget row never shift.
+//
+// The reference is the BORK's own OS on the same 5" screen (BORK's clocks:
+// segmented + date + weather, italic + seconds hand, a brand skin), read
+// through our monochrome glass and liquid metal instead of gold and colour.
+export component LauncherClock inherits Rectangle {
+    // 0 liquid metal, 1 thin, 2 bold, 3 segmented, 4 analog, 5 italic, 6 stacked,
+    // 7 station, 8 duo, 9 dots, 10 flip, 11 swiss.
+    in property <int> style: 0;
+    in property <string> h0: "1";
+    in property <string> h1: "4";
+    in property <string> m0: "3";
+    in property <string> m1: "2";
+    in property <int> hour: 14;
+    in property <int> minute: 32;
+    in property <int> second: 0;
+    // Date and weather, printed under the segmented face.
+    in property <string> under: "";
+
+    width: 520px;
+    height: 212px;
+
+    if root.style == 0: MetalClock {
+        x: (parent.width - self.width) / 2;
+        y: 0;
+        h0: root.h0;
+        h1: root.h1;
+        m0: root.m0;
+        m1: root.m1;
+    }
+
+    // Minimal thin: the digits alone, one weight up from hairline.
+    if root.style == 1: Text {
+        y: 14px;
+        width: 100%;
+        horizontal-alignment: center;
+        text: root.h0 + root.h1 + ":" + root.m0 + root.m1;
+        font-family: "Inter";
+        font-size: 168px;
+        font-weight: 300;
+        letter-spacing: -8px;
+        color: Theme.fg;
+    }
+
+    // Bold geometric: heavier digits inside a hairline box.
+    if root.style == 2: Rectangle {
+        x: 60px;
+        y: 16px;
+        width: 400px;
+        height: 180px;
+        border-width: 2px;
+        border-color: Theme.fg-faint;
+
+        Text {
+            width: 100%;
+            height: 100%;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+            text: root.h0 + root.h1 + ":" + root.m0 + root.m1;
+            font-family: "Inter";
+            font-size: 156px;
+            font-weight: 600;
+            letter-spacing: -8px;
+            color: Theme.fg;
+        }
+    }
+
+    // Segmented: seven-bar digits with the date and weather under them.
+    if root.style == 3: Rectangle {
+        y: 0;
+        width: 100%;
+        height: 212px;
+        Rectangle {
+            x: 67px;
+            y: 6px;
+            width: 386px;
+            height: 150px;
+            SegDigit { x: 0; c: root.h0; }
+            SegDigit { x: 92px; c: root.h1; }
+            // The colon: two dots between the hour and the minute.
+            Rectangle { x: 184px; y: 46px; width: 14px; height: 14px; border-radius: 7px; background: Theme.fg; }
+            Rectangle { x: 184px; y: 90px; width: 14px; height: 14px; border-radius: 7px; background: Theme.fg; }
+            SegDigit { x: 206px; c: root.m0; }
+            SegDigit { x: 298px; c: root.m1; }
+        }
+        Text {
+            y: 164px;
+            width: 100%;
+            horizontal-alignment: center;
+            text: root.under;
+            font-family: "Inter";
+            font-size: 19px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+    }
+
+    // Analog: a 200 px dial with hour, minute and second hands.
+    if root.style == 4: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 6px;
+        width: 200px;
+        height: 200px;
+        border-radius: 100px;
+        border-width: 2px;
+        border-color: Theme.fg-faint;
+
+        // Degrees, as plain floats: `transform-rotation` is a number of degrees.
+        property <angle> hour-angle: (mod(root.hour, 12) * 30 + root.minute * 0.5) * 1deg;
+        property <angle> minute-angle: (root.minute * 6) * 1deg;
+        property <angle> second-angle: (root.second * 6) * 1deg;
+
+        Rectangle { x: 99px; y: 18px; width: 2px; height: 12px; background: Theme.fg-faint; }
+        Rectangle { x: 99px; y: 170px; width: 2px; height: 12px; background: Theme.fg-faint; }
+        Rectangle { x: 18px; y: 99px; width: 12px; height: 2px; background: Theme.fg-faint; }
+        Rectangle { x: 170px; y: 99px; width: 12px; height: 2px; background: Theme.fg-faint; }
+
+        // Hands rotate about the dial's centre: a 2x2 pivot box there with
+        // the hand as its child.
+        hour-hand := Rectangle {
+            x: 99px; y: 99px; width: 2px; height: 2px;
+            transform-rotation: parent.hour-angle;
+            Rectangle { x: -3px; y: -50px; width: 8px; height: 52px; border-radius: 4px; background: Theme.fg; }
+        }
+        minute-hand := Rectangle {
+            x: 99px; y: 99px; width: 2px; height: 2px;
+            transform-rotation: parent.minute-angle;
+            Rectangle { x: -1px; y: -78px; width: 4px; height: 80px; border-radius: 2px; background: Theme.fg; }
+        }
+        second-hand := Rectangle {
+            x: 99px; y: 99px; width: 2px; height: 2px;
+            transform-rotation: parent.second-angle;
+            Rectangle { x: 0; y: -88px; width: 1px; height: 90px; background: Theme.fg-muted; }
+            // Snap on the 59 -> 0 wrap, otherwise the hand spins back a full turn.
+            animate transform-rotation { duration: root.second == 0 || Motion.reduced-motion ? 0ms : 1000ms; easing: linear; }
+        }
+        Rectangle { x: 93px; y: 93px; width: 14px; height: 14px; border-radius: 7px; background: Theme.fg; }
+    }
+
+    // Italic: a big slanted face with a seconds hand sweeping through it.
+    if root.style == 5: Rectangle {
+        y: 0;
+        width: 100%;
+        height: 212px;
+
+        face := Text {
+            y: 14px;
+            width: 100%;
+            horizontal-alignment: center;
+            text: root.h0 + root.h1 + ":" + root.m0 + root.m1;
+            font-family: "Inter";
+            font-size: 168px;
+            font-weight: 300;
+            letter-spacing: -8px;
+            color: Theme.fg;
+            // No italic cut is shipped: a slight tilt reads as the reference's
+            // italic face.
+            transform-rotation: -6deg;
+        }
+        // The seconds hand runs left to right through the digits.
+        Rectangle {
+            y: 40px;
+            height: 140px;
+            width: 2px;
+            x: 60px + clamp(root.second / 60, 0, 1) * 400px;
+            background: Theme.fg-muted;
+            animate x { duration: Motion.reduced-motion ? 0ms : 1000ms; easing: linear; }
+        }
+    }
+
+    // Stacked: hours over minutes, the quietest of the faces.
+    if root.style == 6: Rectangle {
+        y: 0;
+        width: 100%;
+        height: 212px;
+        Text {
+            y: 6px;
+            width: 100%;
+            horizontal-alignment: center;
+            text: root.h0 + root.h1;
+            font-family: "Inter";
+            font-size: 136px;
+            font-weight: 600;
+            letter-spacing: -6px;
+            color: Theme.fg;
+        }
+        Text {
+            y: 138px;
+            width: 100%;
+            horizontal-alignment: center;
+            text: root.m0 + root.m1;
+            font-family: "Inter";
+            font-size: 64px;
+            font-weight: 300;
+            letter-spacing: 2px;
+            color: Theme.fg-muted;
+        }
+    }
+
+    // Station: light digits in fixed cells, the colon replaced by two metal
+    // dots. The dots are the face's only metal, so the eye lands on the
+    // separator and the ticking minute digit stays calm.
+    if root.style == 7: Rectangle {
+        y: 0;
+        width: 100%;
+        height: 212px;
+        TickText { x: 40px;  y: 6px; width: 104px; height: 200px; c: root.h0; size: 168px; weight: 300; }
+        TickText { x: 144px; y: 6px; width: 104px; height: 200px; c: root.h1; size: 168px; weight: 300; }
+        Rectangle { x: 248px; y: 85px; width: 16px; height: 16px; border-radius: 8px; background: MetalBrush.fill; }
+        Rectangle { x: 248px; y: 122px; width: 16px; height: 16px; border-radius: 8px; background: MetalBrush.fill; }
+        TickText { x: 272px; y: 6px; width: 104px; height: 200px; c: root.m0; size: 168px; weight: 300; }
+        TickText { x: 376px; y: 6px; width: 104px; height: 200px; c: root.m1; size: 168px; weight: 300; }
+    }
+
+    // Duo: no colon; weight and tone separate hours from minutes instead.
+    if root.style == 8: Rectangle {
+        y: 0;
+        width: 100%;
+        height: 212px;
+        TickText { x: 58px;  y: 6px; width: 96px; height: 200px; c: root.h0; size: 160px; weight: 600; ink: Theme.fg; }
+        TickText { x: 154px; y: 6px; width: 96px; height: 200px; c: root.h1; size: 160px; weight: 600; ink: Theme.fg; }
+        TickText { x: 270px; y: 6px; width: 96px; height: 200px; c: root.m0; size: 160px; weight: 300; ink: Theme.fg-muted; }
+        TickText { x: 366px; y: 6px; width: 96px; height: 200px; c: root.m1; size: 160px; weight: 300; ink: Theme.fg-muted; }
+    }
+
+    // Dots: a dot-matrix time with the date and weather underneath.
+    if root.style == 9: Rectangle {
+        y: 0;
+        width: 100%;
+        height: 212px;
+        Rectangle {
+            x: 50px;
+            y: 28px;
+            width: 420px;
+            height: 120px;
+            DotDigit { x: 0; c: root.h0; }
+            DotDigit { x: 96px; c: root.h1; }
+            Rectangle { x: 204px; y: 36px; width: 12px; height: 12px; border-radius: 6px; background: Theme.fg; }
+            Rectangle { x: 204px; y: 72px; width: 12px; height: 12px; border-radius: 6px; background: Theme.fg; }
+            DotDigit { x: 240px; c: root.m0; }
+            DotDigit { x: 336px; c: root.m1; }
+        }
+        Text {
+            y: 164px;
+            width: 100%;
+            horizontal-alignment: center;
+            text: root.under;
+            font-family: "Inter";
+            font-size: 19px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+    }
+
+    // Flip: four glass cards, pairs separated for hours and minutes.
+    if root.style == 10: Rectangle {
+        y: 0;
+        width: 100%;
+        height: 212px;
+        FlipCard { x: 26px;  y: 26px; c: root.h0; }
+        FlipCard { x: 138px; y: 26px; c: root.h1; }
+        FlipCard { x: 278px; y: 26px; c: root.m0; }
+        FlipCard { x: 390px; y: 26px; c: root.m1; }
+    }
+
+    // Swiss: a railway dial in ink. The seconds hand sweeps in 58.5 s and
+    // waits at 12 for the next minute, like the station clock it quotes.
+    if root.style == 11: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 6px;
+        width: 200px;
+        height: 200px;
+        border-radius: 100px;
+        border-width: 1px;
+        border-color: Theme.fg-faint;
+
+        property <angle> hour-angle: (mod(root.hour, 12) * 30 + root.minute * 0.5) * 1deg;
+        property <angle> minute-angle: (root.minute * 6) * 1deg;
+        property <angle> second-angle: (root.second <= 58 ? root.second * 360 / 58.5 : 360) * 1deg;
+
+        // Batons: a pivot box at the centre, rotated, with the baton as its
+        // child pushed out to the rim.
+        for i in 60: Rectangle {
+            x: 99px; y: 99px; width: 2px; height: 2px;
+            transform-rotation: i * 6deg;
+            if mod(i, 5) == 0: Rectangle { x: -1px; y: -95px; width: 4px; height: 22px; background: Theme.fg; }
+            if mod(i, 5) != 0: Rectangle { x: 0; y: -95px; width: 2px; height: 8px; background: Theme.fg-muted; }
+        }
+
+        Rectangle {
+            x: 99px; y: 99px; width: 2px; height: 2px;
+            transform-rotation: parent.hour-angle;
+            Rectangle { x: -3px; y: -60px; width: 8px; height: 62px; border-radius: 1px; background: Theme.fg; }
+        }
+        Rectangle {
+            x: 99px; y: 99px; width: 2px; height: 2px;
+            transform-rotation: parent.minute-angle;
+            Rectangle { x: -2px; y: -88px; width: 6px; height: 90px; border-radius: 1px; background: Theme.fg; }
+        }
+        Rectangle {
+            x: 99px; y: 99px; width: 2px; height: 2px;
+            transform-rotation: parent.second-angle;
+            Rectangle { x: 0; y: -92px; width: 2px; height: 112px; background: Theme.fg; }
+            Rectangle { x: -6px; y: -80px; width: 14px; height: 14px; border-radius: 7px; background: Theme.fg; }
+            // Instant on the wrap back to 0; the hand already sits at 12.
+            animate transform-rotation { duration: root.second == 0 || Motion.reduced-motion ? 0ms : 1000ms; easing: linear; }
+        }
+        Rectangle { x: 95px; y: 95px; width: 10px; height: 10px; border-radius: 5px; background: Theme.fg; }
+    }
+}
