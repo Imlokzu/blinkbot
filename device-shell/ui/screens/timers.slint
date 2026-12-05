@@ -2,9 +2,10 @@ import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
 import { Shell } from "../shell.slint";
 import { Route } from "../routes.slint";
+import { Device, TimerItem } from "../device.slint";
 import { GlassPanel, FrostPlate } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
-import { ClockGlyphs } from "../clock-glyphs.slint";
+import { NewTimerSheet } from "../widgets/timers/new-timer-sheet.slint";
 
 component LocalIcon inherits Path {
     in property <string> name;
@@ -23,52 +24,25 @@ component LocalIcon inherits Path {
     stroke-line-join: round;
     commands: root.name == "pause" ? "M8 5v14 M16 5v14"
         : root.name == "plus" ? "M12 5v14 M5 12h14"
+        : root.name == "back" ? "M15 18l-6-6 6-6"
         : "M6 6h12v12H6z";
-}
-
-// Liquid-metal clock scaled to 64 px from ClockGlyphs' 168 px sprites.
-component ScaledMetalClock inherits Rectangle {
-    in property <string> h0: "1";
-    in property <string> h1: "2";
-    in property <string> m0: "4";
-    in property <string> m1: "0";
-    in property <float> size: 64;
-    in property <length> tracking: -2px;
-
-    property <float> s: root.size / 168.0;
-    property <length> lh: ClockGlyphs.line-height * s;
-    property <length> pad: ClockGlyphs.pad * s;
-    property <length> x0: 4px * s;
-    property <length> x1: x0 + ClockGlyphs.advance(h0) * s + root.tracking;
-    property <length> x2: x1 + ClockGlyphs.advance(h1) * s + root.tracking;
-    property <length> x3: x2 + ClockGlyphs.advance(":") * s + root.tracking;
-    property <length> x4: x3 + ClockGlyphs.advance(m0) * s + root.tracking;
-    out property <length> ink-w: x4 + ClockGlyphs.advance(m1) * s - x0;
-
-    height: lh;
-    width: floor(ink-w / 1px) * 1px + 8px * s;
-
-    for g in [{ c: h0, x: x0 }, { c: h1, x: x1 }, { c: ":", x: x2 }, { c: m0, x: x3 }, { c: m1, x: x4 }]: Image {
-        x: g.x - pad;
-        y: 0px;
-        height: lh;
-        width: (self.source.width / 2 * 1px) * s;
-        source: Theme.dark ? ClockGlyphs.dark(g.c) : ClockGlyphs.light(g.c);
-        image-fit: fill;
-    }
 }
 
 component TimerRow inherits GlassPanel {
     in property <string> label;
     in property <string> left;
+    in property <bool> running: true;
     in property <bool> pressed: false;
 
     width: 360px;
     height: 76px;
     radius: 28px;
+    depth: false;
+    opacity: root.running ? 1.0 : 0.72;
 
     Rectangle {
-        width: 100%; height: 100%;
+        width: 100%;
+        height: 100%;
         border-radius: 28px;
         background: Theme.fg;
         opacity: root.pressed ? 0.12 : 0.0;
@@ -80,133 +54,105 @@ component TimerRow inherits GlassPanel {
     }
 
     Icon {
-        x: 24px; y: 26px;
+        x: 20px;
+        y: 26px;
         kind: IconKind.timer;
         color: Theme.fg;
         weight: 1.8px;
     }
+
     Text {
-        x: 62px; y: 27px;
-        width: 165px;
+        x: 54px;
+        y: 27px;
+        width: 168px;
         text: root.label;
-        font-family: "Inter"; font-size: 18px; font-weight: 500;
+        font-family: "Inter";
+        font-size: 18px;
+        font-weight: 500;
         color: Theme.fg;
         overflow: elide;
     }
+
     Text {
-        x: 220px; y: 20px;
-        width: 120px;
+        x: 222px;
+        y: 22px;
+        width: 82px;
         text: root.left;
         horizontal-alignment: right;
-        font-family: "Inter"; font-size: 28px; font-weight: 300;
+        font-family: "Inter";
+        font-size: 24px;
+        font-weight: 300;
         color: Theme.fg;
+    }
+
+    // Inline quick-stop target (x: 308..356) for wet kitchen hands.
+    Rectangle {
+        x: 312px;
+        y: 16px;
+        width: 40px;
+        height: 44px;
+        border-radius: 20px;
+        background: Theme.fg.with-alpha(0.08);
+
+        Icon {
+            x: 8px;
+            y: 10px;
+            kind: IconKind.close;
+            color: Theme.fg-muted;
+            weight: 1.8px;
+        }
     }
 }
 
 // Screen 7, Timers: design/device-ui/screens/dark-07-timers.webp.
+// Reads live Device.timers ticked by Rust (src/clock_jobs.rs).
 export component TimersScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
-    // Enter choreography (MOTION-PASS §2): ring first, then the list rows,
-    // then the actions, 35 ms apart; hidden instantly once off screen.
     property <bool> entered: Shell.on-screen(Route.timers);
     property <duration> enter-step: Motion.reduced-motion ? 0ms : 35ms;
 
-    // Slot 0 is the active ring timer; slots 1 and 2 are the secondary rows.
-    property <string> t0-label: @tr("timers" => "Pasta");
-    property <int> t0-rem: 760;
-    property <int> t0-total: 1226;
-    property <bool> t0-paused: false;
-    property <bool> t0-stopped: false;
-
-    property <string> t1-label: @tr("timers" => "Washing machine");
-    property <int> t1-rem: 2290;
-    property <int> t1-total: 3600;
-    property <bool> t1-paused: false;
-    property <bool> t1-stopped: false;
-
-    property <string> t2-label: @tr("timers" => "Tea");
-    property <int> t2-rem: 175;
-    property <int> t2-total: 300;
-    property <bool> t2-paused: false;
-    property <bool> t2-stopped: false;
-
+    // -1 follows Device.soonest; otherwise pinned to a tapped index.
+    property <int> selected-idx: -1;
+    property <int> scroll-row: 0;
+    property <bool> new-open: false;
     property <bool> ring-pulsing: false;
     property <int> flash-btn: -1;
+    property <length> drag-scroll-y0: 0px;
+    property <int> drag-scroll-base: 0;
 
-    property <float> progress: root.t0-stopped || root.t0-total <= 0 ? 0.0 : clamp((root.t0-rem * 1.0) / root.t0-total, 0.02, 0.999);
-    property <int> display-mins: root.t0-stopped ? 0 : floor(root.t0-rem / 60);
-    property <int> display-secs: root.t0-stopped ? 0 : (root.t0-rem - root.display-mins * 60);
-    property <string> h0: floor(root.display-mins / 10) + "";
-    property <string> h1: (root.display-mins - floor(root.display-mins / 10) * 10) + "";
-    property <string> m0: floor(root.display-secs / 10) + "";
-    property <string> m1: (root.display-secs - floor(root.display-secs / 10) * 10) + "";
+    property <int> count: Device.timers.length;
+    property <int> active-idx: root.count <= 0 ? -1
+        : (root.selected-idx >= 0 && root.selected-idx < root.count) ? root.selected-idx
+        : (Device.soonest >= 0 && Device.soonest < root.count) ? Device.soonest
+        : 0;
+    property <TimerItem> active-item: root.active-idx >= 0 ? Device.timers[root.active-idx] : {
+        id: -1,
+        label: "",
+        left: "00:00",
+        left-secs: 0,
+        total-secs: 1,
+        progress: 0,
+        running: false,
+        ringing: false,
+    };
+    property <float> remaining-share: root.active-idx < 0 ? 0.0 : clamp(1.0 - root.active-item.progress, 0.02, 0.999);
+    property <int> secondary-count: max(0, root.count - 1);
+    property <int> max-scroll: max(0, root.secondary-count - 2);
 
-    pure function format-mmss(secs: int) -> string {
-        (floor(floor(secs / 60) / 10) + "")
-            + ((floor(secs / 60) - floor(floor(secs / 60) / 10) * 10) + "")
-            + ":"
-            + (floor((secs - floor(secs / 60) * 60) / 10) + "")
-            + (((secs - floor(secs / 60) * 60) - floor((secs - floor(secs / 60) * 60) / 10) * 10) + "")
-    }
-
-    function swap-row(row: int) {
-        if row == 0 {
-            let lbl = root.t0-label;
-            let rem = root.t0-rem;
-            let tot = root.t0-total;
-            let p = root.t0-paused;
-            let s = root.t0-stopped;
-            root.t0-label = root.t1-label;
-            root.t0-rem = root.t1-rem;
-            root.t0-total = root.t1-total;
-            root.t0-paused = root.t1-paused;
-            root.t0-stopped = root.t1-stopped;
-            root.t1-label = lbl;
-            root.t1-rem = rem;
-            root.t1-total = tot;
-            root.t1-paused = p;
-            root.t1-stopped = s;
-        } else if row == 1 {
-            let lbl = root.t0-label;
-            let rem = root.t0-rem;
-            let tot = root.t0-total;
-            let p = root.t0-paused;
-            let s = root.t0-stopped;
-            root.t0-label = root.t2-label;
-            root.t0-rem = root.t2-rem;
-            root.t0-total = root.t2-total;
-            root.t0-paused = root.t2-paused;
-            root.t0-stopped = root.t2-stopped;
-            root.t2-label = lbl;
-            root.t2-rem = rem;
-            root.t2-total = tot;
-            root.t2-paused = p;
-            root.t2-stopped = s;
+    changed count => {
+        if root.selected-idx >= root.count {
+            root.selected-idx = -1;
+        }
+        if root.scroll-row > root.max-scroll {
+            root.scroll-row = root.max-scroll;
         }
     }
 
-    tick-timer := Timer {
-        interval: 1000ms;
-        running: root.visible && (
-            (!root.t0-paused && !root.t0-stopped && root.t0-rem > 0)
-            || (!root.t1-paused && !root.t1-stopped && root.t1-rem > 0)
-            || (!root.t2-paused && !root.t2-stopped && root.t2-rem > 0)
-        );
-        triggered => {
-            if !root.t0-paused && !root.t0-stopped && root.t0-rem > 0 {
-                root.t0-rem -= 1;
-                if root.t0-rem <= 0 { root.t0-stopped = true; }
-            }
-            if !root.t1-paused && !root.t1-stopped && root.t1-rem > 0 {
-                root.t1-rem -= 1;
-                if root.t1-rem <= 0 { root.t1-stopped = true; }
-            }
-            if !root.t2-paused && !root.t2-stopped && root.t2-rem > 0 {
-                root.t2-rem -= 1;
-                if root.t2-rem <= 0 { root.t2-stopped = true; }
-            }
+    changed visible => {
+        if !root.visible {
+            root.new-open = false;
         }
     }
 
@@ -238,230 +184,413 @@ export component TimersScreen inherits Rectangle {
         background: Theme.dark ? #00000073 : #f2f2f073;
     }
 
+    // Visible Back button (40, 24, 48x48) for wet kitchen hands.
+    GlassPanel {
+        x: 40px;
+        y: 24px;
+        width: 48px;
+        height: 48px;
+        radius: 24px;
+        depth: false;
+        plate: root.plate;
+
+        LocalIcon {
+            x: 12px;
+            y: 12px;
+            name: "back";
+            color: Theme.fg;
+            weight: 2.0px;
+        }
+    }
+
     Text {
-        x: 40px; y: 34px;
+        x: 102px;
+        y: 29px;
         text: @tr("timers" => "Timers");
-        font-family: "Inter"; font-size: 28px; font-weight: 600;
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
         letter-spacing: -0.8px;
         color: Theme.fg;
     }
 
-    // Main timer ring: centred at (210, 270), diameter 300 px, inner ratio 0.93.
-    // Pulses briefly (1.0 -> 1.03 -> 1.0) in 180 ms (90 ms out, 90 ms back)
-    // on +1 min. A transform, not a resize, so the arcs are not re-tessellated
-    // every frame. Enters from 0.96 with a fade.
-    ring-box := Rectangle {
-        x: 60px;
-        y: 120px;
-        width: 300px;
-        height: 300px;
-        transform-scale: Motion.reduced-motion ? 1.0
-            : !root.entered ? 0.96
-            : root.ring-pulsing ? 1.03 : 1.0;
-        opacity: root.entered ? 1 : 0;
-        animate transform-scale {
-            duration: root.entered ? (root.ring-pulsing ? Motion.micro : Motion.standard) : 0ms;
-            easing: root.ring-pulsing ? Motion.ease-snappy : Motion.ease-standard;
-        }
-        animate opacity {
-            duration: root.entered ? Motion.standard : 0ms;
-            easing: Motion.ease-snappy;
-        }
-
-        // Track ring (full circle, flat stroke matching arcInner 0.93).
-        Path {
-            width: 100%; height: 100%;
-            viewbox-x: 0; viewbox-y: 0; viewbox-width: 300; viewbox-height: 300;
-            fill: transparent;
-            stroke: Theme.fg-faint;
-            stroke-width: 10.5px;
-            MoveTo { x: 150; y: 5.25; }
-            ArcTo { radius-x: 144.75; radius-y: 144.75; sweep: true; large-arc: true; x: 150; y: 294.75; }
-            ArcTo { radius-x: 144.75; radius-y: 144.75; sweep: true; large-arc: true; x: 150; y: 5.25; }
-        }
-
-        // Progress arc from top (-90 deg) clockwise.
-        if root.progress > 0.001: Path {
-            width: 100%; height: 100%;
-            viewbox-x: 0; viewbox-y: 0; viewbox-width: 300; viewbox-height: 300;
-            fill: transparent;
-            stroke: Theme.fg;
-            stroke-width: 10.5px;
-            MoveTo { x: 150; y: 5.25; }
-            ArcTo {
-                radius-x: 144.75;
-                radius-y: 144.75;
-                sweep: true;
-                large-arc: root.progress > 0.5;
-                x: 150 + 144.75 * sin(root.progress * 360deg);
-                y: 150 - 144.75 * cos(root.progress * 360deg);
-            }
-        }
-    }
-
-    // 64 px liquid-metal remaining time centred on (210, cy - 50 = 220).
-    ScaledMetalClock {
-        x: 210px - self.width / 2;
-        y: 220px;
-        h0: root.h0; h1: root.h1; m0: root.m0; m1: root.m1;
-        size: 64;
-        tracking: -2px;
-    }
-
-    Text {
-        x: 70px; y: 298px;
-        width: 280px;
-        text: root.t0-label;
-        horizontal-alignment: center;
-        font-family: "Inter"; font-size: 19px; font-weight: 500;
-        color: Theme.fg-muted;
-        overflow: elide;
-    }
-
-    row-0 := TimerRow {
-        opacity: root.entered ? 1 : 0;
-        animate opacity {
-            duration: root.entered ? Motion.standard : 0ms;
-            delay: root.entered ? root.enter-step * 1 : 0ms;
-            easing: Motion.ease-snappy;
-        }
-        x: 400px; y: 96px;
-        plate: root.plate;
-        label: root.t1-label;
-        left: root.t1-stopped ? "00:00" : format-mmss(root.t1-rem);
-        pressed: root.flash-btn == 10;
-    }
-    row-1 := TimerRow {
-        opacity: root.entered ? 1 : 0;
-        animate opacity {
-            duration: root.entered ? Motion.standard : 0ms;
-            delay: root.entered ? root.enter-step * 2 : 0ms;
-            easing: Motion.ease-snappy;
-        }
-        x: 400px; y: 184px;
-        plate: root.plate;
-        label: root.t2-label;
-        left: root.t2-stopped ? "00:00" : format-mmss(root.t2-rem);
-        pressed: root.flash-btn == 11;
-    }
-
-    // Static shadow caster kept smaller than the squashed pause disc so blur never re-renders on tap.
-    Rectangle {
-        x: 404px;
-        y: 304px;
-        width: 76px;
-        height: 76px;
-        border-radius: 38px;
-        background: Theme.solid;
-        drop-shadow-color: Theme.shadow;
-        drop-shadow-blur: 20px;
-        drop-shadow-offset-y: 8px;
-    }
-
-    // Primary pause/resume solid disc (400, 300, 84x84).
-    pause-btn := Rectangle {
-        x: 400px;
-        y: 300px;
-        width: 84px;
-        height: 84px;
-        border-radius: self.width / 2;
-        background: Theme.solid;
-        // Press squash 0.95 (micro) as a transform: no relayout of the icon.
-        transform-scale: root.flash-btn == 0 && !Motion.reduced-motion ? 0.95 : 1.0;
-        animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
-
-        if !root.t0-paused && !root.t0-stopped: LocalIcon {
-            x: (parent.width - 24px) / 2;
-            y: (parent.height - 24px) / 2;
-            name: "pause";
-            color: Theme.on-solid;
-            weight: 3.0px;
-        }
-        if root.t0-paused || root.t0-stopped: Icon {
-            x: (parent.width - 24px) / 2;
-            y: (parent.height - 24px) / 2;
-            kind: IconKind.play;
-            color: Theme.on-solid;
-            weight: 2.4px;
-        }
-
-    }
-
-    // +1 min pill (500, 310, 136x64, r=32).
-    plus-btn := GlassPanel {
-        transform-scale: root.flash-btn == 1 && !Motion.reduced-motion ? 0.96 : 1.0;
-        animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
-        opacity: root.entered ? 1 : 0;
-        animate opacity {
-            duration: root.entered ? Motion.standard : 0ms;
-            delay: root.entered ? root.enter-step * 3 : 0ms;
-            easing: Motion.ease-snappy;
-        }
-        x: 500px; y: 310px;
-        width: 136px; height: 64px;
-        radius: 32px;
+    // "+ New" header pill (616, 24, 144x48, r=24).
+    new-btn := GlassPanel {
+        x: 616px;
+        y: 24px;
+        width: 144px;
+        height: 48px;
+        radius: 24px;
         depth: false;
         plate: root.plate;
+        transform-scale: root.flash-btn == 3 && !Motion.reduced-motion ? 0.96 : 1.0;
 
-        Rectangle {
-            width: 100%; height: 100%;
-            border-radius: 32px;
-            background: Theme.fg;
-            opacity: root.flash-btn == 1 ? 0.14 : 0.0;
-
-            animate opacity {
-                duration: Motion.micro;
-                easing: Motion.ease-snappy;
-            }
+        animate transform-scale {
+            duration: Motion.micro;
+            easing: Motion.ease-snappy;
         }
 
         LocalIcon {
-            x: 20px; y: 20px;
+            x: 16px;
+            y: 12px;
             name: "plus";
             color: Theme.fg;
-            weight: 1.9px;
+            weight: 2.0px;
         }
+
         Text {
-            x: 52px; y: 21px;
-            text: @tr("timers" => "+1 min");
-            font-family: "Inter"; font-size: 18px; font-weight: 500;
+            x: 46px;
+            y: 12px;
+            width: 86px;
+            text: @tr("timers" => "New");
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: 500;
             color: Theme.fg;
+            overflow: elide;
         }
     }
 
-    // Stop pill (648, 310, 112x64, r=32).
-    stop-btn := GlassPanel {
-        transform-scale: root.flash-btn == 2 && !Motion.reduced-motion ? 0.96 : 1.0;
-        animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
-        opacity: root.entered ? 1 : 0;
-        animate opacity {
-            duration: root.entered ? Motion.standard : 0ms;
-            delay: root.entered ? root.enter-step * 3 : 0ms;
-            easing: Motion.ease-snappy;
-        }
-        x: 648px; y: 310px;
-        width: 112px; height: 64px;
-        radius: 32px;
-        depth: false;
-        plate: root.plate;
+    // Active timers view.
+    if root.count > 0: Rectangle {
+        width: 100%;
+        height: 100%;
 
-        Rectangle {
-            width: 100%; height: 100%;
-            border-radius: 32px;
-            background: Theme.fg;
-            opacity: root.flash-btn == 2 ? 0.14 : 0.0;
+        // Main timer ring: centred at (210, 270), diameter 300 px.
+        ring-box := Rectangle {
+            x: 60px;
+            y: 120px;
+            width: 300px;
+            height: 300px;
+            transform-scale: Motion.reduced-motion ? 1.0
+                : !root.entered ? 0.96
+                : root.ring-pulsing ? 1.03 : 1.0;
+            opacity: root.entered ? 1 : 0;
 
+            animate transform-scale {
+                duration: root.entered ? (root.ring-pulsing ? Motion.micro : Motion.standard) : 0ms;
+                easing: root.ring-pulsing ? Motion.ease-snappy : Motion.ease-standard;
+            }
             animate opacity {
-                duration: Motion.micro;
+                duration: root.entered ? Motion.standard : 0ms;
                 easing: Motion.ease-snappy;
+            }
+
+            Path {
+                width: 100%;
+                height: 100%;
+                viewbox-x: 0;
+                viewbox-y: 0;
+                viewbox-width: 300;
+                viewbox-height: 300;
+                fill: transparent;
+                stroke: Theme.fg-faint;
+                stroke-width: 10.5px;
+                MoveTo { x: 150; y: 5.25; }
+                ArcTo { radius-x: 144.75; radius-y: 144.75; sweep: true; large-arc: true; x: 150; y: 294.75; }
+                ArcTo { radius-x: 144.75; radius-y: 144.75; sweep: true; large-arc: true; x: 150; y: 5.25; }
+            }
+
+            if root.remaining-share > 0.001: Path {
+                width: 100%;
+                height: 100%;
+                viewbox-x: 0;
+                viewbox-y: 0;
+                viewbox-width: 300;
+                viewbox-height: 300;
+                fill: transparent;
+                stroke: root.active-item.running ? Theme.fg : Theme.fg-muted;
+                stroke-width: 10.5px;
+                MoveTo { x: 150; y: 5.25; }
+                ArcTo {
+                    radius-x: 144.75;
+                    radius-y: 144.75;
+                    sweep: true;
+                    large-arc: root.remaining-share > 0.5;
+                    x: 150 + 144.75 * sin(root.remaining-share * 360deg);
+                    y: 150 - 144.75 * cos(root.remaining-share * 360deg);
+                }
             }
         }
 
-        LocalIcon {
-            x: 44px; y: 20px;
-            name: "stop";
-            color: Theme.fg;
-            weight: 1.9px;
+        // High-contrast flat Inter Light readout (legible in dark & light modes at 1.5 m).
+        Text {
+            x: 68px;
+            y: 214px;
+            width: 284px;
+            text: root.active-item.left;
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: root.active-item.left-secs >= 3600 ? 50px : 64px;
+            font-weight: 300;
+            letter-spacing: -2px;
+            color: root.active-item.running ? Theme.fg : Theme.fg-muted;
+        }
+
+        Text {
+            x: 70px;
+            y: 298px;
+            width: 280px;
+            text: root.active-item.label != "" ? root.active-item.label
+                : !root.active-item.running ? @tr("timers" => "Paused")
+                : "";
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 19px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+
+        if !root.active-item.running && root.active-item.label != "": Text {
+            x: 70px;
+            y: 326px;
+            width: 280px;
+            text: @tr("timers" => "Paused");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+
+        // Secondary timers list viewport (400, 96, 360x168, 2 visible rows; scrollable when > 2).
+        Rectangle {
+            x: 400px;
+            y: 96px;
+            width: 360px;
+            height: 168px;
+            clip: true;
+
+            for item[i] in Device.timers: TimerRow {
+                property <int> slot: i < root.active-idx ? i : i - 1;
+                property <int> vis-slot: slot - root.scroll-row;
+                visible: i != root.active-idx && vis-slot >= 0 && vis-slot < 2;
+                opacity: root.entered ? (item.running ? 1.0 : 0.72) : 0.0;
+                animate opacity {
+                    duration: root.entered ? Motion.standard : 0ms;
+                    delay: root.entered ? root.enter-step * (1 + vis-slot) : 0ms;
+                    easing: Motion.ease-snappy;
+                }
+                x: 0;
+                y: vis-slot * 88px;
+                plate: root.plate;
+                label: item.label != "" ? item.label : @tr("timers" => "Timer");
+                left: item.left;
+                running: item.running;
+                pressed: root.flash-btn == (10 + vis-slot);
+            }
+        }
+
+        // Scroll indicator dots when > 2 secondary timers exist.
+        if root.max-scroll > 0: Rectangle {
+            x: 400px;
+            y: 274px;
+            width: 360px;
+            height: 16px;
+
+            Text {
+                x: 0;
+                y: 0;
+                width: 360px;
+                text: @tr("timers" => "+{0} more", root.secondary-count - 2);
+                horizontal-alignment: right;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+            }
+        }
+
+        // Static shadow caster kept smaller than the squashed pause disc.
+        Rectangle {
+            x: 404px;
+            y: 304px;
+            width: 76px;
+            height: 76px;
+            border-radius: 38px;
+            background: Theme.solid;
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-blur: 20px;
+            drop-shadow-offset-y: 8px;
+        }
+
+        // Primary pause/resume solid disc (400, 300, 84x84).
+        pause-btn := Rectangle {
+            x: 400px;
+            y: 300px;
+            width: 84px;
+            height: 84px;
+            border-radius: self.width / 2;
+            background: Theme.solid;
+            transform-scale: root.flash-btn == 0 && !Motion.reduced-motion ? 0.95 : 1.0;
+
+            animate transform-scale {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+
+            if root.active-item.running: LocalIcon {
+                x: (parent.width - 24px) / 2;
+                y: (parent.height - 24px) / 2;
+                name: "pause";
+                color: Theme.on-solid;
+                weight: 3.0px;
+            }
+            if !root.active-item.running: Icon {
+                x: (parent.width - 24px) / 2;
+                y: (parent.height - 24px) / 2;
+                kind: IconKind.play;
+                color: Theme.on-solid;
+                weight: 2.4px;
+            }
+        }
+
+        // +1 min pill (500, 310, 136x64, r=32).
+        plus-btn := GlassPanel {
+            transform-scale: root.flash-btn == 1 && !Motion.reduced-motion ? 0.96 : 1.0;
+            animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+            opacity: root.entered ? 1 : 0;
+            animate opacity {
+                duration: root.entered ? Motion.standard : 0ms;
+                delay: root.entered ? root.enter-step * 3 : 0ms;
+                easing: Motion.ease-snappy;
+            }
+            x: 500px;
+            y: 310px;
+            width: 136px;
+            height: 64px;
+            radius: 32px;
+            depth: false;
+            plate: root.plate;
+
+            Rectangle {
+                width: 100%;
+                height: 100%;
+                border-radius: 32px;
+                background: Theme.fg;
+                opacity: root.flash-btn == 1 ? 0.14 : 0.0;
+            }
+
+            LocalIcon {
+                x: 20px;
+                y: 20px;
+                name: "plus";
+                color: Theme.fg;
+                weight: 1.9px;
+            }
+            Text {
+                x: 52px;
+                y: 21px;
+                text: @tr("timers" => "+1 min");
+                font-family: "Inter";
+                font-size: 18px;
+                font-weight: 500;
+                color: Theme.fg;
+            }
+        }
+
+        // Stop pill (648, 310, 112x64, r=32).
+        stop-btn := GlassPanel {
+            transform-scale: root.flash-btn == 2 && !Motion.reduced-motion ? 0.96 : 1.0;
+            animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+            opacity: root.entered ? 1 : 0;
+            animate opacity {
+                duration: root.entered ? Motion.standard : 0ms;
+                delay: root.entered ? root.enter-step * 3 : 0ms;
+                easing: Motion.ease-snappy;
+            }
+            x: 648px;
+            y: 310px;
+            width: 112px;
+            height: 64px;
+            radius: 32px;
+            depth: false;
+            plate: root.plate;
+
+            Rectangle {
+                width: 100%;
+                height: 100%;
+                border-radius: 32px;
+                background: Theme.fg;
+                opacity: root.flash-btn == 2 ? 0.14 : 0.0;
+            }
+
+            LocalIcon {
+                x: 44px;
+                y: 20px;
+                name: "stop";
+                color: Theme.fg;
+                weight: 1.9px;
+            }
+        }
+    }
+
+    // Calm empty state when no timers are active: 1-tap presets right on screen.
+    if root.count == 0: GlassPanel {
+        x: 90px;
+        y: 104px;
+        width: 620px;
+        height: 324px;
+        radius: 32px;
+        plate: root.plate;
+
+        Icon {
+            x: 294px;
+            y: 26px;
+            width: 32px;
+            height: 32px;
+            kind: IconKind.timer;
+            color: Theme.fg-muted;
+            weight: 1.8px;
+        }
+
+        Text {
+            x: 24px;
+            y: 68px;
+            width: 572px;
+            text: @tr("timers" => "No active timers");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 22px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+
+        for mins[i] in [1, 3, 5, 10, 15, 30]: GlassPanel {
+            x: 28px + mod(i, 3) * 192px;
+            y: 128px + floor(i / 3) * 84px;
+            width: 180px;
+            height: 70px;
+            radius: 24px;
+            depth: false;
+            plate: root.plate;
+
+            Text {
+                x: 8px;
+                y: 20px;
+                width: 164px;
+                text: @tr("timers" => "{0} min", mins);
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 22px;
+                font-weight: 500;
+                color: Theme.fg;
+            }
+        }
+    }
+
+    // "+ New" modal sheet.
+    new-sheet := NewTimerSheet {
+        plate: root.plate;
+        open: root.new-open;
+        start-timer(secs) => {
+            Device.timer-add(secs, "");
+            root.selected-idx = Device.timers.length - 1;
+            root.new-open = false;
+        }
+        close => {
+            root.new-open = false;
         }
     }
 
@@ -469,41 +598,92 @@ export component TimersScreen inherits Rectangle {
         x >= rx && x < rx + rw && y >= ry && y < ry + rh
     }
 
-    // Content drag from the window's gesture layer (src/nav.rs): phase 0
-    // start, 1 move, 2 end, 3 cancel; (x0, y0) is where the finger went
-    // down, (x, y) where it is now, both in page coordinates.
+    function secondary-idx(vis-slot: int) -> int {
+        let s = vis-slot + root.scroll-row;
+        s < root.active-idx ? s : s + 1
+    }
+
+    // Content drag from the window's gesture layer (src/nav.rs): scrolls
+    // the secondary timer list when more than 2 secondary timers exist.
     public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if root.new-open || root.max-scroll <= 0 {
+            return;
+        }
+        if x0 >= 400px && x0 < 760px && y0 >= 96px && y0 < 280px {
+            if phase == 0 {
+                root.drag-scroll-y0 = y0;
+                root.drag-scroll-base = root.scroll-row;
+            } else if phase == 1 || phase == 2 {
+                let delta = round((root.drag-scroll-y0 - y) / 64px);
+                root.scroll-row = clamp(root.drag-scroll-base + delta, 0, root.max-scroll);
+            }
+        }
     }
 
     public function tapped(x: length, y: length) {
-        if hit(x, y, pause-btn.x, pause-btn.y, pause-btn.width, pause-btn.height) {
-            if !root.t0-stopped {
-                root.t0-paused = !root.t0-paused;
+        if root.new-open {
+            new-sheet.tapped(x, y);
+            return;
+        }
+        // Header: Back & + New.
+        if hit(x, y, 32px, 16px, 64px, 64px) {
+            root.back();
+            return;
+        }
+        if hit(x, y, new-btn.x, new-btn.y, new-btn.width, new-btn.height) {
+            root.flash-btn = 3;
+            root.new-open = true;
+            return;
+        }
+        if root.count == 0 {
+            // Empty-state 1-tap presets (sheet origin at 90, 104).
+            let lx = x - 90px;
+            let ly = y - 104px;
+            if ly >= 128px && ly < 198px {
+                if hit(lx, ly, 28px, 128px, 180px, 70px) { Device.timer-add(60, ""); }
+                else if hit(lx, ly, 220px, 128px, 180px, 70px) { Device.timer-add(180, ""); }
+                else if hit(lx, ly, 412px, 128px, 180px, 70px) { Device.timer-add(300, ""); }
+            } else if ly >= 212px && ly < 282px {
+                if hit(lx, ly, 28px, 212px, 180px, 70px) { Device.timer-add(600, ""); }
+                else if hit(lx, ly, 220px, 212px, 180px, 70px) { Device.timer-add(900, ""); }
+                else if hit(lx, ly, 412px, 212px, 180px, 70px) { Device.timer-add(1800, ""); }
             }
+            return;
+        }
+
+        if hit(x, y, 400px, 300px, 84px, 84px) {
+            Device.timer-toggle(root.active-item.id);
             root.flash-btn = 0;
-        } else if hit(x, y, plus-btn.x, plus-btn.y, plus-btn.width, plus-btn.height) {
-            if root.t0-stopped {
-                root.t0-stopped = false;
-                root.t0-paused = false;
-                root.t0-rem = 60;
-                root.t0-total = 60;
-            } else {
-                root.t0-rem = min(root.t0-rem + 60, 5940);
-                root.t0-total = max(root.t0-total, root.t0-rem);
-            }
+        } else if hit(x, y, 500px, 310px, 136px, 64px) {
+            Device.timer-extend(root.active-item.id, 60);
             root.ring-pulsing = true;
             root.flash-btn = 1;
-        } else if hit(x, y, stop-btn.x, stop-btn.y, stop-btn.width, stop-btn.height) {
-            root.t0-stopped = true;
-            root.t0-paused = false;
-            root.t0-rem = 0;
+        } else if hit(x, y, 648px, 310px, 112px, 64px) {
+            Device.timer-stop(root.active-item.id);
+            root.selected-idx = -1;
             root.flash-btn = 2;
-        } else if hit(x, y, row-0.x, row-0.y, row-0.width, row-0.height) {
-            root.flash-btn = 10;
-            swap-row(0);
-        } else if hit(x, y, row-1.x, row-1.y, row-1.width, row-1.height) {
-            root.flash-btn = 11;
-            swap-row(1);
+        } else if hit(x, y, 400px, 96px, 360px, 76px) && root.secondary-count > root.scroll-row {
+            let idx = secondary-idx(0);
+            if x >= 704px {
+                Device.timer-stop(Device.timers[idx].id);
+                if idx < root.active-idx && root.selected-idx > 0 {
+                    root.selected-idx -= 1;
+                }
+            } else {
+                root.flash-btn = 10;
+                root.selected-idx = idx;
+            }
+        } else if hit(x, y, 400px, 184px, 360px, 76px) && root.secondary-count > root.scroll-row + 1 {
+            let idx = secondary-idx(1);
+            if x >= 704px {
+                Device.timer-stop(Device.timers[idx].id);
+                if idx < root.active-idx && root.selected-idx > 0 {
+                    root.selected-idx -= 1;
+                }
+            } else {
+                root.flash-btn = 11;
+                root.selected-idx = idx;
+            }
         }
     }
 }

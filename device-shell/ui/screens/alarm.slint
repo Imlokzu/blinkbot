@@ -1,72 +1,151 @@
 import { Theme } from "../theme.slint";
-import { Motion, Reveal } from "../motion.slint";
+import { Motion } from "../motion.slint";
 import { Shell } from "../shell.slint";
 import { Route } from "../routes.slint";
+import { Device, AlarmItem } from "../device.slint";
+import { HomeData } from "home.slint";
 import { GlassPanel, FrostPlate } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
-import { ClockGlyphs } from "../clock-glyphs.slint";
 
-// Liquid-metal clock scaled from ClockGlyphs' 168 px base sprites.
-component ScaledMetalClock inherits Rectangle {
-    in property <string> h0: "0";
-    in property <string> h1: "7";
-    in property <string> m0: "0";
-    in property <string> m1: "0";
-    in property <float> size: 150;
-    in property <length> tracking: -6px;
+component AlarmGlyph inherits Path {
+    in property <string> name;
+    in property <color> color: Theme.fg;
+    in property <length> weight: 1.8px;
+    width: 24px;
+    height: 24px;
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.color;
+    stroke-width: root.weight;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: root.name == "alarm" ? "M12 21a8 8 0 1 0 0-16a8 8 0 1 0 0 16z M12 9v4l2 2 M5 3L2 6 M22 6l-3-3"
+        : root.name == "sun" ? "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41"
+        : root.name == "plus" ? "M12 5v14 M5 12h14"
+        : root.name == "up" ? "M18 15l-6-6-6 6"
+        : root.name == "down" ? "M6 9l6 6 6-6"
+        : "M15 18l-6-6 6-6";
+}
 
-    property <float> s: root.size / 168.0;
-    property <length> lh: ClockGlyphs.line-height * s;
-    property <length> pad: ClockGlyphs.pad * s;
-    property <length> x0: 4px * s;
-    property <length> x1: x0 + ClockGlyphs.advance(h0) * s + root.tracking;
-    property <length> x2: x1 + ClockGlyphs.advance(h1) * s + root.tracking;
-    property <length> x3: x2 + ClockGlyphs.advance(":") * s + root.tracking;
-    property <length> x4: x3 + ClockGlyphs.advance(m0) * s + root.tracking;
-    out property <length> ink-w: x4 + ClockGlyphs.advance(m1) * s - x0;
+component AlarmSwitch inherits Rectangle {
+    in property <bool> on: true;
+    width: 60px;
+    height: 34px;
+    border-radius: 17px;
+    clip: true;
+    background: Theme.fg.with-alpha(0.15);
 
-    height: lh;
-    width: floor(ink-w / 1px) * 1px + 8px * s;
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 17px;
+        background: Theme.solid;
+        opacity: root.on ? 1.0 : 0.0;
+        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
+    }
 
-    for g in [{ c: h0, x: x0 }, { c: h1, x: x1 }, { c: ":", x: x2 }, { c: m0, x: x3 }, { c: m1, x: x4 }]: Image {
-        x: g.x - pad;
-        y: 0px;
-        height: lh;
-        width: (self.source.width / 2 * 1px) * s;
-        source: Theme.dark ? ClockGlyphs.dark(g.c) : ClockGlyphs.light(g.c);
-        image-fit: fill;
+    Rectangle {
+        x: root.on ? 29px : 3px;
+        y: 3px;
+        width: 28px;
+        height: 28px;
+        border-radius: 14px;
+        background: root.on ? Theme.on-solid : #ffffff;
+        animate x { duration: Motion.snappy; easing: Motion.ease-snappy; }
     }
 }
 
-// Screen 6, Alarm ringing: design/device-ui/screens/dark-06-alarm.webp.
+// Screen 6, Alarm list & time editor (pushed route).
+// Ringing takeover is rendered separately by widgets/ringing/alarm-ring.slint
+// whenever Device.alarm-ringing is true.
 export component AlarmScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
-    // Recoil offset when the user taps the swipe-to-stop knob without
-    // completing a full swipe (alarm safety: taps never dismiss).
-    property <length> knob-nudge: 0px;
-    property <bool> snooze-pressed: false;
     property <bool> entered: Shell.on-screen(Route.alarm);
+    property <int> count: Device.alarms.length;
+    property <int> selected-idx: 0;
+    property <int> scroll-row: 0;
 
-    nudge-timer := Timer {
-        interval: Motion.snappy;
-        running: root.knob-nudge > 0px;
-        triggered => {
-            root.knob-nudge = 0px;
+    property <int> edit-hour: 7;
+    property <int> edit-minute: 0;
+    property <bool> pending-sunrise: false;
+    property <int> flash-btn: -1;
+
+    // Content drag state (0 none, 1 hour wheel, 2 minute wheel, 3 alarm list).
+    property <int> drag-target: 0;
+    property <length> drag-y0: 0px;
+    property <int> drag-base: 0;
+
+    property <int> active-idx: root.count <= 0 ? -1 : clamp(root.selected-idx, 0, root.count - 1);
+    property <AlarmItem> active-item: root.active-idx >= 0 ? Device.alarms[root.active-idx] : {
+        id: -1,
+        hour: 7,
+        minute: 0,
+        time: "07:00",
+        on: false,
+        sunrise: false,
+        when: "",
+    };
+    property <bool> effective-sunrise: root.active-idx >= 0 ? root.active-item.sunrise : root.pending-sunrise;
+    property <int> max-scroll: max(0, root.count - 3);
+
+    pure function pad2(n: int) -> string {
+        (n < 10 ? "0" : "") + n
+    }
+
+    property <string> edit-hhmm: pad2(root.edit-hour) + ":" + pad2(root.edit-minute);
+    property <int> now-mins: round(HomeData.h0.to-float()) * 600
+        + round(HomeData.h1.to-float()) * 60
+        + round(HomeData.m0.to-float()) * 10
+        + round(HomeData.m1.to-float());
+    property <int> edit-mins: root.edit-hour * 60 + root.edit-minute;
+    property <string> preview-when: (root.active-idx >= 0 && root.active-item.on
+            && root.active-item.hour == root.edit-hour
+            && root.active-item.minute == root.edit-minute)
+        ? root.active-item.when
+        : root.edit-mins > root.now-mins
+            ? @tr("alarm" => "Today {0}", root.edit-hhmm)
+            : @tr("alarm" => "Tomorrow {0}", root.edit-hhmm);
+
+    function sync-editor-from-selection() {
+        if root.active-idx >= 0 {
+            root.edit-hour = Device.alarms[root.active-idx].hour;
+            root.edit-minute = Device.alarms[root.active-idx].minute;
         }
     }
 
-    snooze-timer := Timer {
+    init => {
+        sync-editor-from-selection();
+    }
+
+    changed count => {
+        if root.count > 0 && root.selected-idx >= root.count {
+            root.selected-idx = root.count - 1;
+            sync-editor-from-selection();
+        }
+        if root.scroll-row > root.max-scroll {
+            root.scroll-row = root.max-scroll;
+        }
+    }
+
+    changed entered => {
+        if root.entered {
+            sync-editor-from-selection();
+        }
+    }
+
+    flash-timer := Timer {
         interval: Motion.micro;
-        running: root.snooze-pressed;
+        running: root.flash-btn >= 0;
         triggered => {
-            root.snooze-pressed = false;
-            root.back();
+            root.flash-btn = -1;
         }
     }
 
-    // Pre-blurred backdrop + scrim matching build_prototypes.py alarm(): (0.35, 18).
     FrostPlate {
         width: 100%;
         height: 100%;
@@ -75,211 +154,611 @@ export component AlarmScreen inherits Rectangle {
     Rectangle {
         width: 100%;
         height: 100%;
-        background: Theme.dark ? #00000059 : #f2f2f059;
+        background: Theme.dark ? #00000066 : #f2f2f066;
     }
 
-    // Top alarm badge pill (300, 32, 200x44, r=22, no drop shadow).
+    // Back button (40, 24, 48x48).
     GlassPanel {
-        x: 300px; y: 32px;
-        width: 200px; height: 44px;
-        radius: 22px;
+        x: 40px;
+        y: 24px;
+        width: 48px;
+        height: 48px;
+        radius: 24px;
         depth: false;
         plate: root.plate;
 
-        Path {
-            x: 20px; y: 10px;
-            width: 24px; height: 24px;
-            viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
-            fill: transparent;
-            stroke: Theme.fg;
-            stroke-width: 1.8px;
-            stroke-line-cap: round;
-            stroke-line-join: round;
-            commands: "M12 21a8 8 0 1 0 0-16a8 8 0 1 0 0 16z M12 9v4l2 2 M5 3L2 6 M22 6l-3-3";
-        }
-        Text {
-            x: 52px; y: 12px;
-            text: @tr("alarm" => "Alarm");
-            font-family: "Inter"; font-size: 16px; font-weight: 500;
+        AlarmGlyph {
+            x: 12px;
+            y: 12px;
+            name: "back";
             color: Theme.fg;
+            weight: 2.0px;
         }
     }
 
-    // Happy arched eyes centred at (400, 122), scale 1.3.
-    // Soft radial halo behind each arch (70% stop so alpha hits 0 inside the box).
-    for dx in [-29.9px, 29.9px]: Rectangle {
-        x: 400px + dx - 44px;
-        y: 122px - 38px;
-        width: 88px;
-        height: 76px;
-        border-radius: 38px;
-        background: @radial-gradient(ellipse, Theme.eye-glow.with-alpha(0.38) 0%, Theme.eye-glow.with-alpha(0) 70%);
-    }
-    for dx in [-29.9px, 29.9px]: Path {
-        x: 400px + dx - 15.6px - 8px;
-        y: 122px - 18.2px - 8px;
-        width: 47.2px;
-        height: 42px;
-        viewbox-x: -8;
-        viewbox-y: -8;
-        viewbox-width: 47.2;
-        viewbox-height: 42;
-        fill: transparent;
-        stroke: Theme.eye-top;
-        stroke-width: 11.7px;
-        stroke-line-cap: round;
-        commands: "M 0 26 Q 15.6 0 31.2 26";
+    Text {
+        x: 102px;
+        y: 29px;
+        text: @tr("alarm" => "Alarm");
+        font-family: "Inter";
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.8px;
+        color: Theme.fg;
     }
 
-    // 150 px liquid-metal clock ("07:00") with subtle entry settle.
-    clock := ScaledMetalClock {
-        x: (Theme.design-w - self.width) / 2;
-        y: 140px;
-        h0: "0"; h1: "7"; m0: "0"; m1: "0";
-        size: 150;
-        tracking: -6px;
-        // Takeover (MOTION §4 Alarm): settles from 0.94 in 200 ms.
-        opacity: root.entered ? 1.0 : 0.0;
-        transform-scale: root.entered || Motion.reduced-motion ? 1.0 : 0.94;
-
-        animate opacity {
-            duration: root.entered ? Motion.standard : 0ms;
-            easing: Motion.ease-standard;
-        }
-        animate transform-scale {
-            duration: root.entered ? 200ms : 0ms;
-            easing: Motion.ease-deliberate;
-        }
-    }
-
-    Reveal {
-        x: 0; y: 316px;
-        width: Theme.design-w; height: 28px;
-        shown: root.entered; order: 2;
-        Text {
-            x: 0; y: 0;
-            width: Theme.design-w;
-            text: @tr("alarm" => "Good morning. Outside +1°, cloudy.");
-            horizontal-alignment: center;
-            font-family: "Inter"; font-size: 20px; font-weight: 500;
-            color: Theme.fg-muted;
-        }
-    }
-
-    // Swipe-to-stop pill (40, 372, 460x76, r=38).
-    swipe-pill := GlassPanel {
-        x: 40px; y: 372px;
-        width: 460px; height: 76px;
-        radius: 38px;
-        plate: root.plate;
-        opacity: root.entered ? 1 : 0;
-        animate opacity {
-            duration: root.entered ? Motion.standard : 0ms;
-            delay: root.entered && !Motion.reduced-motion ? 105ms : 0ms;
-            easing: Motion.ease-snappy;
-        }
-
-        Text {
-            x: 70px; y: 26px;
-            width: 380px;
-            text: @tr("alarm" => "Slide to stop");
-            horizontal-alignment: center;
-            font-family: "Inter"; font-size: 19px; font-weight: 500;
-            color: Theme.fg-muted;
-        }
-    }
-
-    // 64x64 liquid-metal stop knob (2x asset).
-    knob := Rectangle {
-        x: 46px + root.knob-nudge;
-        y: 378px;
-        width: 64px; height: 64px;
-        border-radius: 32px;
-        drop-shadow-color: Theme.shadow;
-        drop-shadow-blur: 16px;
-        drop-shadow-offset-y: 6px;
-        background: Theme.solid;
-
-        Image {
-            width: 100%; height: 100%;
-            source: Theme.dark
-                ? @image-url("../assets/metal/chrome-e-64x64-r0.png")
-                : @image-url("../assets/metal/gunmetal-e-64x64-r0.png");
-        }
-        Icon {
-            x: 20px; y: 20px;
-            kind: IconKind.close;
-            color: Theme.on-solid;
-            weight: 2.2px;
-        }
-
-        opacity: root.entered ? 1 : 0;
-        animate opacity {
-            duration: root.entered ? Motion.standard : 0ms;
-            delay: root.entered && !Motion.reduced-motion ? 140ms : 0ms;
-            easing: Motion.ease-snappy;
-        }
-        // Recoil: out with the snappy curve, back with a slight overshoot
-        // (the knob is a spring, MOTION §4 Alarm: zeta 0.78).
-        animate x {
-            duration: root.knob-nudge > 0px ? Motion.micro : 280ms;
-            easing: root.knob-nudge > 0px ? Motion.ease-snappy : cubic-bezier(0.34, 1.56, 0.64, 1.0);
-        }
-    }
-
-    // Snooze 10 min button (516, 372, 244x76, r=38).
-    snooze-btn := GlassPanel {
-        x: 516px; y: 372px;
-        width: 244px; height: 76px;
-        radius: 38px;
+    // Plain-language confirmation badge ("Завтра 07:00").
+    GlassPanel {
+        x: 266px;
+        y: 24px;
+        width: 334px;
+        height: 48px;
+        radius: 24px;
         depth: false;
         plate: root.plate;
-        // Depress 0.96 (MOTION §4 Alarm), and rise in with the controls.
-        transform-scale: root.snooze-pressed && !Motion.reduced-motion ? 0.96 : 1.0;
+
+        AlarmGlyph {
+            x: 16px;
+            y: 12px;
+            name: "alarm";
+            color: Theme.fg;
+            weight: 1.8px;
+        }
+
+        Text {
+            x: 48px;
+            y: 13px;
+            width: 270px;
+            text: Device.next-alarm-when != "" ? Device.next-alarm-when : @tr("alarm" => "No alarm set");
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: 500;
+            color: Theme.fg;
+            overflow: elide;
+        }
+    }
+
+    // "+ New" header pill (616, 24, 144x48).
+    new-btn := GlassPanel {
+        x: 616px;
+        y: 24px;
+        width: 144px;
+        height: 48px;
+        radius: 24px;
+        depth: false;
+        plate: root.plate;
+        transform-scale: root.flash-btn == 3 && !Motion.reduced-motion ? 0.96 : 1.0;
         animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
-        opacity: root.entered ? 1 : 0;
-        animate opacity {
-            duration: root.entered ? Motion.standard : 0ms;
-            delay: root.entered && !Motion.reduced-motion ? 105ms : 0ms;
-            easing: Motion.ease-snappy;
+
+        AlarmGlyph {
+            x: 16px;
+            y: 12px;
+            name: "plus";
+            color: Theme.fg;
+            weight: 2.0px;
+        }
+
+        Text {
+            x: 46px;
+            y: 12px;
+            width: 86px;
+            text: @tr("alarm" => "New");
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: 500;
+            color: Theme.fg;
+            overflow: elide;
+        }
+    }
+
+    // Left column: draggable HH : MM time picker & Sunrise / Set controls.
+    editor := GlassPanel {
+        x: 40px;
+        y: 92px;
+        width: 348px;
+        height: 356px;
+        radius: 30px;
+        plate: root.plate;
+
+        Text {
+            x: 20px;
+            y: 18px;
+            width: 172px;
+            text: @tr("alarm" => "Drag or tap");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+
+        Text {
+            x: 192px;
+            y: 18px;
+            width: 136px;
+            text: root.preview-when;
+            horizontal-alignment: right;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            color: Theme.fg;
+            overflow: elide;
+        }
+
+        // Hour up/down steppers & wheel (local x: 24..148).
+        Rectangle {
+            x: 24px;
+            y: 52px;
+            width: 124px;
+            height: 44px;
+            border-radius: 18px;
+            background: Theme.fg.with-alpha(root.flash-btn == 10 ? 0.14 : 0.06);
+            AlarmGlyph {
+                x: 50px;
+                y: 10px;
+                name: "up";
+                color: Theme.fg;
+            }
         }
 
         Rectangle {
-            width: 100%; height: 100%;
-            border-radius: 38px;
-            background: Theme.fg;
-            opacity: root.snooze-pressed ? 0.14 : 0.0;
+            x: 24px;
+            y: 102px;
+            width: 124px;
+            height: 116px;
+            border-radius: 24px;
+            background: Theme.fg.with-alpha(0.06);
+            clip: true;
 
-            animate opacity {
-                duration: Motion.micro;
-                easing: Motion.ease-snappy;
+            Text {
+                x: 0;
+                y: 4px;
+                width: 124px;
+                text: root.pad2(mod(root.edit-hour + 23, 24));
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 18px;
+                font-weight: 400;
+                color: Theme.fg-faint;
+            }
+
+            Text {
+                x: 0;
+                y: 22px;
+                width: 124px;
+                text: root.pad2(root.edit-hour);
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 64px;
+                font-weight: 300;
+                letter-spacing: -2px;
+                color: Theme.fg;
+            }
+
+            Text {
+                x: 0;
+                y: 92px;
+                width: 124px;
+                text: root.pad2(mod(root.edit-hour + 1, 24));
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 18px;
+                font-weight: 400;
+                color: Theme.fg-faint;
+            }
+        }
+
+        Rectangle {
+            x: 24px;
+            y: 224px;
+            width: 124px;
+            height: 44px;
+            border-radius: 18px;
+            background: Theme.fg.with-alpha(root.flash-btn == 11 ? 0.14 : 0.06);
+            AlarmGlyph {
+                x: 50px;
+                y: 10px;
+                name: "down";
+                color: Theme.fg;
             }
         }
 
         Text {
-            x: 0; y: 26px;
-            width: 244px;
-            text: @tr("alarm" => "Snooze 10 min");
+            x: 152px;
+            y: 118px;
+            width: 44px;
+            text: ":";
             horizontal-alignment: center;
-            font-family: "Inter"; font-size: 19px; font-weight: 500;
-            color: Theme.fg;
+            font-family: "Inter";
+            font-size: 60px;
+            font-weight: 300;
+            color: Theme.fg-muted;
+        }
+
+        // Minute up/down steppers & wheel (local x: 200..324).
+        Rectangle {
+            x: 200px;
+            y: 52px;
+            width: 124px;
+            height: 44px;
+            border-radius: 18px;
+            background: Theme.fg.with-alpha(root.flash-btn == 12 ? 0.14 : 0.06);
+            AlarmGlyph {
+                x: 50px;
+                y: 10px;
+                name: "up";
+                color: Theme.fg;
+            }
+        }
+
+        Rectangle {
+            x: 200px;
+            y: 102px;
+            width: 124px;
+            height: 116px;
+            border-radius: 24px;
+            background: Theme.fg.with-alpha(0.06);
+            clip: true;
+
+            Text {
+                x: 0;
+                y: 4px;
+                width: 124px;
+                text: root.pad2(mod(root.edit-minute + 59, 60));
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 18px;
+                font-weight: 400;
+                color: Theme.fg-faint;
+            }
+
+            Text {
+                x: 0;
+                y: 22px;
+                width: 124px;
+                text: root.pad2(root.edit-minute);
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 64px;
+                font-weight: 300;
+                letter-spacing: -2px;
+                color: Theme.fg;
+            }
+
+            Text {
+                x: 0;
+                y: 92px;
+                width: 124px;
+                text: root.pad2(mod(root.edit-minute + 1, 60));
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 18px;
+                font-weight: 400;
+                color: Theme.fg-faint;
+            }
+        }
+
+        Rectangle {
+            x: 200px;
+            y: 224px;
+            width: 124px;
+            height: 44px;
+            border-radius: 18px;
+            background: Theme.fg.with-alpha(root.flash-btn == 13 ? 0.14 : 0.06);
+            AlarmGlyph {
+                x: 50px;
+                y: 10px;
+                name: "down";
+                color: Theme.fg;
+            }
+        }
+
+        // Sunrise toggle pill (local x: 16..168, y: 286..338).
+        Rectangle {
+            x: 16px;
+            y: 286px;
+            width: 152px;
+            height: 52px;
+            border-radius: 26px;
+            background: root.effective-sunrise ? Theme.fg.with-alpha(0.18) : Theme.fg.with-alpha(0.07);
+            border-width: root.effective-sunrise ? 1.5px : 1px;
+            border-color: root.effective-sunrise ? Theme.fg : Theme.glass-rim;
+
+            AlarmGlyph {
+                x: 14px;
+                y: 14px;
+                name: "sun";
+                color: Theme.fg;
+                weight: 1.8px;
+            }
+
+            Text {
+                x: 44px;
+                y: 15px;
+                width: 96px;
+                text: @tr("alarm" => "Sunrise");
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: root.effective-sunrise ? 600 : 500;
+                color: Theme.fg;
+                overflow: elide;
+            }
+        }
+
+        // Set / Save solid action pill (local x: 180..332, y: 286..338).
+        Rectangle {
+            x: 180px;
+            y: 286px;
+            width: 152px;
+            height: 52px;
+            border-radius: 26px;
+            background: Theme.solid;
+            transform-scale: root.flash-btn == 4 && !Motion.reduced-motion ? 0.96 : 1.0;
+            animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+            Text {
+                x: 10px;
+                y: 14px;
+                width: 132px;
+                text: @tr("alarm" => "Set");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 18px;
+                font-weight: 600;
+                color: Theme.on-solid;
+            }
         }
     }
 
-    // Content drag from the window's gesture layer (src/nav.rs): phase 0
-    // start, 1 move, 2 end, 3 cancel; (x0, y0) is where the finger went
-    // down, (x, y) where it is now, both in page coordinates.
+    // Right column: Alarms list (404, 92, 356x356).
+    Rectangle {
+        x: 404px;
+        y: 92px;
+        width: 356px;
+        height: 356px;
+        clip: true;
+
+        for item[i] in Device.alarms: GlassPanel {
+            property <int> vis-slot: i - root.scroll-row;
+            visible: vis-slot >= 0 && vis-slot < 3;
+            x: 0;
+            y: vis-slot * 120px;
+            width: 356px;
+            height: 108px;
+            radius: 28px;
+            depth: false;
+            plate: root.plate;
+            opacity: item.on ? 1.0 : 0.72;
+
+            // Selected border indicator.
+            if i == root.active-idx: Rectangle {
+                width: 100%;
+                height: 100%;
+                border-radius: 28px;
+                border-width: 2px;
+                border-color: Theme.fg;
+            }
+
+            Text {
+                x: 20px;
+                y: 12px;
+                width: 220px;
+                text: item.time;
+                font-family: "Inter";
+                font-size: 40px;
+                font-weight: 300;
+                letter-spacing: -1.5px;
+                color: Theme.fg;
+            }
+
+            Text {
+                x: 20px;
+                y: 66px;
+                width: 144px;
+                text: item.when;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+
+            // Sunrise toggle badge on row (170, 58, 124x36).
+            Rectangle {
+                x: 170px;
+                y: 58px;
+                width: 124px;
+                height: 36px;
+                border-radius: 18px;
+                background: item.sunrise ? Theme.fg.with-alpha(0.18) : Theme.fg.with-alpha(0.06);
+                border-width: item.sunrise ? 1px : 0px;
+                border-color: Theme.fg;
+
+                AlarmGlyph {
+                    x: 10px;
+                    y: 6px;
+                    name: "sun";
+                    color: Theme.fg;
+                    weight: 1.7px;
+                }
+
+                Text {
+                    x: 38px;
+                    y: 8px;
+                    width: 78px;
+                    text: @tr("alarm" => "Sunrise");
+                    font-family: "Inter";
+                    font-size: 15px;
+                    font-weight: item.sunrise ? 600 : 400;
+                    color: Theme.fg;
+                    overflow: elide;
+                }
+            }
+
+            // On/Off switch (278, 16, 60x34).
+            AlarmSwitch {
+                x: 278px;
+                y: 16px;
+                on: item.on;
+            }
+
+            // Delete button (302, 56, 40x40).
+            Rectangle {
+                x: 302px;
+                y: 56px;
+                width: 40px;
+                height: 40px;
+                border-radius: 20px;
+                background: Theme.fg.with-alpha(0.08);
+
+                Icon {
+                    x: 8px;
+                    y: 8px;
+                    kind: IconKind.close;
+                    color: Theme.fg-muted;
+                    weight: 1.8px;
+                }
+            }
+        }
+
+        if root.count == 0: GlassPanel {
+            x: 0;
+            y: 0;
+            width: 356px;
+            height: 160px;
+            radius: 28px;
+            depth: false;
+            plate: root.plate;
+
+            Text {
+                x: 20px;
+                y: 66px;
+                width: 316px;
+                text: @tr("alarm" => "No alarm set");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 20px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+            }
+        }
+    }
+
+    function hit(x: length, y: length, rx: length, ry: length, rw: length, rh: length) -> bool {
+        x >= rx && x < rx + rw && y >= ry && y < ry + rh
+    }
+
+    // Content drag from the window's gesture layer (src/nav.rs):
+    // dragging vertically on the hour or minute wheel adjusts the time,
+    // and dragging on the alarms list scrolls when > 3 alarms exist.
     public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if phase == 0 {
+            if hit(x0, y0, 56px, 144px, 140px, 216px) {
+                root.drag-target = 1;
+                root.drag-y0 = y0;
+                root.drag-base = root.edit-hour;
+            } else if hit(x0, y0, 232px, 144px, 140px, 216px) {
+                root.drag-target = 2;
+                root.drag-y0 = y0;
+                root.drag-base = root.edit-minute;
+            } else if hit(x0, y0, 404px, 92px, 356px, 356px) && root.max-scroll > 0 {
+                root.drag-target = 3;
+                root.drag-y0 = y0;
+                root.drag-base = root.scroll-row;
+            } else {
+                root.drag-target = 0;
+            }
+        } else if phase == 1 || phase == 2 {
+            if root.drag-target == 1 {
+                let steps = round((root.drag-y0 - y) / 24px);
+                root.edit-hour = mod(root.drag-base + steps + 2400, 24);
+            } else if root.drag-target == 2 {
+                let steps = round((root.drag-y0 - y) / 14px);
+                root.edit-minute = mod(root.drag-base + steps + 6000, 60);
+            } else if root.drag-target == 3 {
+                let steps = round((root.drag-y0 - y) / 80px);
+                root.scroll-row = clamp(root.drag-base + steps, 0, root.max-scroll);
+            }
+            if phase == 2 {
+                root.drag-target = 0;
+            }
+        } else if phase == 3 {
+            root.drag-target = 0;
+        }
     }
 
     public function tapped(x: length, y: length) {
-        if x >= snooze-btn.x && x < snooze-btn.x + snooze-btn.width
-            && y >= snooze-btn.y && y < snooze-btn.y + snooze-btn.height {
-            root.snooze-pressed = true;
-        } else if x >= swipe-pill.x && x < swipe-pill.x + swipe-pill.width
-            && y >= swipe-pill.y && y < swipe-pill.y + swipe-pill.height {
-            // Tapping never dismisses the alarm; nudge and rebound cleanly.
-            root.knob-nudge = 18px;
+        // Header: Back & + New.
+        if hit(x, y, 32px, 16px, 64px, 64px) {
+            root.back();
+            return;
+        }
+        if hit(x, y, new-btn.x, new-btn.y, new-btn.width, new-btn.height) {
+            root.flash-btn = 3;
+            Device.alarm-set(-1, root.edit-hour, root.edit-minute);
+            root.selected-idx = max(0, Device.alarms.length - 1);
+            root.scroll-row = max(0, Device.alarms.length - 3);
+            return;
+        }
+
+        // Left editor card (origin at 40, 92).
+        if hit(x, y, editor.x, editor.y, editor.width, editor.height) {
+            let lx = x - editor.x;
+            let ly = y - editor.y;
+            if hit(lx, ly, 24px, 52px, 124px, 44px) {
+                root.flash-btn = 10;
+                root.edit-hour = mod(root.edit-hour + 1, 24);
+            } else if hit(lx, ly, 24px, 224px, 124px, 44px) {
+                root.flash-btn = 11;
+                root.edit-hour = mod(root.edit-hour + 23, 24);
+            } else if hit(lx, ly, 200px, 52px, 124px, 44px) {
+                root.flash-btn = 12;
+                root.edit-minute = mod(root.edit-minute + 1, 60);
+            } else if hit(lx, ly, 200px, 224px, 124px, 44px) {
+                root.flash-btn = 13;
+                root.edit-minute = mod(root.edit-minute + 59, 60);
+            } else if hit(lx, ly, 16px, 286px, 152px, 52px) {
+                if root.active-idx >= 0 {
+                    Device.alarm-sunrise(root.active-item.id);
+                } else {
+                    root.pending-sunrise = !root.pending-sunrise;
+                }
+            } else if hit(lx, ly, 180px, 286px, 152px, 52px) {
+                root.flash-btn = 4;
+                if root.active-idx >= 0 {
+                    Device.alarm-set(root.active-item.id, root.edit-hour, root.edit-minute);
+                } else {
+                    Device.alarm-set(-1, root.edit-hour, root.edit-minute);
+                    root.selected-idx = max(0, Device.alarms.length - 1);
+                    if root.pending-sunrise && Device.alarms.length > 0 {
+                        Device.alarm-sunrise(Device.alarms[root.selected-idx].id);
+                        root.pending-sunrise = false;
+                    }
+                }
+            }
+            return;
+        }
+
+        // Right alarms list (404, 92, 356x356; 3 visible slots).
+        if hit(x, y, 404px, 92px, 356px, 356px) {
+            let rx = x - 404px;
+            let ry = y - 92px;
+            let slot = floor(ry / 120px);
+            let card-y = ry - slot * 120px;
+            let idx = slot + root.scroll-row;
+            if slot >= 0 && slot < 3 && card-y < 108px && idx < root.count {
+                let target-id = Device.alarms[idx].id;
+                if hit(rx, card-y, 266px, 6px, 84px, 48px) {
+                    Device.alarm-toggle(target-id);
+                } else if hit(rx, card-y, 298px, 54px, 52px, 48px) {
+                    Device.alarm-delete(target-id);
+                } else if hit(rx, card-y, 166px, 54px, 128px, 46px) {
+                    Device.alarm-sunrise(target-id);
+                } else {
+                    root.selected-idx = idx;
+                    sync-editor-from-selection();
+                }
+            }
         }
     }
 }

@@ -1,14 +1,276 @@
 import { Theme } from "../../theme.slint";
+import { Motion } from "../../motion.slint";
 import { Device } from "../../device.slint";
+import { Icon, IconKind } from "../../icon.slint";
 
 // Full-screen alarm ringing overlay. Mounted by ui/app-window.slint above
 // everything (rail included) while Device.alarm-ringing; it is modal and owns
-// its own touch input. STUB: filled in by the alarm worker.
+// its own touch input.
 export component AlarmRing inherits Rectangle {
     width: Theme.design-w;
     height: Theme.design-h;
-    background: #000000;
+    background: Theme.dark ? #0b0b0d : #f2f2f0;
+
+    property <length> knob-offset: 0px;
+    property <length> knob-nudge: 0px;
+    property <bool> dragging-knob: false;
+    property <length> press-x: 0px;
+
+    nudge-timer := Timer {
+        interval: Motion.snappy;
+        running: root.knob-nudge > 0px;
+        triggered => {
+            root.knob-nudge = 0px;
+        }
+    }
+
+    // Tap anywhere on the screen snoozes the ringing alarm (+10 min).
     TouchArea {
-        clicked => { Device.alarm-snooze(); }
+        width: 100%;
+        height: 100%;
+        clicked => {
+            Device.alarm-snooze();
+        }
+    }
+
+    // Top alarm badge pill (300, 32, 200x44, r=22).
+    Rectangle {
+        x: 300px;
+        y: 32px;
+        width: 200px;
+        height: 44px;
+        border-radius: 22px;
+        background: Theme.dark ? #ffffff18 : #ffffffcc;
+        border-width: 1px;
+        border-color: Theme.glass-rim;
+
+        Path {
+            x: 20px;
+            y: 10px;
+            width: 24px;
+            height: 24px;
+            viewbox-x: 0;
+            viewbox-y: 0;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            fill: transparent;
+            stroke: Theme.fg;
+            stroke-width: 1.8px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            commands: "M12 21a8 8 0 1 0 0-16a8 8 0 1 0 0 16z M12 9v4l2 2 M5 3L2 6 M22 6l-3-3";
+        }
+
+        Text {
+            x: 52px;
+            y: 12px;
+            text: @tr("alarm" => "Alarm");
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 500;
+            color: Theme.fg;
+        }
+    }
+
+    // Happy arched eyes centred at (400, 122), scale 1.3.
+    for dx in [-29.9px, 29.9px]: Rectangle {
+        x: 400px + dx - 44px;
+        y: 122px - 38px;
+        width: 88px;
+        height: 76px;
+        border-radius: 38px;
+        background: @radial-gradient(ellipse, Theme.eye-glow.with-alpha(0.38) 0%, Theme.eye-glow.with-alpha(0) 70%);
+    }
+    for dx in [-29.9px, 29.9px]: Path {
+        x: 400px + dx - 15.6px - 8px;
+        y: 122px - 18.2px - 8px;
+        width: 47.2px;
+        height: 42px;
+        viewbox-x: -8;
+        viewbox-y: -8;
+        viewbox-width: 47.2;
+        viewbox-height: 42;
+        fill: transparent;
+        stroke: Theme.eye-top;
+        stroke-width: 11.7px;
+        stroke-line-cap: round;
+        commands: "M 0 26 Q 15.6 0 31.2 26";
+    }
+
+    // Huge readable ringing time, clear at 1-1.5 m.
+    Text {
+        x: 0;
+        y: 142px;
+        width: Theme.design-w;
+        text: Device.ringing-time;
+        horizontal-alignment: center;
+        font-family: "Inter";
+        font-size: 148px;
+        font-weight: 300;
+        letter-spacing: -6px;
+        color: Theme.fg;
+    }
+
+    Text {
+        x: 40px;
+        y: 316px;
+        width: 720px;
+        text: @tr("alarm" => "Tap anywhere to snooze");
+        horizontal-alignment: center;
+        font-family: "Inter";
+        font-size: 20px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+    }
+
+    // Slide-to-stop pill (40, 372, 460x76, r=38).
+    swipe-pill := Rectangle {
+        x: 40px;
+        y: 372px;
+        width: 460px;
+        height: 76px;
+        border-radius: 38px;
+        background: Theme.dark ? #ffffff18 : #ffffffd9;
+        border-width: 1px;
+        border-color: Theme.glass-rim;
+        clip: true;
+
+        // Track fill behind the dragged knob.
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: clamp(76px + root.knob-offset, 0px, parent.width);
+            height: parent.height;
+            border-radius: 38px;
+            background: Theme.fg;
+            opacity: clamp(root.knob-offset / 384px * 0.22, 0.0, 0.22);
+        }
+
+        Text {
+            x: 76px;
+            y: 26px;
+            width: 368px;
+            text: @tr("alarm" => "Slide to stop");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 19px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            opacity: clamp(1.0 - root.knob-offset / 160px, 0.0, 1.0);
+        }
+
+        // Draggable 64x64 liquid-metal stop knob (travel 0..384 px).
+        Rectangle {
+            x: 6px + root.knob-offset + root.knob-nudge;
+            y: 6px;
+            width: 64px;
+            height: 64px;
+            border-radius: 32px;
+            background: Theme.solid;
+            drop-shadow-color: Theme.shadow;
+            drop-shadow-blur: 16px;
+            drop-shadow-offset-y: 6px;
+
+            animate x {
+                duration: root.dragging-knob ? 0ms : (root.knob-nudge > 0px ? Motion.micro : 280ms);
+                easing: root.knob-nudge > 0px ? Motion.ease-snappy : cubic-bezier(0.34, 1.56, 0.64, 1.0);
+            }
+
+            Image {
+                width: 100%;
+                height: 100%;
+                source: Theme.dark
+                    ? @image-url("../../assets/metal/chrome-e-64x64-r0.png")
+                    : @image-url("../../assets/metal/gunmetal-e-64x64-r0.png");
+            }
+
+            Icon {
+                x: 20px;
+                y: 20px;
+                kind: IconKind.close;
+                color: Theme.on-solid;
+                weight: 2.2px;
+            }
+        }
+
+        TouchArea {
+            width: 100%;
+            height: 100%;
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down {
+                    root.press-x = self.mouse-x;
+                    root.dragging-knob = self.mouse-x <= 104px;
+                } else if e.kind == PointerEventKind.up {
+                    if root.dragging-knob {
+                        root.dragging-knob = false;
+                        if root.knob-offset >= 300px {
+                            root.knob-offset = 384px;
+                            Device.alarm-stop();
+                        } else if abs(self.mouse-x - root.press-x) < 8px {
+                            root.knob-offset = 0px;
+                            root.knob-nudge = 18px;
+                        } else {
+                            root.knob-offset = 0px;
+                        }
+                    } else if abs(self.mouse-x - root.press-x) < 8px {
+                        root.knob-nudge = 18px;
+                    }
+                } else if e.kind == PointerEventKind.cancel {
+                    root.dragging-knob = false;
+                    root.knob-offset = 0px;
+                }
+            }
+            moved => {
+                if root.dragging-knob {
+                    root.knob-offset = clamp(self.mouse-x - root.press-x, 0px, 384px);
+                }
+            }
+        }
+    }
+
+    // Snooze 10 min button (516, 372, 244x76, r=38).
+    snooze-btn := Rectangle {
+        x: 516px;
+        y: 372px;
+        width: 244px;
+        height: 76px;
+        border-radius: 38px;
+        background: Theme.dark ? #ffffff1a : #ffffffd9;
+        border-width: 1px;
+        border-color: Theme.glass-rim;
+        transform-scale: snooze-touch.pressed && !Motion.reduced-motion ? 0.96 : 1.0;
+
+        animate transform-scale {
+            duration: Motion.micro;
+            easing: Motion.ease-snappy;
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            border-radius: 38px;
+            background: Theme.fg;
+            opacity: snooze-touch.pressed ? 0.14 : 0.0;
+        }
+
+        Text {
+            x: 12px;
+            y: 26px;
+            width: 220px;
+            text: @tr("alarm" => "Snooze 10 min");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 19px;
+            font-weight: 500;
+            color: Theme.fg;
+        }
+
+        snooze-touch := TouchArea {
+            width: 100%;
+            height: 100%;
+            clicked => {
+                Device.alarm-snooze();
+            }
+        }
     }
 }

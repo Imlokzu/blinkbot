@@ -2233,3 +2233,103 @@ msgstr "Таймери"
 msgctxt "rail"
 msgid "Apps"
 msgstr "Програми"
+
+# --- alarm (wave) ---
+msgctxt "alarm"
+msgid "Tap anywhere to snooze"
+msgstr "Торкнись будь-де — ще 10 хв"
+
+msgctxt "alarm"
+msgid "Today {0}"
+msgstr "Сьогодні {0}"
+
+msgctxt "alarm"
+msgid "Tomorrow {0}"
+msgstr "Завтра {0}"
+
+msgctxt "alarm"
+msgid "No alarm set"
+msgstr "Будильник не задано"
+
+msgctxt "alarm"
+msgid "+ New"
+msgstr "+ Новий"
+
+msgctxt "alarm"
+msgid "Drag to set"
+msgstr "Потягни, щоб змінити"
+
+msgctxt "alarm"
+msgid "Sunrise"
+msgstr "Світанок"
+
+msgctxt "alarm"
+msgid "Set"
+msgstr "Зберегти"
+
+# --- timers (wave) ---
+msgctxt "timers"
+msgid "Timer done"
+msgstr "Час вийшов"
+
+msgctxt "timers"
+msgid "Stop"
+msgstr "Вимкнути"
+
+msgctxt "timers"
+msgid "New timer"
+msgstr "Новий таймер"
+
+msgctxt "timers"
+msgid "{0} min"
+msgstr "{0} хв"
+
+msgctxt "timers"
+msgid "Start"
+msgstr "Пуск"
+
+msgctxt "timers"
+msgid "+ New"
+msgstr "+ Новий"
+
+msgctxt "timers"
+msgid "Paused"
+msgstr "На паузі"
+
+msgctxt "timers"
+msgid "Timer"
+msgstr "Таймер"
+
+msgctxt "timers"
+msgid "+{0} more"
+msgstr "ще {0}"
+
+msgctxt "timers"
+msgid "No active timers"
+msgstr "Немає активних таймерів"
+
+# --- alarm & timers button labels (wave) ---
+msgctxt "alarm"
+msgid "New"
+msgstr "Новий"
+
+msgctxt "alarm"
+msgid "Drag or tap"
+msgstr "Тягни або тисни"
+
+msgctxt "timers"
+msgid "New"
+msgstr "Новий"
+
+# --- apps (wave: apps grid) ---
+msgctxt "apps"
+msgid "Summary"
+msgstr "Переказ"
+
+msgctxt "apps"
+msgid "Video"
+msgstr "Відео"
+
+msgctxt "night-clock"
+msgid "Tap again to leave"
+msgstr "Натисни ще раз, щоб вийти"

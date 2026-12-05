@@ -1,0 +1,247 @@
+import { Theme } from "../../theme.slint";
+import { Motion } from "../../motion.slint";
+import { GlassPanel } from "../../glass.slint";
+import { Icon, IconKind } from "../../icon.slint";
+
+// Modal preset & custom-duration picker sheet for creating a new timer.
+// Lives inside TimersScreen; owns no TouchArea (taps routed via tapped()).
+export component NewTimerSheet inherits Rectangle {
+    in property <image> plate;
+    in property <bool> open: false;
+    callback start-timer(int /* seconds */);
+    callback close();
+
+    property <int> custom-mins: 25;
+    property <int> flash-btn: -1;
+
+    flash-timer := Timer {
+        interval: Motion.micro;
+        running: root.flash-btn >= 0;
+        triggered => {
+            root.flash-btn = -1;
+        }
+    }
+
+    width: Theme.design-w;
+    height: Theme.design-h;
+    opacity: root.open ? 1.0 : 0.0;
+    visible: self.opacity > 0.01;
+
+    animate opacity {
+        duration: Motion.snappy;
+        easing: Motion.ease-snappy;
+    }
+
+    // Dimmed backdrop scrim.
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: Theme.dark ? #000000b8 : #0000004d;
+    }
+
+    sheet := GlassPanel {
+        x: 90px;
+        y: 54px;
+        width: 620px;
+        height: 372px;
+        radius: 32px;
+        plate: root.plate;
+
+        Text {
+            x: 28px;
+            y: 24px;
+            text: @tr("timers" => "New timer");
+            font-family: "Inter";
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            color: Theme.fg;
+        }
+
+        // Close X button (548, 16, 48x48 -> canvas 638, 70).
+        Rectangle {
+            x: 548px;
+            y: 16px;
+            width: 48px;
+            height: 48px;
+            border-radius: 24px;
+            background: Theme.fg.with-alpha(0.08);
+            Icon {
+                x: 12px;
+                y: 12px;
+                kind: IconKind.close;
+                color: Theme.fg;
+                weight: 2.0px;
+            }
+        }
+
+        // 6 quick presets (1, 3, 5, 10, 15, 30 min) in a 3x2 grid.
+        for mins[i] in [1, 3, 5, 10, 15, 30]: GlassPanel {
+            x: 28px + mod(i, 3) * 192px;
+            y: 84px + floor(i / 3) * 84px;
+            width: 180px;
+            height: 70px;
+            radius: 24px;
+            depth: false;
+            plate: root.plate;
+            transform-scale: root.flash-btn == i && !Motion.reduced-motion ? 0.96 : 1.0;
+
+            animate transform-scale {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+
+            Rectangle {
+                width: 100%;
+                height: 100%;
+                border-radius: 24px;
+                background: Theme.fg;
+                opacity: root.flash-btn == i ? 0.14 : 0.0;
+            }
+
+            Text {
+                x: 8px;
+                y: 20px;
+                width: 164px;
+                text: @tr("timers" => "{0} min", mins);
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 22px;
+                font-weight: 500;
+                color: Theme.fg;
+            }
+        }
+
+        // Custom duration stepper (-5, -1, readout, +1, +5) + Start.
+        for step[i] in [
+            { label: "-5", x: 28px },
+            { label: "-1", x: 102px },
+            { label: "+1", x: 314px },
+            { label: "+5", x: 388px },
+        ]: GlassPanel {
+            x: step.x;
+            y: 268px;
+            width: 64px;
+            height: 64px;
+            radius: 22px;
+            depth: false;
+            plate: root.plate;
+            transform-scale: root.flash-btn == (10 + i) && !Motion.reduced-motion ? 0.95 : 1.0;
+
+            animate transform-scale {
+                duration: Motion.micro;
+                easing: Motion.ease-snappy;
+            }
+
+            Text {
+                x: 0;
+                y: 19px;
+                width: 64px;
+                text: step.label;
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 20px;
+                font-weight: 500;
+                color: Theme.fg;
+            }
+        }
+
+        Text {
+            x: 174px;
+            y: 282px;
+            width: 132px;
+            text: @tr("timers" => "{0} min", root.custom-mins);
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 24px;
+            font-weight: 500;
+            color: Theme.fg;
+        }
+
+        Rectangle {
+            x: 468px;
+            y: 268px;
+            width: 124px;
+            height: 64px;
+            border-radius: 32px;
+            background: Theme.solid;
+
+            Text {
+                x: 8px;
+                y: 19px;
+                width: 108px;
+                text: @tr("timers" => "Start");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 20px;
+                font-weight: 600;
+                color: Theme.on-solid;
+            }
+        }
+    }
+
+    function hit(x: length, y: length, rx: length, ry: length, rw: length, rh: length) -> bool {
+        x >= rx && x < rx + rw && y >= ry && y < ry + rh
+    }
+
+    public function tapped(x: length, y: length) {
+        if !hit(x, y, sheet.x, sheet.y, sheet.width, sheet.height) {
+            root.close();
+            return;
+        }
+        let lx = x - sheet.x;
+        let ly = y - sheet.y;
+        if hit(lx, ly, 540px, 8px, 64px, 64px) {
+            root.close();
+            return;
+        }
+        // Preset grid (1, 3, 5, 10, 15, 30 min)
+        if ly >= 84px && ly < 154px {
+            if hit(lx, ly, 28px, 84px, 180px, 70px) {
+                root.flash-btn = 0;
+                root.start-timer(60);
+                return;
+            } else if hit(lx, ly, 220px, 84px, 180px, 70px) {
+                root.flash-btn = 1;
+                root.start-timer(180);
+                return;
+            } else if hit(lx, ly, 412px, 84px, 180px, 70px) {
+                root.flash-btn = 2;
+                root.start-timer(300);
+                return;
+            }
+        } else if ly >= 168px && ly < 238px {
+            if hit(lx, ly, 28px, 168px, 180px, 70px) {
+                root.flash-btn = 3;
+                root.start-timer(600);
+                return;
+            } else if hit(lx, ly, 220px, 168px, 180px, 70px) {
+                root.flash-btn = 4;
+                root.start-timer(900);
+                return;
+            } else if hit(lx, ly, 412px, 168px, 180px, 70px) {
+                root.flash-btn = 5;
+                root.start-timer(1800);
+                return;
+            }
+        }
+        // Custom stepper & Start
+        if ly >= 268px && ly < 332px {
+            if hit(lx, ly, 28px, 268px, 64px, 64px) {
+                root.flash-btn = 10;
+                root.custom-mins = max(1, root.custom-mins - 5);
+            } else if hit(lx, ly, 102px, 268px, 64px, 64px) {
+                root.flash-btn = 11;
+                root.custom-mins = max(1, root.custom-mins - 1);
+            } else if hit(lx, ly, 314px, 268px, 64px, 64px) {
+                root.flash-btn = 12;
+                root.custom-mins = min(180, root.custom-mins + 1);
+            } else if hit(lx, ly, 388px, 268px, 64px, 64px) {
+                root.flash-btn = 13;
+                root.custom-mins = min(180, root.custom-mins + 5);
+            } else if hit(lx, ly, 468px, 268px, 124px, 64px) {
+                root.start-timer(root.custom-mins * 60);
+            }
+        }
+    }
+}

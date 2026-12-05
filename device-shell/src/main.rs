@@ -4,6 +4,7 @@ use std::rc::Rc;
 mod app;
 mod bench;
 mod clock;
+mod clock_jobs;
 mod drive;
 mod gesture;
 mod nav;
@@ -51,6 +52,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         eprintln!("device-shell: translation not selected: {err}");
     }
     let _app = app::wire(&ui, &opt);
+    let _clock_jobs = clock_jobs::wire(&ui, opt.lang);
 
     let screenshot_result = Rc::new(RefCell::new(None));
     let _screenshot_timer = opt
