@@ -1216,42 +1216,46 @@ mod tests {
             // Panel at x 652..800 (148 px). Button centres (rail.slint):
             // Back (717, 81), Home (775, 81); shortcuts Settings (691, 144),
             // Controls (761, 144), Wi-Fi (691, 206), Night clock (761, 206),
-            // Timers (691, 268), Apps (761, 268). The always-open dock is
-            // on, so the way in is its own 14 px strip at x 744..758.
+            // Timers (691, 268), Apps (761, 268). The way in is a leftward
+            // drag that starts at x 790, y 147: inside the dock (between its
+            // Home button and the divider, so no dock button takes the press)
+            // while the dock shows, and inside the 30 px edge strip on the
+            // screens where the dock steps aside (the night clock).
             const APPS: (f32, f32) = (761.0, 268.0);
+            let open = |ui: &AppWindow| real_drag(ui, 790.0, 147.0, 600.0, 147.0);
 
             // Closed: tapping where the Apps shortcut would be does nothing.
             real_tap(&ui, APPS.0, APPS.1);
             assert_eq!(route(&ui), Route::None);
 
             // Edge swipe right-to-left opens the rail; Apps opens Apps.
-            real_drag(&ui, 752.0, 240.0, 600.0, 240.0);
+            open(&ui);
             real_tap(&ui, APPS.0, APPS.1);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::Apps);
 
             // From Apps, Settings pushes over it; Back returns to Apps (the
             // back stack), and Back again goes Home.
-            real_drag(&ui, 752.0, 240.0, 600.0, 240.0);
+            open(&ui);
             real_tap(&ui, 691.0, 144.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::SettingsWifi);
-            real_drag(&ui, 752.0, 240.0, 600.0, 240.0);
+            open(&ui);
             real_tap(&ui, 717.0, 81.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::Apps);
-            real_drag(&ui, 752.0, 240.0, 600.0, 240.0);
+            open(&ui);
             real_tap(&ui, 717.0, 81.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::None);
 
             // A short drag that does not pass the threshold leaves it closed.
-            real_drag(&ui, 752.0, 240.0, 730.0, 240.0);
+            real_drag(&ui, 790.0, 147.0, 768.0, 147.0);
             real_tap(&ui, APPS.0, APPS.1);
             assert_eq!(route(&ui), Route::None);
 
             // Open, then tap outside: closed, and the tap does not reach Home.
-            real_drag(&ui, 752.0, 240.0, 600.0, 240.0);
+            open(&ui);
             real_tap(&ui, 300.0, 240.0);
             real_tap(&ui, APPS.0, APPS.1);
             assert_eq!(route(&ui), Route::None);
@@ -1262,14 +1266,14 @@ mod tests {
                 (761.0, 206.0, Route::NightClock),
                 (691.0, 268.0, Route::Timers),
             ] {
-                real_drag(&ui, 752.0, 240.0, 600.0, 240.0);
+                open(&ui);
                 real_tap(&ui, x, y);
                 advance_ms(800, true);
                 assert_eq!(route(&ui), want);
             }
 
             // Home clears the whole stack in one tap.
-            real_drag(&ui, 752.0, 240.0, 600.0, 240.0);
+            open(&ui);
             real_tap(&ui, 775.0, 81.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::None);

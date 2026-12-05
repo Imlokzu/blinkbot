@@ -49,6 +49,11 @@ impl Default for Layout {
 }
 
 pub fn config_dir() -> Option<PathBuf> {
+    // Tests run the real app wiring: they must neither load the owner's own
+    // launcher (a fourth widget moves every card the tests tap) nor write it.
+    if cfg!(test) {
+        return None;
+    }
     std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))

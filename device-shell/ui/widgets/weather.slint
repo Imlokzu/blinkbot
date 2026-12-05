@@ -2,7 +2,9 @@ import { Theme } from "../theme.slint";
 import { GlassPanel } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
 
-// Home widget: weather (panel 156x114 at x 340).
+// Home widget: weather. The launcher gives a small card 144 px (and a wide
+// one 288), so the right-hand labels hang off the card's own right edge
+// instead of a fixed 156 px panel, which clipped "Хмарно" at the rim.
 export component WeatherWidget inherits GlassPanel {
     in property <string> temp;        // "3°"
     in property <string> condition;   // "Cloudy"
@@ -18,14 +20,15 @@ export component WeatherWidget inherits GlassPanel {
         color: Theme.fg;
     }
     Text {
-        x: 50px; y: 21px; width: 90px;
+        x: 50px; y: 21px; width: root.width - 50px - 16px;
         text: root.condition;
+        overflow: elide;
         horizontal-alignment: right;
         font-family: "Inter"; font-size: 15px; font-weight: 500;
         color: Theme.fg-muted;
     }
     Text {
-        x: 60px; y: 72px; width: 80px;
+        x: root.width - 16px - 80px; y: 72px; width: 80px;
         text: root.range;
         horizontal-alignment: right;
         font-family: "Inter"; font-size: 15px; font-weight: 500;

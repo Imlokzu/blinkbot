@@ -43,32 +43,47 @@ export global RailData {
 export global RailTheme {
     // Nearly opaque: the status bar and the dock must not show through.
     out property <color> panel: Theme.dark ? #121215fd : #f4f4f6fd;
+    // The dock is lighter than the panel: screens no longer run under it
+    // (the window fits them beside it), so it can let the backdrop through
+    // and read as part of the scene instead of a black slab.
+    out property <color> dock: Theme.dark ? #0e0e11b3 : #f6f6f8c2;
     out property <color> rim: Theme.dark ? #ffffff1f : #0b0b0c1f;
     out property <color> ink-muted: Theme.dark ? #ffffffa6 : #0b0b0c99;
     out property <color> ink-soft: Theme.dark ? #ffffffd9 : #0b0b0cd9;
-    out property <color> chrome-ink: #1c1c1f;
+    // Ink on an active button's solid fill (white disc in dark, near-black
+    // in light): DESIGN.md keeps liquid metal for the clock, the eyes and one
+    // hero action, and the rail is none of those.
+    out property <color> chrome-ink: Theme.on-solid;
+    // The resting fill of every button, and the quieter fill that marks
+    // where you are in the always-visible dock.
+    out property <color> button: Theme.dark ? #ffffff14 : #0b0b0c0d;
+    out property <color> here: Theme.dark ? #ffffff2e : #0b0b0c1f;
 }
 
 // One rail button: press feedback (MOTION micro scale), optional chrome fill
 // for the active item.
 component RailButton inherits Rectangle {
     in property <bool> active: false;
+    // A quiet "you are here" fill for the dock, which stays on screen all
+    // the time and must not carry a bright disc.
+    in property <bool> here: false;
     in property <bool> enabled: true;
     in property <length> radius: 16px;
     callback clicked();
 
     border-radius: root.radius;
-    background: #ffffff14;
+    background: root.here ? RailTheme.here : RailTheme.button;
+    animate background { duration: Motion.snappy; easing: Motion.ease-snappy; }
     opacity: root.enabled ? 1 : 0.35;
     transform-scale: touch.pressed && root.enabled ? 0.94 : 1;
     animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
     animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
 
-    // Chrome fill of an active button: cross-fades (snappy) instead of
-    // swapping brushes, which Slint cannot interpolate.
+    // Solid fill of an active button (a toggle that is on, the current
+    // screen in the open rail): cross-fades (snappy) in and out.
     Rectangle {
         border-radius: root.radius;
-        background: @linear-gradient(180deg, #f6f6f8 0%, #a2a2a8 55%, #e8e8ec 100%);
+        background: Theme.solid;
         opacity: root.active ? 1 : 0;
         visible: self.opacity > 0.01;
         animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
@@ -164,7 +179,8 @@ component RailShortcut inherits Rectangle {
     }
 }
 
-// A dock button: a 44 px disc with no caption, the same chrome when on.
+// A dock button: a 44 px disc with no caption. `on` marks the current
+// screen with a quiet fill and full-strength ink; the rest sit back.
 component DockButton inherits Rectangle {
     in property <string> icon;
     in property <bool> on: false;
@@ -177,7 +193,7 @@ component DockButton inherits Rectangle {
         width: 44px;
         height: 44px;
         radius: 22px;
-        active: root.on;
+        here: root.on;
         enabled: root.enabled;
         clicked => { root.clicked(); }
         Path {
@@ -187,7 +203,7 @@ component DockButton inherits Rectangle {
             viewbox-height: 24;
             commands: root.icon;
             fill: transparent;
-            stroke: root.on ? RailTheme.chrome-ink : Theme.fg;
+            stroke: root.on ? Theme.fg : RailTheme.ink-soft;
             stroke-width: 2px;
             stroke-line-cap: round;
             stroke-line-join: round;
@@ -225,6 +241,9 @@ export component Rail inherits Rectangle {
     // The panel's content groups stagger in once it is a little open; they
     // vanish only when it is almost closed again.
     property <bool> shown: root.pos > 0.05;
+    // The dock is on unless the screen owns the whole canvas (Shell.immersive).
+    property <bool> dock-on: Theme.dock-always && !Shell.immersive(Shell.route);
+    property <length> dock-w: root.dock-on ? Theme.dock-w : 0px;
 
     width: Theme.design-w;
     height: Theme.design-h;
@@ -238,14 +257,14 @@ export component Rail inherits Rectangle {
 
     // ---- closed: the edge handle and its drag strip -------------------
     Rectangle {
-        x: root.width - 9px - Theme.dock-w;
+        x: root.width - 9px - root.dock-w;
         y: (root.height - 80px) / 2;
         width: 4px;
         height: 80px;
         border-radius: 2px;
         background: Theme.dark ? #ffffff : #0b0b0c;
         opacity: 0.35 * (1 - root.pos);
-        visible: root.pos < 0.99 && !Theme.dock-always;
+        visible: root.pos < 0.99 && !root.dock-on;
     }
 
     // Always present; once the rail is open the scrim and panel above it
@@ -256,7 +275,7 @@ export component Rail inherits Rectangle {
         x: root.width - root.edge-w;
         width: root.edge-w;
         height: root.height;
-        enabled: !Theme.dock-always || root.pos > 0.05;
+        enabled: !root.dock-on || root.pos > 0.05;
         moved => {
             root.dragging = true;
             root.pos = clamp((self.pressed-x - self.mouse-x) / root.rail-w, 0, 1);
@@ -272,11 +291,13 @@ export component Rail inherits Rectangle {
     // ---- the always-open dock -----------------------------------------
     // A slim column with the time, Back, Home, the shortcuts as icons and
     // the bot. A leftward drag on it pulls the full panel in.
-    if Theme.dock-always: dock := Rectangle {
+    if root.dock-on: dock := Rectangle {
         x: root.width - Theme.dock-w;
         width: Theme.dock-w;
         height: root.height;
-        background: RailTheme.panel;
+        background: RailTheme.dock;
+        border-width: 1px;
+        border-color: RailTheme.rim;
         border-top-left-radius: 22px;
         border-bottom-left-radius: 22px;
 
@@ -297,6 +318,8 @@ export component Rail inherits Rectangle {
             }
         }
 
+        // The time, except on Home, where the big clock already says it
+        // and a second one beside it only competes.
         Text {
             y: 10px;
             width: parent.width;
@@ -305,6 +328,8 @@ export component Rail inherits Rectangle {
             font-size: 15px;
             font-weight: 600;
             color: Theme.fg;
+            opacity: Shell.route == Route.none && !root.on-face ? 0 : 1;
+            animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
         }
 
         DockButton {
@@ -357,7 +382,9 @@ export component Rail inherits Rectangle {
             icon: SettingsState.wifi-on
                 ? "M5 12.55a11 11 0 0 1 14.08 0 M1.42 9a16 16 0 0 1 21.16 0 M8.53 16.11a6 6 0 0 1 6.95 0 M12 20h.01"
                 : "M2 2l20 20 M8.5 16.5a5 5 0 0 1 7 0 M2 8.82a15 15 0 0 1 4.17-2.65 M10.66 5c4.01-.36 8.14.9 11.34 3.76 M16.85 11.25a10 10 0 0 1 2.22 1.68 M5 13a10 10 0 0 1 5.24-2.76 M12 20h.01";
-            on: SettingsState.wifi-on;
+            // Wi-Fi on is the normal state, so the dock does not mark it;
+            // the slashed icon is what says it is off.
+            on: false;
             clicked => { SettingsState.wifi-on = !SettingsState.wifi-on; }
         }
         DockButton {
@@ -410,7 +437,7 @@ export component Rail inherits Rectangle {
 
     // The dock's left 14 px is the way into the full rail: above the dock
     // buttons, so a drag here is not swallowed by one of them.
-    if Theme.dock-always: Rectangle {
+    if root.dock-on: Rectangle {
         x: root.width - Theme.dock-w;
         width: 14px;
         height: root.height;

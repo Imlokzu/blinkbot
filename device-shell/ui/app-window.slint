@@ -75,9 +75,17 @@ export component AppWindow inherits Window {
     property <length> sheet-x: Motion.reduced-motion ? 0px : root.push-x;
     property <length> under-shift: Motion.reduced-motion ? 0px : (root.push-x - Theme.design-w) * 0.3;
 
+    // Pushed screens are drawn for the full 800x480 canvas. While the dock
+    // is on, the router is scaled to fit the width left of it (744/800 =
+    // 0.93), anchored to the left edge and centred vertically, so no button
+    // or label ends up under the dock; the backdrop still fills the canvas
+    // behind it. Taps are mapped back into the screen's own coordinates.
+    property <bool> dock-on: Theme.dock-always && !Shell.immersive(Shell.route);
+    property <float> fit: root.dock-on ? Theme.content-w / Theme.design-w : 1;
+
     tapped(x, y) => {
         if Shell.route != Route.none {
-            router.tapped(x - root.push-x, y);
+            router.tapped((x - root.push-x) / root.fit, (y - Theme.design-h / 2) / root.fit + Theme.design-h / 2);
         } else if root.progress < 0.5 {
             home.tapped(x - root.page-x, y);
         } else {
@@ -176,6 +184,9 @@ export component AppWindow inherits Window {
             router := Router {
                 width: Theme.design-w;
                 height: Theme.design-h;
+                transform-scale: root.fit;
+                transform-origin: { x: 0px, y: Theme.design-h / 2 };
+                animate transform-scale { duration: Motion.standard; easing: Motion.ease-standard; }
                 plate: Theme.dark ? @image-url("assets/glass-dark-800x480.png") : @image-url("assets/glass-light-800x480.png");
                 back => { root.back(); }
             }
