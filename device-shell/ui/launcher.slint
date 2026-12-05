@@ -19,12 +19,15 @@
 
 import { Theme } from "theme.slint";
 import { Motion } from "motion.slint";
-import { SegDigit } from "clock.slint";
+import { LauncherClock } from "clock.slint";
 
 // The clock style is an int (0 liquid metal, 1 thin, 2 bold, 3 segmented,
-// 4 analog, 5 italic, 6 stacked): the edit sheet compares it with its seven
-// previews, and Slint has no cast between an enum and the int of a `for`
-// index. The faces follow the BORK's own OS on this same 5" screen.
+// 4 analog, 5 italic, 6 stacked, 7 station, 8 duo, 9 dots, 10 flip, 11
+// swiss): the edit sheet compares it with its twelve previews, and Slint has
+// no cast between an enum and the int of a `for` index. 0-6 follow the
+// BORK's own OS on this same 5" screen; 7-11 come from the lock-screen
+// research (review/CLOCK-STYLES-RESEARCH.md): a metal colon, weight
+// contrast, a dot matrix, flip cards and a railway dial, all in ink.
 
 // One widget on the Home row: 0 music, 1 weather, 2 timer, 3 next alarm,
 // 4 the bot face, 5 the day, 6 the shopping list. `wide` is the
@@ -41,8 +44,25 @@ export global Launcher {
     in-out property <int> tab: 0;
     // The widget whose handles the sheet shows (-1 = none).
     in-out property <int> selected: -1;
-    // 0 liquid metal, 1 thin, 2 bold, 3 segmented, 4 analog, 5 italic, 6 stacked.
+    // 0 liquid metal, 1 thin, 2 bold, 3 segmented, 4 analog, 5 italic,
+    // 6 stacked, 7 station, 8 duo, 9 dots, 10 flip, 11 swiss.
     in-out property <int> clock-style: 0;
+    out property <int> clock-styles: 12;
+
+    public pure function clock-name(i: int) -> string {
+        i == 0 ? @tr("launcher" => "Metal")
+            : i == 1 ? @tr("launcher" => "Thin")
+            : i == 2 ? @tr("launcher" => "Bold")
+            : i == 3 ? @tr("launcher" => "Segment")
+            : i == 4 ? @tr("launcher" => "Analog")
+            : i == 5 ? @tr("launcher" => "Italic")
+            : i == 6 ? @tr("launcher" => "Stacked")
+            : i == 7 ? @tr("launcher" => "Station")
+            : i == 8 ? @tr("launcher" => "Duo")
+            : i == 9 ? @tr("launcher" => "Dots")
+            : i == 10 ? @tr("launcher" => "Flip")
+            : @tr("launcher" => "Swiss")
+    }
     // 0 the mountains, 1 dusk, 2 dawn, 3 aurora, 4 fog, 5 plain black for
     // night, 6 deep blue, 7 soft abstract, 8 the owner's own image.
     in-out property <int> background: 0;
@@ -246,86 +266,32 @@ component HandleButton inherits Rectangle {
     }
 }
 
-// One clock style as a small live preview, drawn from the current digits.
+// One clock style as a small live preview: the real face at 0.19 scale
+// (520x212 -> 99x40), so every preview is exactly what Home will show,
+// metal included, instead of a hand-drawn approximation.
 component PreviewClock inherits Rectangle {
     in property <int> style: 0;
     in property <string> h0: "1";
     in property <string> h1: "4";
     in property <string> m0: "3";
     in property <string> m1: "2";
+    in property <int> hour: 14;
+    in property <int> minute: 32;
 
-    if root.style == 0 || root.style == 1 || root.style == 2 || root.style == 5: Text {
-        width: 100%;
-        height: 100%;
-        vertical-alignment: center;
-        horizontal-alignment: center;
-        text: root.h0 + root.h1 + ":" + root.m0 + root.m1;
-        font-family: "Inter";
-        font-size: root.style == 1 ? 30px : root.style == 2 ? 26px : 24px;
-        font-weight: root.style == 1 ? 300 : root.style == 2 ? 600 : 400;
-        letter-spacing: -0.5px;
-        transform-rotation: root.style == 5 ? -6deg : 0deg;
-        color: Theme.fg;
-    }
-    // Segmented, in miniature: four seven-bar digits.
-    if root.style == 3: Rectangle {
-        x: 6px;
-        y: 8px;
-        width: 80px;
-        height: 36px;
-        SegDigit { width: 17px; height: 30px; t: 3px; c: root.h0; }
-        SegDigit { x: 21px; width: 17px; height: 30px; t: 3px; c: root.h1; }
-        SegDigit { x: 46px; width: 17px; height: 30px; t: 3px; c: root.m0; }
-        SegDigit { x: 67px; width: 17px; height: 30px; t: 3px; c: root.m1; }
-    }
-    if root.style == 6: Rectangle {
-        // Stacked: hours over minutes.
-        Text {
-            x: 0;
-            y: 2px;
-            width: 100%;
-            horizontal-alignment: center;
-            text: root.h0 + root.h1;
-            font-family: "Inter";
-            font-size: 30px;
-            font-weight: 600;
-            color: Theme.fg;
-        }
-        Text {
-            x: 0;
-            y: 30px;
-            width: 100%;
-            horizontal-alignment: center;
-            text: root.m0 + root.m1;
-            font-family: "Inter";
-            font-size: 20px;
-            font-weight: 500;
-            color: Theme.fg-muted;
-        }
-    }
-    if root.style == 4: Rectangle {
-        // Analog: a 32 px dial with an hour tick and a minute tick.
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        width: 32px;
-        height: 32px;
-        border-radius: 16px;
-        border-width: 2px;
-        border-color: Theme.fg;
-        Rectangle {
-            x: 15px;
-            y: 3px;
-            width: 2px;
-            height: 10px;
-            background: Theme.fg;
-        }
-        Rectangle {
-            x: 15px;
-            y: 15px;
-            width: 9px;
-            height: 2px;
-            background: Theme.fg;
-        }
+    LauncherClock {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        transform-scale: 0.19;
+        style: root.style;
+        h0: root.h0;
+        h1: root.h1;
+        m0: root.m0;
+        m1: root.m1;
+        hour: root.hour;
+        minute: root.minute;
+        // A still preview: no seconds hand sweeping in twelve tiles.
+        second: 0;
+        under: "";
     }
 }
 
@@ -338,6 +304,8 @@ export component LauncherPanel inherits Rectangle {
     in property <string> h1: "4";
     in property <string> m0: "3";
     in property <string> m1: "2";
+    in property <int> hour: 14;
+    in property <int> minute: 32;
     callback done();
     callback cancel();
 
@@ -369,43 +337,40 @@ export component LauncherPanel inherits Rectangle {
         EditChip { x: 476px; y: 10px; width: 108px; label: @tr("launcher" => "Cancel"); }
         EditChip { x: 592px; y: 10px; width: 124px; solid: true; label: @tr("launcher" => "Done"); }
 
-        // Tab 0, the clock styles: six live previews.
-        for i in 7: Rectangle {
+        // Tab 0, the clock styles: two rows of six live previews, 108x70
+        // tiles on a 116 px pitch, all left of the dock (x 28..716).
+        for i in Launcher.clock-styles: Rectangle {
             visible: Launcher.tab == 0;
-            x: 28px + i * 103px;
-            y: 62px;
-            width: 96px;
-            height: 148px;
-            border-radius: 18px;
+            x: 28px + mod(i, 6) * 116px;
+            y: 62px + floor(i / 6) * 76px;
+            width: 108px;
+            height: 70px;
+            border-radius: 16px;
             background: Theme.dark ? #ffffff0f : #0b0b0c0c;
             border-width: Launcher.clock-style == i ? 2px : 1px;
             border-color: Launcher.clock-style == i ? Theme.solid : (Theme.dark ? #ffffff1c : #0b0b0c14);
 
             PreviewClock {
-                x: 2px;
-                y: 12px;
-                width: 92px;
-                height: 52px;
+                x: 0;
+                y: 4px;
+                width: parent.width;
+                height: 42px;
                 style: i;
                 h0: root.h0;
                 h1: root.h1;
                 m0: root.m0;
                 m1: root.m1;
+                hour: root.hour;
+                minute: root.minute;
             }
             Text {
-                x: 0;
-                y: 84px;
-                width: parent.width;
-                height: 24px;
+                x: 4px;
+                y: 46px;
+                width: parent.width - 8px;
+                height: 20px;
                 vertical-alignment: center;
                 horizontal-alignment: center;
-                text: i == 0 ? @tr("launcher" => "Metal")
-                    : i == 1 ? @tr("launcher" => "Thin")
-                    : i == 2 ? @tr("launcher" => "Bold")
-                    : i == 3 ? @tr("launcher" => "Segment")
-                    : i == 4 ? @tr("launcher" => "Analog")
-                    : i == 5 ? @tr("launcher" => "Italic")
-                    : @tr("launcher" => "Stacked");
+                text: Launcher.clock-name(i);
                 font-family: "Inter";
                 font-size: 15px;
                 font-weight: 500;
@@ -418,16 +383,16 @@ export component LauncherPanel inherits Rectangle {
         // own image from ~/.config/blink/wallpapers/.
         for i in 9: Rectangle {
             visible: Launcher.tab == 1;
-            x: 28px + i * 80px;
+            x: 28px + i * 76px;
             y: 62px;
-            width: 72px;
+            width: 70px;
             height: 152px;
             clip: true;
             border-width: Launcher.background == i ? 2px : 1px;
             border-color: Launcher.background == i ? Theme.solid : (Theme.dark ? #ffffff24 : #0b0b0c1a);
 
             LauncherBackdrop {
-                width: 72px;
+                width: 70px;
                 height: 112px;
                 style: i;
                 own: Launcher.own-wallpaper;
@@ -461,9 +426,9 @@ export component LauncherPanel inherits Rectangle {
         // move / size / remove the picked one.
         for i in 7: Rectangle {
             visible: Launcher.tab == 2;
-            x: 28px + i * 104px;
+            x: 28px + i * 98px;
             y: 58px;
-            width: 96px;
+            width: 92px;
             height: 44px;
             border-radius: 22px;
             background: Theme.dark ? #ffffff12 : #0b0b0c12;
@@ -570,7 +535,7 @@ export component LauncherPanel inherits Rectangle {
             visible: Launcher.tab == 2;
             x: 556px;
             y: 158px;
-            width: 184px;
+            width: 160px;
             height: 44px;
             vertical-alignment: center;
             text: Launcher.tab == 2
@@ -601,23 +566,22 @@ export component LauncherPanel inherits Rectangle {
             return;
         }
         if Launcher.tab == 0 {
-            if ly >= 62px && ly < 210px {
-                let i = floor((x - 28px) / 103px);
-                if i >= 0 && i < 7 && x < 28px + i * 103px + 96px {
-                    Launcher.clock-style = i;
-                }
+            let row = ly >= 62px && ly < 132px ? 0 : (ly >= 138px && ly < 208px ? 1 : -1);
+            let col = floor((x - 28px) / 116px);
+            if row >= 0 && col >= 0 && col < 6 && x < 28px + col * 116px + 108px {
+                Launcher.clock-style = row * 6 + col;
             }
         } else if Launcher.tab == 1 {
             if ly >= 62px && ly < 214px {
-                let i = floor((x - 28px) / 80px);
-                if i >= 0 && i < 9 && x < 28px + i * 80px + 72px {
+                let i = floor((x - 28px) / 76px);
+                if i >= 0 && i < 9 && x < 28px + i * 76px + 70px {
                     Launcher.background = i;
                 }
             }
         } else {
             if ly >= 58px && ly < 102px {
-                let i = floor((x - 28px) / 104px);
-                if i >= 0 && i < 7 && x < 28px + i * 104px + 96px {
+                let i = floor((x - 28px) / 98px);
+                if i >= 0 && i < 7 && x < 28px + i * 98px + 92px {
                     Launcher.add-widget(i);
                 }
                 return;

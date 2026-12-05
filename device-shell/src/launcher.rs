@@ -25,6 +25,9 @@ const WIDE_W: f32 = 288.0;
 const FACE_W: f32 = 80.0;
 const CARD_W: f32 = 144.0;
 const GAP: f32 = 12.0;
+/// How many clock faces `ui/clock.slint` draws (styles 0..=11); a saved
+/// style outside that range falls back to the nearest one.
+const CLOCK_STYLES: i32 = 12;
 /// The row runs 24 px in from each side of the content area.
 const ROW_MARGIN: f32 = 48.0;
 
@@ -98,7 +101,7 @@ fn current(ui: &AppWindow) -> Layout {
         .map(|w| (w.kind, w.wide))
         .collect();
     Layout {
-        clock: launcher.get_clock_style().clamp(0, 6),
+        clock: launcher.get_clock_style().clamp(0, CLOCK_STYLES - 1),
         background: launcher.get_background(),
         widgets,
     }
@@ -107,7 +110,7 @@ fn current(ui: &AppWindow) -> Layout {
 /// Puts a layout on screen (start, or Cancel).
 fn apply(ui: &AppWindow, layout: &Layout) {
     let launcher = ui.global::<Launcher<'_>>();
-    launcher.set_clock_style(layout.clock.clamp(0, 6));
+    launcher.set_clock_style(layout.clock.clamp(0, CLOCK_STYLES - 1));
     launcher.set_background(layout.background.clamp(0, 8));
     let widgets: Vec<HomeWidget> = layout
         .widgets
@@ -171,7 +174,7 @@ pub fn parse(text: &str) -> Layout {
     let defaults = Layout::default();
     let widgets = widgets_after(text);
     Layout {
-        clock: number_after(text, "clock").map_or(defaults.clock, |clock| clock.clamp(0, 6)),
+        clock: number_after(text, "clock").map_or(defaults.clock, |clock| clock.clamp(0, CLOCK_STYLES - 1)),
         background: number_after(text, "background").map_or(defaults.background, |b| b.clamp(0, 8)),
         widgets: if widgets.is_empty() {
             defaults.widgets
@@ -429,7 +432,7 @@ mod tests {
     #[test]
     fn a_written_layout_reads_back() {
         let layout = Layout {
-            clock: 4,
+            clock: 10,
             background: 7,
             widgets: vec![(0, true), (2, false), (5, false)],
         };
@@ -442,7 +445,7 @@ mod tests {
         assert_eq!(parse("{ not json at all"), Layout::default());
         // Out-of-range values are clamped, not fatal.
         let parsed = parse("{ \"clock\": 99, \"background\": -4, \"widgets\": [ { \"kind\": 2 } ] }");
-        assert_eq!(parsed.clock, 6);
+        assert_eq!(parsed.clock, CLOCK_STYLES - 1);
         assert_eq!(parsed.background, 0);
         assert_eq!(parsed.widgets, vec![(2, false)]);
     }

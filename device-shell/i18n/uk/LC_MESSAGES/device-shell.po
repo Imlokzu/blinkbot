@@ -2456,3 +2456,23 @@ msgstr "Сегменти"
 msgctxt "launcher"
 msgid "Italic"
 msgstr "Курсив"
+
+msgctxt "launcher"
+msgid "Station"
+msgstr "Станція"
+
+msgctxt "launcher"
+msgid "Duo"
+msgstr "Дует"
+
+msgctxt "launcher"
+msgid "Dots"
+msgstr "Крапки"
+
+msgctxt "launcher"
+msgid "Flip"
+msgstr "Перекидний"
+
+msgctxt "launcher"
+msgid "Swiss"
+msgstr "Вокзальний"

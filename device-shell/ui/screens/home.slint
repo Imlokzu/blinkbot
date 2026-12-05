@@ -105,8 +105,11 @@ export component HomeScreen inherits Rectangle {
             horizontal-alignment: center;
             font-family: "Inter"; font-size: Launcher.editing ? 15px : 19px; font-weight: 500;
             color: Theme.fg-muted;
+            // The segmented and dot faces print the date (and weather) under
+            // their digits, the BORK layout; the line above would repeat it.
+            opacity: !Launcher.editing && (Launcher.clock-style == 3 || Launcher.clock-style == 9) ? 0 : 1;
 
-            animate y, font-size { duration: Motion.standard; easing: Motion.ease-standard; }
+            animate y, font-size, opacity { duration: Motion.standard; easing: Motion.ease-standard; }
         }
 
         clock := LauncherClock {
@@ -249,6 +252,8 @@ export component HomeScreen inherits Rectangle {
             h1: HomeData.h1;
             m0: HomeData.m0;
             m1: HomeData.m1;
+            hour: HomeData.hour;
+            minute: HomeData.minute;
             done => { Launcher.done(); }
             cancel => { Launcher.cancel(); }
         }
