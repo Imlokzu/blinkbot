@@ -1,0 +1,108 @@
+import { Theme } from "../../theme.slint";
+
+// Bundled cover art, at the resolution the slot draws. Kept here (and not in
+// `art.slint`) because three places show the same cover: the music screens'
+// `MusicArt`, the Now Bar and the quick menu's player card.
+export global Covers {
+    public pure function source(id: int, w: length) -> image {
+        if id == 1 {
+            if w >= 260px { return @image-url("../../assets/music/cover-1-300.jpg"); }
+            if w >= 160px { return @image-url("../../assets/music/cover-1-224.jpg"); }
+            if w >= 96px { return @image-url("../../assets/music/cover-1-128.jpg"); }
+            if w >= 64px { return @image-url("../../assets/music/cover-1-80.jpg"); }
+            return @image-url("../../assets/music/cover-1-48.jpg");
+        }
+        if id == 2 {
+            if w >= 260px { return @image-url("../../assets/music/cover-2-300.jpg"); }
+            if w >= 160px { return @image-url("../../assets/music/cover-2-224.jpg"); }
+            if w >= 96px { return @image-url("../../assets/music/cover-2-128.jpg"); }
+            if w >= 64px { return @image-url("../../assets/music/cover-2-80.jpg"); }
+            return @image-url("../../assets/music/cover-2-48.jpg");
+        }
+        if id == 3 {
+            if w >= 260px { return @image-url("../../assets/music/cover-3-300.jpg"); }
+            if w >= 160px { return @image-url("../../assets/music/cover-3-224.jpg"); }
+            if w >= 96px { return @image-url("../../assets/music/cover-3-128.jpg"); }
+            if w >= 64px { return @image-url("../../assets/music/cover-3-80.jpg"); }
+            return @image-url("../../assets/music/cover-3-48.jpg");
+        }
+        if id == 4 {
+            if w >= 260px { return @image-url("../../assets/music/cover-4-300.jpg"); }
+            if w >= 160px { return @image-url("../../assets/music/cover-4-224.jpg"); }
+            if w >= 96px { return @image-url("../../assets/music/cover-4-128.jpg"); }
+            if w >= 64px { return @image-url("../../assets/music/cover-4-80.jpg"); }
+            return @image-url("../../assets/music/cover-4-48.jpg");
+        }
+        if id == 5 {
+            if w >= 260px { return @image-url("../../assets/music/cover-5-300.jpg"); }
+            if w >= 160px { return @image-url("../../assets/music/cover-5-224.jpg"); }
+            if w >= 96px { return @image-url("../../assets/music/cover-5-128.jpg"); }
+            if w >= 64px { return @image-url("../../assets/music/cover-5-80.jpg"); }
+            return @image-url("../../assets/music/cover-5-48.jpg");
+        }
+        if id == 6 {
+            if w >= 260px { return @image-url("../../assets/music/cover-6-300.jpg"); }
+            if w >= 160px { return @image-url("../../assets/music/cover-6-224.jpg"); }
+            if w >= 96px { return @image-url("../../assets/music/cover-6-128.jpg"); }
+            if w >= 64px { return @image-url("../../assets/music/cover-6-80.jpg"); }
+            return @image-url("../../assets/music/cover-6-48.jpg");
+        }
+        if id == 7 {
+            if w >= 260px { return @image-url("../../assets/music/cover-7-300.jpg"); }
+            if w >= 160px { return @image-url("../../assets/music/cover-7-224.jpg"); }
+            if w >= 96px { return @image-url("../../assets/music/cover-7-128.jpg"); }
+            if w >= 64px { return @image-url("../../assets/music/cover-7-80.jpg"); }
+            return @image-url("../../assets/music/cover-7-48.jpg");
+        }
+        if w >= 260px { return @image-url("../../assets/music/cover-8-300.jpg"); }
+        if w >= 160px { return @image-url("../../assets/music/cover-8-224.jpg"); }
+        if w >= 96px { return @image-url("../../assets/music/cover-8-128.jpg"); }
+        if w >= 64px { return @image-url("../../assets/music/cover-8-80.jpg"); }
+        return @image-url("../../assets/music/cover-8-48.jpg");
+    }
+}
+
+// The cover of whatever plays: one of our bundled images, or the file an
+// MPRIS player named (`Media.has-art`). No drop shadow by default: an
+// animating rectangle with one is re-blurred every frame (MOTION-PASS §3).
+export component MediaCover inherits Rectangle {
+    in property <int> cover-id: 0;
+    in property <bool> has-art: false;
+    in property <image> art;
+    in property <length> radius: 18px;
+    in property <bool> depth: false;
+
+    border-radius: root.radius;
+    background: Theme.dark ? #161618 : #d8d8d6;
+    drop-shadow-color: root.depth ? Theme.shadow : transparent;
+    drop-shadow-blur: root.depth ? 18px : 0px;
+    drop-shadow-offset-y: root.depth ? 6px : 0px;
+
+    frame := Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: root.radius;
+        clip: true;
+
+        if root.has-art: Image {
+            width: 100%;
+            height: 100%;
+            source: root.art;
+            image-fit: cover;
+        }
+        if !root.has-art: Image {
+            width: 100%;
+            height: 100%;
+            source: Covers.source(root.cover-id, root.width);
+            image-fit: cover;
+        }
+    }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: root.radius;
+        border-width: 1px;
+        border-color: Theme.fg.with-alpha(Theme.dark ? 0.12 : 0.08);
+    }
+}

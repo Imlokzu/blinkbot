@@ -22,6 +22,17 @@ slint = { version = "=1.19.1", default-features = false }
 # Local time (Europe/Kyiv) from /etc/localtime. Pinned by Cargo.lock.
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 png = "0.18"
+# Cover decoding for the ambient screen's colour signature (src/media/
+# palette.rs). Slint already pulls the crate in for its image support, so this
+# adds no new dependency to the tree; JPEG is all the covers are.
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+# MPRIS (src/media/mpris.rs) is Linux only: the target table below always
+# brings it in there. Optional here so `cargo check --features mpris` type
+# checks that module on the Mac, which has no session bus to talk to.
+zbus = { version = "5.19", optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5.19", default-features = false, features = ["blocking-api"] }
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.19.1"
@@ -37,6 +48,9 @@ mac = [
     "slint/renderer-femtovg",
     "slint/image-default-formats",
 ]
+# Compile the Linux-only MPRIS source on any host (a type check: the Mac has
+# no session bus, so it simply finds nothing playing).
+mpris = ["dep:zbus"]
 pi = [
     "slint/std",
     "slint/compat-1-18",               # required with default-features = false

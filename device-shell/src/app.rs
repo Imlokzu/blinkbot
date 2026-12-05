@@ -12,10 +12,17 @@ use slint::{ComponentHandle, SharedString, Timer, TimerMode, Weak};
 
 use crate::clock::{self, ClockParts, Lang};
 use crate::gesture::Ev;
+use crate::media::mock::{MockSource, SharedMock};
+use crate::media::palette::{self, Palette};
+use crate::media::{self, Cover, Hub, InternalSource, MediaSource};
 use crate::nav::{Effect, Nav};
-use crate::{AppWindow, FaceState, HomeData, Navigator, Route, Shell, Theme};
+use crate::{AppWindow, Chrome, FaceState, HomeData, Media, Navigator, Route, Shell, Theme};
 
 const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
+/// After that idle return, the ambient screen takes over (nothing plays: the
+/// clock; a track: the cover and its lyrics). Rust sets `Chrome.ambient`,
+/// the ambient screen animates it and any touch hands it back.
+const AMBIENT_TIMEOUT: Duration = Duration::from_secs(45);
 /// Springs are stepped at 8 ms, faster than the display: each step uses the
 /// real elapsed time, so a value written just before a frame is never more
 /// than 8 ms stale, which removes the beat between a 16 ms timer and vsync.
@@ -25,6 +32,8 @@ const STACK_MAX: usize = 8;
 const LEVEL_INTERVAL: Duration = Duration::from_millis(100);
 const BLINK_CLOSE_MS: u64 = 120;
 const SCREENSHOT_DELAY: Duration = Duration::from_millis(600);
+/// The audio outputs the quick menu's card cycles (SettingsState.output-idx).
+const OUTPUTS: i32 = 3;
 
 /// Page or route targeted by `--screenshot`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -36,6 +45,8 @@ pub enum ScreenshotTarget {
     Swap,
     Face(FaceState),
     Route(Route),
+    /// The ambient screen (idle takeover), captured settled.
+    Ambient,
 }
 
 impl ScreenshotTarget {
@@ -44,6 +55,7 @@ impl ScreenshotTarget {
             "home" => Ok(Self::Home),
             "rail" => Ok(Self::Rail),
             "swap" => Ok(Self::Swap),
+            "ambient" => Ok(Self::Ambient),
             "face" | "face-listening" => Ok(Self::Face(FaceState::Listening)),
             "face-idle" => Ok(Self::Face(FaceState::Idle)),
             "face-thinking" => Ok(Self::Face(FaceState::Thinking)),
@@ -104,6 +116,10 @@ pub struct Options {
     pub lang: Lang,
     pub dark: bool,
     pub reduced_motion: bool,
+    /// Start the demo player with a track, so the Now Bar, the quick menu's
+    /// card and the ambient screen have something to show on the Mac (the Pi
+    /// gets its track from a real player over MPRIS).
+    pub fake_media: bool,
     pub screenshot: Option<(ScreenshotTarget, PathBuf)>,
 }
 
@@ -113,6 +129,7 @@ impl Default for Options {
             lang: Lang::Uk,
             dark: true,
             reduced_motion: false,
+            fake_media: false,
             screenshot: None,
         }
     }
@@ -140,6 +157,7 @@ impl Options {
                     }
                 },
                 "--reduced-motion" => opt.reduced_motion = true,
+                "--fake-media" => opt.fake_media = true,
                 "--screenshot" => {
                     let target_arg = it.next().ok_or_else(|| {
                         "missing <route-slug|home|face> after --screenshot".to_owned()
@@ -176,6 +194,7 @@ struct Timers {
     blink_open: Timer,
     level: Timer,
     idle: Timer,
+    ambient: Timer,
 }
 
 impl Timers {
@@ -188,8 +207,164 @@ impl Timers {
             blink_open: Timer::default(),
             level: Timer::default(),
             idle: Timer::default(),
+            ambient: Timer::default(),
         }
     }
+}
+
+/// The universal player (`src/media`): every source merged into one track,
+/// copied into the `Media` global the UI reads.
+///
+/// The sources are our Music app, the demo player (the Mac's stand-in for a
+/// real MPRIS player), and on the Pi every MPRIS player on the session bus.
+/// The cover's colours and its file image are computed once per track, never
+/// per frame.
+pub struct AppMedia {
+    hub: Rc<RefCell<Hub>>,
+    demo: Rc<RefCell<MockSource>>,
+    /// What `Media.tint-*` and `Media.art` currently show.
+    paint: RefCell<MediaPaint>,
+}
+
+struct MediaPaint {
+    cover: Cover,
+    palette: Palette,
+    image: Option<slint::Image>,
+}
+
+impl AppMedia {
+    fn new(ui: &AppWindow, opt: &Options) -> Self {
+        let demo = Rc::new(RefCell::new(MockSource::new()));
+        #[cfg_attr(not(any(target_os = "linux", feature = "mpris")), allow(unused_mut))]
+        let mut sources: Vec<Box<dyn MediaSource>> = Vec::from([
+            Box::new(InternalSource::new(ui.as_weak())) as Box<dyn MediaSource>,
+            Box::new(SharedMock(Rc::clone(&demo))),
+        ]);
+        #[cfg(any(target_os = "linux", feature = "mpris"))]
+        sources.push(Box::new(crate::media::mpris::MprisSource::new()));
+        if opt.fake_media {
+            demo.borrow_mut().seed(Instant::now());
+        }
+        let media = Self {
+            hub: Rc::new(RefCell::new(Hub::new(sources))),
+            demo,
+            paint: RefCell::new(MediaPaint {
+                cover: Cover::None,
+                palette: palette::NEUTRAL,
+                image: None,
+            }),
+        };
+        media.sync(ui);
+        media
+    }
+
+    /// Asks every player and copies the merged track into `Media`. Called
+    /// once a second from the clock timer (no extra wake-up) and right after
+    /// every transport command, so a button feels immediate.
+    pub fn sync(&self, ui: &AppWindow) {
+        let current = {
+            let mut hub = self.hub.borrow_mut();
+            hub.poll(Instant::now());
+            hub.current().cloned()
+        };
+        let media = ui.global::<Media<'_>>();
+        let Some(np) = current else {
+            media.set_present(false);
+            media.set_playing(false);
+            return;
+        };
+
+        let mut paint = self.paint.borrow_mut();
+        if !np.cover.same_art(&paint.cover) {
+            // Once per track: decode the cover, take its colours, and load
+            // the file an MPRIS player named (Slint cannot fetch a URL).
+            paint.palette = palette::of(&np.cover);
+            paint.image = match &np.cover {
+                Cover::File(path) => slint::Image::load_from_path(path).ok(),
+                _ => None,
+            };
+            paint.cover = np.cover.clone();
+            let [a, b, c] = paint.palette.colors;
+            media.set_tint_a(a);
+            media.set_tint_b(b);
+            media.set_tint_c(c);
+            if let Some(image) = &paint.image {
+                media.set_art(image.clone());
+            }
+            media.set_has_art(paint.image.is_some());
+        }
+
+        media.set_cover_id(match np.cover {
+            Cover::Bundled(id) => i32::from(id),
+            Cover::None | Cover::File(_) => 0,
+        });
+        media.set_present(true);
+        media.set_playing(np.playing);
+        media.set_title(np.title.as_str().into());
+        media.set_artist(np.artist.as_str().into());
+        media.set_album(np.album.as_str().into());
+        media.set_app(np.app.as_str().into());
+        media.set_position(np.position.as_secs_f32());
+        media.set_duration(np.duration.as_secs_f32());
+        media.set_lyrics_id(i32::from(np.lyrics));
+    }
+
+    pub fn play_pause(&self, ui: &AppWindow) {
+        self.hub.borrow_mut().play_pause();
+        self.sync(ui);
+    }
+
+    pub fn next(&self, ui: &AppWindow) {
+        self.hub.borrow_mut().next();
+        self.sync(ui);
+    }
+
+    pub fn previous(&self, ui: &AppWindow) {
+        self.hub.borrow_mut().previous();
+        self.sync(ui);
+    }
+
+    pub fn seek(&self, ui: &AppWindow, progress: f32) {
+        self.hub.borrow_mut().seek(progress);
+        self.sync(ui);
+    }
+
+    /// End the session: the bar, the card and the ambient go back to
+    /// showing nothing until a player starts again.
+    pub fn stop(&self, ui: &AppWindow) {
+        self.hub.borrow_mut().stop();
+        self.sync(ui);
+    }
+
+    /// Cycle the device's audio output (the quick menu's card shows its
+    /// name). The players that own one (MPRIS) are told first.
+    pub fn cycle_output(&self, ui: &AppWindow) {
+        let state = ui.global::<crate::SettingsState<'_>>();
+        let next = (state.get_output_idx() + 1).rem_euclid(OUTPUTS);
+        state.set_output_idx(next);
+        if let Some(idx) = self.hub.borrow_mut().cycle_output() {
+            state.set_output_idx(idx.rem_euclid(OUTPUTS));
+        }
+    }
+
+    /// The drive's `media play "Title" "Artist"`: starts the demo player.
+    pub fn play_demo(&self, ui: &AppWindow, title: &str, artist: &str) {
+        self.demo.borrow_mut().play(title, artist, Instant::now());
+        self.sync(ui);
+    }
+}
+
+/// Shows the ambient screen now, as the idle timer would (`--screenshot
+/// ambient` and the drive's `ambient` command, so it can be captured at once).
+pub fn show_ambient(ui: &AppWindow) {
+    ui.global::<Chrome<'_>>().set_ambient(true);
+}
+
+/// Leaves the ambient screen (`Chrome.ambient` false, which the screen
+/// animates out); the caller then restarts the idle timers.
+fn hide_ambient(ui: &AppWindow, timers: &Rc<Timers>) {
+    ui.global::<Chrome<'_>>().set_ambient(false);
+    timers.ambient.stop();
 }
 
 struct Xorshift64(u64);
@@ -456,6 +631,9 @@ fn refresh_idle_timer(
     state: &Rc<RefCell<AppState>>,
     timers: &Rc<Timers>,
 ) {
+    // Any interaction puts the screen back on the device: a pending ambient
+    // takeover is cancelled, the user is doing something.
+    timers.ambient.stop();
     if !state.borrow().is_away_from_home() {
         timers.idle.stop();
         return;
@@ -483,9 +661,19 @@ fn refresh_idle_timer(
             let shell = ui.global::<Shell<'_>>();
             shell.set_face_state(FaceState::Idle);
             shell.set_level(0.0);
-            if let Some(t) = timers_weak.upgrade() {
-                sync_spring_timer(&ui_weak_cb, &state_rc, &t);
-            }
+            let Some(t) = timers_weak.upgrade() else {
+                return;
+            };
+            sync_spring_timer(&ui_weak_cb, &state_rc, &t);
+            // Left alone a little longer, the ambient screen takes over
+            // (`AMBIENT_TIMEOUT`); any touch cancels this and hides it.
+            let ui_ambient = ui_weak_cb.clone();
+            t.ambient
+                .start(TimerMode::SingleShot, AMBIENT_TIMEOUT, move || {
+                    if let Some(ui) = ui_ambient.upgrade() {
+                        show_ambient(&ui);
+                    }
+                });
         });
 }
 
@@ -528,6 +716,9 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
     let state = Rc::new(RefCell::new(AppState::new(opt.lang)));
     let timers = Rc::new(Timers::new());
     let ui_weak = ui.as_weak();
+    // The universal player, before any screen is shown, so the Now Bar and
+    // the ambient screen have their track from the first frame.
+    let app_media = Rc::new(AppMedia::new(ui, opt));
 
     // Initial UI state sync.
     let initial_delay = {
@@ -535,6 +726,7 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
         if let Some((target, _)) = &opt.screenshot {
             match *target {
                 ScreenshotTarget::Home | ScreenshotTarget::Rail => {}
+                ScreenshotTarget::Ambient => show_ambient(ui),
                 ScreenshotTarget::Swap => {
                     st.route = Route::Music;
                     st.nav.open_route();
@@ -703,32 +895,121 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
         ui.on_back(back);
     }
 
-    // 3. 1 Hz clock timer phase-aligned to the whole second.
+    // 3. The universal player: every transport button in the UI lands here
+    // and goes to the source that owns the track (src/media).
+    {
+        let ui_weak = ui_weak.clone();
+        let media_rc = Rc::clone(&app_media);
+        let media = ui.global::<Media<'_>>();
+        {
+            let ui_weak = ui_weak.clone();
+            let media_rc = Rc::clone(&media_rc);
+            media.on_play_pause(move || {
+                if let Some(ui) = ui_weak.upgrade() {
+                    media_rc.play_pause(&ui);
+                }
+            });
+        }
+        {
+            let ui_weak = ui_weak.clone();
+            let media_rc = Rc::clone(&media_rc);
+            media.on_next(move || {
+                if let Some(ui) = ui_weak.upgrade() {
+                    media_rc.next(&ui);
+                }
+            });
+        }
+        {
+            let ui_weak = ui_weak.clone();
+            let media_rc = Rc::clone(&media_rc);
+            media.on_previous(move || {
+                if let Some(ui) = ui_weak.upgrade() {
+                    media_rc.previous(&ui);
+                }
+            });
+        }
+        {
+            let ui_weak = ui_weak.clone();
+            let media_rc = Rc::clone(&media_rc);
+            media.on_seek(move |progress| {
+                if let Some(ui) = ui_weak.upgrade() {
+                    media_rc.seek(&ui, progress);
+                }
+            });
+        }
+        {
+            let ui_weak = ui_weak.clone();
+            let media_rc = Rc::clone(&media_rc);
+            media.on_cycle_output(move || {
+                if let Some(ui) = ui_weak.upgrade() {
+                    media_rc.cycle_output(&ui);
+                }
+            });
+        }
+        {
+            let ui_weak = ui_weak.clone();
+            let media_rc = Rc::clone(&media_rc);
+            media.on_session_stop(move || {
+                if let Some(ui) = ui_weak.upgrade() {
+                    media_rc.stop(&ui);
+                }
+            });
+        }
+        {
+            let ui_weak = ui_weak.clone();
+            let media_rc = Rc::clone(&media_rc);
+            media.on_demo_play(move |title, artist| {
+                if let Some(ui) = ui_weak.upgrade() {
+                    media_rc.play_demo(&ui, &title, &artist);
+                }
+            });
+        }
+    }
+
+    // The ambient screen was touched: it leaves, and the idle timers start
+    // again from now (the screen underneath never moved).
+    {
+        let ui_weak = ui_weak.clone();
+        let state_rc = Rc::clone(&state);
+        let timers_rc = Rc::clone(&timers);
+        ui.on_ambient_dismissed(move || {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            hide_ambient(&ui, &timers_rc);
+            refresh_idle_timer(&ui_weak, &state_rc, &timers_rc);
+        });
+    }
+
+    // 4. 1 Hz clock timer phase-aligned to the whole second. The media
+    // sources are asked from here too, so the poll costs no wake-up of its
+    // own (the clock already wakes the app once a second).
     {
         let ui_weak_align = ui_weak.clone();
         let state_rc = Rc::clone(&state);
         let timers_weak = Rc::downgrade(&timers);
+        let media_rc = Rc::clone(&app_media);
         timers
             .clock_align
             .start(TimerMode::SingleShot, initial_delay, move || {
                 if let Some(ui) = ui_weak_align.upgrade() {
                     apply_clock(&ui, &mut state_rc.borrow_mut());
+                    media_rc.sync(&ui);
                 }
                 let Some(t) = timers_weak.upgrade() else {
                     return;
                 };
                 let ui_tick = ui_weak_align.clone();
                 let state_tick = Rc::clone(&state_rc);
-                t.clock
-                    .start(TimerMode::Repeated, Duration::from_secs(1), move || {
-                        if let Some(ui) = ui_tick.upgrade() {
-                            apply_clock(&ui, &mut state_tick.borrow_mut());
-                        }
-                    });
+                let media_tick = Rc::clone(&media_rc);
+                t.clock.start(TimerMode::Repeated, media::POLL, move || {
+                    if let Some(ui) = ui_tick.upgrade() {
+                        apply_clock(&ui, &mut state_tick.borrow_mut());
+                        media_tick.sync(&ui);
+                    }
+                });
             });
     }
 
-    // 4. Blink timer (3-7 s random interval, 120 ms close).
+    // 5. Blink timer (3-7 s random interval, 120 ms close).
     schedule_blink(&ui_weak, &state, &timers);
 
     // 4b. The launcher: load ~/.config/blink/launcher.json, the owner's
@@ -852,6 +1133,7 @@ mod tests {
                 lang: Lang::En,
                 dark: false,
                 reduced_motion: true,
+                fake_media: false,
                 screenshot: Some((
                     ScreenshotTarget::Route(Route::NightClock),
                     PathBuf::from("out.png"),

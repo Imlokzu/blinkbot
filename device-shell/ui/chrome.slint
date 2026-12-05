@@ -1,0 +1,19 @@
+// State the new chrome shares, so the pieces agree without passing values
+// through the tree. The rail sets `rail-open`, the quick menu sets
+// `quick-open`, Rust sets `ambient` when the idle timer fires and the
+// ambient screen has it cleared again (callback `AppWindow.ambient-dismissed`,
+// which restarts the idle timers).
+export global Chrome {
+    // The side rail is out: a pull from the top edge waits (it would open
+    // behind the scrim, out of sight).
+    in-out property <bool> rail-open: false;
+
+    // The quick menu is open (or on its way). The quick menu keeps the
+    // finger-followed position itself and turns this on at the commit
+    // threshold, so the Now Bar hides and Home's row makes space at once.
+    in-out property <bool> quick-open: false;
+
+    // The ambient screen (the idle takeover). Entering and leaving are both
+    // choreographed off this one flag (ui/screens/ambient.slint).
+    in-out property <bool> ambient: false;
+}

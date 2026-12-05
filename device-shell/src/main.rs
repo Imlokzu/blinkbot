@@ -7,6 +7,7 @@ mod clock;
 mod drive;
 mod gesture;
 mod launcher;
+mod media;
 mod nav;
 mod spring;
 mod walk;
