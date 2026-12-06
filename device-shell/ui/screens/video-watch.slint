@@ -128,6 +128,42 @@ export component VideoWatchScreen inherits Rectangle {
                 }
             }
         }
+
+        // Playback could not start: say why in plain words and keep a way to
+        // try again, instead of a dead black plate. The detail is in the log.
+        if VideoState.playback-failed: Rectangle {
+            x: 0;
+            y: 0;
+            width: 400px;
+            height: 225px;
+            border-radius: 24px;
+            background: #000000a6;
+
+            Text {
+                x: 24px;
+                y: 46px;
+                width: 352px;
+                text: VideoState.playback-needs-mpv
+                    ? @tr("video-watch" => "mpv is needed to play")
+                    : @tr("video-watch" => "Playback could not start");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 17px;
+                font-weight: 600;
+                color: #ffffff;
+                wrap: word-wrap;
+            }
+
+            retry-btn := VideoFlatButton {
+                x: 100px;
+                y: 132px;
+                width: 200px;
+                height: 52px;
+                has-icon: false;
+                label: @tr("video-watch" => "Try again");
+                font-size: 15px;
+            }
+        }
     }
 
     Reveal {
@@ -212,7 +248,8 @@ export component VideoWatchScreen inherits Rectangle {
             width: 92px;
             height: 56px;
             icon: VideoIconKind.thumbsup;
-            label: VideoState.likes-text;
+            // A count shows only when it is known: the icon alone otherwise.
+            label: VideoState.has-likes ? VideoState.likes-text : "";
             font-size: 15px;
             active: VideoState.liked;
         }
@@ -223,7 +260,9 @@ export component VideoWatchScreen inherits Rectangle {
             width: 92px;
             height: 56px;
             icon: VideoIconKind.thumbsdown;
-            label: VideoState.show-dislikes ? VideoState.dislikes-text : "—";
+            label: VideoState.has-dislikes && VideoState.show-dislikes
+                ? VideoState.dislikes-text
+                : "";
             font-size: 15px;
             active: VideoState.disliked;
         }
@@ -278,11 +317,34 @@ export component VideoWatchScreen inherits Rectangle {
             color: Theme.fg-muted;
         }
 
-        if root.next-items.length == 0: Text {
+        if root.next-items.length == 0 && VideoState.up-next-loading: Text {
             x: 8px;
             y: 44px;
             width: 288px;
             text: @tr("video-watch" => "Loading related videos...");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+
+        if root.next-items.length == 0 && !VideoState.up-next-loading && VideoState.up-next-failed: Text {
+            x: 8px;
+            y: 44px;
+            width: 288px;
+            text: @tr("video-watch" => "Could not load related videos.");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            wrap: word-wrap;
+            color: Theme.fg-muted;
+        }
+
+        if root.next-items.length == 0 && !VideoState.up-next-loading && !VideoState.up-next-failed: Text {
+            x: 8px;
+            y: 44px;
+            width: 288px;
+            text: @tr("video-watch" => "No related videos.");
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
@@ -343,6 +405,11 @@ export component VideoWatchScreen inherits Rectangle {
     }
 
     public function tapped(x: length, y: length) {
+        if VideoState.playback-failed && x >= 140px && x < 340px && y >= 164px && y < 216px {
+            // "Try again" over the plate: ask mpv once more.
+            VideoState.play-current(VideoState.audio-only);
+            return;
+        }
         if x >= 340px && x < 384px && y >= 68px && y < 112px {
             comments-disc.pulse();
             VideoState.load-comments(0);

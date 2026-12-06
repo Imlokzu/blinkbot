@@ -86,8 +86,9 @@ export component VideoPlayerScreen inherits Rectangle {
     }
 
     // Playback trouble, in plain words with a way out (the mpv detail is
-    // logged in Rust, never shown to the person at the screen).
-    if VideoState.mpv-missing || VideoState.audio-only: Rectangle {
+    // logged in Rust, never shown to the person at the screen). It appears
+    // only after a real play was asked for, not at start.
+    if VideoState.playback-failed || VideoState.audio-only: Rectangle {
         x: 150px;
         y: 88px;
         width: 500px;
@@ -101,8 +102,10 @@ export component VideoPlayerScreen inherits Rectangle {
             x: 24px;
             y: 0;
             height: 52px;
-            text: VideoState.mpv-missing
-                ? @tr("video-player" => "Can't play this video")
+            text: VideoState.playback-failed
+                ? (VideoState.playback-needs-mpv
+                    ? @tr("video-player" => "mpv is needed to play")
+                    : @tr("video-player" => "Can't play this video"))
                 : @tr("video-player" => "Audio only");
             vertical-alignment: center;
             font-family: "Inter";
@@ -111,7 +114,7 @@ export component VideoPlayerScreen inherits Rectangle {
             color: #ffffff;
         }
 
-        if VideoState.mpv-missing: Rectangle {
+        if VideoState.playback-failed: Rectangle {
             x: 376px;
             y: 6px;
             width: 112px;
@@ -448,7 +451,7 @@ export component VideoPlayerScreen inherits Rectangle {
     }
 
     public function tapped(x: length, y: length) {
-        if VideoState.mpv-missing && x >= 526px && x < 638px && y >= 92px && y < 136px {
+        if VideoState.playback-failed && x >= 526px && x < 638px && y >= 92px && y < 136px {
             // "Try again": ask mpv to load the current video once more.
             wake-hud();
             VideoState.play-current(VideoState.audio-only);

@@ -111,6 +111,12 @@ export global VideoState {
     in-out property <bool> mpv-missing: false;
     in-out property <string> mpv-status-text: "";
 
+    // A play was asked for and could not start. `playback-needs-mpv` tells the
+    // screen to say mpv is required; the detail (which binary, which socket)
+    // stays in the log.
+    in-out property <bool> playback-failed: false;
+    in-out property <bool> playback-needs-mpv: false;
+
     // SponsorBlock state
     in-out property <[SponsorMarkerModel]> sponsor-markers;
     in-out property <string> sponsor-chip-text: "";
@@ -132,7 +138,14 @@ export global VideoState {
 
     // Watch / Comments / Summary
     in-out property <[VideoCardModel]> up-next;
+    // Only a running fetch shows the spinner; a failure says so, and an
+    // honestly empty list says there are no related videos.
+    in-out property <bool> up-next-loading: false;
+    in-out property <bool> up-next-failed: false;
     in-out property <[ChapterItemModel]> chapters;
+    // Counts are shown only when known: an em dash is not a number.
+    in-out property <bool> has-likes: false;
+    in-out property <bool> has-dislikes: false;
     in-out property <bool> comments-loading: false;
     in-out property <[CommentItemModel]> comments-top;
     in-out property <[CommentItemModel]> comments-newest;

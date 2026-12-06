@@ -2725,3 +2725,49 @@ msgstr "Не вдається відтворити відео"
 msgctxt "video-player"
 msgid "Try again"
 msgstr "Ще раз"
+
+
+# --- owner test: honest playback, related and empty states ---
+msgctxt "video-player"
+msgid "mpv is needed to play"
+msgstr "Потрібен mpv для відтворення"
+
+msgctxt "video-watch"
+msgid "mpv is needed to play"
+msgstr "Потрібен mpv для відтворення"
+
+msgctxt "video-watch"
+msgid "Playback could not start"
+msgstr "Не вдається відтворити відео"
+
+msgctxt "video-watch"
+msgid "Try again"
+msgstr "Ще раз"
+
+msgctxt "video-watch"
+msgid "Could not load related videos."
+msgstr "Не вдалося завантажити схожі відео."
+
+msgctxt "video-watch"
+msgid "No related videos."
+msgstr "Схожих відео немає."
+
+msgctxt "now-playing"
+msgid "Playback is unavailable"
+msgstr "Відтворення недоступне"
+
+msgctxt "now-playing"
+msgid "NOTHING IS PLAYING"
+msgstr "НІЧОГО НЕ ГРАЄ"
+
+msgctxt "now-playing"
+msgid "Pick a YouTube Music mix to start listening."
+msgstr "Оберіть мікс YouTube Music, щоб почати слухати."
+
+msgctxt "now-playing"
+msgid "Open Music to choose a mix."
+msgstr "Відкрийте Музику, щоб обрати мікс."
+
+msgctxt "now-playing"
+msgid "Open Music"
+msgstr "Відкрити Музику"

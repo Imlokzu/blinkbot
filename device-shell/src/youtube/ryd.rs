@@ -46,11 +46,12 @@ pub fn parse_ryd_response(status_code: u16, body: &str) -> Option<VoteCounts> {
     })
 }
 
-/// Formats an optional count, showing `"—"` when unknown (e.g. 404).
+/// Formats an optional count; empty when unknown (e.g. 404), so the screen
+/// shows the icon alone rather than an em dash standing in for a number.
 pub fn format_vote_label(count: Option<u64>) -> String {
     match count {
         Some(n) => format_compact_count(n),
-        None => "—".to_owned(),
+        None => String::new(),
     }
 }
 
@@ -178,7 +179,7 @@ mod tests {
         let parsed = parse_ryd_response(404, "").unwrap();
         assert_eq!(parsed.likes, None);
         assert_eq!(parsed.dislikes, None);
-        assert_eq!(format_vote_label(parsed.dislikes), "—");
+        assert_eq!(format_vote_label(parsed.dislikes), "");
     }
 
     #[test]

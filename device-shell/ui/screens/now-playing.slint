@@ -30,6 +30,10 @@ export component NowPlayingScreen inherits Rectangle {
     property <string> artist-line: MusicState.track-album == ""
         ? MusicState.track-artist
         : MusicState.track-artist + " · " + MusicState.track-album;
+    // Nothing is playing: an honest empty screen that suggests YouTube Music
+    // mixes instead of a stray cover and a dead transport.
+    property <bool> empty: MusicState.track-title == "";
+    property <int> pressed-mix: -1;
 
     playback-timer := Timer {
         interval: 250ms;
@@ -67,10 +71,11 @@ export component NowPlayingScreen inherits Rectangle {
         crossfade: true;
     }
 
-    if MusicState.yt-source && MusicState.mpv-missing: Rectangle {
+    // Playback could not start for this track: plain words, never "mpv".
+    if MusicState.yt-source && MusicState.mpv-missing && !root.empty: Rectangle {
         x: 110px;
         y: 386px;
-        width: 160px;
+        width: 220px;
         height: 28px;
         border-radius: 14px;
         background: Theme.fg.with-alpha(0.14);
@@ -78,7 +83,7 @@ export component NowPlayingScreen inherits Rectangle {
         Text {
             width: 100%;
             height: 100%;
-            text: @tr("now-playing" => "mpv missing");
+            text: @tr("now-playing" => "Playback is unavailable");
             horizontal-alignment: center;
             vertical-alignment: center;
             font-family: "Inter";
@@ -458,7 +463,131 @@ export component NowPlayingScreen inherits Rectangle {
         }
     }
 
+    // Nothing playing: an honest empty screen that offers YouTube Music mixes.
+    // It is opaque, so the stray cover, progress and transport are not behind it.
+    if root.empty: Rectangle {
+        x: 0;
+        y: 0;
+        width: Theme.design-w;
+        height: Theme.design-h;
+        background: Theme.dark ? #0a0a0b : #ffffff;
+
+        Text {
+            x: 40px;
+            y: 60px;
+            text: @tr("now-playing" => "NOTHING IS PLAYING");
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 1.4px;
+            color: Theme.fg-muted;
+        }
+
+        Text {
+            x: 40px;
+            y: 92px;
+            width: 620px;
+            text: @tr("now-playing" => "Pick a YouTube Music mix to start listening.");
+            font-family: "Inter";
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.8px;
+            wrap: word-wrap;
+            color: Theme.fg;
+        }
+
+        if MusicState.ytm-mixes.length == 0: Text {
+            x: 40px;
+            y: 150px;
+            width: 620px;
+            text: @tr("now-playing" => "Open Music to choose a mix.");
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+
+        for mix[i] in MusicState.ytm-mixes: Rectangle {
+            visible: i < 4;
+            x: 40px + i * 184px;
+            y: 164px;
+            width: 168px;
+            height: 236px;
+
+            MusicArt {
+                x: 0;
+                y: 0;
+                width: 168px;
+                height: 168px;
+                radius: 26px;
+                cover-id: mix.cover-id;
+                has-cover-img: mix.has-cover;
+                cover-img: mix.cover;
+                depth: true;
+            }
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: 168px;
+                height: 168px;
+                border-radius: 26px;
+                background: root.pressed-mix == i ? Theme.fg.with-alpha(0.18) : transparent;
+                animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+            }
+
+            Text {
+                x: 0;
+                y: 178px;
+                width: 168px;
+                text: mix.title;
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: 600;
+                color: Theme.fg;
+                overflow: elide;
+            }
+
+            Text {
+                x: 0;
+                y: 202px;
+                width: 168px;
+                text: mix.subtitle;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+        }
+
+        open-btn := MusicGlassButton {
+            x: 240px;
+            y: 424px;
+            width: 320px;
+            height: 48px;
+            plate: root.plate;
+            icon: MusicIconKind.music;
+            label: @tr("now-playing" => "Open Music");
+            font-size: 16px;
+        }
+    }
+
     public function tapped(x: length, y: length) {
+        if root.empty {
+            if y >= 164px && y < 410px && x >= 40px && x < 760px {
+                let slot = floor((x - 40px) / 184px);
+                if slot >= 0 && slot < MusicState.ytm-mixes.length && slot < 4 {
+                    root.pressed-mix = slot;
+                    let mix = MusicState.ytm-mixes[slot];
+                    MusicState.open-ytm-album(mix.id, mix.is-playlist, mix.title, mix.subtitle, mix.cover-url);
+                    Navigator.go(Route.album);
+                }
+            } else if y >= 424px && y < 472px && x >= 240px && x < 560px {
+                Navigator.go(Route.music);
+            }
+            return;
+        }
         if root.queue-sheet-open {
             if x >= 696px && x < 744px && y >= 40px && y < 92px {
                 sheet-close.pulse();

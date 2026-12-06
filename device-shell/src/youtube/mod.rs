@@ -939,6 +939,13 @@ async fn worker_loop(
                 }
                 let prefs = shared.lock().map(|s| s.prefs.clone()).unwrap_or_default();
 
+                // The Up Next column shows its spinner only while this runs.
+                let _ = ui_weak.upgrade_in_event_loop(|ui| {
+                    let vs = ui.global::<VideoState<'_>>();
+                    vs.set_up_next_loading(true);
+                    vs.set_up_next_failed(false);
+                });
+
                 // Kick off thumbnail download for watch hero immediately.
                 let t_url = if thumb_url.is_empty() {
                     format!("https://i.ytimg.com/vi/{vid}/hqdefault.jpg")
@@ -975,6 +982,7 @@ async fn worker_loop(
                     }
                 );
 
+                let details_ok = details_res.is_ok();
                 let details = match details_res {
                     Ok(mut d) => {
                         if d.duration_secs == 0 {
@@ -1002,10 +1010,28 @@ async fn worker_loop(
                     },
                 };
 
+                // InnerTube sometimes sends a watch page without recommendations
+                // (age-restricted, bot checks). Fill Up Next the way YouTube
+                // does: search by the title, then by the channel.
+                let mut related = details.related.clone();
+                if related.is_empty() {
+                    related = yt
+                        .related_videos(&details.title, &details.channel_name)
+                        .await;
+                }
+                let up_next_failed = related.is_empty();
+                eprintln!(
+                    "youtube: open {vid}: details {details_ok}, related {} (+{} from search), \
+                     likes {:?}, ryd {:?}",
+                    details.related.len(),
+                    related.len(),
+                    details.like_count,
+                    votes_opt.map(|v| (v.likes, v.dislikes)),
+                );
+
                 if let Ok(mut s) = shared.lock() {
                     s.current_details = Some(details.clone());
                     s.current_segments = segments.clone();
-                    // Record into local Continue Watching list.
                     let watched_prog = *s.watch_progress.get(&details.id).unwrap_or(&0.0);
                     s.local_history.retain(|x| x.id != details.id);
                     s.local_history.insert(
@@ -1035,9 +1061,12 @@ async fn worker_loop(
                 let likes_label = resolve_likes_label(details.like_count, votes_opt);
                 let dislikes_label = match votes_opt {
                     Some(v) => ryd::format_vote_label(v.dislikes),
-                    None => "—".to_owned(),
+                    None => String::new(),
                 };
+                let has_likes = !likes_label.is_empty();
+                let has_dislikes = !dislikes_label.is_empty();
                 let d_ui = details.clone();
+                let related_ui = related.clone();
                 let seg_count = segments.len() as i32;
                 let segs_ui = segments.clone();
 
@@ -1060,7 +1089,11 @@ async fn worker_loop(
                     }
                     vs.set_likes_text(SharedString::from(likes_label.as_str()));
                     vs.set_dislikes_text(SharedString::from(dislikes_label.as_str()));
-                    vs.set_up_next(build_video_card_model(&d_ui.related));
+                    vs.set_has_likes(has_likes);
+                    vs.set_has_dislikes(has_dislikes);
+                    vs.set_up_next(build_video_card_model(&related_ui));
+                    vs.set_up_next_loading(false);
+                    vs.set_up_next_failed(up_next_failed);
                     vs.set_chapters(build_chapters_model(&d_ui.chapters));
                     vs.set_sponsor_markers(build_sponsor_markers(&segs_ui, eff_dur));
                     vs.set_sponsor_skipped_count(seg_count);
@@ -1092,7 +1125,7 @@ async fn worker_loop(
                     &thumbs_dir,
                     &img_cache,
                     &ui_weak,
-                    &details.related,
+                    &related,
                     ImageTargetList::UpNext,
                 );
             }
@@ -1109,11 +1142,15 @@ async fn worker_loop(
                     _ => 1080,
                 };
                 if mpv.is_missing() {
+                    // Say it in the screen's own words and keep the button
+                    // usable: the next try reports again if mpv is still absent.
                     let _ = ui_weak.upgrade_in_event_loop(|ui| {
                         let vs = ui.global::<VideoState<'_>>();
                         vs.set_mpv_missing(true);
                         vs.set_mpv_status_text(SharedString::from("mpv missing"));
                         vs.set_playing(false);
+                        vs.set_playback_failed(true);
+                        vs.set_playback_needs_mpv(true);
                     });
                     continue;
                 }
@@ -1138,26 +1175,34 @@ async fn worker_loop(
                                         vs.set_playing(true);
                                         vs.set_mpv_missing(false);
                                         vs.set_mpv_status_text(SharedString::from(""));
+                                        vs.set_playback_failed(false);
+                                        vs.set_playback_needs_mpv(false);
                                         if dur > 0 {
                                             vs.set_duration_secs(dur as i32);
                                         }
                                     });
                                 }
                                 Err(e) => {
+                                    eprintln!("youtube: mpv refused {vid}: {e}");
                                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                                         let vs = ui.global::<VideoState<'_>>();
                                         vs.set_playing(false);
                                         vs.set_mpv_status_text(SharedString::from(e.as_str()));
+                                        vs.set_playback_failed(true);
+                                        vs.set_playback_needs_mpv(false);
                                     });
                                 }
                             }
                         }
                     }
                     Err(e) => {
+                        eprintln!("youtube: stream {vid} could not be resolved: {e}");
                         let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                             let vs = ui.global::<VideoState<'_>>();
                             vs.set_playing(false);
                             vs.set_mpv_status_text(SharedString::from(e.as_str()));
+                            vs.set_playback_failed(true);
+                            vs.set_playback_needs_mpv(false);
                         });
                     }
                 }
@@ -1771,7 +1816,8 @@ fn resolve_likes_label(yt_likes: Option<u32>, ryd_votes: Option<VoteCounts>) -> 
     if let Some(v) = ryd_votes {
         return ryd::format_vote_label(v.likes);
     }
-    "—".to_owned()
+    // Unknown: the screen shows the icon without a count, never an em dash.
+    String::new()
 }
 
 fn attach_watch_progress(shared: &Arc<Mutex<SharedState>>, items: &mut [VideoItemData]) {

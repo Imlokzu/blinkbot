@@ -287,6 +287,30 @@ impl YoutubeClient {
         }
     }
 
+    /// Videos to show beside a video when InnerTube returns no recommendations:
+    /// search by the title's first words, then by its channel, exactly the way
+    /// YouTube fills its own "Up next" list.
+    pub async fn related_videos(&self, title: &str, channel: &str) -> Vec<VideoItemData> {
+        let words: Vec<&str> = title
+            .split_whitespace()
+            .filter(|w| w.chars().any(|c| c.is_alphanumeric()))
+            .take(6)
+            .collect();
+        let query = words.join(" ");
+        if !query.is_empty()
+            && let Ok(items) = self.search_videos_query(&query, None).await
+            && !items.is_empty()
+        {
+            return items;
+        }
+        if !channel.is_empty()
+            && let Ok(items) = self.search_videos_query(channel, None).await
+        {
+            return items;
+        }
+        Vec::new()
+    }
+
     pub async fn search_video_tab(
         &self,
         query: &str,
