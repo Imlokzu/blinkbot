@@ -1,0 +1,70 @@
+import { Theme } from "../../theme.slint";
+
+export struct YoutubeIssueModel { category: string, detail: string, sequence: int }
+export global YoutubeDiagnostics {
+    in-out property <[YoutubeIssueModel]> issues;
+    in-out property <[string]> events;
+    in-out property <bool> cookies-present: false;
+    in-out property <bool> mpv-found: false;
+    in-out property <string> mpv-path: "";
+    in-out property <bool> ytdlp-found: false;
+    in-out property <string> ytdlp-version: "";
+    in-out property <bool> open-details: false;
+    callback retry(int);
+    callback refresh();
+    public pure function newer(a: int, b: int) -> int {
+        if a < 0 || a >= root.issues.length || root.issues[a].category == "" { return b; }
+        if b < 0 || b >= root.issues.length || root.issues[b].category == "" { return a; }
+        return root.issues[a].sequence >= root.issues[b].sequence ? a : b;
+    }
+    public pure function message(category: string) -> string {
+        if category == "network" { return @tr("youtube-errors" => "No network connection or DNS failed"); }
+        if category == "timeout" { return @tr("youtube-errors" => "YouTube request timed out"); }
+        if category == "sign_in" { return @tr("youtube-errors" => "YouTube requires sign-in or a bot check"); }
+        if category == "cookies_missing" { return @tr("youtube-errors" => "YouTube cookies are missing"); }
+        if category == "cookies_invalid" { return @tr("youtube-errors" => "YouTube cookies are invalid"); }
+        if category == "cookies_expired" { return @tr("youtube-errors" => "YouTube cookies have expired"); }
+        if category == "unavailable" { return @tr("youtube-errors" => "Video is restricted or unavailable"); }
+        if category == "ytdlp_missing" { return @tr("youtube-errors" => "yt-dlp is not installed"); }
+        if category == "ytdlp_failed" { return @tr("youtube-errors" => "yt-dlp failed to extract media"); }
+        if category == "mpv_missing" { return @tr("youtube-errors" => "mpv is not installed"); }
+        if category == "mpv_ipc" { return @tr("youtube-errors" => "Cannot communicate with mpv"); }
+        if category == "ryd" { return @tr("youtube-errors" => "Dislike counts could not load"); }
+        if category == "sponsorblock" { return @tr("youtube-errors" => "SponsorBlock could not load"); }
+        if category == "lyrics_not_found" { return @tr("youtube-errors" => "Lyrics were not found"); }
+        return @tr("youtube-errors" => "YouTube / InnerTube request failed");
+    }
+}
+
+// The window owns pointer delivery; Router forwards the retry target explicitly.
+export component YoutubeFailureNotice inherits Rectangle {
+    in property <string> category;
+    in property <string> detail;
+    width: 736px;
+    height: 100px;
+    background: Theme.dark ? #242428 : #f0f0f2;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: Theme.fg.with-alpha(0.18);
+    Text {
+        x: 16px; y: 14px; width: 560px; height: 28px;
+        text: YoutubeDiagnostics.message(root.category);
+        font-family: "Inter"; font-size: 17px; font-weight: 600;
+        color: Theme.fg; overflow: elide;
+    }
+    Text {
+        x: 16px; y: 50px; width: 560px; height: 28px;
+        text: root.detail;
+        font-family: "Inter"; font-size: 13px;
+        color: Theme.fg-muted; overflow: elide;
+    }
+    if root.category != "lyrics_not_found": Rectangle {
+        x: 596px; y: 22px; width: 124px; height: 56px;
+        border-radius: 16px; background: Theme.fg.with-alpha(0.1);
+        Text {
+            width: 100%; height: 100%; vertical-alignment: center; horizontal-alignment: center;
+            text: @tr("youtube-errors" => "Retry");
+            font-family: "Inter"; font-size: 16px; font-weight: 600; color: Theme.fg;
+        }
+    }
+}

@@ -1,4 +1,5 @@
 import { Theme } from "theme.slint";
+import { YoutubeDiagnostics, YoutubeFailureNotice } from "widgets/video/diagnostics.slint";
 import { Motion } from "motion.slint";
 import { Shell } from "shell.slint";
 import { Launcher, LauncherBackdrop } from "launcher.slint";
@@ -53,6 +54,22 @@ export component Router inherits Rectangle {
     // `swap` spring in src/nav.rs). The top screen (Shell.route) sits at
     // swap-x over its own copy of the backdrop; the one underneath drifts at
     // 0.3x and dims. Reduced motion: no travel, the top screen cross-fades.
+    property <int> issue-index: Shell.route == Route.video_home ? 0
+        : Shell.route == Route.video_search ? 1
+        : Shell.route == Route.video_watch ? YoutubeDiagnostics.newer(3, 2)
+        : Shell.route == Route.video_player ? 3
+        : Shell.route == Route.video_channel ? 4
+        : Shell.route == Route.video_comments ? 5
+        : Shell.route == Route.video_subscriptions ? 6
+        : Shell.route == Route.video_library ? 7
+        : Shell.route == Route.video_shorts ? YoutubeDiagnostics.newer(3, 8)
+        : Shell.route == Route.music ? YoutubeDiagnostics.newer(12, 9)
+        : Shell.route == Route.music_search ? YoutubeDiagnostics.newer(12, 10)
+        : Shell.route == Route.album ? YoutubeDiagnostics.newer(12, 11)
+        : Shell.route == Route.now_playing || Shell.route == Route.queue ? 12
+        : Shell.route == Route.lyrics ? YoutubeDiagnostics.newer(12, 13) : -1;
+    property <bool> has-issue: root.issue-index >= 0 && YoutubeDiagnostics.issues.length > root.issue-index
+        && YoutubeDiagnostics.issues[root.issue-index].category != "";
     property <bool> swapping: Shell.under != Route.none;
     // Route active when the tap arrived. A screen handler may navigate while
     // dispatching; later checks must not then hit the destination screen with
@@ -125,6 +142,13 @@ export component Router inherits Rectangle {
 
     public function tapped(x: length, y: length) {
         root.tap-route = Shell.route;
+        if root.has-issue && x >= 32px && x < 768px && y >= 350px && y < 450px {
+            if YoutubeDiagnostics.issues[root.issue-index].category != "lyrics_not_found"
+                && x >= 628px && x < 752px && y >= 372px && y < 428px {
+                YoutubeDiagnostics.retry(root.issue-index);
+            }
+            return;
+        }
         if root.tap-route == Route.music { music.tapped(x, y); }
         if root.tap-route == Route.timers { timers.tapped(x, y); }
         if root.tap-route == Route.weather { weather.tapped(x, y); }
@@ -544,6 +568,12 @@ export component Router inherits Rectangle {
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
+    }
+
+    if root.has-issue: YoutubeFailureNotice {
+        x: 32px; y: 350px; z: 4;
+        category: YoutubeDiagnostics.issues[root.issue-index].category;
+        detail: YoutubeDiagnostics.issues[root.issue-index].detail;
     }
 
     settings-about := SettingsAboutScreen {

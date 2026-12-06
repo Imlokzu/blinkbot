@@ -2970,3 +2970,107 @@ msgstr "Відкрийте Музику, щоб обрати мікс."
 msgctxt "now-playing"
 msgid "Open Music"
 msgstr "Відкрити Музику"
+
+msgctxt "youtube-errors"
+msgid "No network connection or DNS failed"
+msgstr "Немає мережі або збій DNS"
+
+msgctxt "youtube-errors"
+msgid "YouTube request timed out"
+msgstr "Час очікування YouTube вичерпано"
+
+msgctxt "youtube-errors"
+msgid "YouTube requires sign-in or a bot check"
+msgstr "YouTube вимагає вхід або перевірку на бота"
+
+msgctxt "youtube-errors"
+msgid "YouTube cookies are missing"
+msgstr "Немає cookies YouTube"
+
+msgctxt "youtube-errors"
+msgid "YouTube cookies are invalid"
+msgstr "Недійсні cookies YouTube"
+
+msgctxt "youtube-errors"
+msgid "YouTube cookies have expired"
+msgstr "Термін дії cookies YouTube минув"
+
+msgctxt "youtube-errors"
+msgid "Video is restricted or unavailable"
+msgstr "Відео обмежене або недоступне"
+
+msgctxt "youtube-errors"
+msgid "yt-dlp is not installed"
+msgstr "yt-dlp не встановлено"
+
+msgctxt "youtube-errors"
+msgid "yt-dlp failed to extract media"
+msgstr "yt-dlp не вдалося отримати медіа"
+
+msgctxt "youtube-errors"
+msgid "mpv is not installed"
+msgstr "mpv не встановлено"
+
+msgctxt "youtube-errors"
+msgid "Cannot communicate with mpv"
+msgstr "Немає зв’язку з mpv"
+
+msgctxt "youtube-errors"
+msgid "Dislike counts could not load"
+msgstr "Не вдалося завантажити дизлайки"
+
+msgctxt "youtube-errors"
+msgid "SponsorBlock could not load"
+msgstr "Не вдалося завантажити SponsorBlock"
+
+msgctxt "youtube-errors"
+msgid "Lyrics were not found"
+msgstr "Текст пісні не знайдено"
+
+msgctxt "youtube-errors"
+msgid "YouTube / InnerTube request failed"
+msgstr "Помилка запиту YouTube / InnerTube"
+
+msgctxt "youtube-errors"
+msgid "Retry"
+msgstr "Повторити"
+
+msgctxt "youtube-diagnostics"
+msgid "Diagnostics"
+msgstr "Діагностика"
+
+msgctxt "youtube-diagnostics"
+msgid "Last 20 YouTube events"
+msgstr "Останні 20 подій YouTube"
+
+msgctxt "youtube-diagnostics"
+msgid "Refresh"
+msgstr "Оновити"
+
+msgctxt "youtube-diagnostics"
+msgid "Cookies present"
+msgstr "Наявність cookies"
+
+msgctxt "youtube-diagnostics"
+msgid "Yes"
+msgstr "Так"
+
+msgctxt "youtube-diagnostics"
+msgid "No"
+msgstr "Ні"
+
+msgctxt "youtube-diagnostics"
+msgid "No events yet"
+msgstr "Подій ще немає"
+
+msgctxt "youtube-diagnostics"
+msgid "Back"
+msgstr "Назад"
+
+msgctxt "youtube-diagnostics"
+msgid "Newer"
+msgstr "Новіші"
+
+msgctxt "youtube-diagnostics"
+msgid "Older"
+msgstr "Старіші"

@@ -1,6 +1,8 @@
 //! YouTube + YouTube Music service running network, decoding, and `mpv` IPC
 //! off the Slint UI thread.
 
+pub mod diagnostics;
+pub mod error;
 pub mod client;
 pub mod cookies;
 pub mod lyrics;
@@ -24,7 +26,7 @@ use slint::{
 use crate::{
     AppWindow, ChapterItemModel, CommentItemModel, LyricLineModel, MusicAlbumModel, MusicState,
     MusicTrackModel, PlaylistItemModel, SettingsState, SponsorMarkerModel, VideoCardModel,
-    VideoState, ChannelItemModel,
+    VideoState, ChannelItemModel, YoutubeDiagnostics, YoutubeIssueModel,
 };
 
 use client::YoutubeClient;
@@ -41,8 +43,10 @@ use types::{
 };
 
 /// Commands sent from the UI thread to the background YouTube/mpv worker.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 enum Cmd {
+    Retry(usize),
+    RefreshDiagnostics,
     ReloadCookies,
     SignOutCookies,
     UpdatePrefs(VideoPrefs),
@@ -111,6 +115,28 @@ enum ImageSlotKind {
     VideoAvatar,
     ChannelBanner,
     MusicCover,
+}
+
+impl Cmd {
+    fn ui_operation(&self) -> Option<(usize, &'static str)> {
+        Some(match self {
+            Self::FetchHomeFeed(_) => (0, "video_home"),
+            Self::SearchVideo { .. } => (1, "video_search"),
+            Self::OpenVideo { .. } => (2, "video_details"),
+            Self::PlayCurrentVideo { .. } => (3, "video_play"),
+            Self::OpenChannel { .. } => (4, "video_channel"),
+            Self::LoadComments { .. } => (5, "video_comments"),
+            Self::LoadSubscriptions => (6, "video_subscriptions"),
+            Self::LoadLibrary => (7, "video_library"),
+            Self::LoadShorts => (8, "video_shorts"),
+            Self::FetchYtmHome => (9, "music_home"),
+            Self::SearchYtm { .. } => (10, "music_search"),
+            Self::OpenYtmAlbum { .. } => (11, "music_album"),
+            Self::PlayYtmTrack { .. } => (12, "music_play"),
+            Self::LoadLyrics { .. } => (13, "lyrics"),
+            _ => return None,
+        })
+    }
 }
 
 /// Shared non-UI state guarded for quick coordination between UI callbacks and worker.
@@ -203,7 +229,11 @@ pub fn wire(ui: &AppWindow) -> YoutubeHandle {
             {
                 Ok(r) => r,
                 Err(e) => {
-                    eprintln!("youtube: failed to build tokio runtime: {e}");
+                    let reason = format!("YouTube runtime initialization failed: {e}");
+                    diagnostics::record("video_home", "", Instant::now(), Some(&reason));
+                    diagnostics::record("music_home", "", Instant::now(), Some(&reason));
+                    publish_outcome(&ui_weak, Some((0, "video_home")), 0);
+                    publish_outcome(&ui_weak, Some((9, "music_home")), 0);
                     return;
                 }
             };
@@ -231,6 +261,17 @@ pub fn wire(ui: &AppWindow) -> YoutubeHandle {
         });
     }
 
+    let dg = ui.global::<YoutubeDiagnostics<'_>>();
+    dg.set_issues(ModelRc::new(VecModel::from(vec![YoutubeIssueModel::default(); 14])));
+    {
+        let tx = tx.clone();
+        dg.on_retry(move |idx| { if idx >= 0 { let _ = tx.send(Cmd::Retry(idx as usize)); } });
+    }
+    {
+        let tx = tx.clone();
+        dg.on_refresh(move || { let _ = tx.send(Cmd::RefreshDiagnostics); });
+    }
+    let _ = tx.send(Cmd::RefreshDiagnostics);
     wire_video_callbacks(ui, &tx, &shared);
     wire_music_callbacks(ui, &tx, &shared);
     wire_settings_callbacks(ui, &tx, &shared);
@@ -755,6 +796,7 @@ async fn worker_loop(
     let thumbs_dir = thumbs::default_thumbs_dir();
     let rp_storage = cache_dir.join("rustypipe");
     let http = reqwest::Client::builder()
+        .timeout(Duration::from_secs(12))
         .user_agent("Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36")
         .build()
         .unwrap_or_else(|_| reqwest::Client::new());
@@ -762,7 +804,10 @@ async fn worker_loop(
     let mut yt = match YoutubeClient::new(&rp_storage) {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("youtube: client init error: {e}");
+            diagnostics::record("video_home", "", Instant::now(), Some(&e));
+            diagnostics::record("music_home", "", Instant::now(), Some(&e));
+            publish_outcome(&ui_weak, Some((0, "video_home")), 0);
+            publish_outcome(&ui_weak, Some((9, "music_home")), 0);
             return;
         }
     };
@@ -777,11 +822,7 @@ async fn worker_loop(
     {
         let missing = mpv.is_missing();
         if missing {
-            eprintln!(
-                "youtube: mpv not found (looked for `mpv` in PATH, /usr/bin, /usr/local/bin, \
-                 /opt/homebrew/bin; IPC socket {})",
-                mpv::default_socket_path().display()
-            );
+            diagnostics::record("mpv_probe", "", Instant::now(), Some("mpv missing: checked PATH, /usr/bin, /usr/local/bin, /opt/homebrew/bin"));
         }
         let _ = ui_weak.upgrade_in_event_loop(move |ui| {
             ui.global::<VideoState<'_>>().set_mpv_missing(missing);
@@ -797,16 +838,39 @@ async fn worker_loop(
         Arc::new(std::sync::Mutex::new(HashMap::new()));
     let mut last_mpv_poll = Instant::now();
 
+    let mut retry_commands: HashMap<usize, Cmd> = HashMap::new();
     while let Ok(cmd) = rx.recv() {
+        let cmd = if let Cmd::Retry(idx) = cmd {
+            // A user may have replaced the cookie file since the failed request.
+            // Reload on an explicit retry; never retry requests automatically.
+            let _ = tokio::time::timeout(Duration::from_secs(15), yt.reload_cookies()).await;
+            match retry_commands.get(&idx) { Some(cmd) => cmd.clone(), None => continue }
+        } else { cmd };
+        let ui_operation = cmd.ui_operation();
+        let playback_operation = if shared.lock().map(|s| s.active_media_is_music).unwrap_or(false) { (12, "music_play") } else { (3, "video_play") };
+        if let Some((idx, _)) = ui_operation { retry_commands.insert(idx, cmd.clone()); }
+        let started = Instant::now();
+        let previous = diagnostics::sequence();
         match cmd {
+            Cmd::Retry(_) => unreachable!(),
+            Cmd::RefreshDiagnostics => {
+                refresh_diagnostics(&ui_weak);
+            }
             Cmd::ReloadCookies => {
-                let status = yt.reload_cookies().await;
+                let status = tokio::time::timeout(Duration::from_secs(15), yt.reload_cookies()).await
+                    .unwrap_or_else(|_| CookieStatus::InvalidOrEmpty { path: cookies::default_cookies_path(), reason: "cookies reload timed out".into() });
+                let cookie_error = match &status {
+                    CookieStatus::SignedIn { .. } => None,
+                    CookieStatus::InvalidOrEmpty { reason, .. } => Some(format!("cookies invalid - {reason}")),
+                    CookieStatus::SignedOut { .. } => Some("cookies missing: not connected".to_owned()),
+                };
+                diagnostics::record("cookies", "", started, cookie_error.as_deref());
                 let signed_in = matches!(status, CookieStatus::SignedIn { .. });
                 let status_label = match &status {
                     CookieStatus::SignedIn { cookie_count, .. } => {
                         format!("Signed in ({cookie_count} cookies)")
                     }
-                    CookieStatus::InvalidOrEmpty { reason, .. } => reason.clone(),
+                    CookieStatus::InvalidOrEmpty { reason, .. } => diagnostics::redact(reason, 120),
                     CookieStatus::SignedOut { .. } => "Not connected".to_owned(),
                 };
                 let _ = ui_weak.upgrade_in_event_loop(move |ui| {
@@ -846,7 +910,7 @@ async fn worker_loop(
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
                     ui.global::<VideoState<'_>>().set_feed_loading(true);
                 });
-                match yt.fetch_home_feed(cat).await {
+                match diagnostics::observe("video_home", "", yt.fetch_home_feed(cat)).await {
                     Ok(mut items) => {
                         attach_watch_progress(&shared, &mut items);
                         let items_for_ui = items.clone();
@@ -869,7 +933,7 @@ async fn worker_loop(
                         let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                             let vs = ui.global::<VideoState<'_>>();
                             vs.set_feed_loading(false);
-                            vs.set_feed_status(SharedString::from(err.as_str()));
+                            vs.set_feed_status(SharedString::from(diagnostics::redact(&err, 180)));
                         });
                     }
                 }
@@ -878,7 +942,7 @@ async fn worker_loop(
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
                     ui.global::<VideoState<'_>>().set_search_loading(true);
                 });
-                match yt.search_video_tab(&query, filter).await {
+                match diagnostics::observe("video_search", "", yt.search_video_tab(&query, filter)).await {
                     Ok((mut videos, channels, playlists)) => {
                         attach_watch_progress(&shared, &mut videos);
                         let v_ui = videos.clone();
@@ -944,6 +1008,9 @@ async fn worker_loop(
                     let vs = ui.global::<VideoState<'_>>();
                     vs.set_up_next_loading(true);
                     vs.set_up_next_failed(false);
+                    vs.set_playback_failed(false);
+                    let issues = ui.global::<YoutubeDiagnostics<'_>>().get_issues();
+                    if issues.row_count() > 3 { issues.set_row_data(3, YoutubeIssueModel::default()); }
                 });
 
                 // Kick off thumbnail download for watch hero immediately.
@@ -965,7 +1032,7 @@ async fn worker_loop(
                 );
 
                 let (details_res, segments, votes_opt) = tokio::join!(
-                    yt.fetch_video_details(&vid),
+                    diagnostics::observe("video_details", &vid, yt.fetch_video_details(&vid)),
                     async {
                         if prefs.sponsorblock_enabled {
                             sb.fetch_segments(&vid, &prefs.skip_categories).await
@@ -982,7 +1049,6 @@ async fn worker_loop(
                     }
                 );
 
-                let details_ok = details_res.is_ok();
                 let details = match details_res {
                     Ok(mut d) => {
                         if d.duration_secs == 0 {
@@ -1015,19 +1081,11 @@ async fn worker_loop(
                 // does: search by the title, then by the channel.
                 let mut related = details.related.clone();
                 if related.is_empty() {
-                    related = yt
-                        .related_videos(&details.title, &details.channel_name)
-                        .await;
+                    related = tokio::time::timeout(Duration::from_secs(35), yt.related_videos(&details.title, &details.channel_name))
+                        .await.unwrap_or_default();
                 }
                 let up_next_failed = related.is_empty();
-                eprintln!(
-                    "youtube: open {vid}: details {details_ok}, related {} (+{} from search), \
-                     likes {:?}, ryd {:?}",
-                    details.related.len(),
-                    related.len(),
-                    details.like_count,
-                    votes_opt.map(|v| (v.likes, v.dislikes)),
-                );
+                diagnostics::record("video_open", &vid, started, None);
 
                 if let Ok(mut s) = shared.lock() {
                     s.current_details = Some(details.clone());
@@ -1152,9 +1210,11 @@ async fn worker_loop(
                         vs.set_playback_failed(true);
                         vs.set_playback_needs_mpv(true);
                     });
+                    diagnostics::record("video_play", &vid, started, Some("mpv missing: binary not found on PATH or standard locations"));
+                    publish_outcome(&ui_weak, ui_operation, previous);
                     continue;
                 }
-                match yt.resolve_stream(&vid, max_h, audio_only).await {
+                match diagnostics::observe("video_play", &vid, yt.resolve_stream(&vid, max_h, audio_only)).await {
                     Ok(stream) => {
                         let primary = if audio_only {
                             stream.audio_url.as_deref()
@@ -1183,24 +1243,30 @@ async fn worker_loop(
                                     });
                                 }
                                 Err(e) => {
-                                    eprintln!("youtube: mpv refused {vid}: {e}");
+                                    let e = format!("mpv IPC: {e}");
+                                    diagnostics::record("video_play", &vid, started, Some(&e));
                                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                                         let vs = ui.global::<VideoState<'_>>();
                                         vs.set_playing(false);
-                                        vs.set_mpv_status_text(SharedString::from(e.as_str()));
+                                        vs.set_mpv_status_text(SharedString::from(diagnostics::redact(&e, 240)));
                                         vs.set_playback_failed(true);
                                         vs.set_playback_needs_mpv(false);
                                     });
                                 }
                             }
+                        } else {
+                            diagnostics::record("video_play", &vid, started, Some("InnerTube / yt-dlp returned no playable stream"));
+                            let _ = ui_weak.upgrade_in_event_loop(|ui| {
+                                ui.global::<VideoState<'_>>().set_playing(false);
+                                ui.global::<VideoState<'_>>().set_playback_failed(true);
+                            });
                         }
                     }
                     Err(e) => {
-                        eprintln!("youtube: stream {vid} could not be resolved: {e}");
                         let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                             let vs = ui.global::<VideoState<'_>>();
                             vs.set_playing(false);
-                            vs.set_mpv_status_text(SharedString::from(e.as_str()));
+                            vs.set_mpv_status_text(SharedString::from(diagnostics::redact(&e, 240)));
                             vs.set_playback_failed(true);
                             vs.set_playback_needs_mpv(false);
                         });
@@ -1211,7 +1277,7 @@ async fn worker_loop(
                 if cid.is_empty() {
                     continue;
                 }
-                if let Ok(ch) = yt.fetch_channel(&cid).await {
+                if let Ok(ch) = diagnostics::observe("video_channel", &cid, yt.fetch_channel(&cid)).await {
                     let ch_ui = ch.clone();
                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                         apply_channel_to_ui(&ui, &ch_ui);
@@ -1266,6 +1332,8 @@ async fn worker_loop(
                 visitor_data,
             } => {
                 let Some(tok) = ctoken else {
+                    diagnostics::record("video_comments", "", started, None);
+                    publish_outcome(&ui_weak, ui_operation, previous);
                     let _ = ui_weak.upgrade_in_event_loop(|ui| {
                         ui.global::<VideoState<'_>>().set_comments_loading(false);
                     });
@@ -1274,7 +1342,7 @@ async fn worker_loop(
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
                     ui.global::<VideoState<'_>>().set_comments_loading(true);
                 });
-                if let Ok(comments) = yt.fetch_comments(&tok, visitor_data.as_deref()).await {
+                if let Ok(comments) = diagnostics::observe("video_comments", "", yt.fetch_comments(&tok, visitor_data.as_deref())).await {
                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                         let vs = ui.global::<VideoState<'_>>();
                         vs.set_comments_loading(false);
@@ -1295,7 +1363,7 @@ async fn worker_loop(
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
                     ui.global::<VideoState<'_>>().set_subs_loading(true);
                 });
-                match yt.fetch_subscriptions().await {
+                match diagnostics::observe("video_subscriptions", "", yt.fetch_subscriptions()).await {
                     Ok((channels, mut videos)) => {
                         attach_watch_progress(&shared, &mut videos);
                         let c_ui = channels.clone();
@@ -1340,7 +1408,7 @@ async fn worker_loop(
                     .map(|s| s.local_history.clone())
                     .unwrap_or_default();
                 let signed = yt.is_signed_in();
-                if let Ok((mut remote_hist, playlists)) = yt.fetch_library().await {
+                if let Ok((mut remote_hist, playlists)) = diagnostics::observe("video_library", "", yt.fetch_library()).await {
                     let mut combined = local_hist;
                     for item in remote_hist.drain(..) {
                         if !combined.iter().any(|x| x.id == item.id) {
@@ -1394,7 +1462,7 @@ async fn worker_loop(
                 }
             }
             Cmd::LoadShorts => {
-                if let Ok(shorts) = yt.fetch_shorts().await {
+                if let Ok(shorts) = diagnostics::observe("video_shorts", "", yt.fetch_shorts()).await {
                     let s_ui = shorts.clone();
                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                         ui.global::<VideoState<'_>>()
@@ -1414,7 +1482,7 @@ async fn worker_loop(
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
                     ui.global::<MusicState<'_>>().set_ytm_loading(true);
                 });
-                match yt.fetch_ytm_home().await {
+                match diagnostics::observe("music_home", "", yt.fetch_ytm_home()).await {
                     Ok((tracks, albums)) => {
                         if let Ok(mut s) = shared.lock()
                             && s.ytm_queue.is_empty()
@@ -1454,7 +1522,7 @@ async fn worker_loop(
                         let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                             let ms = ui.global::<MusicState<'_>>();
                             ms.set_ytm_loading(false);
-                            ms.set_ytm_status(SharedString::from(err.as_str()));
+                            ms.set_ytm_status(SharedString::from(diagnostics::redact(&err, 180)));
                         });
                     }
                 }
@@ -1463,7 +1531,7 @@ async fn worker_loop(
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
                     ui.global::<MusicState<'_>>().set_ytm_loading(true);
                 });
-                if let Ok((tracks, albums)) = yt.search_ytm(&query, filter).await {
+                if let Ok((tracks, albums)) = diagnostics::observe("music_search", "", yt.search_ytm(&query, filter)).await {
                     let t_ui = tracks.clone();
                     let a_ui = albums.clone();
                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
@@ -1495,7 +1563,7 @@ async fn worker_loop(
                 }
             }
             Cmd::OpenYtmAlbum { id, is_playlist } => {
-                if let Ok(detail) = yt.fetch_ytm_album(&id, is_playlist).await {
+                if let Ok(detail) = diagnostics::observe("music_album", &id, yt.fetch_ytm_album(&id, is_playlist)).await {
                     if let Ok(mut s) = shared.lock() {
                         s.ytm_queue = detail.tracks.clone();
                         s.ytm_queue_idx = 0;
@@ -1546,10 +1614,20 @@ async fn worker_loop(
                     );
                 }
 
+                if mpv.is_missing() {
+                    diagnostics::record("music_play", &track.id, started, Some("mpv missing: binary not found on PATH or standard locations"));
+                    let _ = ui_weak.upgrade_in_event_loop(|ui| {
+                        let ms = ui.global::<MusicState<'_>>();
+                        ms.set_playing(false);
+                        ms.set_mpv_missing(true);
+                    });
+                    publish_outcome(&ui_weak, ui_operation, previous);
+                    continue;
+                }
                 // Fetch audio stream, radio queue, and lyrics concurrently.
                 let (stream_res, radio_res, lyrics_payload) = tokio::join!(
-                    yt.resolve_stream(&track.id, 360, true),
-                    yt.fetch_ytm_radio(&track.id),
+                    diagnostics::observe("music_play", &track.id, yt.resolve_stream(&track.id, 360, true)),
+                    diagnostics::observe("music_radio", &track.id, yt.fetch_ytm_radio(&track.id)),
                     fetch_track_lyrics(&yt, &mut lyrics_cache, &track)
                 );
 
@@ -1582,28 +1660,26 @@ async fn worker_loop(
                     apply_lyrics_to_ui(&ui, &lyr_ui);
                 });
 
-                if mpv.is_missing() {
-                    let _ = ui_weak.upgrade_in_event_loop(|ui| {
-                        let ms = ui.global::<MusicState<'_>>();
-                        ms.set_mpv_missing(true);
-                        ms.set_playing(false);
-                    });
-                } else if let Ok(stream) = stream_res
-                    && let Some(audio_url) = stream.audio_url.as_deref()
-                {
-                    if mpv.load_media(audio_url, None, true, None).is_ok() {
-                        let dur = stream.duration_secs;
-                        let _ = ui_weak.upgrade_in_event_loop(move |ui| {
-                            let ms = ui.global::<MusicState<'_>>();
-                            ms.set_playing(true);
-                            ms.set_mpv_missing(false);
-                            if dur > 0 {
-                                ms.set_duration_secs(dur as i32);
-                                ms.set_duration_text(SharedString::from(format_duration(dur)));
-                            }
-                        });
+                let playback = if mpv.is_missing() {
+                    Err("mpv missing: binary not found on PATH or standard locations".to_owned())
+                } else {
+                    stream_res.and_then(|stream| {
+                        let url = stream.audio_url.as_deref().ok_or_else(|| "InnerTube / yt-dlp returned no audio stream".to_owned())?;
+                        mpv.load_media(url, None, true, None).map_err(|e| format!("mpv IPC: {e}"))?;
+                        Ok(stream.duration_secs)
+                    })
+                };
+                diagnostics::record("music_play", &track.id, started, playback.as_ref().err().map(String::as_str));
+                let missing = mpv.is_missing();
+                let _ = ui_weak.upgrade_in_event_loop(move |ui| {
+                    let ms = ui.global::<MusicState<'_>>();
+                    ms.set_playing(playback.is_ok());
+                    ms.set_mpv_missing(missing);
+                    if let Ok(dur) = playback && dur > 0 {
+                        ms.set_duration_secs(dur as i32);
+                        ms.set_duration_text(SharedString::from(format_duration(dur)));
                     }
-                }
+                });
             }
             Cmd::LoadLyrics {
                 vid,
@@ -1627,49 +1703,67 @@ async fn worker_loop(
                 });
             }
             Cmd::MpvPause(paused) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.set_paused(paused);
-                }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_paused(paused) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvSeekAbs(secs) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.seek_absolute(secs);
-                }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.seek_absolute(secs) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvSeekRel(delta) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.seek_relative(delta);
-                }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.seek_relative(delta) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvVolume(vol) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.set_volume(vol);
-                }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_volume(vol) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvMute(m) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.set_muted(m);
-                }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_muted(m) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvSpeed(sp) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.set_speed(sp);
-                }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_speed(sp) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvAudioOnly(ao) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.set_video_enabled(!ao);
-                }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_video_enabled(!ao) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvSubVisibility(vis) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.set_sub_visibility(vis);
-                }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_sub_visibility(vis) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvStop => {
-                if !mpv.is_missing() {
-                    let _ = mpv.stop();
-                }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.stop() };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::PollMpv => {
                 if last_mpv_poll.elapsed() < Duration::from_millis(200) {
@@ -1677,6 +1771,15 @@ async fn worker_loop(
                 }
                 last_mpv_poll = Instant::now();
                 let snap = mpv.snapshot();
+                if let Some(error) = mpv.take_error() {
+                    let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                    diagnostics::record(playback_operation.1, &vid, started, Some(&error));
+                    publish_outcome(&ui_weak, Some(playback_operation), previous);
+                    let _ = ui_weak.upgrade_in_event_loop(|ui| {
+                        ui.global::<VideoState<'_>>().set_playing(false);
+                        ui.global::<MusicState<'_>>().set_playing(false);
+                    });
+                }
                 if snap.status == MpvStatus::Missing {
                     continue;
                 }
@@ -1787,7 +1890,72 @@ async fn worker_loop(
                 });
             }
         }
+        publish_outcome(&ui_weak, ui_operation, previous);
     }
+}
+
+fn publish_outcome(ui: &Weak<AppWindow>, operation: Option<(usize, &'static str)>, previous: u64) {
+    if diagnostics::sequence() == previous { return; }
+    let events = diagnostics::recent();
+    let outcome = operation.and_then(|(idx, name)| events.iter().rev()
+        .find(|e| e.operation == name && e.sequence > previous)
+        .map(|e| {
+            let auxiliary: &[&str] = match name {
+                "video_details" => &["ryd", "sponsorblock", "related_search"],
+                "video_channel" => &["channel_playlists"],
+                "video_library" => &["library_part"],
+                "music_home" => &["music_home_part"],
+                "music_search" => &["music_search_tracks", "music_search_albums"],
+                _ => &[],
+            };
+            let outcome = if e.result == "ok" {
+                events.iter().rev().find(|aux| aux.sequence > previous && aux.result == "error"
+                    && auxiliary.contains(&aux.operation.as_str())).unwrap_or(e)
+            } else { e };
+            (idx, outcome.clone())
+        }));
+    let labels: Vec<SharedString> = events.iter().rev().map(|e| SharedString::from(format!("{} · {} · {} · {}",
+        e.timestamp.get(11..19).unwrap_or(&e.timestamp), e.category, e.operation, diagnostics::redact(&e.detail, 80)))).collect();
+    let _ = ui.upgrade_in_event_loop(move |ui| {
+        ui.global::<YoutubeDiagnostics<'_>>().set_events(ModelRc::new(VecModel::from(labels)));
+        if let Some((idx, event)) = outcome {
+            let issues = ui.global::<YoutubeDiagnostics<'_>>().get_issues();
+            if idx < issues.row_count() {
+                issues.set_row_data(idx, YoutubeIssueModel {
+                    category: if event.result == "error" { event.category.into() } else { SharedString::default() },
+                    detail: event.detail.into(),
+                    sequence: event.sequence.min(i32::MAX as u64) as i32,
+                });
+            }
+            // A deadline is terminal, never an endless loading indicator.
+            let vs = ui.global::<VideoState<'_>>();
+            match idx {
+                0 => vs.set_feed_loading(false), 1 => vs.set_search_loading(false),
+                2 => vs.set_up_next_loading(false), 5 => vs.set_comments_loading(false),
+                6 => vs.set_subs_loading(false),
+                9 | 10 => ui.global::<MusicState<'_>>().set_ytm_loading(false),
+                _ => (),
+            }
+        }
+    });
+}
+
+fn refresh_diagnostics(ui: &Weak<AppWindow>) {
+    let cookies_present = cookies::default_cookies_path().is_file();
+    let mpv_path = mpv::find_mpv_binary();
+    let ytdlp_found = ytdlp::find_ytdlp_binary().is_some();
+    let started = Instant::now();
+    let version_result = ytdlp::version();
+    diagnostics::record("ytdlp_probe", "", started, version_result.as_ref().err().map(String::as_str));
+    let version = version_result.unwrap_or_else(|e| diagnostics::redact(&e, 100));
+    let _ = ui.upgrade_in_event_loop(move |ui| {
+        let dg = ui.global::<YoutubeDiagnostics<'_>>();
+        dg.set_cookies_present(cookies_present);
+        dg.set_mpv_found(mpv_path.is_some());
+        dg.set_mpv_path(mpv_path.map(|p| p.display().to_string()).unwrap_or_default().into());
+        dg.set_ytdlp_found(ytdlp_found);
+        dg.set_ytdlp_version(version.into());
+    });
 }
 
 async fn fetch_track_lyrics(
@@ -1795,18 +1963,25 @@ async fn fetch_track_lyrics(
     cache: &mut LyricsCache,
     track: &YtmTrack,
 ) -> LyricsPayload {
+    let started = Instant::now();
     if let Some(hit) = cache.get_cached(&track.id) {
+        diagnostics::record("lyrics", &track.id, started, matches!(hit, LyricsPayload::None).then_some("lyrics not found (cached)"));
         return hit;
     }
-    let payload = match cache
-        .fetch_lrclib(&track.title, &track.artists, track.duration_secs)
-        .await
-    {
-        Some(p) => p,
-        None => yt.fetch_ytm_plain_lyrics(&track.id).await,
+    let result = tokio::time::timeout(Duration::from_secs(20), async {
+        match cache.fetch_lrclib(&track.title, &track.artists, track.duration_secs).await {
+            Some(p) => Ok(p),
+            None => yt.fetch_ytm_plain_lyrics(&track.id).await,
+        }
+    }).await.unwrap_or_else(|_| Err("lyrics request timed out".to_owned()));
+    let error = match &result {
+        Err(e) => Some(e.as_str()),
+        Ok(LyricsPayload::None) => Some("lyrics not found"),
+        _ => None,
     };
-    cache.put_cached(&track.id, payload.clone());
-    payload
+    diagnostics::record("lyrics", &track.id, started, error);
+    if let Ok(payload) = &result { cache.put_cached(&track.id, payload.clone()); }
+    result.unwrap_or(LyricsPayload::None)
 }
 
 fn resolve_likes_label(yt_likes: Option<u32>, ryd_votes: Option<VoteCounts>) -> String {
@@ -2394,4 +2569,59 @@ async fn get_or_fetch_buf(
         guard.insert(key, buf.clone());
     }
     Ok(buf)
+}
+
+#[cfg(test)]
+mod diagnostics_ui_tests {
+    use super::*;
+
+    #[test]
+    fn inline_playback_and_catalog_show_the_latest_real_failure() {
+        // AppWindow construction uses the same stack budget as the walk tests.
+        std::thread::Builder::new()
+            .stack_size(16 * 1024 * 1024)
+            .spawn(|| {
+                i_slint_backend_testing::init_no_event_loop();
+                let ui = AppWindow::new().unwrap();
+                let state = ui.global::<YoutubeDiagnostics<'_>>();
+                state.set_issues(ModelRc::new(VecModel::from(vec![
+                    YoutubeIssueModel::default(
+                    );
+                    14
+                ])));
+                let issues = state.get_issues();
+                issues.set_row_data(
+                    12,
+                    YoutubeIssueModel {
+                        category: "mpv_ipc".into(),
+                        detail: "mpv IPC disconnected".into(),
+                        sequence: 1,
+                    },
+                );
+                assert_eq!(state.invoke_newer(12, 9), 12);
+                issues.set_row_data(
+                    10,
+                    YoutubeIssueModel {
+                        category: "network".into(),
+                        detail: "DNS lookup failed".into(),
+                        sequence: 2,
+                    },
+                );
+                assert_eq!(state.invoke_newer(12, 10), 10);
+                issues.set_row_data(
+                    12,
+                    YoutubeIssueModel {
+                        category: "sign_in".into(),
+                        detail: "Sign in to confirm you're not a bot".into(),
+                        sequence: 3,
+                    },
+                );
+                assert_eq!(state.invoke_newer(12, 10), 12);
+                issues.set_row_data(12, YoutubeIssueModel::default());
+                assert_eq!(state.invoke_newer(12, 10), 10);
+            })
+            .unwrap()
+            .join()
+            .unwrap();
+    }
 }

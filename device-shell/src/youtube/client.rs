@@ -6,6 +6,8 @@
 //! radio/up-next, lyrics).
 
 use std::path::{Path, PathBuf};
+use std::time::Instant;
+use super::diagnostics;
 
 use rustypipe::client::RustyPipe;
 use rustypipe::model::richtext::ToPlaintext;
@@ -184,6 +186,14 @@ impl YoutubeClient {
         matches!(self.cookie_status, CookieStatus::SignedIn { .. })
     }
 
+    fn authentication_error(&self) -> String {
+        match &self.cookie_status {
+            CookieStatus::InvalidOrEmpty { reason, .. } => format!("cookies invalid - {reason}"),
+            CookieStatus::SignedOut { .. } => "cookies missing: not signed in".to_owned(),
+            CookieStatus::SignedIn { .. } => "YouTube sign-in required".to_owned(),
+        }
+    }
+
     /// Reloads `~/.config/blink/youtube/cookies.txt` into `RustyPipe` without logging secrets.
     pub async fn reload_cookies(&mut self) -> CookieStatus {
         let (status, loaded) = cookies::load_cookies_from(&self.cookies_path);
@@ -218,7 +228,9 @@ impl YoutubeClient {
     pub async fn fetch_home_feed(&self, category: FeedCategory) -> Result<Vec<VideoItemData>, String> {
         let q = self.rp.query();
         match category {
-            FeedCategory::All => match q.trending().await {
+            FeedCategory::All => match diagnostics::observe("innertube_trending", "", async {
+                q.trending().await.map_err(|e| format!("InnerTube trending: {e}"))
+            }).await {
                 Ok(items) if !items.is_empty() => {
                     return Ok(items.iter().take(16).map(map_video_item).collect());
                 }
@@ -267,10 +279,14 @@ impl YoutubeClient {
         filter: Option<&SearchFilter>,
     ) -> Result<Vec<VideoItemData>, String> {
         let q = self.rp.query();
+        let started = Instant::now();
         let res = match filter {
             Some(f) => q.search_filter::<VideoItem, _>(query, f).await,
             None => q.search::<VideoItem, _>(query).await,
         };
+        if let Err(e) = &res {
+            diagnostics::record("innertube_search", "", started, Some(&e.to_string()));
+        }
         match res {
             Ok(sr) if !sr.items.items.is_empty() => {
                 Ok(sr.items.items.iter().take(16).map(map_video_item).collect())
@@ -298,13 +314,13 @@ impl YoutubeClient {
             .collect();
         let query = words.join(" ");
         if !query.is_empty()
-            && let Ok(items) = self.search_videos_query(&query, None).await
+            && let Ok(items) = diagnostics::observe("related_search", "", self.search_videos_query(&query, None)).await
             && !items.is_empty()
         {
             return items;
         }
         if !channel.is_empty()
-            && let Ok(items) = self.search_videos_query(channel, None).await
+            && let Ok(items) = diagnostics::observe("related_search", "", self.search_videos_query(channel, None)).await
         {
             return items;
         }
@@ -471,7 +487,10 @@ impl YoutubeClient {
         } else {
             self.rp.query()
         };
-        if let Ok(p) = q.player(video_id).await {
+        let started = Instant::now();
+        let player = q.player(video_id).await;
+        diagnostics::record("innertube_player", video_id, started, player.as_ref().err().map(|e| e.to_string()).as_deref());
+        if let Ok(p) = player {
             let sub_url = p
                 .subtitles
                 .iter()
@@ -566,7 +585,10 @@ impl YoutubeClient {
                     thumb_url: pick_thumb(&pl.thumbnail, 224),
                 })
                 .collect(),
-            Err(_) => Vec::new(),
+            Err(e) => {
+                diagnostics::record("channel_playlists", channel_id, Instant::now(), Some(&e.to_string()));
+                Vec::new()
+            }
         };
         Ok(ChannelPageData {
             id: ch.id,
@@ -584,11 +606,13 @@ impl YoutubeClient {
 
     pub async fn fetch_subscriptions(&self) -> Result<(Vec<ChannelEntry>, Vec<VideoItemData>), String> {
         if !self.is_signed_in() {
-            return Err("not signed in".to_owned());
+            return Err(self.authentication_error());
         }
         let q = self.rp.query().authenticated();
         let (subs_res, feed_res) = tokio::join!(q.subscriptions(), q.subscription_feed());
-        let channels = subs_res
+        let subs_res = subs_res.map_err(|e| format!("InnerTube subscriptions failed: {e}"))?;
+        let feed_res = feed_res.map_err(|e| format!("InnerTube subscription feed failed: {e}"))?;
+        let channels = Ok::<_, String>(subs_res)
             .map(|p| {
                 p.items
                     .iter()
@@ -603,7 +627,7 @@ impl YoutubeClient {
                     .collect()
             })
             .unwrap_or_default();
-        let videos = feed_res
+        let videos = Ok::<_, String>(feed_res)
             .map(|p| p.items.iter().take(12).map(map_video_item).collect())
             .unwrap_or_default();
         Ok((channels, videos))
@@ -611,15 +635,20 @@ impl YoutubeClient {
 
     pub async fn fetch_library(&self) -> Result<(Vec<VideoItemData>, Vec<PlaylistEntry>), String> {
         if !self.is_signed_in() {
-            return Err("not signed in".to_owned());
+            return Err(self.authentication_error());
         }
         let q = self.rp.query().authenticated();
+        let started = Instant::now();
         let (hist_res, wl_res, liked_res, saved_res) = tokio::join!(
             q.history(),
             q.watch_later(),
             q.liked_videos(),
             q.saved_playlists()
         );
+        let failures: Vec<String> = [hist_res.as_ref().err(), wl_res.as_ref().err(), liked_res.as_ref().err(), saved_res.as_ref().err()]
+            .into_iter().flatten().map(ToString::to_string).collect();
+        for error in &failures { diagnostics::record("library_part", "", started, Some(error)); }
+        if failures.len() == 4 { return Err(failures.join("; ")); }
         let history = hist_res
             .map(|p| {
                 p.items
@@ -687,11 +716,15 @@ impl YoutubeClient {
 
     pub async fn fetch_ytm_home(&self) -> Result<(Vec<YtmTrack>, Vec<YtmAlbumCard>), String> {
         let q = self.rp.query();
+        let started = Instant::now();
         let (charts_res, albums_res, videos_res) = tokio::join!(
             q.music_charts(None),
             q.music_new_albums(),
             q.music_new_videos()
         );
+        let failures: Vec<String> = [charts_res.as_ref().err(), albums_res.as_ref().err(), videos_res.as_ref().err()]
+            .into_iter().flatten().map(ToString::to_string).collect();
+        for error in &failures { diagnostics::record("music_home_part", "", started, Some(error)); }
         let mut tracks = Vec::new();
         if let Ok(charts) = charts_res {
             for t in charts.top_tracks.iter().take(10) {
@@ -717,7 +750,7 @@ impl YoutubeClient {
             .map(|albs| albs.iter().take(10).map(map_ytm_album).collect())
             .unwrap_or_default();
         if tracks.is_empty() && albums.is_empty() {
-            return Err("YouTube Music home returned no items".to_owned());
+            return Err(if failures.is_empty() { "InnerTube: YouTube Music home returned no items".to_owned() } else { failures.join("; ") });
         }
         Ok((tracks, albums))
     }
@@ -758,10 +791,16 @@ impl YoutubeClient {
             MusicSearchFilterKind::All
             | MusicSearchFilterKind::Songs
             | MusicSearchFilterKind::Artists => {
+                let started = Instant::now();
                 let (tracks_res, albums_res) = tokio::join!(
                     q.music_search_tracks(query),
                     q.music_search_albums(query)
                 );
+                if let Err(e) = &tracks_res { diagnostics::record("music_search_tracks", "", started, Some(&e.to_string())); }
+                if let Err(e) = &albums_res { diagnostics::record("music_search_albums", "", started, Some(&e.to_string())); }
+                if tracks_res.is_err() && albums_res.is_err() {
+                    return Err(format!("InnerTube music search: {}; {}", tracks_res.unwrap_err(), albums_res.unwrap_err()));
+                }
                 let tracks = tracks_res
                     .map(|r| r.items.items.iter().take(12).map(map_ytm_track).collect())
                     .unwrap_or_default();
@@ -831,24 +870,20 @@ impl YoutubeClient {
             .collect())
     }
 
-    pub async fn fetch_ytm_plain_lyrics(&self, video_id: &str) -> LyricsPayload {
+    pub async fn fetch_ytm_plain_lyrics(&self, video_id: &str) -> Result<LyricsPayload, String> {
         let q = self.rp.query();
-        let Ok(details) = q.music_details(video_id).await else {
-            return LyricsPayload::None;
-        };
+        let details = q.music_details(video_id).await.map_err(|e| format!("InnerTube lyrics details: {e}"))?;
         let Some(lid) = details.lyrics_id else {
-            return LyricsPayload::None;
+            return Ok(LyricsPayload::None);
         };
-        let Ok(lyrics) = q.music_lyrics(&lid).await else {
-            return LyricsPayload::None;
-        };
+        let lyrics = q.music_lyrics(&lid).await.map_err(|e| format!("InnerTube lyrics: {e}"))?;
         let lines: Vec<String> = lyrics
             .body
             .lines()
             .map(|l| l.trim().to_owned())
             .filter(|l| !l.is_empty())
             .collect();
-        if lines.is_empty() {
+        Ok(if lines.is_empty() {
             LyricsPayload::None
         } else {
             LyricsPayload::Plain {
@@ -859,7 +894,7 @@ impl YoutubeClient {
                 },
                 lines,
             }
-        }
+        })
     }
 }
 

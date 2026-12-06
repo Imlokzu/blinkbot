@@ -31,6 +31,7 @@ pub struct MpvSnapshot {
     pub speed: f64,
     pub buffered_secs: f64,
     pub eof_reached: bool,
+    pub error: Option<String>,
 }
 
 impl Default for MpvSnapshot {
@@ -45,6 +46,7 @@ impl Default for MpvSnapshot {
             speed: 1.0,
             buffered_secs: 0.0,
             eof_reached: false,
+            error: None,
         }
     }
 }
@@ -65,6 +67,10 @@ pub fn frame_command(request_id: u64, args: &[Value]) -> Vec<u8> {
 pub fn apply_ipc_line(line: &str, snap: &mut MpvSnapshot) -> Option<u64> {
     let v: Value = serde_json::from_str(line.trim()).ok()?;
     if let Some(req_id) = v.get("request_id").and_then(Value::as_u64) {
+        if let Some(error) = v.get("error").and_then(Value::as_str) && error != "success" {
+            snap.error = Some(format!("mpv IPC command failed: {error}"));
+            snap.status = MpvStatus::Idle;
+        }
         return Some(req_id);
     }
     if v.get("event").and_then(Value::as_str) == Some("property-change") {
@@ -122,6 +128,7 @@ pub fn apply_ipc_line(line: &str, snap: &mut MpvSnapshot) -> Option<u64> {
         }
     } else if v.get("event").and_then(Value::as_str) == Some("start-file") {
         snap.eof_reached = false;
+        snap.error = None;
         snap.status = if snap.paused {
             MpvStatus::Paused
         } else {
@@ -129,7 +136,10 @@ pub fn apply_ipc_line(line: &str, snap: &mut MpvSnapshot) -> Option<u64> {
         };
     } else if v.get("event").and_then(Value::as_str) == Some("end-file") {
         let reason = v.get("reason").and_then(Value::as_str).unwrap_or("");
-        if reason == "eof" {
+        if reason == "error" {
+            snap.status = MpvStatus::Idle;
+            snap.error = Some(format!("mpv playback failed: {}", v.get("file_error").and_then(Value::as_str).unwrap_or("unknown media error")));
+        } else if reason == "eof" {
             snap.eof_reached = true;
             snap.status = MpvStatus::Paused;
         }
@@ -218,6 +228,10 @@ impl MpvController {
 
     pub fn snapshot(&self) -> MpvSnapshot {
         self.snapshot.lock().map(|s| s.clone()).unwrap_or_default()
+    }
+
+    pub fn take_error(&self) -> Option<String> {
+        self.snapshot.lock().ok().and_then(|mut s| s.error.take())
     }
 
     /// Ensures the `mpv` process is running and IPC socket is connected.
@@ -338,6 +352,7 @@ impl MpvController {
         start_secs: Option<f64>,
     ) -> Result<(), String> {
         self.ensure_started(audio_only)?;
+        if let Ok(mut snap) = self.snapshot.lock() { snap.error = None; }
         self.set_video_enabled(!audio_only)?;
         if let Some(a_url) = audio_url
             && !audio_only
@@ -475,6 +490,10 @@ fn spawn_reader_thread(
                     apply_ipc_line(&line, &mut snap);
                 }
             }
+            if !shutdown.load(Ordering::Relaxed) && let Ok(mut snap) = snapshot.lock() {
+                snap.status = MpvStatus::Idle;
+                snap.error = Some("mpv IPC disconnected".to_owned());
+            }
         })
         .ok();
 }
@@ -522,6 +541,18 @@ mod tests {
             apply_ipc_line(r#"{"request_id":7,"error":"success"}"#, &mut snap),
             Some(7)
         );
+    }
+
+    #[test]
+    fn retains_mpv_command_and_playback_errors() {
+        let mut snap = MpvSnapshot::default();
+        assert_eq!(apply_ipc_line(r#"{"request_id":2,"error":"loading failed"}"#, &mut snap), Some(2));
+        assert_eq!(snap.error.as_deref(), Some("mpv IPC command failed: loading failed"));
+        apply_ipc_line(r#"{"event":"start-file"}"#, &mut snap);
+        assert!(snap.error.is_none());
+        apply_ipc_line(r#"{"event":"end-file","reason":"error","file_error":"unrecognized file format"}"#, &mut snap);
+        assert_eq!(snap.status, MpvStatus::Idle);
+        assert_eq!(snap.error.as_deref(), Some("mpv playback failed: unrecognized file format"));
     }
 
     #[test]

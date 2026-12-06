@@ -60,3 +60,29 @@ at every screenshot before choosing the next tap, the way a person looks at the
 screen. Record where you hesitated, mis-tapped or could not find something.
 The voice side (wake word, answers) is not wired to the shell yet, so voice
 tasks can only be judged from the face and answer screens.
+
+## YouTube failure diagnostics
+
+Video settings has a **Diagnostics** row, also reachable from Settings → Video.
+It shows the last 20 events (newest first, five per page), whether the cookie
+file is present, the discovered mpv path, and the yt-dlp version. Refresh probes
+the installed dependencies again. No cookie contents are displayed.
+
+Failed catalog, search, channel, comments, library, lyrics, and playback requests
+show a translated category and a single redacted detail line. Retry repeats the
+failed operation rather than navigating away. mpv IPC replies, disconnects, and
+asynchronous playback errors are also reported. Network operations have bounded
+deadlines; yt-dlp search/resolve has a 30-second process deadline and is killed
+and reaped on timeout.
+
+Production events are JSON lines in `~/.local/state/blink/youtube.log`
+(`$XDG_STATE_HOME/blink/youtube.log` when set) and on stderr. Each has a timestamp,
+operation, media ID when applicable, duration in milliseconds, result, category,
+and sanitized detail. Rotation starts at approximately 1 MiB and retains three
+archives. URLs and authentication-bearing details are redacted before truncation.
+
+For a deterministic **real** missing-cookie error without modifying an account,
+set `BLINK_NO_AUTO_FETCH=1`, point `BLINK_YOUTUBE_COOKIES` to a nonexistent path,
+and drive `go video-subscriptions`. Use isolated `XDG_CONFIG_HOME`,
+`XDG_STATE_HOME`, and `BLINK_YOUTUBE_CACHE` directories for screenshots. Retry
+must append another event and return to an actionable error, not a spinner.

@@ -4,7 +4,10 @@
 //! stream, and works with `~/.config/blink/youtube/cookies.txt` when present.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::io::Read;
+use std::process::{Command, Output, Stdio};
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 
@@ -176,6 +179,77 @@ pub fn parse_search_json(body: &str) -> Result<Vec<VideoItemData>, String> {
     Ok(out)
 }
 
+const PROCESS_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Drain both pipes concurrently so a full stderr pipe cannot deadlock JSON output.
+/// Killing and reaping the child is mandatory on every deadline/error path.
+fn run_with_timeout(cmd: &mut Command, timeout: Duration) -> Result<Output, String> {
+    let started = Instant::now();
+    let mut child = cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped())
+        .spawn().map_err(|e| format!("failed to run yt-dlp: {e}"))?;
+    let (tx, rx) = mpsc::channel();
+    drain_pipe(child.stdout.take().unwrap(), 0, tx.clone());
+    drain_pipe(child.stderr.take().unwrap(), 1, tx);
+    let result = (|| {
+        let status = loop {
+            if started.elapsed() >= timeout { return Err(format!("yt-dlp timed out after {} ms", timeout.as_millis())); }
+            match child.try_wait().map_err(|e| format!("yt-dlp wait failed: {e}"))? {
+                Some(status) => break status,
+                None => std::thread::sleep(Duration::from_millis(10)),
+            }
+        };
+        let mut output = [Vec::new(), Vec::new()];
+        for _ in 0..2 {
+            let (idx, bytes) = rx.recv_timeout(timeout.saturating_sub(started.elapsed()))
+                .map_err(|_| "yt-dlp timed out reading output".to_owned())?;
+            output[idx] = bytes.map_err(|e| format!("yt-dlp output failed: {e}"))?;
+        }
+        let [stdout, stderr] = output;
+        Ok(Output { status, stdout, stderr })
+    })();
+    if result.is_err() { let _ = child.kill(); }
+    let _ = child.wait();
+    result
+}
+
+fn drain_pipe(mut pipe: impl Read + Send + 'static, idx: usize, tx: mpsc::Sender<(usize, Result<Vec<u8>, String>)>) {
+    std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let mut buf = [0; 8192];
+        let mut overflow = false;
+        let result = loop {
+            match pipe.read(&mut buf) {
+                Ok(0) if overflow => break Err("yt-dlp output exceeded 32 MB".to_owned()),
+                Ok(0) => break Ok(bytes),
+                Ok(n) => {
+                    if bytes.len() + n <= 32 * 1024 * 1024 { bytes.extend_from_slice(&buf[..n]); }
+                    else { overflow = true; }
+                }
+                Err(e) => break Err(e.to_string()),
+            }
+        };
+        let _ = tx.send((idx, result));
+    });
+}
+
+fn checked_output(cmd: &mut Command) -> Result<Output, String> {
+    let out = run_with_timeout(cmd, PROCESS_TIMEOUT)?;
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        return Err(format!("yt-dlp failed (exit {}): {}",
+            out.status.code().map(|c| c.to_string()).unwrap_or_else(|| "signal".into()),
+            stderr.lines().rev().find(|line| !line.trim().is_empty()).unwrap_or("no stderr")));
+    }
+    Ok(out)
+}
+
+pub fn version() -> Result<String, String> {
+    let bin = find_ytdlp_binary().ok_or_else(|| "yt-dlp not found".to_owned())?;
+    let out = run_with_timeout(Command::new(bin).arg("--version"), Duration::from_secs(3))?;
+    if !out.status.success() { return Err(format!("yt-dlp --version failed (exit {:?})", out.status.code())); }
+    Ok(super::diagnostics::redact(&String::from_utf8_lossy(&out.stdout), 80))
+}
+
 /// Invokes `yt-dlp -J` for a video ID (blocking; run on worker thread).
 pub fn fetch_stream(
     video_id: &str,
@@ -193,16 +267,7 @@ pub fn fetch_stream(
         cmd.arg("--cookies").arg(cp);
     }
     cmd.arg(&url);
-    let out = cmd
-        .output()
-        .map_err(|e| format!("failed to run yt-dlp: {e}"))?;
-    if !out.status.success() {
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        return Err(format!(
-            "yt-dlp failed: {}",
-            stderr.lines().last().unwrap_or("unknown error")
-        ));
-    }
+    let out = checked_output(&mut cmd)?;
     let body = String::from_utf8_lossy(&out.stdout);
     parse_stream_json(&body, max_height, audio_only)
 }
@@ -223,12 +288,7 @@ pub fn search_videos(
         cmd.arg("--cookies").arg(cp);
     }
     cmd.arg(&search_url);
-    let out = cmd
-        .output()
-        .map_err(|e| format!("failed to run yt-dlp search: {e}"))?;
-    if !out.status.success() {
-        return Err("yt-dlp search failed".to_owned());
-    }
+    let out = checked_output(&mut cmd)?;
     let body = String::from_utf8_lossy(&out.stdout);
     parse_search_json(&body)
 }
@@ -236,6 +296,30 @@ pub fn search_videos(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn timeout_kills_and_reaps_child() {
+        let dir = std::env::temp_dir().join(format!("blink-ytdlp-timeout-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let pid_file = dir.join("pid");
+        let mut cmd = Command::new("/bin/sh");
+        cmd.args(["-c", "echo $$ > \"$1\"; exec sleep 10", "test"]).arg(&pid_file);
+        let started = Instant::now();
+        let error = run_with_timeout(&mut cmd, Duration::from_millis(150)).unwrap_err();
+        assert!(error.contains("timed out"));
+        assert!(started.elapsed() < Duration::from_secs(2));
+        let pid = std::fs::read_to_string(&pid_file).unwrap();
+        assert!(!Command::new("/bin/kill").args(["-0", pid.trim()]).stderr(Stdio::null()).status().unwrap().success());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn drains_large_stderr_and_preserves_exit_reason() {
+        let mut cmd = Command::new("/bin/sh");
+        cmd.args(["-c", "i=0; while [ $i -lt 3000 ]; do echo diagnostic-line >&2; i=$((i+1)); done; echo final-reason >&2; exit 7"]);
+        let error = checked_output(&mut cmd).unwrap_err();
+        assert_eq!(error, "yt-dlp failed (exit 7): final-reason");
+    }
 
     #[test]
     fn parses_ytdlp_formats_for_video_and_audio_only() {

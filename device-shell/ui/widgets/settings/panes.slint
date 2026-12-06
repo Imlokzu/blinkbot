@@ -1,11 +1,13 @@
 import { Theme } from "../../theme.slint";
 import { Motion } from "../../motion.slint";
 import { GlassPanel } from "../../glass.slint";
-import { Shell } from "../../shell.slint";
+import { Shell, Navigator } from "../../shell.slint";
+import { Route } from "../../routes.slint";
 import { Launcher } from "../../launcher.slint";
 import { Face, FaceState } from "../../face.slint";
 import { HomeData } from "../../screens/home.slint";
 import { VideoState } from "../video/state.slint";
+import { YoutubeDiagnostics } from "../video/diagnostics.slint";
 import { SettingsIcon, SettingsIconKind } from "icon.slint";
 import { SettingsState } from "state.slint";
 import { Device } from "../../device.slint";
@@ -986,8 +988,20 @@ export component SettingsVideoPane inherits Rectangle {
         switch-on: SettingsState.proxy-thumbs;
     }
 
+    row-diagnostics := SettingsRow {
+        x: 0; y: 416px;
+        plate: root.plate;
+        label: @tr("youtube-diagnostics" => "Diagnostics");
+        sub: @tr("youtube-diagnostics" => "Last 20 YouTube events");
+        kind: SettingsRowKind.chevron;
+    }
+
     public function tapped(lx: length, ly: length) {
-        if ly >= 86px && ly < 144px {
+        if ly >= 416px && ly < 474px {
+            YoutubeDiagnostics.open-details = true;
+            YoutubeDiagnostics.refresh();
+            Navigator.go(Route.video_settings);
+        } else if ly >= 86px && ly < 144px {
             row-skip.pulse();
             VideoState.sponsorblock-on = !VideoState.sponsorblock-on;
             SettingsState.skip-segments = VideoState.sponsorblock-on;
