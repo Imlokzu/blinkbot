@@ -26,6 +26,7 @@
 import { Theme } from "../../theme.slint";
 import { Motion } from "../../motion.slint";
 import { Shell } from "../../shell.slint";
+import { Chrome } from "../../chrome.slint";
 import { Route } from "../../routes.slint";
 import { FaceState } from "../../face.slint";
 import { HomeData } from "../../screens/home.slint";
@@ -227,6 +228,9 @@ export component Rail inherits Rectangle {
     in-out property <float> pos: 0;
     property <bool> dragging: false;
     animate pos { duration: root.dragging ? 0ms : Motion.standard; easing: Motion.ease-standard; }
+    // The quick menu waits while the rail is out (a pull from the top edge
+    // would open it behind this scrim, out of sight).
+    changed pos => { Chrome.rail-open = root.pos > 0.5; }
 
     property <length> rail-w: 148px;
     // 30 px: the live test missed a swipe started 25 px from the edge when
@@ -241,8 +245,11 @@ export component Rail inherits Rectangle {
     // The panel's content groups stagger in once it is a little open; they
     // vanish only when it is almost closed again.
     property <bool> shown: root.pos > 0.05;
-    // The dock is on unless the screen owns the whole canvas (Shell.immersive).
-    property <bool> dock-on: Theme.dock-always && !Shell.immersive(Shell.route);
+    // The dock is on unless the screen owns the whole canvas (Shell.immersive)
+    // or the ambient takeover is showing: that screen is painted edge to edge
+    // from the cover, so the column steps aside as it does for the night clock.
+    property <bool> dock-on: Theme.dock-always && !Shell.immersive(Shell.route)
+        && !Chrome.ambient;
     property <length> dock-w: root.dock-on ? Theme.dock-w : 0px;
 
     width: Theme.design-w;

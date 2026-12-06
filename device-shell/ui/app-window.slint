@@ -9,6 +9,8 @@ import { Motion } from "motion.slint";
 import { Shell, Navigator } from "shell.slint";
 import { Route } from "routes.slint";
 import { Launcher, LauncherBackdrop, Wallpapers } from "launcher.slint";
+import { Chrome } from "chrome.slint";
+import { Media } from "media.slint";
 import { BackdropLayer } from "backdrop.slint";
 import { FrostPlate } from "glass.slint";
 import { StatusBar } from "status-bar.slint";
@@ -21,9 +23,12 @@ import { HudLayer, Hud, HudKind } from "widgets/hud.slint";
 import { AlarmRing } from "widgets/ringing/alarm-ring.slint";
 import { TimerRing } from "widgets/ringing/timer-ring.slint";
 import { ScreenOff } from "widgets/night/screen-off.slint";
+import { NowBar } from "widgets/now-bar.slint";
+import { QuickMenu } from "widgets/quick-menu.slint";
+import { AmbientScreen } from "screens/ambient.slint";
 
 // Globals Rust writes. One re-export per screen data global.
-export { Theme, Shell, Navigator, HomeData, Route, Launcher }
+export { Theme, Shell, Navigator, HomeData, Route, Launcher, Media, Chrome }
 // Exposed to Rust for `--drive` state reports.
 export { SettingsState } from "widgets/settings/state.slint";
 export { MusicState } from "widgets/music/state.slint";
@@ -62,6 +67,9 @@ export component AppWindow inherits Window {
     // A 600 ms press, recognised by src/gesture.rs: on the Home page it
     // opens the launcher's edit mode (ui/launcher.slint).
     callback long-pressed(x: length, y: length);
+    // The ambient screen was touched: Rust clears `Chrome.ambient` and
+    // restarts the idle timers, so the user is back where they were.
+    callback ambient-dismissed();
 
     title: "device-shell";
     width: 800px;
@@ -101,8 +109,30 @@ export component AppWindow inherits Window {
     // 0.93), anchored to the left edge and centred vertically, so no button
     // or label ends up under the dock; the backdrop still fills the canvas
     // behind it. Taps are mapped back into the screen's own coordinates.
-    property <bool> dock-on: Theme.dock-always && !Shell.immersive(Shell.route);
+    // The ambient takeover owns the canvas too (like the night clock), so the
+    // dock steps aside while it shows.
+    property <bool> dock-on: Theme.dock-always && !Shell.immersive(Shell.route)
+        && !Chrome.ambient;
     property <float> fit: root.dock-on ? Theme.content-w / Theme.design-w : 1;
+
+    // The Now Bar. On Home it *is* the music card (the launcher's Now
+    // playing widget, which shows the cover, the source app and the same
+    // play/pause), so the pill only stands in where no card exists: a
+    // pushed screen that is not a player (its own transport is the screen),
+    // and never under the quick menu (that sheet's card lands in its place,
+    // the shared-element feel), the ambient takeover or the face page.
+    property <bool> on-face: root.progress > 0.5;
+    property <bool> player-screen: Shell.route == Route.now_playing
+        || Shell.route == Route.lyrics || Shell.route == Route.queue
+        || Shell.route == Route.album || Shell.route == Route.music
+        || Shell.route == Route.music_search || Shell.route == Route.video_player
+        || Shell.route == Route.video_shorts;
+    property <bool> bar-on: Media.present && Shell.route != Route.none
+        && !root.player-screen && !root.on-face && !Chrome.ambient
+        && !Chrome.quick-open;
+    property <image> plate: Theme.dark
+        ? @image-url("assets/glass-dark-800x480.png")
+        : @image-url("assets/glass-light-800x480.png");
 
     tapped(x, y) => {
         if Shell.route != Route.none {
@@ -154,7 +184,7 @@ export component AppWindow inherits Window {
             height: Theme.design-h;
             // Off-screen and covered pages are not painted (MOTION §7 overdraw).
             visible: (!root.covered || root.live-behind) && root.page-x > -Theme.design-w + 1px;
-            plate: Theme.dark ? @image-url("assets/glass-dark-800x480.png") : @image-url("assets/glass-light-800x480.png");
+            plate: root.plate;
             open-face => { root.open-face(); }
             navigate(r) => { root.navigate(r); }
         }
@@ -224,6 +254,14 @@ export component AppWindow inherits Window {
                 plate: Theme.dark ? @image-url("assets/glass-dark-800x480.png") : @image-url("assets/glass-light-800x480.png");
                 back => { root.back(); }
             }
+
+            // The pill over a screen that has no music card of its own. It
+            // is drawn *outside* `router`'s fit scale, so it keeps the 40 px
+            // margin beside the dock and its 56 px height at every zoom.
+            NowBar {
+                on: root.bar-on;
+                plate: root.plate;
+            }
         }
 
         // Pinned across core screens (MOTION §1): never slides.
@@ -265,14 +303,14 @@ export component AppWindow inherits Window {
             cancel => { root.cancel(); }
         }
 
-        // Modal overlays (they own their touch input while up), the big
-        // transient confirmation, and the backlight stand-in on top.
+        QuickMenu { plate: root.plate; }
+        AmbientScreen { dismissed => { root.ambient-dismissed(); } }
+
+        // Ringing always wins over the ambient takeover and quick menu.
         if Device.timer-ringing && !Device.alarm-ringing: TimerRing { }
         if Device.alarm-ringing: AlarmRing { }
         HudLayer { }
         if Device.screen-off: ScreenOff { }
-        // Software backlight until the Pi drives the real one: dims
-        // everything, overlays included, and takes no input.
         if Device.brightness < 0.99: Rectangle {
             background: #000000;
             opacity: (1 - clamp(Device.brightness, 0.05, 1)) * 0.8;

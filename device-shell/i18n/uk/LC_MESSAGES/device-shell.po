@@ -2644,3 +2644,54 @@ msgstr "Натисни ще раз, щоб вийти"
 msgctxt "home"
 msgid "No timers"
 msgstr "Немає таймерів"
+
+# --- quick (the quick menu's player card, sliders and toggles) ---
+msgctxt "quick"
+msgid "Nothing playing"
+msgstr "Нічого не грає"
+
+msgctxt "quick"
+msgid "Play something to fill this card"
+msgstr "Увімкни щось, і картка оживе"
+
+msgctxt "quick"
+msgid "Brightness"
+msgstr "Яскравість"
+
+msgctxt "quick"
+msgid "Volume"
+msgstr "Гучність"
+
+msgctxt "quick"
+msgid "Quiet"
+msgstr "Тиша"
+
+msgctxt "quick"
+msgid "Mic"
+msgstr "Мікрофон"
+
+msgctxt "quick"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+# --- ambient (the idle screen: clock, widgets) ---
+msgctxt "ambient"
+msgid "WEATHER"
+msgstr "ПОГОДА"
+
+msgctxt "ambient"
+msgid "ALARM"
+msgstr "БУДИЛЬНИК"
+
+msgctxt "ambient"
+msgid "TIMER"
+msgstr "ТАЙМЕР"
+
+msgctxt "ambient"
+msgid "in 6 h 12 min"
+msgstr "через 6 год 12 хв"
+
+# --- media (the source app of the now bar, the quick menu's card) ---
+msgctxt "media"
+msgid "Music"
+msgstr "Музика"

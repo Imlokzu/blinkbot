@@ -1,0 +1,89 @@
+// Synced lyrics of our three fictional tracks, for the lyrics screen (14) and
+// the ambient screen. One table for both, so a fix lands in one place; the
+// times are in seconds and the words in `i18n/uk` under "lyrics".
+export global LyricsData {
+    out property <int> lines: 12;
+
+    // Start of line `idx` of track `lid` (1..3), in seconds.
+    public pure function line-time(lid: int, idx: int) -> float {
+        if lid == 2 {
+            // Paper Wing (216 s)
+            return idx == 0 ? 0.0 : idx == 1 ? 18.0 : idx == 2 ? 36.0 : idx == 3 ? 54.0
+                : idx == 4 ? 72.0 : idx == 5 ? 92.0 : idx == 6 ? 112.0 : idx == 7 ? 132.0
+                : idx == 8 ? 152.0 : idx == 9 ? 170.0 : idx == 10 ? 188.0 : 202.0;
+        }
+        if lid == 3 {
+            // Golden Field (244 s)
+            return idx == 0 ? 0.0 : idx == 1 ? 20.0 : idx == 2 ? 40.0 : idx == 3 ? 60.0
+                : idx == 4 ? 82.0 : idx == 5 ? 104.0 : idx == 6 ? 126.0 : idx == 7 ? 148.0
+                : idx == 8 ? 170.0 : idx == 9 ? 190.0 : idx == 10 ? 210.0 : 226.0;
+        }
+        // Night Tram (228 s)
+        return idx == 0 ? 0.0 : idx == 1 ? 16.0 : idx == 2 ? 34.0 : idx == 3 ? 52.0
+            : idx == 4 ? 72.0 : idx == 5 ? 92.0 : idx == 6 ? 112.0 : idx == 7 ? 132.0
+            : idx == 8 ? 154.0 : idx == 9 ? 174.0 : idx == 10 ? 194.0 : 210.0;
+    }
+
+    // The line that is singing at `secs`.
+    public pure function line-for-time(lid: int, secs: float) -> int {
+        return secs >= root.line-time(lid, 11) ? 11
+            : secs >= root.line-time(lid, 10) ? 10
+            : secs >= root.line-time(lid, 9) ? 9
+            : secs >= root.line-time(lid, 8) ? 8
+            : secs >= root.line-time(lid, 7) ? 7
+            : secs >= root.line-time(lid, 6) ? 6
+            : secs >= root.line-time(lid, 5) ? 5
+            : secs >= root.line-time(lid, 4) ? 4
+            : secs >= root.line-time(lid, 3) ? 3
+            : secs >= root.line-time(lid, 2) ? 2
+            : secs >= root.line-time(lid, 1) ? 1
+            : 0;
+    }
+
+    // The words of line `idx`.
+    public pure function text(lid: int, idx: int) -> string {
+        if lid == 2 {
+            // Paper Wing
+            return idx == 0 ? @tr("lyrics" => "Fold a sheet of yesterday in two,")
+                : idx == 1 ? @tr("lyrics" => "smooth the crease along the table,")
+                : idx == 2 ? @tr("lyrics" => "open up the window to the blue,")
+                : idx == 3 ? @tr("lyrics" => "let the evening air be able.")
+                : idx == 4 ? @tr("lyrics" => "Higher than the chimney and the wire,")
+                : idx == 5 ? @tr("lyrics" => "catching pink reflections from the west,")
+                : idx == 6 ? @tr("lyrics" => "small enough to rise above the choir")
+                : idx == 7 ? @tr("lyrics" => "of the swallows going home to rest.")
+                : idx == 8 ? @tr("lyrics" => "Nothing written on its narrow side,")
+                : idx == 9 ? @tr("lyrics" => "only sky and quiet underneath,")
+                : idx == 10 ? @tr("lyrics" => "drifting till the clouds begin to hide")
+                : @tr("lyrics" => "every roof and garden down beneath.");
+        }
+        if lid == 3 {
+            // Golden Field
+            return idx == 0 ? @tr("lyrics" => "Warm wind bends the heavy grain,")
+                : idx == 1 ? @tr("lyrics" => "late sun spills across the quiet hill,")
+                : idx == 2 ? @tr("lyrics" => "dust hangs gold above the lane,")
+                : idx == 3 ? @tr("lyrics" => "evening settles slow and very still.")
+                : idx == 4 ? @tr("lyrics" => "Every stalk remembers summer rain,")
+                : idx == 5 ? @tr("lyrics" => "every shadow reaches toward the east,")
+                : idx == 6 ? @tr("lyrics" => "crickets start their silver refrain,")
+                : idx == 7 ? @tr("lyrics" => "hour of harvest, calmest and the least.")
+                : idx == 8 ? @tr("lyrics" => "Hold this light before it slips away,")
+                : idx == 9 ? @tr("lyrics" => "breathe the cedar smoke beyond the trees,")
+                : idx == 10 ? @tr("lyrics" => "morning brings another busy day,")
+                : @tr("lyrics" => "tonight the field is ours in the breeze.");
+        }
+        // Night Tram
+        return idx == 0 ? @tr("lyrics" => "Rain draws lines along the glass,")
+            : idx == 1 ? @tr("lyrics" => "neon melts into the wet street,")
+            : idx == 2 ? @tr("lyrics" => "last tram hums as shadows pass,")
+            : idx == 3 ? @tr("lyrics" => "counting stops where two paths meet.")
+            : idx == 4 ? @tr("lyrics" => "Amber windows drift into the night,")
+            : idx == 5 ? @tr("lyrics" => "cold hands warm around a paper cup,")
+            : idx == 6 ? @tr("lyrics" => "daytime noise recedes out of sight,")
+            : idx == 7 ? @tr("lyrics" => "only bells and puddles keep the beat.")
+            : idx == 8 ? @tr("lyrics" => "Past the bridge the sky turns grey,")
+            : idx == 9 ? @tr("lyrics" => "wet rails carry sparks into the fog,")
+            : idx == 10 ? @tr("lyrics" => "we step off before the break of day,")
+            : @tr("lyrics" => "leaving fading steps upon the stone.");
+    }
+}

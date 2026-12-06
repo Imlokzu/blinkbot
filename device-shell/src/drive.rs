@@ -24,9 +24,9 @@ use slint::{ComponentHandle, LogicalPosition, Timer, Weak};
 
 use chrono::{Local, Timelike};
 
-use crate::intents;
+use crate::{app, intents};
 use crate::walk::{face_slug, route_slug};
-use crate::{AppWindow, Device, MusicState, Route, SettingsState, Shell, Theme};
+use crate::{AppWindow, Chrome, Device, Media, MusicState, Route, SettingsState, Shell, Theme};
 
 const HELP: &str = "\
 commands (x y in logical px of the 800x480 screen, ms optional):
@@ -42,6 +42,10 @@ commands (x y in logical px of the 800x480 screen, ms optional):
   say \"TEXT\"              speak a local command, e.g. say \"таймер 5 хвилин паста\"
   ring alarm              make an alarm ring now (debug shortcut)
   ring timer [SECS]       start a timer that rings in SECS seconds, default 3
+  media play \"T\" \"A\"      start the demo player on a track
+  media pause|next|prev|stop|seek P   drive that player
+  ambient                 show the idle (ambient) screen now
+  wake                    leave it, as any touch does
   help                    this text
   quit                    close the app
 every command prints one JSON line and (except state/help) saves a PNG";
@@ -61,8 +65,24 @@ enum Step {
     Ring(String, i32),
 }
 
+/// What a `media` line asks the universal player to do.
+enum MediaCmd {
+    Play(String, String),
+    Pause,
+    Next,
+    Previous,
+    Stop,
+    Seek(f32),
+}
+
 enum Cmd {
-    Steps { steps: Vec<Step>, shot: Option<String> },
+    Steps {
+        steps: Vec<Step>,
+        shot: Option<String>,
+    },
+    Media(MediaCmd),
+    /// Show (true) or leave (false) the ambient screen.
+    Ambient(bool),
     State,
     Help,
     Quit,
@@ -83,12 +103,78 @@ fn strip_quotes(s: &str) -> String {
     s.to_owned()
 }
 
+/// Splits `line` into words, keeping a "quoted run" together (a track title
+/// or an artist name may hold spaces).
+fn words(line: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut quoted = false;
+    let mut in_word = false;
+    for c in line.chars() {
+        match c {
+            '"' => {
+                quoted = !quoted;
+                in_word = true;
+            }
+            c if c.is_whitespace() && !quoted => {
+                if in_word {
+                    out.push(std::mem::take(&mut cur));
+                    in_word = false;
+                }
+            }
+            c => {
+                cur.push(c);
+                in_word = true;
+            }
+        }
+    }
+    if in_word {
+        out.push(cur);
+    }
+    out
+}
+
+fn parse_media(rest: &str) -> Result<Cmd, String> {
+    let words = words(rest);
+    let Some(word) = words.first() else {
+        return Err("`media` needs play|pause|next|prev|stop|seek".into());
+    };
+    Ok(Cmd::Media(match word.as_str() {
+        "play" => {
+            let title = words
+                .get(1)
+                .ok_or_else(|| "`media play` needs a title".to_owned())?;
+            let artist = words.get(2).map_or("", String::as_str);
+            MediaCmd::Play(title.clone(), artist.to_owned())
+        }
+        "pause" | "toggle" => MediaCmd::Pause,
+        "next" => MediaCmd::Next,
+        "prev" | "previous" => MediaCmd::Previous,
+        "stop" => MediaCmd::Stop,
+        "seek" => {
+            let p = words
+                .get(1)
+                .and_then(|s| s.parse::<f32>().ok())
+                .ok_or_else(|| "`media seek` needs 0..1".to_owned())?;
+            MediaCmd::Seek(p.clamp(0.0, 1.0))
+        }
+        other => return Err(format!("unknown `media` command `{other}`")),
+    }))
+}
+
 fn parse(line: &str) -> Result<Cmd, String> {
     let mut it = line.split_whitespace();
     let word = it.next().unwrap_or("").to_ascii_lowercase();
+    if word == "media" {
+        return parse_media(line.trim_start_matches(|c: char| !c.is_whitespace()));
+    }
     let nums: Vec<f32> = it.clone().filter_map(|s| s.parse().ok()).collect();
     let need = |n: usize| -> Result<(), String> {
-        if nums.len() < n { Err(format!("`{word}` needs {n} numbers")) } else { Ok(()) }
+        if nums.len() < n {
+            Err(format!("`{word}` needs {n} numbers"))
+        } else {
+            Ok(())
+        }
     };
     let drag = |x0: f32, y0: f32, x1: f32, y1: f32, ms: u64| -> Vec<Step> {
         let n = ((ms / 16).max(4)) as usize;
@@ -111,36 +197,82 @@ fn parse(line: &str) -> Result<Cmd, String> {
         "tap" => {
             need(2)?;
             let (x, y) = (nums[0], nums[1]);
-            Cmd::Steps { steps: with_settle(vec![Step::Press(x, y), Step::Wait(40), Step::Release(x, y)], SETTLE_MS), shot: Some("tap".into()) }
+            Cmd::Steps {
+                steps: with_settle(
+                    vec![Step::Press(x, y), Step::Wait(40), Step::Release(x, y)],
+                    SETTLE_MS,
+                ),
+                shot: Some("tap".into()),
+            }
         }
         "long" => {
             need(2)?;
             let (x, y) = (nums[0], nums[1]);
-            Cmd::Steps { steps: with_settle(vec![Step::Press(x, y), Step::Wait(ms(2, 700)), Step::Release(x, y)], SETTLE_MS), shot: Some("long".into()) }
+            Cmd::Steps {
+                steps: with_settle(
+                    vec![
+                        Step::Press(x, y),
+                        Step::Wait(ms(2, 700)),
+                        Step::Release(x, y),
+                    ],
+                    SETTLE_MS,
+                ),
+                shot: Some("long".into()),
+            }
         }
         "swipe" => {
             need(4)?;
-            Cmd::Steps { steps: with_settle(drag(nums[0], nums[1], nums[2], nums[3], ms(4, 220)), 700), shot: Some("swipe".into()) }
+            Cmd::Steps {
+                steps: with_settle(drag(nums[0], nums[1], nums[2], nums[3], ms(4, 220)), 700),
+                shot: Some("swipe".into()),
+            }
         }
-        "back" => Cmd::Steps { steps: with_settle(drag(4.0, 240.0, 420.0, 240.0, 220), 700), shot: Some("back".into()) },
-        "rail" => Cmd::Steps { steps: with_settle(drag(797.0, 240.0, 560.0, 240.0, 220), 700), shot: Some("rail".into()) },
+        "back" => Cmd::Steps {
+            steps: with_settle(drag(4.0, 240.0, 420.0, 240.0, 220), 700),
+            shot: Some("back".into()),
+        },
+        "rail" => Cmd::Steps {
+            steps: with_settle(drag(797.0, 240.0, 560.0, 240.0, 220), 700),
+            shot: Some("rail".into()),
+        },
         "wait" => {
             need(1)?;
-            Cmd::Steps { steps: vec![Step::Wait(ms(0, 0))], shot: Some("wait".into()) }
+            Cmd::Steps {
+                steps: vec![Step::Wait(ms(0, 0))],
+                shot: Some("wait".into()),
+            }
         }
         "shot" => {
             let name = line.split_whitespace().nth(1).unwrap_or("shot");
-            let clean: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
-            Cmd::Steps { steps: vec![], shot: Some(clean) }
+            let clean: String = name
+                .chars()
+                .map(|c| {
+                    if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                        c
+                    } else {
+                        '_'
+                    }
+                })
+                .collect();
+            Cmd::Steps {
+                steps: vec![],
+                shot: Some(clean),
+            }
         }
         "go" => {
-            let slug = line.split_whitespace().nth(1).ok_or("`go` needs a route slug")?;
+            let slug = line
+                .split_whitespace()
+                .nth(1)
+                .ok_or("`go` needs a route slug")?;
             let route = crate::walk::all_pushed_routes()
                 .iter()
                 .copied()
                 .find(|r| route_slug(*r) == slug)
                 .ok_or_else(|| format!("unknown route `{slug}`"))?;
-            Cmd::Steps { steps: vec![Step::Navigate(route), Step::Wait(700)], shot: Some(format!("go-{slug}")) }
+            Cmd::Steps {
+                steps: vec![Step::Navigate(route), Step::Wait(700)],
+                shot: Some(format!("go-{slug}")),
+            }
         }
         "say" => {
             // Everything after the word, one pair of quotes removed.
@@ -166,6 +298,8 @@ fn parse(line: &str) -> Result<Cmd, String> {
                 shot: Some(format!("ring-{what}")),
             }
         }
+        "ambient" => Cmd::Ambient(true),
+        "wake" => Cmd::Ambient(false),
         "state" => Cmd::State,
         "help" | "?" => Cmd::Help,
         "quit" | "exit" => Cmd::Quit,
@@ -175,12 +309,14 @@ fn parse(line: &str) -> Result<Cmd, String> {
 }
 
 fn esc(s: &str) -> String {
-    s.chars().flat_map(|c| match c {
-        '"' => vec!['\\', '"'],
-        '\\' => vec!['\\', '\\'],
-        '\n' => vec!['\\', 'n'],
-        c => vec![c],
-    }).collect()
+    s.chars()
+        .flat_map(|c| match c {
+            '"' => vec!['\\', '"'],
+            '\\' => vec!['\\', '\\'],
+            '\n' => vec!['\\', 'n'],
+            c => vec![c],
+        })
+        .collect()
 }
 
 /// What a tester needs to know about where they are, as JSON fields.
@@ -198,22 +334,41 @@ fn state_fields(ui: &AppWindow) -> String {
     };
     let set = ui.global::<SettingsState<'_>>();
     let music = ui.global::<MusicState<'_>>();
+    let chrome = ui.global::<Chrome<'_>>();
+    let media = ui.global::<Media<'_>>();
     format!(
-        "\"route\":\"{}\",\"page\":\"{page}\",\"face\":\"{}\",\"push_x\":{push_x:.0},\"page_x\":{page_x:.0},\"dark\":{},\"quiet\":{},\"mic_on\":{},\"playing\":{},\"track\":\"{}\"",
-        if route == Route::None { "none" } else { route_slug(route) },
+        "\"route\":\"{}\",\"page\":\"{page}\",\"face\":\"{}\",\"push_x\":{push_x:.0},\"page_x\":{page_x:.0},\"dark\":{},\"quiet\":{},\"mic_on\":{},\"playing\":{},\"track\":\"{}\",\"bright\":{:.2},\"vol\":{:.2},\"quick\":{},\"ambient\":{},\"now\":{},\"media_playing\":{},\"media\":\"{}\",\"source\":\"{}\",\"pos\":{:.1},\"out\":{}",
+        if route == Route::None {
+            "none"
+        } else {
+            route_slug(route)
+        },
         face_slug(shell.get_face_state()),
         ui.global::<Theme<'_>>().get_dark(),
         set.get_dnd_on(),
         set.get_mic_on(),
         music.get_playing(),
         esc(&music.get_track_title()),
+        set.get_brightness(),
+        set.get_volume(),
+        chrome.get_quick_open(),
+        chrome.get_ambient(),
+        media.get_present(),
+        media.get_playing(),
+        esc(&media.get_title()),
+        esc(&media.get_app()),
+        media.get_position(),
+        set.get_output_idx(),
     )
 }
 
 /// Saves the screen at logical size (800x480), so a pixel in the PNG is the
 /// coordinate to tap. HiDPI snapshots are box-filtered down.
 fn save_logical_png(ui: &AppWindow, path: &std::path::Path) -> Result<(), String> {
-    let buf = ui.window().take_snapshot().map_err(|e| format!("take_snapshot failed: {e}"))?;
+    let buf = ui
+        .window()
+        .take_snapshot()
+        .map_err(|e| format!("take_snapshot failed: {e}"))?;
     let (w, h) = (buf.width() as usize, buf.height() as usize);
     let src = buf.as_bytes();
     let k = (w / 800).max(1);
@@ -232,11 +387,14 @@ fn save_logical_png(ui: &AppWindow, path: &std::path::Path) -> Result<(), String
             }
         }
     }
-    let file = std::fs::File::create(path).map_err(|e| format!("failed to create {}: {e}", path.display()))?;
+    let file = std::fs::File::create(path)
+        .map_err(|e| format!("failed to create {}: {e}", path.display()))?;
     let mut enc = png::Encoder::new(std::io::BufWriter::new(file), ow as u32, oh as u32);
     enc.set_color(png::ColorType::Rgba);
     enc.set_depth(png::BitDepth::Eight);
-    enc.write_header().and_then(|mut wr| wr.write_image_data(&out)).map_err(|e| format!("PNG write failed: {e}"))
+    enc.write_header()
+        .and_then(|mut wr| wr.write_image_data(&out))
+        .map_err(|e| format!("PNG write failed: {e}"))
 }
 
 fn run_steps(
@@ -249,10 +407,18 @@ fn run_steps(
     while let Some(step) = steps.pop_front() {
         let w = ui.window();
         match step {
-            Step::Press(x, y) => w.dispatch_event(WindowEvent::PointerPressed { position: LogicalPosition::new(x, y), button: PointerEventButton::Left }),
-            Step::Move(x, y) => w.dispatch_event(WindowEvent::PointerMoved { position: LogicalPosition::new(x, y) }),
+            Step::Press(x, y) => w.dispatch_event(WindowEvent::PointerPressed {
+                position: LogicalPosition::new(x, y),
+                button: PointerEventButton::Left,
+            }),
+            Step::Move(x, y) => w.dispatch_event(WindowEvent::PointerMoved {
+                position: LogicalPosition::new(x, y),
+            }),
             Step::Release(x, y) => {
-                w.dispatch_event(WindowEvent::PointerReleased { position: LogicalPosition::new(x, y), button: PointerEventButton::Left });
+                w.dispatch_event(WindowEvent::PointerReleased {
+                    position: LogicalPosition::new(x, y),
+                    button: PointerEventButton::Left,
+                });
                 w.dispatch_event(WindowEvent::PointerExited);
             }
             Step::Navigate(r) => ui.invoke_navigate(r),
@@ -278,12 +444,17 @@ fn run_steps(
 
 /// Spawns the stdin reader. The app keeps running until `quit` or EOF.
 pub fn start(ui: &AppWindow, out_dir: PathBuf) -> Result<(), String> {
-    std::fs::create_dir_all(&out_dir).map_err(|e| format!("failed to create {}: {e}", out_dir.display()))?;
+    std::fs::create_dir_all(&out_dir)
+        .map_err(|e| format!("failed to create {}: {e}", out_dir.display()))?;
     let ui_weak = ui.as_weak();
     std::thread::spawn(move || {
         let stdin = std::io::stdin();
         let mut out = std::io::stdout();
-        let _ = writeln!(out, "{{\"ready\":true,\"screen\":[800,480],\"out\":\"{}\",\"hint\":\"type help\"}}", esc(&out_dir.display().to_string()));
+        let _ = writeln!(
+            out,
+            "{{\"ready\":true,\"screen\":[800,480],\"out\":\"{}\",\"hint\":\"type help\"}}",
+            esc(&out_dir.display().to_string())
+        );
         let _ = out.flush();
         let mut n = 0usize;
         for line in stdin.lock().lines() {
@@ -294,8 +465,15 @@ pub fn start(ui: &AppWindow, out_dir: PathBuf) -> Result<(), String> {
             }
             n += 1;
             let reply = match parse(&line) {
-                Err(e) => format!("{{\"n\":{n},\"cmd\":\"{}\",\"ok\":false,\"error\":\"{}\"}}", esc(&line), esc(&e)),
-                Ok(Cmd::Help) => format!("{{\"n\":{n},\"cmd\":\"help\",\"ok\":true,\"help\":\"{}\"}}", esc(HELP)),
+                Err(e) => format!(
+                    "{{\"n\":{n},\"cmd\":\"{}\",\"ok\":false,\"error\":\"{}\"}}",
+                    esc(&line),
+                    esc(&e)
+                ),
+                Ok(Cmd::Help) => format!(
+                    "{{\"n\":{n},\"cmd\":\"help\",\"ok\":true,\"help\":\"{}\"}}",
+                    esc(HELP)
+                ),
                 Ok(Cmd::Quit) => {
                     let _ = slint::quit_event_loop();
                     break;
@@ -305,8 +483,43 @@ pub fn start(ui: &AppWindow, out_dir: PathBuf) -> Result<(), String> {
                     let dir = out_dir.clone();
                     let cmd_text = esc(&line);
                     let posted = ui_weak.upgrade_in_event_loop(move |ui| {
+                        // A media line drives the player first, then the
+                        // screenshot catches what the UI made of it. The
+                        // callbacks are the ones the screens use, so the
+                        // drive takes exactly the user's path.
+                        match &cmd {
+                            Cmd::Media(action) => {
+                                let media = ui.global::<Media<'_>>();
+                                match action {
+                                    MediaCmd::Play(title, artist) => media.invoke_demo_play(
+                                        title.as_str().into(),
+                                        artist.as_str().into(),
+                                    ),
+                                    MediaCmd::Pause => media.invoke_play_pause(),
+                                    MediaCmd::Next => media.invoke_next(),
+                                    MediaCmd::Previous => media.invoke_previous(),
+                                    MediaCmd::Stop => media.invoke_session_stop(),
+                                    MediaCmd::Seek(p) => media.invoke_seek(*p),
+                                }
+                            }
+                            Cmd::Ambient(show) => {
+                                if *show {
+                                    app::show_ambient(&ui);
+                                } else {
+                                    ui.invoke_ambient_dismissed();
+                                }
+                            }
+                            _ => {}
+                        }
                         let (steps, shot) = match cmd {
                             Cmd::Steps { steps, shot } => (steps, shot),
+                            Cmd::Media(_) => (vec![Step::Wait(SETTLE_MS)], Some("media".to_owned())),
+                            Cmd::Ambient(true) => {
+                                (vec![Step::Wait(SETTLE_MS)], Some("ambient".to_owned()))
+                            }
+                            Cmd::Ambient(false) => {
+                                (vec![Step::Wait(SETTLE_MS)], Some("wake".to_owned()))
+                            }
                             _ => (vec![], None),
                         };
                         let weak = ui.as_weak();
@@ -328,15 +541,23 @@ pub fn start(ui: &AppWindow, out_dir: PathBuf) -> Result<(), String> {
                         }));
                     });
                     match posted {
-                        Ok(()) => rx.recv_timeout(Duration::from_secs(30)).unwrap_or_else(|_| format!("{{\"n\":{n},\"ok\":false,\"error\":\"timed out\"}}")),
-                        Err(e) => format!("{{\"n\":{n},\"ok\":false,\"error\":\"event loop gone: {e}\"}}"),
+                        Ok(()) => rx
+                            .recv_timeout(Duration::from_secs(30))
+                            .unwrap_or_else(|_| {
+                                format!("{{\"n\":{n},\"ok\":false,\"error\":\"timed out\"}}")
+                            }),
+                        Err(e) => {
+                            format!("{{\"n\":{n},\"ok\":false,\"error\":\"event loop gone: {e}\"}}")
+                        }
                     }
                 }
             };
             let _ = writeln!(out, "{reply}");
             let _ = out.flush();
         }
-        let _ = slint::invoke_from_event_loop(|| { let _ = slint::quit_event_loop(); });
+        let _ = slint::invoke_from_event_loop(|| {
+            let _ = slint::quit_event_loop();
+        });
     });
     Ok(())
 }

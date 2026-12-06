@@ -1,0 +1,196 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { Route } from "../routes.slint";
+import { Navigator } from "../shell.slint";
+import { GlassPanel } from "../glass.slint";
+import { Media } from "../media.slint";
+import { MediaCover } from "music/media-cover.slint";
+import { MusicIcon, MusicIconKind } from "music/icon.slint";
+
+// The Now Bar: a 56 px glass pill 40 px in from each edge and 20 px off the
+// bottom, on every screen that has no music card of its own (Video, Apps,
+// Settings, a list). Home is *not* one of them: there the launcher's Now
+// playing widget is the bar (same cover, same title and artist, the source
+// app's mark and the same play/pause), so the device never shows two
+// transports that can disagree.
+//
+// Cover, title and artist, a hairline progress along the bottom and one
+// play/pause disc. Tap opens the player, a sideways swipe goes to the next or
+// the previous track, and a tap on the disc plays or pauses where you are.
+//
+// It is placed inside the pushed sheet, *outside* the router's fit scale, so
+// it keeps the 40 px margin beside the always-open dock at any zoom. Coming
+// and going it rises 8 px and fades (240 ms `standard`), and while the quick
+// menu opens it leaves the stage to that sheet's own player card, which lands
+// in its place with the same cover: the shared-element feel.
+export component NowBar inherits Rectangle {
+    // Shown on this screen: AppWindow decides (something is loaded, a pushed
+    // screen that is not a player, no quick menu, no ambient takeover).
+    in property <bool> on: false;
+    in property <image> plate;
+
+    x: 40px;
+    y: root.shown ? 404px : 412px;
+    width: Theme.content-w - 80px;
+    height: 56px;
+    background: transparent;
+
+    property <bool> shown: root.on && Media.present;
+    visible: self.opacity > 0.01;
+    opacity: root.shown ? 1.0 : 0.0;
+
+    animate y {
+        duration: Motion.standard;
+        easing: Motion.ease-standard;
+    }
+    animate opacity {
+        duration: root.shown ? Motion.standard : Motion.snappy;
+        easing: Motion.ease-snappy;
+    }
+
+    // Finger travel on the pill, px; the text follows it a little.
+    property <length> swipe: 0px;
+    property <bool> dragging: false;
+
+    animate swipe {
+        duration: root.dragging ? 0ms : Motion.snappy;
+        easing: Motion.ease-snappy;
+    }
+
+    // Fixed size, so the shadow is cached once and reused while the pill
+    // travels (MOTION-PASS §3).
+    GlassPanel {
+        width: root.width;
+        height: 56px;
+        radius: 28px;
+        depth: true;
+        plate: root.plate;
+    }
+
+    MediaCover {
+        x: 8px + root.swipe * 0.5;
+        y: 8px;
+        width: 40px;
+        height: 40px;
+        radius: 14px;
+        cover-id: Media.cover-id;
+        has-art: Media.has-art;
+        art: Media.art;
+    }
+
+    Text {
+        x: 60px + root.swipe * 0.5;
+        y: 7px;
+        width: root.width - 124px;
+        text: Media.title;
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: -0.2px;
+        color: Theme.fg;
+        overflow: elide;
+    }
+
+    Text {
+        x: 60px + root.swipe * 0.5;
+        y: 27px;
+        width: root.width - 132px;
+        text: Media.artist;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 400;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+
+    // Hairline progress along the bottom of the glass: one 1 s linear step per
+    // poll, so it reads as a continuous line.
+    Rectangle {
+        x: 14px;
+        y: 51px;
+        width: root.width - 28px;
+        height: 2px;
+        border-radius: 1px;
+        background: Theme.fg.with-alpha(0.16);
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            height: 100%;
+            width: parent.width * Media.progress;
+            border-radius: 1px;
+            background: Theme.fg;
+            animate width {
+                duration: Media.playing && !Motion.reduced-motion ? 1s : 0ms;
+                easing: linear;
+            }
+        }
+    }
+
+    // Play / pause disc: 36 px drawn, a 56 px target with the pill's own
+    // surface below it.
+    disc := Rectangle {
+        x: root.width - 46px;
+        y: 10px;
+        width: 36px;
+        height: 36px;
+        border-radius: 18px;
+        background: Theme.solid;
+
+        MusicIcon {
+            x: (parent.width - self.width) / 2 + (Media.playing ? 0px : 1px);
+            y: (parent.height - self.height) / 2;
+            width: 16px;
+            height: 16px;
+            kind: Media.playing ? MusicIconKind.pause : MusicIconKind.play;
+            color: Theme.on-solid;
+        }
+    }
+
+    // The pill's own surface: a tap opens the player, a sideways drag goes to
+    // the next or the previous track.
+    touch := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: 56px;
+
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                root.dragging = false;
+                root.swipe = 0px;
+            } else if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                root.dragging = false;
+                if e.kind == PointerEventKind.up {
+                    if root.swipe <= -24px {
+                        Media.next();
+                    } else if root.swipe >= 24px {
+                        Media.previous();
+                    } else if root.swipe == 0px {
+                        Navigator.go(Route.now_playing);
+                    }
+                }
+                root.swipe = 0px;
+            }
+        }
+
+        moved => {
+            let dx = self.mouse-x - self.pressed-x;
+            if dx > 8px || dx < -8px {
+                root.dragging = true;
+                root.swipe = clamp(dx, -48px, 48px);
+            }
+        }
+    }
+
+    // The disc takes its own tap: it is above the pill's surface.
+    TouchArea {
+        x: root.width - 54px;
+        y: 0px;
+        width: 54px;
+        height: 56px;
+        clicked => {
+            Media.play-pause();
+        }
+    }
+}

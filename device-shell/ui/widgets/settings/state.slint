@@ -1,3 +1,5 @@
+import { Device } from "../../device.slint";
+
 // Shared interactive sample state across all eight settings sections so
 // changes persist while switching sections or reopening a settings route.
 export global SettingsState {
@@ -18,8 +20,19 @@ export global SettingsState {
     // Display
     in-out property <int> theme-mode: 0;        // 0=Auto, 1=Light, 2=Dark
     in-out property <bool> auto-brightness: true;
+    // The panel's brightness, 0.05..1. One value for the Controls screen
+    // and the quick menu's slider.
+    in-out property <float> brightness <=> Device.brightness;
     in-out property <bool> night-clock: true;
     in-out property <int> backdrop-idx: 0;      // 0=Mountains, 1=Mist, 2=Minimal
+
+    // The audio output the device plays through, named for the quick menu's
+    // player card and the Sound settings ("Bluetooth" is the headphones).
+    public pure function output-name(idx: int) -> string {
+        return idx == 1 ? @tr("settings-sound" => "Bluetooth")
+            : idx == 2 ? @tr("settings-sound" => "USB-C DAC")
+            : @tr("settings-sound" => "Bot speaker");
+    }
 
     // Voice
     in-out property <int> wake-idx: 0;          // 0="Blink", 1="Hey, bot", 2=Button only

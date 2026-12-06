@@ -2,10 +2,18 @@ import { Theme } from "../theme.slint";
 import { GlassPanel } from "../glass.slint";
 import { MusicIcon, MusicIconKind } from "music/icon.slint";
 import { MusicArt } from "music/art.slint";
-import { MusicState } from "music/state.slint";
+import { Media } from "../media.slint";
+import { AppLogos, AppMark } from "music/app-logo.slint";
 
 // Home widget: now playing (288x114 at x=40, y=330).
-// Keeps the exact public property contract expected by screens/home.slint.
+//
+// This card *is* the Now Bar on Home. The window draws no pill here, so the
+// device never shows two transports for one track (a reviewer's first shot had
+// a ▶ on the card and a ⏸ on a bar 4 px under it). It carries what the bar
+// carries: the real cover, the title and the artist, the source app's mark
+// (any player, not only our own Music), the progress and the same
+// play/pause, and it goes through `Media`, the merged "now playing" of the
+// device, so our own app and an MPRIS player look alike here.
 export component NowPlayingWidget inherits GlassPanel {
     in property <string> title;
     in property <string> artist;
@@ -38,7 +46,7 @@ export component NowPlayingWidget inherits GlassPanel {
                 radius: 18px;
                 depth: false;
                 crossfade: true;
-                cover-id: MusicState.cover-id;
+                cover-id: Media.cover-id;
             }
 
             Rectangle {
@@ -71,8 +79,23 @@ export component NowPlayingWidget inherits GlassPanel {
         overflow: elide;
     }
 
+    // Which player owns the track: its mark on the cover's corner (the
+    // badge a music app puts there) and its name in sentence case at the
+    // card's bottom, where the whole 112 px fits "YouTube Music" (our Music
+    // app's own name is translated, a service's own name is not).
     Rectangle {
-        x: root.compact ? 14px : 112px; y: root.compact ? 98px : 86px;
+        x: root.compact ? 48px : 68px;
+        y: root.compact ? 48px : 73px;
+        width: 20px; height: 20px;
+        border-radius: 10px;
+        background: Theme.dark ? #0b0c0e : #f7f6f2;
+        border-width: 1px;
+        border-color: Theme.fg.with-alpha(0.12);
+        visible: AppLogos.has(Media.app);
+        AppMark { x: 2px; y: 2px; size: 16px; app: Media.app; }
+    }
+    Rectangle {
+        x: root.compact ? 14px : 112px; y: root.compact ? 98px : 72px;
         width: root.compact ? root.width - 28px : root.width - 192px; height: 4px;
         border-radius: 2px;
         background: Theme.fg-faint;
@@ -85,7 +108,19 @@ export component NowPlayingWidget inherits GlassPanel {
         }
     }
 
-    // Play disc: flat solid circle with optically centered filled play triangle.
+    Text {
+        visible: !root.compact;
+        x: 112px;
+        y: 82px;
+        width: 112px;
+        text: Media.app-label();
+        font-family: "Inter"; font-size: 15px; font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+
+    // Play disc: flat solid circle with optically centered filled play
+    // triangle, the one transport of the screen.
     Rectangle {
         x: root.width - (root.compact ? 58px : 64px); y: root.compact ? 18px : 64px;
         width: root.compact ? 44px : 48px; height: self.width;
@@ -96,12 +131,12 @@ export component NowPlayingWidget inherits GlassPanel {
         background: Theme.solid;
 
         MusicIcon {
-            x: (parent.width - self.width) / 2;
+            x: (parent.width - self.width) / 2 + (Media.playing ? 0px : 1px);
             y: (parent.height - self.height) / 2;
             width: 20px;
             height: 20px;
             // The disc shows what a tap would do, like every other player.
-            kind: MusicState.playing ? MusicIconKind.pause : MusicIconKind.play;
+            kind: Media.playing ? MusicIconKind.pause : MusicIconKind.play;
             color: Theme.on-solid;
         }
     }

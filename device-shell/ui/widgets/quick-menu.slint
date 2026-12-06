@@ -1,0 +1,688 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { Chrome } from "../chrome.slint";
+import { Media } from "../media.slint";
+import { GlassPanel } from "../glass.slint";
+import { Icon, IconKind } from "../icon.slint";
+import { MusicIcon, MusicIconKind } from "music/icon.slint";
+import { MediaCover } from "music/media-cover.slint";
+import { AppLogos, AppMark } from "music/app-logo.slint";
+import { SettingsState } from "settings/state.slint";
+
+// Lucide paths the shade needs and `ui/icon.slint` does not have (the same
+// 24 px grid and 1.9 px stroke as the rest of the chrome).
+component ShadeIcon inherits Path {
+    in property <string> name;
+    in property <color> color: Theme.fg;
+    in property <length> weight: 1.9px;
+    width: 24px;
+    height: 24px;
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.color;
+    stroke-width: root.weight;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: root.name == "sun"
+            ? "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41"
+        : root.name == "moon" ? "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"
+        : "M11 5L6 9H2v6h4l5 4V5z M15.54 8.46a5 5 0 0 1 0 7.07 M19.07 4.93a10 10 0 0 1 0 14.14";
+}
+
+// A round transport button. The primary one is a solid disc (one per sheet):
+// liquid metal is for the clock, the eyes and one hero action per screen, and
+// this sheet is a utility surface, not the Now playing screen.
+component ShadeDisc inherits Rectangle {
+    in property <MusicIconKind> icon: MusicIconKind.play;
+    in property <length> icon-size: 20px;
+    callback clicked();
+
+    border-radius: self.width / 2;
+    background: Theme.fg.with-alpha(0.10);
+    // Press feedback (MOTION micro): the surface takes the press directly.
+    transform-scale: touch.pressed && !Motion.reduced-motion ? 0.94 : 1.0;
+    animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+    MusicIcon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.icon-size;
+        height: root.icon-size;
+        kind: root.icon;
+        color: Theme.fg;
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+// The primary disc: a solid white circle with black ink in dark mode (the
+// reverse in light), the one hero control of the sheet.
+component ShadePrimaryDisc inherits Rectangle {
+    in property <MusicIconKind> icon: MusicIconKind.play;
+    in property <length> icon-size: 24px;
+    callback clicked();
+
+    border-radius: self.width / 2;
+    background: Theme.solid;
+    // Press feedback (MOTION micro): the surface takes the press directly.
+    transform-scale: touch.pressed && !Motion.reduced-motion ? 0.94 : 1.0;
+    animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+    MusicIcon {
+        x: (parent.width - self.width) / 2 + (root.icon == MusicIconKind.play ? 1px : 0px);
+        y: (parent.height - self.height) / 2;
+        width: root.icon-size;
+        height: root.icon-size;
+        kind: root.icon;
+        color: Theme.on-solid;
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+// Brightness or volume: a 64 px row that follows the finger 1:1 and settles
+// with `snappy` when let go (140 ms, MOTION §4 sliders).
+component ShadeSlider inherits Rectangle {
+    in property <string> icon-name: "sun";
+    in property <string> label;
+    in property <float> value: 0;
+    callback moved(float);
+
+    width: 744px;
+    height: 64px;
+
+    property <float> clamped: clamp(root.value, 0.0, 1.0);
+    property <bool> dragging: false;
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 20px;
+        background: Theme.dark ? #ffffff12 : #0b0b0c10;
+        border-width: 1px;
+        border-color: Theme.fg.with-alpha(0.06);
+    }
+
+    ShadeIcon {
+        x: 20px;
+        y: 21px;
+        width: 22px;
+        height: 22px;
+        name: root.icon-name;
+        color: Theme.fg-muted;
+    }
+
+    Text {
+        x: 56px;
+        y: 11px;
+        width: 300px;
+        text: root.label;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+
+    Text {
+        x: 580px;
+        y: 11px;
+        width: 144px;
+        horizontal-alignment: right;
+        text: round(root.clamped * 100) + "%";
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg;
+    }
+
+    Rectangle {
+        x: 56px;
+        y: 38px;
+        width: 668px;
+        height: 8px;
+        border-radius: 4px;
+        background: Theme.fg.with-alpha(0.15);
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            height: 100%;
+            width: parent.width * root.clamped;
+            border-radius: 4px;
+            background: Theme.solid;
+            animate width {
+                duration: root.dragging ? 0ms : Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+        }
+    }
+
+    Rectangle {
+        x: 56px + 668px * root.clamped - 11px;
+        y: 36px;
+        width: 22px;
+        height: 22px;
+        border-radius: 11px;
+        background: Theme.solid;
+        drop-shadow-color: Theme.shadow;
+        drop-shadow-blur: 6px;
+        drop-shadow-offset-y: 2px;
+        animate x {
+            duration: root.dragging ? 0ms : Motion.snappy;
+            easing: Motion.ease-snappy;
+        }
+    }
+
+    // The whole row is the target (64 px tall): a tap jumps, a drag tracks.
+    touch := TouchArea {
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                root.dragging = false;
+            } else if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                root.dragging = false;
+            }
+        }
+        moved => {
+            if self.pressed {
+                root.dragging = true;
+                root.moved(clamp((self.mouse-x - 56px) / 668px, 0.0, 1.0));
+            }
+        }
+        clicked => {
+            root.moved(clamp((self.mouse-x - 56px) / 668px, 0.0, 1.0));
+        }
+    }
+}
+
+// Quiet, Mic and Wi-Fi: a 240x84 tile, and the exception is the one
+// highlighted. What is normally on (Mic, Wi-Fi) stays a quiet glass tile, and
+// the off one fills with `Theme.solid` (white with black ink in dark mode,
+// the reverse in light), exactly like `dark-05-controls.webp`, where the
+// Wi-Fi tile is white and the others are glass. Liquid metal is for the
+// clock, the eyes and one hero action per screen, never for two tiles that
+// are on almost always.
+component ShadeToggle inherits Rectangle {
+    in property <bool> highlighted: false;
+    in property <string> label;
+    in property <string> icon-name;
+    callback toggled();
+
+    width: 240px;
+    height: 84px;
+
+    property <color> fg-col: root.highlighted ? Theme.on-solid : Theme.fg;
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 24px;
+        background: Theme.dark ? #ffffff12 : #0b0b0c10;
+        border-width: 1px;
+        border-color: Theme.fg.with-alpha(0.06);
+
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            border-radius: 24px;
+            background: Theme.solid;
+            opacity: root.highlighted ? 1.0 : 0.0;
+            visible: self.opacity > 0.01;
+            animate opacity {
+                duration: Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+        }
+    }
+
+    if root.icon-name == "wifi": Icon {
+        x: 18px;
+        y: 16px;
+        kind: IconKind.wifi;
+        color: root.fg-col;
+        weight: 2px;
+    }
+    if root.icon-name == "mic": MusicIcon {
+        x: 18px;
+        y: 16px;
+        width: 24px;
+        height: 24px;
+        kind: MusicIconKind.mic;
+        color: root.fg-col;
+        weight: 2px;
+    }
+    if root.icon-name == "moon": ShadeIcon {
+        x: 18px;
+        y: 16px;
+        width: 24px;
+        height: 24px;
+        name: "moon";
+        color: root.fg-col;
+        weight: 2px;
+    }
+
+    Text {
+        x: 18px;
+        y: 48px;
+        width: 204px;
+        text: root.label;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 600;
+        color: root.fg-col;
+        overflow: elide;
+    }
+
+    touch := TouchArea {
+        clicked => { root.toggled(); }
+    }
+}
+
+// The quick menu: a pull from the top edge (30 px) brings down a glass
+// sheet that follows the finger and settles with a spring. On it: the player
+// card (cover, source app, title, artist, scrubbable progress, prev/play/next,
+// output), brightness and volume sliders that track the finger, and Quiet,
+// Mic and Wi-Fi. A tap on the dimmed area or a drag up closes it.
+//
+// No clock: the sheet is a utility surface, and a 30 px number in a corner
+// read as a leftover (the status bar and the dock already show the time).
+// Without it the four groups share the 456 px with the 24 px inset they are
+// drawn to, instead of a fifth band crammed under them.
+//
+// The sheet is entirely in Slint, like the rail: it sits above the window's
+// gesture surface, so its own surfaces take the finger (the panel drags, the
+// sliders track, the card scrubs) and nothing of the canvas behind it moves.
+export component QuickMenu inherits Rectangle {
+    in property <image> plate;
+
+    width: Theme.design-w;
+    height: Theme.design-h;
+    background: transparent;
+
+    // 0 = off the top edge, 1 = open. Follows the finger while dragging
+    // (`dragging` makes the duration 0) and settles in 240 ms standard.
+    property <float> pos: 0;
+    property <bool> dragging: false;
+
+    property <bool> shown: root.pos > 0.002 || root.dragging;
+    property <bool> open: root.pos > 0.5;
+    // Contents arrive once the sheet is past halfway; each group is later
+    // than the one above it (35 ms apart, MOTION-PASS §2).
+    property <float> arrive: clamp((root.pos - 0.5) / 0.5, 0.0, 1.0);
+
+    // Window y of the finger at the press, for the 1:1 sheet drag.
+    property <length> press-y: 0px;
+    property <float> start-pos: 0;
+
+    animate pos {
+        duration: root.dragging ? 0ms : Motion.standard;
+        easing: Motion.ease-standard;
+    }
+
+    // Groups arrive one after another: the card first, the clock last, each
+    // 35 ms behind the one above it (MOTION-PASS §2), in 240 ms.
+    pure function fade(order: int) -> float {
+        return clamp((root.arrive - order * 0.19) / 0.62, 0.0, 1.0);
+    }
+
+    // Settle after the finger: past 35 % of the travel opens, anything
+    // less goes back (`Standard` 240 ms).
+    function settle() {
+        root.pos = root.pos > 0.35 ? 1.0 : 0.0;
+        Chrome.quick-open = root.pos > 0.5;
+    }
+
+    function close() {
+        root.pos = 0;
+        Chrome.quick-open = false;
+    }
+
+    // ---- open: the dimmed canvas, tapped or swiped away -----------------
+    if root.shown: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #000000;
+        opacity: 0.55 * root.pos;
+
+        TouchArea {
+            clicked => { root.close(); }
+        }
+    }
+
+    // ---- the sheet ---------------------------------------------------
+    sheet := Rectangle {
+        x: 12px;
+        // Closed it is off the top edge; open it leaves 24 px of dimmed
+        // canvas, where a tap closes it again.
+        y: -456px + 480px * root.pos;
+        width: 776px;
+        height: 456px;
+        visible: root.shown;
+
+        GlassPanel {
+            width: 776px;
+            height: 456px;
+            radius: 34px;
+            depth: true;
+            plate: root.plate;
+        }
+
+        // Grabber.
+        Rectangle {
+            x: 366px;
+            y: 10px;
+            width: 44px;
+            height: 4px;
+            border-radius: 2px;
+            background: Theme.fg.with-alpha(0.3);
+        }
+
+        // The sheet's own surface: taps land here and do nothing, a drag
+        // up follows the finger and closes. Window coordinates (the sheet
+        // moves under the finger, so element coordinates would fight it).
+        body := TouchArea {
+            x: 0px;
+            y: 0px;
+            width: 776px;
+            height: 456px;
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down {
+                    root.press-y = self.mouse-y + self.absolute-position.y;
+                    root.start-pos = root.pos;
+                    root.dragging = true;
+                } else if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                    if root.dragging {
+                        root.dragging = false;
+                        root.settle();
+                    }
+                }
+            }
+            moved => {
+                let y = self.mouse-y + self.absolute-position.y;
+                let up = root.press-y - y;
+                if up > 8px {
+                    root.pos = clamp(root.start-pos - up / 480px, 0.0, 1.0);
+                }
+            }
+        }
+
+        // ---- player card ---------------------------------------------
+        card := Rectangle {
+            x: 16px;
+            y: 24px;
+            width: 744px;
+            height: 148px;
+            opacity: root.fade(0);
+
+            GlassPanel {
+                width: 744px;
+                height: 150px;
+                radius: 28px;
+                depth: false;
+                plate: root.plate;
+            }
+
+            MediaCover {
+                x: 16px;
+                y: 26px;
+                width: 92px;
+                height: 92px;
+                radius: 22px;
+                cover-id: Media.cover-id;
+                has-art: Media.has-art;
+                art: Media.art;
+                // It grows out of the Now Bar's 34 px thumbnail, so the two
+                // read as one element that moved up (shared element).
+                transform-scale: Motion.reduced-motion ? 1.0 : 0.62 + 0.38 * root.arrive;
+            }
+
+            Text {
+                x: 124px;
+                y: 20px;
+                width: 340px;
+                text: Media.present ? Media.title : @tr("quick" => "Nothing playing");
+                font-family: "Inter";
+                font-size: 24px;
+                font-weight: 600;
+                letter-spacing: -0.6px;
+                color: Theme.fg;
+                overflow: elide;
+            }
+
+            Text {
+                x: 124px;
+                y: 52px;
+                width: 340px;
+                text: Media.present ? Media.artist : @tr("quick" => "Play something to fill this card");
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: 400;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+
+            // The source app: its own mark, and its name in sentence case
+            // (our Music app's name is translated, a service's is not).
+            AppMark {
+                x: 124px;
+                y: 78px;
+                size: 18px;
+                app: Media.app;
+            }
+            Text {
+                x: AppLogos.has(Media.app) ? 148px : 124px;
+                y: 80px;
+                width: 316px;
+                text: Media.app-label();
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+
+            // Output: cycles the device the sound leaves by.
+            out-pill := Rectangle {
+                x: 478px;
+                y: 18px;
+                width: 250px;
+                height: 44px;
+                border-radius: 22px;
+                background: Media.present ? Theme.fg.with-alpha(0.10) : Theme.fg.with-alpha(0.04);
+
+                ShadeIcon {
+                    x: 14px;
+                    y: 12px;
+                    width: 20px;
+                    height: 20px;
+                    name: "volume";
+                    color: Theme.fg;
+                }
+                Text {
+                    x: 42px;
+                    y: 13px;
+                    width: 196px;
+                    text: SettingsState.output-name(SettingsState.output-idx);
+                    font-family: "Inter";
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: Theme.fg;
+                    overflow: elide;
+                }
+                TouchArea {
+                    clicked => { Media.cycle-output(); }
+                }
+            }
+
+            // A scrubbed track jumps where the finger lands (the band goes
+            // under the transport discs, which keep their own taps).
+            scrub-touch := TouchArea {
+                x: 188px;
+                y: 106px;
+                width: 448px;
+                height: 44px;
+                enabled: Media.present;
+                clicked => {
+                    Media.seek(clamp((self.mouse-x) / 448px, 0.0, 1.0));
+                }
+            }
+
+            prev-btn := ShadeDisc {
+                x: 500px;
+                y: 66px;
+                width: 44px;
+                height: 44px;
+                icon: MusicIconKind.prev;
+                icon-size: 18px;
+                clicked => { Media.previous(); }
+            }
+            play-btn := ShadePrimaryDisc {
+                x: 552px;
+                y: 58px;
+                width: 60px;
+                height: 60px;
+                icon: Media.playing ? MusicIconKind.pause : MusicIconKind.play;
+                icon-size: 24px;
+                clicked => { Media.play-pause(); }
+            }
+            next-btn := ShadeDisc {
+                x: 620px;
+                y: 66px;
+                width: 44px;
+                height: 44px;
+                icon: MusicIconKind.next;
+                icon-size: 18px;
+                clicked => { Media.next(); }
+            }
+
+            // Scrubber: times at the ends, the line between them.
+            Text {
+                x: 124px;
+                y: 122px;
+                width: 56px;
+                text: Media.time-text(Media.position);
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+            }
+            Text {
+                x: 644px;
+                y: 122px;
+                width: 80px;
+                horizontal-alignment: right;
+                text: Media.time-text(Media.duration);
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+            }
+
+            Rectangle {
+                x: 188px;
+                y: 130px;
+                width: 448px;
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.fg.with-alpha(0.15);
+
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    height: 100%;
+                    width: parent.width * Media.progress;
+                    border-radius: 2px;
+                    background: Theme.fg;
+                    animate width {
+                        duration: Media.playing && !Motion.reduced-motion ? 1s : 0ms;
+                        easing: linear;
+                    }
+                }
+            }
+
+        }
+
+        // ---- brightness and volume -----------------------------------
+        bright := ShadeSlider {
+            x: 16px;
+            y: 188px;
+            icon-name: "sun";
+            label: @tr("quick" => "Brightness");
+            value: SettingsState.brightness;
+            opacity: root.fade(1);
+            moved(v) => { SettingsState.brightness = v; }
+        }
+
+        vol := ShadeSlider {
+            x: 16px;
+            y: 268px;
+            icon-name: "volume";
+            label: @tr("quick" => "Volume");
+            value: SettingsState.volume;
+            opacity: root.fade(2);
+            moved(v) => { SettingsState.volume = v; }
+        }
+
+        // ---- Quiet, Mic, Wi-Fi ---------------------------------------
+        // Each tile is highlighted when it is the *exception*: Quiet is off
+        // by default, Mic and Wi-Fi on, so the sheet shows what is not
+        // normal instead of two white slabs that are on almost always.
+        toggle-row := Rectangle {
+            x: 16px;
+            y: 348px;
+            width: 744px;
+            height: 84px;
+            opacity: root.fade(3);
+
+            quiet := ShadeToggle {
+                x: 0px;
+                highlighted: SettingsState.dnd-on;
+                label: @tr("quick" => "Quiet");
+                icon-name: "moon";
+                toggled => { SettingsState.dnd-on = !SettingsState.dnd-on; }
+            }
+            mic := ShadeToggle {
+                x: 252px;
+                highlighted: !SettingsState.mic-on;
+                label: @tr("quick" => "Mic");
+                icon-name: "mic";
+                toggled => { SettingsState.mic-on = !SettingsState.mic-on; }
+            }
+            wifi := ShadeToggle {
+                x: 504px;
+                highlighted: !SettingsState.wifi-on;
+                label: @tr("quick" => "Wi-Fi");
+                icon-name: "wifi";
+                toggled => { SettingsState.wifi-on = !SettingsState.wifi-on; }
+            }
+        }
+    }
+
+    // ---- closed: the strip along the top edge that starts the pull -----
+    edge := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: 800px;
+        height: 30px;
+        enabled: !Chrome.ambient && !Chrome.rail-open && !root.open;
+
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                root.dragging = true;
+            } else if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                root.dragging = false;
+                root.settle();
+            }
+        }
+        moved => {
+            root.pos = clamp((self.mouse-y - self.pressed-y) / 480px, 0.0, 1.0);
+        }
+    }
+}

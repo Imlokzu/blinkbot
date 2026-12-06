@@ -9,6 +9,7 @@ mod drive;
 mod gesture;
 mod launcher;
 mod intents;
+mod media;
 mod nav;
 mod spring;
 mod walk;

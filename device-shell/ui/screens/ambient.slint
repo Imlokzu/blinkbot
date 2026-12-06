@@ -1,0 +1,882 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { Chrome } from "../chrome.slint";
+import { Media } from "../media.slint";
+import { HomeData } from "home.slint";
+import { Launcher, LauncherBackdrop } from "../launcher.slint";
+import { LauncherClock } from "../clock.slint";
+import { LyricsData } from "../widgets/music/lyrics.slint";
+import { MediaCover } from "../widgets/music/media-cover.slint";
+import { MusicArt } from "../widgets/music/art.slint";
+
+// What the idle screen shows besides the time: the next alarm and how long
+// there is to it. Written here because only this screen uses it.
+export global AmbientData {
+    in property <string> alarm-time: "07:00";
+    in property <string> alarm-in: @tr("ambient" => "in 6 h 12 min");
+}
+
+// The clock of the music views, Inter Light: every digit has its own fixed
+// cell, so the clock never shifts when a number changes and the colon's cell
+// is narrower. The idle screen's own clock (nothing loaded) is the
+// launcher's chosen face (`LauncherClock`), so the owner's style carries
+// over to it.
+component HugeTime inherits Rectangle {
+    in property <color> ink: Theme.fg;
+    in property <length> size: 120px;
+
+    property <length> cell: root.size * 0.6;
+    property <length> colon: root.size * 0.33;
+
+    width: 4 * root.cell + root.colon;
+    height: root.size * 1.3;
+
+    Text {
+        x: 0px; width: root.cell; height: parent.height;
+        horizontal-alignment: center; vertical-alignment: center;
+        text: HomeData.h0;
+        font-family: "Inter"; font-size: root.size; font-weight: 300;
+        letter-spacing: root.size * -0.05;
+        color: root.ink;
+    }
+    Text {
+        x: root.cell; width: root.cell; height: parent.height;
+        horizontal-alignment: center; vertical-alignment: center;
+        text: HomeData.h1;
+        font-family: "Inter"; font-size: root.size; font-weight: 300;
+        letter-spacing: root.size * -0.05;
+        color: root.ink;
+    }
+    Text {
+        x: 2 * root.cell; width: root.colon; height: parent.height;
+        horizontal-alignment: center; vertical-alignment: center;
+        text: ":";
+        font-family: "Inter"; font-size: root.size; font-weight: 300;
+        color: root.ink.with-alpha(0.5);
+    }
+    Text {
+        x: 2 * root.cell + root.colon; width: root.cell; height: parent.height;
+        horizontal-alignment: center; vertical-alignment: center;
+        text: HomeData.m0;
+        font-family: "Inter"; font-size: root.size; font-weight: 300;
+        letter-spacing: root.size * -0.05;
+        color: root.ink;
+    }
+    Text {
+        x: 3 * root.cell + root.colon; width: root.cell; height: parent.height;
+        horizontal-alignment: center; vertical-alignment: center;
+        text: HomeData.m1;
+        font-family: "Inter"; font-size: root.size; font-weight: 300;
+        letter-spacing: root.size * -0.05;
+        color: root.ink;
+    }
+}
+
+// The visualiser: 17 bars, 12 px wide at a 20 px pitch (8 px gaps), rounded
+// 6 px caps, mirrored around the middle bar so the block reads as a soft
+// skyline, and filled with the cover's own tints (never white, which turned
+// a dark screen into a barcode of white bars).
+//
+// No per-frame sine: a 66 ms timer steps `step` and every bar only
+// re-renders when it fires (MOTION §1: calm, a Pi 4B has no headroom for a
+// full-frame animation at 60 fps). Each height eases to its new value, so
+// the 15 fps step reads as motion, not as a stutter.
+component Visualiser inherits Rectangle {
+    in property <int> step: 0;
+    in property <bool> running: false;
+    in property <color> low: #8a6a72;
+    in property <color> high: #d8b6bc;
+
+    width: 332px;
+    height: 300px;
+
+    // The bar's level: one pseudo-random walk, and the mirror is exact
+    // (`k` folds 8..16 back to 7..1).
+    pure function level(i: int) -> float {
+        let k = i < 9 ? i : 16 - i;
+        let a = sin((root.step * 9 + k * 37) * 1deg);
+        let b = sin((root.step * 23 - k * 11) * 1deg);
+        let c = sin((root.step * 41 + k * 71) * 1deg);
+        return clamp(0.36 + 0.30 * a + 0.20 * b + 0.12 * c, 0.06, 1.0);
+    }
+
+    for i in 17: Rectangle {
+        property <float> v: root.running ? root.level(i) : 0.12;
+
+        x: i * 20px;
+        y: 292px - 268px * self.v;
+        width: 12px;
+        height: 268px * self.v + 8px;
+        border-radius: 6px;
+        background: @linear-gradient(180deg, root.high 0%, root.low 100%);
+
+        animate y, height {
+            duration: Motion.reduced-motion ? 0ms : 160ms;
+            easing: ease-out;
+        }
+    }
+}
+
+// A VU meter face, 100 degrees from -50 to +50: 21 ticks every 5 degrees
+// (long every 10), the scale's numbers at 15 px, the last third of the arc
+// in the cover's tint, and a 2 px needle under a 24 px cap that hides its
+// pivot in the cover's own colour.
+// The needle is damped (`target` eases in 180 ms), so it swings like a VU
+// and not like a seismograph; the levels come from a 66 ms step, so the
+// face only redraws 15 times a second.
+component VuMeter inherits Rectangle {
+    in property <float> needle: 0.2;
+    in property <color> band: #b06a78;
+    in property <color> ink: Theme.fg;
+
+    width: 332px;
+    height: 300px;
+
+    // Degrees along the arc, and the scale's seven numbers, low to high.
+    pure function label-angle(i: int) -> angle {
+        return (i == 0 ? -50deg
+            : i == 1 ? -40deg
+            : i == 2 ? -30deg
+            : i == 3 ? -20deg
+            : i == 4 ? -10deg
+            : i == 5 ? 0deg
+            : 50deg);
+    }
+    pure function label-text(i: int) -> string {
+        return i == 0 ? "-20"
+            : i == 1 ? "-10"
+            : i == 2 ? "-7"
+            : i == 3 ? "-5"
+            : i == 4 ? "-3"
+            : i == 5 ? "0"
+            : "+3";
+    }
+
+    // Ticks: 21 every 5 degrees, long every 10.
+    for i in 21: Rectangle {
+        property <angle> a: (-50 + i * 5) * 1deg;
+        property <bool> long: mod(i, 10) == 0;
+
+        width: 2px;
+        height: self.long ? 14px : 7px;
+        x: 166px + 150px * sin(self.a) - self.width / 2;
+        y: 276px - 150px * cos(self.a) - self.height / 2;
+        border-radius: 1px;
+        background: root.ink.with-alpha(self.long ? 0.75 : 0.34);
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+        transform-rotation: self.a;
+    }
+
+    // The scale's numbers, outside the ticks.
+    for i in 7: Text {
+        width: 40px;
+        height: 20px;
+        x: 166px + 186px * sin(root.label-angle(i)) - 20px;
+        y: 276px - 186px * cos(root.label-angle(i)) - 10px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        text: root.label-text(i);
+        font-family: "Inter"; font-size: 15px; font-weight: 500;
+        color: root.ink.with-alpha(0.6);
+    }
+
+    // The last third of the arc, in the cover's tint: the one colour, a
+    // 3 px band from +16.7 to +50 degrees at a radius of 172.
+    Path {
+        x: 166px - 200px;
+        y: 276px - 200px;
+        width: 400px;
+        height: 400px;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 400;
+        viewbox-height: 400;
+        commands: "M249.4 35.3 A172 172 0 0 1 331.8 89.4";
+        fill: transparent;
+        stroke: root.band;
+        stroke-width: 3px;
+        stroke-line-cap: round;
+    }
+
+    // The needle: a 2 px line in the window's own ink, 160 px from the
+    // pivot to the ticks.
+    needle-arm := Rectangle {
+        x: 166px - 1px;
+        y: 276px - 160px;
+        width: 2px;
+        height: 164px;
+        border-radius: 1px;
+        background: root.ink;
+        transform-origin: { x: 1px, y: 160px };
+        transform-rotation: (-50 + root.needle * 100) * 1deg;
+    }
+
+    // The meter's pivot: a 24 px cap in the cover's own tint, drawn over
+    // the needle, so the joint never shows as a dot on the dial (a 120x24
+    // black plate read as a block lying under the arm, not as a meter).
+    Rectangle {
+        x: 166px - 12px;
+        y: 276px - 12px;
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        background: root.band;
+        border-width: 1px;
+        border-color: root.ink.with-alpha(0.22);
+
+        // The spindle: a 4 px pin, so the needle clearly turns in it.
+        Rectangle {
+            x: 10px;
+            y: 10px;
+            width: 4px;
+            height: 4px;
+            border-radius: 2px;
+            background: root.ink;
+        }
+    }
+}
+
+// The ambient screen: what the bot shows when it is left alone and the idle
+// timer fires.
+//
+// Nothing loaded: the launcher's own clock face, the date and three small
+// widgets (weather, the next alarm, a timer), readable from across the room.
+// A track loaded: the whole screen is painted from the cover, and four views
+// take turns, one big element at a time (a swipe up or down switches, a tap
+// takes it all away) — 1. the cover (the BORK layout: the print at the left,
+// the clock, the track and the artist at the right); 2. the visualiser in
+// the cover's colours; 3. an analogue VU meter with the album under it; 4. the synced
+// lyrics beside the cover. The chrome stays monochrome: the progress
+// hairline under the text column and four view dots at the bottom.
+//
+// Everything is driven by one animated value `t` (entering and leaving are
+// the same choreography, 340 ms `deliberate`, groups 35 ms apart) and one
+// `view` for the cross-fade between the four views.
+export component AmbientScreen inherits Rectangle {
+    // The user touched it: Rust clears `Chrome.ambient` and restarts the
+    // idle timers, so the screen underneath is back exactly as it was.
+    callback dismissed();
+
+    width: Theme.design-w;
+    height: Theme.design-h;
+    background: transparent;
+
+    // 0 = gone, 1 = fully in.
+    property <float> t: Chrome.ambient ? 1.0 : 0.0;
+    property <bool> music: Media.present;
+    // Which music view, and how many there are (lyrics only for our tracks).
+    property <int> view: 0;
+    property <int> views: Media.has-lyrics ? 4 : 3;
+
+    // The previous track's colours, fading out over the new ones.
+    property <color> seen-a;
+    property <color> seen-b;
+    property <color> seen-c;
+    property <color> was-a: #16181c;
+    property <color> was-b: #22242a;
+    property <color> was-c: #0d0e10;
+    property <float> veil: 0;
+    property <bool> kick: false;
+    // A local mirror of the live palette: `changed` only takes a local
+    // property, and it fires on a binding's value too.
+    property <color> live-a: Media.tint-a;
+    property <color> live-b: Media.tint-b;
+    property <color> live-c: Media.tint-c;
+
+    // Window y of the finger at the press, for the view swipe.
+    property <length> press-y: 0px;
+    property <bool> swiped: false;
+
+    animate t {
+        duration: Motion.reduced-motion ? 120ms : Motion.deliberate;
+        easing: Motion.ease-deliberate;
+    }
+    animate veil {
+        duration: root.kick || Motion.reduced-motion ? 0ms : 700ms;
+        easing: Motion.ease-standard;
+    }
+
+    visible: root.t > 0.002;
+
+    // Groups arrive one after another, 35 ms apart (MOTION-PASS §2).
+    pure function fade(order: int) -> float {
+        return clamp((root.t - order * 0.14) / 0.62, 0.0, 1.0);
+    }
+
+    // The scrim over the cover: deep enough in dark mode for white type on
+    // top of a pastel sky, and a milky one in light mode for black type.
+    property <color> scrim: Theme.dark ? #000000 : #ffffff;
+    property <float> scrim-alpha: Theme.dark ? 0.45 : 0.62;
+    // The tint of the dial's scale and the bars: the lightest saturated
+    // stop, one colour, no white.
+    property <color> accent: Media.tint-c;
+
+    function step-view(dir: int) {
+        let next = root.view + dir;
+        root.view = next < 0 ? root.views - 1 : next >= root.views ? 0 : next;
+    }
+
+    changed views => {
+        if root.view >= root.views {
+            root.view = 0;
+        }
+    }
+
+    changed live-a => {
+        root.was-a = root.seen-a;
+        root.was-b = root.seen-b;
+        root.was-c = root.seen-c;
+        root.seen-a = root.live-a;
+        root.seen-b = root.live-b;
+        root.seen-c = root.live-c;
+        // A property cannot be set and animated from a new start value in
+        // one handler: kick it over for one frame, then let it fade.
+        root.kick = true;
+        root.veil = 1.0;
+        veil-kick.running = true;
+    }
+    veil-kick := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.kick = false;
+            root.veil = 0.0;
+        }
+    }
+
+    // ---- background ---------------------------------------------------
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: Theme.dark ? #0a0b0d : #f2f1ed;
+    }
+
+    // The cover itself, stretched to the whole canvas: a soft, blur-like
+    // field of the picture's real colours. This is what makes the BORK
+    // music views rich, and it costs one texture: the cover is already
+    // decoded for every other slot, and no blur runs per frame (MOTION-PASS
+    // §3), which a Pi could not afford on 800x480.
+    if root.music: Rectangle {
+        width: 100%;
+        height: 100%;
+        clip: true;
+
+        // The previous track's picture, under the new one.
+        if !Media.has-art: MusicArt {
+            width: 100%;
+            height: 100%;
+            radius: 0px;
+            depth: false;
+            crossfade: false;
+            at: 48px;
+            cover-id: Media.cover-id;
+        }
+        if Media.has-art: Image {
+            width: 100%;
+            height: 100%;
+            source: Media.art;
+            image-fit: cover;
+        }
+
+        // The scrim over it: the type stays readable over a pastel sky or a
+        // neon street, and the hues still read through it.
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            background: root.scrim;
+            opacity: root.scrim-alpha;
+        }
+
+        // A last pool of the cover's own colour at the top, so the picture
+        // keeps its hue instead of flattening to grey.
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            background: @linear-gradient(165deg,
+                root.seen-a.with-alpha(0.20) 0%,
+                #00000000 54%,
+                Media.tint-c.with-alpha(0.34) 100%);
+            opacity: root.veil;
+            visible: self.opacity > 0.01;
+        }
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            background: @linear-gradient(165deg,
+                Media.tint-a.with-alpha(0.20) 0%,
+                #00000000 54%,
+                Media.tint-c.with-alpha(0.34) 100%);
+        }
+
+        // Depth at the bottom, where the chrome sits.
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            background: @linear-gradient(0deg,
+                Theme.dark ? #00000066 : #00000000 0%,
+                #00000000 30%);
+        }
+    }
+
+    // Nothing loaded: the owner's wallpaper (the launcher's scene), dimmed
+    // just enough for the big clock.
+    if !root.music: Rectangle {
+        width: 100%;
+        height: 100%;
+        LauncherBackdrop {
+            width: Theme.design-w;
+            height: Theme.design-h;
+            style: Launcher.scene;
+            own: Launcher.own-wallpaper;
+            has-own: Launcher.own-name != "";
+        }
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            opacity: Theme.dark ? 0.38 : 0.18;
+        }
+    }
+
+    // ---- a track: the stage and the text column -------------------------
+    // One layout for every view: the stage holds the big element (the
+    // print, the bars, the meter), the text column the clock, the track
+    // and the artist, both on fixed edges so nothing floats alone and the
+    // left half is never empty.
+    if root.music: Rectangle {
+        width: 100%;
+        height: 100%;
+
+        // The cover view's print: 300x300 at (40, 90), the BORK layout.
+        cover-view := Rectangle {
+            x: 40px;
+            y: 90px;
+            width: 300px;
+            height: 300px;
+            opacity: (root.view == 0 ? 1.0 : 0.0) * root.fade(1);
+            visible: self.opacity > 0.01;
+            animate opacity {
+                duration: Motion.standard;
+                easing: Motion.ease-snappy;
+            }
+
+            property <float> a: root.fade(1);
+
+            // It grows out of the Now Bar's 40 px thumbnail: the same
+            // picture, one element that travelled (shared element).
+            MediaCover {
+                width: 300px;
+                height: 300px;
+                radius: 24px;
+                depth: true;
+                cover-id: Media.cover-id;
+                has-art: Media.has-art;
+                art: Media.art;
+                transform-scale: Motion.reduced-motion ? 1.0 : 0.42 + 0.58 * cover-view.a;
+            }
+        }
+
+        // The visualiser: the stage, its block at the bottom.
+        bars-view := Rectangle {
+            x: 40px;
+            y: 90px;
+            width: 332px;
+            height: 300px;
+            opacity: (root.view == 1 ? 1.0 : 0.0) * root.fade(1);
+            visible: self.opacity > 0.01;
+            animate opacity {
+                duration: Motion.standard;
+                easing: Motion.ease-snappy;
+            }
+
+            Visualiser {
+                x: 0px;
+                y: 0px;
+                width: 332px;
+                height: 300px;
+                step: bars-step.n;
+                running: root.view == 1 && root.t > 0.5;
+                low: Media.tint-b;
+                high: Media.tint-c;
+            }
+
+            bars-step := Timer {
+                interval: 66ms;
+                running: root.view == 1 && root.t > 0.5 && !Motion.reduced-motion;
+                property <int> n: 0;
+                triggered => { self.n = self.n + 1; }
+            }
+        }
+
+        // The VU meter: the stage, the dial.
+        vu-view := Rectangle {
+            x: 40px;
+            y: 90px;
+            width: 332px;
+            height: 300px;
+            opacity: (root.view == 2 ? 1.0 : 0.0) * root.fade(1);
+            visible: self.opacity > 0.01;
+            animate opacity {
+                duration: Motion.standard;
+                easing: Motion.ease-snappy;
+            }
+
+            VuMeter {
+                x: 0px;
+                y: 0px;
+                width: 332px;
+                height: 300px;
+                needle: needle-arm.needle;
+                band: root.accent;
+                ink: Theme.fg;
+            }
+
+            // The needle's value: set by the step below and eased in
+            // 180 ms, so the arm swings like a VU meter instead of
+            // following a per-frame sine like a seismograph.
+            needle-arm := Rectangle {
+                visible: false;
+                property <float> needle: 0.22;
+                animate needle {
+                    duration: Motion.reduced-motion ? 0ms : 180ms;
+                    easing: ease-out;
+                }
+            }
+
+            needle-step := Timer {
+                interval: 66ms;
+                running: root.view == 2 && root.t > 0.5 && !Motion.reduced-motion;
+                property <int> n: 0;
+                triggered => {
+                    self.n = self.n + 1;
+                    let a = sin((self.n * 9) * 1deg);
+                    let b = sin((self.n * 23 + 40) * 1deg);
+                    needle-arm.needle = clamp(0.34 + 0.30 * a + 0.22 * b, 0.04, 1.0);
+                }
+            }
+        }
+
+        // The lyrics: the print at the left, the lines in the text column.
+        // The current line is centred at y 240 (28 px SemiBold), the
+        // neighbours fade with distance, and nothing sits above y 72.
+        lyrics-view := Rectangle {
+            x: 380px;
+            y: 72px;
+            width: 380px;
+            height: 336px;
+            clip: true;
+            opacity: (root.view == 3 ? 1.0 : 0.0) * root.fade(1);
+            visible: self.opacity > 0.01;
+            animate opacity {
+                duration: Motion.standard;
+                easing: Motion.ease-snappy;
+            }
+
+            property <int> active: LyricsData.line-for-time(Media.lyrics-id, Media.position);
+
+            for idx in 9: Text {
+                property <int> d: idx - lyrics-view.active;
+
+                x: 0px;
+                // The line being sung is centred on y 240 and may run on
+                // two lines (26 px over 380 px cannot hold a whole line
+                // of this length, and an elide in the middle of the line
+                // reads as a fault). The neighbours sit clear of it.
+                y: d < 0 ? 132px + (d + 1) * 56px : 292px + (d - 1) * 56px;
+                width: 380px;
+                height: d == 0 ? 56px : 40px;
+                wrap: word-wrap;
+                text: LyricsData.text(Media.lyrics-id, idx);
+                font-family: "Inter";
+                font-size: d == 0 ? 26px : 20px;
+                font-weight: d == 0 ? 600 : 400;
+                letter-spacing: -0.4px;
+                color: Theme.fg;
+                opacity: d == 0 ? 1.0
+                    : (d == -1 || d == 1) ? 0.55
+                    : (d == -2 || d == 2) ? 0.30
+                    : 0.0;
+                visible: self.opacity > 0.01;
+
+                animate y, font-size {
+                    duration: Motion.deliberate;
+                    easing: Motion.ease-deliberate;
+                }
+                animate opacity {
+                    duration: Motion.standard;
+                    easing: Motion.ease-snappy;
+                }
+            }
+        }
+
+        // The print beside the lyrics, so the screen has two columns.
+        if root.view == 3: MediaCover {
+            x: 40px;
+            y: 90px;
+            width: 300px;
+            height: 300px;
+            radius: 24px;
+            depth: true;
+            cover-id: Media.cover-id;
+            has-art: Media.has-art;
+            art: Media.art;
+        }
+
+        // ---- the text column, x 380..760 -------------------------------
+        HugeTime {
+            x: 380px;
+            y: 44px;
+            size: 120px;
+            opacity: root.view == 3 ? 0 : root.fade(0);
+            visible: self.opacity > 0.01;
+        }
+
+        Text {
+            x: 380px;
+            y: 208px;
+            width: 380px;
+            text: Media.title;
+            font-family: "Inter";
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.6px;
+            color: Theme.fg;
+            overflow: elide;
+            opacity: root.view == 3 ? 0 : root.fade(0);
+        }
+
+        Text {
+            x: 380px;
+            y: 248px;
+            width: 380px;
+            text: Media.artist;
+            font-family: "Inter";
+            font-size: 20px;
+            font-weight: 400;
+            color: Theme.fg-muted;
+            overflow: elide;
+            opacity: root.view == 3 ? 0 : root.fade(0);
+        }
+
+        // The progress hairline sits under the text column, not across the
+        // whole screen.
+        Rectangle {
+            x: 380px;
+            y: 292px;
+            width: 380px;
+            height: 3px;
+            border-radius: 1.5px;
+            background: Theme.fg.with-alpha(0.18);
+            opacity: root.view == 3 ? 0 : root.fade(1);
+
+            Rectangle {
+                height: 100%;
+                width: parent.width * Media.progress;
+                border-radius: 1.5px;
+                background: Theme.fg;
+                animate width {
+                    duration: Media.playing && !Motion.reduced-motion ? 1s : 0ms;
+                    easing: linear;
+                }
+            }
+        }
+
+        // The VU view's album line: plain text under the dial and its
+        // numbers, on the cover itself, its full height inside a 44 px band
+        // so nothing is cut at the bottom. No strip behind it (an opaque
+        // pill read as a heavy black bar across a coloured screen), and no
+        // scrolling clip box, so no word is ever cut at an edge either.
+        // The track and the artist are the two lines above it.
+        Text {
+            x: 380px;
+            y: 336px;
+            width: 380px;
+            height: 44px;
+            vertical-alignment: center;
+            text: Media.album;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            letter-spacing: 0.2px;
+            color: Theme.fg-muted;
+            overflow: elide;
+            opacity: (root.view == 2 ? 1.0 : 0.0) * root.fade(1);
+            visible: self.opacity > 0.01;
+            animate opacity {
+                duration: Motion.standard;
+                easing: Motion.ease-snappy;
+            }
+        }
+
+        // The view dots: four 6 px dots at a 16 px pitch, centred on the
+        // content width, the current one solid and the rest faint. One
+        // indicator only (the closed eyes used to be drawn over them).
+        for i in 4: Rectangle {
+            x: 373px + i * 16px;
+            y: 456px;
+            width: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: Theme.fg;
+            opacity: i < root.views ? root.fade(2) * (i == root.view ? 0.9 : 0.28) : 0.0;
+            visible: self.opacity > 0.01;
+            animate opacity {
+                duration: Motion.snappy;
+                easing: Motion.ease-snappy;
+            }
+        }
+    }
+
+    // ---- nothing loaded: the clock ------------------------------------
+    if !root.music: Rectangle {
+        width: 100%;
+        height: 100%;
+        opacity: root.fade(0);
+
+        // The launcher's chosen face, so the owner's style carries over to
+        // the idle screen (its segmented and dot faces print the date under
+        // the digits themselves).
+        LauncherClock {
+            x: (Theme.design-w - self.width) / 2;
+            y: 54px;
+            style: Launcher.clock-style;
+            h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
+            hour: HomeData.hour;
+            minute: HomeData.minute;
+            second: HomeData.second;
+            under: HomeData.date-line;
+        }
+
+        Text {
+            x: 0px; y: 304px; width: Theme.design-w;
+            horizontal-alignment: center;
+            text: HomeData.date-line;
+            font-family: "Inter"; font-size: 20px; font-weight: 500;
+            color: Theme.fg-muted;
+            opacity: root.fade(1)
+                * (Launcher.clock-style == 3 || Launcher.clock-style == 9 ? 0 : 1);
+        }
+
+        // Weather, the next alarm and the kitchen timer: three calm columns,
+        // no rules between them (1 px lines that stopped below the values
+        // read as leftovers).
+        widget-row := Rectangle {
+            x: 120px;
+            y: 366px;
+            width: 560px;
+            height: 78px;
+            opacity: root.fade(2);
+
+            Text {
+                x: 0px; y: 0px; width: 180px;
+                horizontal-alignment: center;
+                text: @tr("ambient" => "WEATHER");
+                font-family: "Inter"; font-size: 15px; font-weight: 600;
+                letter-spacing: 1.4px;
+                color: Theme.fg-muted;
+            }
+            Text {
+                x: 0px; y: 26px; width: 180px;
+                horizontal-alignment: center;
+                text: HomeData.weather-temp + "  " + HomeData.weather-range;
+                font-family: "Inter"; font-size: 20px; font-weight: 500;
+                color: Theme.fg;
+                overflow: elide;
+            }
+
+            Text {
+                x: 190px; y: 0px; width: 180px;
+                horizontal-alignment: center;
+                text: @tr("ambient" => "ALARM");
+                font-family: "Inter"; font-size: 15px; font-weight: 600;
+                letter-spacing: 1.4px;
+                color: Theme.fg-muted;
+            }
+            Text {
+                x: 190px; y: 26px; width: 180px;
+                horizontal-alignment: center;
+                text: AmbientData.alarm-time;
+                font-family: "Inter"; font-size: 20px; font-weight: 500;
+                color: Theme.fg;
+            }
+            Text {
+                x: 190px; y: 52px; width: 180px;
+                horizontal-alignment: center;
+                text: AmbientData.alarm-in;
+                font-family: "Inter"; font-size: 15px; font-weight: 400;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+
+            Text {
+                x: 380px; y: 0px; width: 180px;
+                horizontal-alignment: center;
+                text: @tr("ambient" => "TIMER");
+                font-family: "Inter"; font-size: 15px; font-weight: 600;
+                letter-spacing: 1.4px;
+                color: Theme.fg-muted;
+            }
+            Text {
+                x: 380px; y: 26px; width: 180px;
+                horizontal-alignment: center;
+                text: HomeData.timer-remaining;
+                font-family: "Inter"; font-size: 20px; font-weight: 500;
+                color: Theme.fg;
+            }
+        }
+    }
+
+    // The bot, resting: closed eyes, just enough to know it is awake. They
+    // sit in the bottom-left corner, away from the view dots they used to be
+    // drawn on top of.
+    Rectangle {
+        x: 40px;
+        y: 456px;
+        width: 20px;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.fg;
+        opacity: 0.30 * root.fade(3);
+    }
+    Rectangle {
+        x: 76px;
+        y: 456px;
+        width: 20px;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.fg;
+        opacity: 0.30 * root.fade(3);
+    }
+
+    // A tap takes it all away and the user is back where they were; a swipe
+    // up or down switches the view of the album (music only). It keeps
+    // swallowing while it fades, so nothing behind it is touched by the
+    // same finger.
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        enabled: root.t > 0.05;
+
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                root.press-y = self.mouse-y;
+                root.swiped = false;
+            } else if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                if !root.swiped && e.kind == PointerEventKind.up {
+                    root.dismissed();
+                }
+                root.swiped = false;
+            }
+        }
+        moved => {
+            let dy = self.mouse-y - root.press-y;
+            if !root.swiped && (dy < -36px || dy > 36px) {
+                root.swiped = true;
+                if root.music {
+                    root.step-view(dy < 0px ? 1 : -1);
+                }
+            }
+        }
+    }
+}
