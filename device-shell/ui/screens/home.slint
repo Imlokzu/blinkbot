@@ -170,9 +170,10 @@ export component HomeScreen inherits Rectangle {
         }
         clock := Rectangle {
             x: (Theme.content-w - self.width) / 2;
-            y: Launcher.editing ? -10px : 82px;
+            y: Launcher.editing ? 34px : 82px;
             width: 520px; height: 212px;
-            transform-scale: Launcher.editing ? 0.64 : 1;
+            transform-origin: { x: 260px, y: Launcher.editing ? 0px : 106px };
+            transform-scale: Launcher.editing ? 0.48 : 1;
             animate y, transform-scale { duration: Motion.reduced-motion ? 0ms : Motion.standard; easing: Motion.ease-standard; }
             for slot in 2: LauncherClock {
                 x: 0px; y: 0px;
@@ -278,8 +279,12 @@ export component HomeScreen inherits Rectangle {
     }
 
     pure function preview-scale() -> float { 0.86 * 0.8 }
+    property <length> preview-gap: 16px;
+    property <length> preview-y: 222px;
+    property <length> preview-h: 70px;
     pure function preview-x(i: int) -> length {
         Theme.content-w / 2 + (root.card-x(i) - Theme.content-w / 2) * root.preview-scale()
+            + (i - (Launcher.count() - 1) / 2) * (root.preview-gap - root.card-gap * root.preview-scale())
     }
     pure function preview-w(i: int) -> length { root.card-w(i) * root.preview-scale() }
     property <int> dragging: -1;
@@ -289,12 +294,12 @@ export component HomeScreen inherits Rectangle {
     property <length> drag-x: 0px;
     property <bool> moved-widget: false;
 
-    // Edit affordances are drawn in screen coordinates: their visual discs
-    // and hit regions stay 44px even though Home itself is scaled down.
+    // Corner discs stay above the content; full-size hit regions follow them.
+    // Drag grips sit below each card, clear of music and timer progress bars.
     for w[i] in Launcher.widgets: Rectangle {
         x: root.preview-x(i) + (root.dragging == i ? root.drag-x : 0px);
-        y: 216px;
-        width: root.preview-w(i); height: 76px;
+        y: root.preview-y;
+        width: root.preview-w(i); height: root.preview-h;
         opacity: Launcher.editing ? 1 : 0;
         visible: self.opacity > 0.001;
         animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
@@ -308,18 +313,18 @@ export component HomeScreen inherits Rectangle {
             opacity: Launcher.tab == 2 && Launcher.selected == i ? 0.7 : 0;
         }
         if Launcher.tab == 2: HandleButton {
-            x: parent.width - 38px; y: -12px;
+            x: parent.width - 36px; y: -30px;
             icon: "M6 12h12";
             pressed: Launcher.pressing(parent.x + self.x, parent.y + self.y, 44px, 44px);
         }
         if Launcher.tab == 2 && Launcher.selected == i && w.kind != 4: HandleButton {
-            x: -8px; y: 38px;
+            x: -8px; y: -30px;
             icon: w.wide ? "M8 5v14 M16 5v14 M4 12h16 M4 12l3-3 M4 12l3 3 M20 12l-3-3 M20 12l-3 3" : "M3 6h18v12H3z M8 6v12";
             on: w.wide;
             pressed: Launcher.pressing(parent.x + self.x, parent.y + self.y, 44px, 44px);
         }
         if Launcher.tab == 2: Rectangle {
-            x: (parent.width - 18px) / 2; y: 64px; width: 18px; height: 3px;
+            x: (parent.width - 18px) / 2; y: parent.height + 2px; width: 18px; height: 3px;
             border-radius: 2px; background: Theme.fg-faint;
         }
     }
@@ -337,18 +342,18 @@ export component HomeScreen inherits Rectangle {
         if kind == 0 {
             root.dragging = -1; root.widget-action = 0; root.down-x = x; root.down-y = y;
             root.drag-x = 0px; root.moved-widget = false;
-            if Launcher.tab == 2 && y >= 204px && y < 298px {
+            if Launcher.tab == 2 && y >= root.preview-y - 30px && y < root.preview-y + root.preview-h + 8px {
                 // Six is the model's hard maximum, including the narrow face.
-                if x >= root.preview-x(0) - 8px && x < root.preview-x(0) + root.preview-w(0) + 6px { root.dragging = 0; }
-                else if Launcher.count() > 1 && x >= root.preview-x(1) - 8px && x < root.preview-x(1) + root.preview-w(1) + 6px { root.dragging = 1; }
-                else if Launcher.count() > 2 && x >= root.preview-x(2) - 8px && x < root.preview-x(2) + root.preview-w(2) + 6px { root.dragging = 2; }
-                else if Launcher.count() > 3 && x >= root.preview-x(3) - 8px && x < root.preview-x(3) + root.preview-w(3) + 6px { root.dragging = 3; }
-                else if Launcher.count() > 4 && x >= root.preview-x(4) - 8px && x < root.preview-x(4) + root.preview-w(4) + 6px { root.dragging = 4; }
-                else if Launcher.count() > 5 && x >= root.preview-x(5) - 8px && x < root.preview-x(5) + root.preview-w(5) + 6px { root.dragging = 5; }
+                if Launcher.count() > 0 && x >= root.preview-x(0) - 8px && x < root.preview-x(0) + root.preview-w(0) + 8px { root.dragging = 0; }
+                else if Launcher.count() > 1 && x >= root.preview-x(1) - 8px && x < root.preview-x(1) + root.preview-w(1) + 8px { root.dragging = 1; }
+                else if Launcher.count() > 2 && x >= root.preview-x(2) - 8px && x < root.preview-x(2) + root.preview-w(2) + 8px { root.dragging = 2; }
+                else if Launcher.count() > 3 && x >= root.preview-x(3) - 8px && x < root.preview-x(3) + root.preview-w(3) + 8px { root.dragging = 3; }
+                else if Launcher.count() > 4 && x >= root.preview-x(4) - 8px && x < root.preview-x(4) + root.preview-w(4) + 8px { root.dragging = 4; }
+                else if Launcher.count() > 5 && x >= root.preview-x(5) - 8px && x < root.preview-x(5) + root.preview-w(5) + 8px { root.dragging = 5; }
                 let i = root.dragging;
                 if i >= 0 {
-                    root.widget-action = y < 248px && x >= root.preview-x(i) + root.preview-w(i) - 38px ? 1
-                        : y >= 254px && x < root.preview-x(i) + 36px && Launcher.selected == i && Launcher.kind-of(i) != 4 ? 2 : 0;
+                    root.widget-action = y < root.preview-y + 14px && x >= root.preview-x(i) + root.preview-w(i) - 36px ? 1
+                        : y < root.preview-y + 14px && x < root.preview-x(i) + 36px && Launcher.selected == i && Launcher.kind-of(i) != 4 ? 2 : 0;
                     Launcher.selected = i;
                 }
             }
@@ -374,7 +379,7 @@ export component HomeScreen inherits Rectangle {
             } else if kind == 3 { root.dragging = -1; root.drag-x = 0px; }
             return;
         }
-        if kind == 2 && abs(x - root.down-x) < 10px && abs(y - root.down-y) < 10px && y >= 108px && y < 206px {
+        if kind == 2 && abs(x - root.down-x) < 10px && abs(y - root.down-y) < 10px && y >= 108px && y < root.preview-y - 30px {
             Launcher.tab = 0;
         }
         panel.pointer(kind, x, y);
