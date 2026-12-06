@@ -3074,3 +3074,59 @@ msgstr "Новіші"
 msgctxt "youtube-diagnostics"
 msgid "Older"
 msgstr "Старіші"
+
+msgctxt "video-settings"
+msgid "Auto (screen)"
+msgstr "Авто (екран)"
+
+msgctxt "video-settings"
+msgid "720p"
+msgstr "720p"
+
+msgctxt "video-settings"
+msgid "480p"
+msgstr "480p"
+
+msgctxt "video-settings"
+msgid "360p"
+msgstr "360p"
+
+msgctxt "video-settings"
+msgid "Cookie browser"
+msgstr "Браузер для cookies"
+
+msgctxt "video-settings"
+msgid "Safari"
+msgstr "Safari"
+
+msgctxt "video-settings"
+msgid "Firefox"
+msgstr "Firefox"
+
+msgctxt "video-settings"
+msgid "Zen"
+msgstr "Zen"
+
+msgctxt "video-settings"
+msgid "None"
+msgstr "Не використовувати"
+
+msgctxt "video-settings"
+msgid "Auto: Ukrainian, then English"
+msgstr "Авто: українська, далі англійська"
+
+msgctxt "video-player"
+msgid "−10 s"
+msgstr "−10 с"
+
+msgctxt "video-player"
+msgid "+10 s"
+msgstr "+10 с"
+
+msgctxt "video-settings"
+msgid "Auto (480p screen)"
+msgstr "Авто (екран 480p)"
+
+msgctxt "video-settings"
+msgid "720p (480p screen cap)"
+msgstr "720p (екран обмежує до 480p)"

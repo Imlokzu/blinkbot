@@ -128,3 +128,28 @@ printf 'video jNQXAC9IVRw\nwait 5000\nstate\nshot watch\ntap 200 150\nwait 1000\
 Use `BLINK_LIBMPV=/nonexistent/libmpv` with the same drive command to verify
 the dependency error. Keep the Mac muted afterwards.
 
+
+## Touch player verification
+
+Fullscreen controls use 56 px or larger targets: back `(52,52)`, captions
+`(676,52)`, settings `(748,52)`, rewind `(76,240)`, play/pause `(400,240)`,
+forward `(724,240)`. Background side thirds accept double-tap ±10 seconds;
+`double X Y` emits two real pointer taps 100 ms apart and captures the ripple.
+The center toggles playback when controls are visible. A first tap with hidden
+controls reveals them; playback hides them after 3 seconds without interaction.
+Drag the progress band at y=410 to scrub; release commits the preview position.
+
+Video settings stays over live frames and offers quality capped to the 480 px
+panel, five playback rates, Ukrainian/English captions, SponsorBlock, and a
+persisted cookie-browser choice. Safari falls back to Firefox and discovered
+Zen profiles; None disables automatic refresh. Only a `sign_in` resolve failure
+attempts one export-and-retry. Export diagnostics are discarded, unrelated
+domains removed, and the final cookie file is private (0600).
+
+Driver state includes `video_hud`, `video_captions`, `video_quality`,
+`video_speed`, `video_subtitle`, and `video_ripple` for behavioral assertions.
+
+`press X Y`, `move X Y`, and `release X Y` send individual real pointer
+events. Use `press 180 410`, `move 220 410`, `move 320 410`, then
+`shot scrub-preview` to inspect the thicker timeline and time bubble while
+the finger remains down; `release 320 410` commits the seek.

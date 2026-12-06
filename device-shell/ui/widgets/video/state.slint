@@ -106,10 +106,15 @@ export global VideoState {
     in-out property <bool> muted: false;
     in-out property <bool> sponsorblock-on: true;
     in-out property <bool> audio-only: false;
-    in-out property <int> quality-idx: 1;       // 0=1080p, 1=720p, 2=480p, 3=360p
+    in-out property <int> quality-idx: 0;       // 0=auto (screen capped), 1=720p, 2=480p, 3=360p
     in-out property <int> speed-idx: 1;         // 0=0.75x, 1=1.0x, 2=1.25x, 3=1.5x, 4=2.0x
     in-out property <int> subtitle-idx: 0;      // 0=Ukrainian auto, 1=Ukrainian, 2=English, 3=Off
     in-out property <int> last-subtitle-idx: 0;
+    in-out property <int> cookie-browser: 0; // Safari, Firefox, Zen, none
+    in-out property <string> subtitle-text: "";
+    in-out property <bool> hud-visible: true;
+    in-out property <int> seek-ripple: 0;
+    in-out property <bool> scrubbing: false;
 
     in-out property <bool> mpv-missing: false;
     in-out property <string> mpv-status-text: "";
@@ -201,10 +206,10 @@ export global VideoState {
     callback pop-search-char();
 
     public pure function quality-label() -> string {
-        if (quality-idx == 0) { return "1080p"; }
-        if (quality-idx == 1) { return "720p"; }
-        if (quality-idx == 2) { return "480p"; }
-        return "360p";
+        if (quality-idx == 0) { return @tr("video-settings" => "Auto (480p screen)"); }
+        if (quality-idx == 1) { return @tr("video-settings" => "720p (480p screen cap)"); }
+        if (quality-idx == 2) { return @tr("video-settings" => "480p"); }
+        return @tr("video-settings" => "360p");
     }
 
     public pure function speed-label() -> string {
@@ -217,6 +222,17 @@ export global VideoState {
 
     public pure function format-time(total-secs: int) -> string {
         floor(total-secs / 60) + ":" + ((total-secs - floor(total-secs / 60) * 60) < 10 ? "0" : "") + (total-secs - floor(total-secs / 60) * 60)
+    }
+    // Shared by rendering, hit testing, and the touch contract tests.
+    public pure function tap-zone(x: length) -> int {
+        x < 800px / 3 ? -1 : x >= 1600px / 3 ? 1 : 0
+    }
+
+    public function select-subtitles(idx: int) {
+        subtitle-idx = clamp(idx, 0, 3);
+        captions-on = subtitle-idx != 3;
+        if captions-on { last-subtitle-idx = subtitle-idx; }
+        player-set-subtitles(subtitle-idx);
     }
 
     public function set-progress(p: float) {

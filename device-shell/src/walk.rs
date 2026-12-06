@@ -621,17 +621,13 @@ impl PlanBuilder {
 
     fn walk_video_player(&mut self) {
         self.open_route(Route::VideoPlayer);
-        self.tap("tap_play_pause", 404.0, 208.0);
-        self.tap("tap_rewind", 300.0, 208.0);
-        self.tap("tap_forward", 500.0, 208.0);
-        self.tap("tap_like", 676.0, 48.0);
-        self.tap("tap_save", 736.0, 48.0);
-        self.tap("tap_bar_next", 58.0, 426.0);
-        self.tap("tap_bar_scrub", 320.0, 426.0);
-        self.tap("tap_bar_captions", 616.0, 426.0);
-        self.tap("tap_bar_speed", 670.0, 426.0);
-        self.tap("tap_hide_hud", 150.0, 200.0);
-        self.tap("tap_wake_hud", 150.0, 200.0);
+        self.tap("tap_play_pause", 400.0, 240.0);
+        self.tap("tap_rewind", 76.0, 240.0);
+        self.tap("tap_forward", 724.0, 240.0);
+        self.tap("tap_captions", 676.0, 52.0);
+        self.tap("tap_settings", 748.0, 52.0);
+        self.tap("close_settings", 280.0, 180.0);
+        self.tap("tap_bar_scrub", 320.0, 410.0);
         self.tap_expect(
             "tap_back_btn",
             56.0,
@@ -652,10 +648,9 @@ impl PlanBuilder {
         self.tap("open_subtitles", 576.0, 232.0);
         self.tap("subpage_back", 420.0, 60.0);
         self.tap("toggle_sponsorblock", 576.0, 288.0);
-        self.tap("toggle_audio_only", 576.0, 344.0);
-        self.tap("tap_bar_scrub", 320.0, 426.0);
-        self.tap("tap_bar_captions", 616.0, 426.0);
-        self.tap("tap_bar_speed", 670.0, 426.0);
+        self.tap("open_cookie_browser", 576.0, 344.0);
+        self.tap("pick_none", 576.0, 290.0);
+        self.tap("close_settings", 280.0, 180.0);
         self.edge_back();
     }
 

@@ -106,7 +106,7 @@ enum Cmd {
     MpvMute(bool),
     MpvSpeed(f64),
     MpvAudioOnly(bool),
-    MpvSubVisibility(bool),
+    MpvSubtitles(i32),
     MpvStop,
     PollMpv,
 }
@@ -120,6 +120,11 @@ enum ImageSlotKind {
 }
 
 impl Cmd {
+    fn dispatchable(&self, media_ready: bool) -> bool {
+        media_ready || !matches!(self, Self::MpvPause(_) | Self::MpvSeekAbs(_) | Self::MpvSeekRel(_)
+            | Self::MpvVolume(_) | Self::MpvMute(_) | Self::MpvSpeed(_)
+            | Self::MpvAudioOnly(_) | Self::MpvSubtitles(_) | Self::MpvStop | Self::PollMpv)
+    }
     fn ui_operation(&self) -> Option<(usize, &'static str)> {
         Some(match self {
             Self::FetchHomeFeed(_) => (0, "video_home"),
@@ -205,6 +210,7 @@ pub fn wire(ui: &AppWindow) -> YoutubeHandle {
         let vs = ui.global::<VideoState<'_>>();
         vs.set_sponsorblock_on(prefs.sponsorblock_enabled);
         vs.set_show_dislikes(prefs.show_dislikes);
+        vs.set_cookie_browser(prefs.cookie_browser);
         let ss = ui.global::<SettingsState<'_>>();
         ss.set_skip_segments(prefs.sponsorblock_enabled);
         ss.set_skip_cats((prefs.skip_categories.len() as i32).clamp(2, 5));
@@ -362,6 +368,9 @@ fn wire_video_callbacks(
                 vs.set_current_channel(channel.clone());
                 vs.set_duration_secs(secs.max(1));
                 vs.set_progress(0.0);
+                vs.set_playing(false);
+                vs.set_buffered(0.0);
+                vs.set_subtitle_text(SharedString::default());
                 vs.set_has_video_frame(false);
                 vs.set_has_current_thumb(false);
             }
@@ -519,7 +528,7 @@ fn wire_video_callbacks(
     {
         let tx = tx.clone();
         vs.on_player_set_subtitles(move |sub_idx| {
-            let _ = tx.send(Cmd::MpvSubVisibility(sub_idx != 3));
+            let _ = tx.send(Cmd::MpvSubtitles(sub_idx));
         });
     }
     {
@@ -822,6 +831,7 @@ fn read_prefs_from_ui(ui: &AppWindow) -> VideoPrefs {
         announce_skip: ss.get_announce_skip(),
         show_dislikes: ss.get_show_dislikes(),
         proxy_thumbs: ss.get_proxy_thumbs(),
+        cookie_browser: vs.get_cookie_browser(),
     }
 }
 
@@ -876,6 +886,10 @@ async fn worker_loop(
     let img_cache: Arc<std::sync::Mutex<HashMap<String, SharedPixelBuffer<Rgba8Pixel>>>> =
         Arc::new(std::sync::Mutex::new(HashMap::new()));
     let mut last_mpv_poll = Instant::now();
+    let mut media_ready = false;
+    let mut subtitle_tracks = Vec::new();
+    let mut subtitle_idx = 0;
+    let mut playback_speed = 1.0;
 
     let mut retry_commands: HashMap<usize, Cmd> = HashMap::new();
     while let Ok(cmd) = rx.recv() {
@@ -885,6 +899,10 @@ async fn worker_loop(
             let _ = tokio::time::timeout(Duration::from_secs(15), yt.reload_cookies()).await;
             match retry_commands.get(&idx) { Some(cmd) => cmd.clone(), None => continue }
         } else { cmd };
+        if let Cmd::MpvSpeed(speed) = &cmd { playback_speed = *speed; }
+        if let Cmd::MpvSubtitles(idx) = &cmd { subtitle_idx = *idx; }
+        // A failed resolve must never dispatch queued transport/settings to mpv.
+        if !cmd.dispatchable(media_ready) { continue; }
         let ui_operation = cmd.ui_operation();
         let playback_operation = if shared.lock().map(|s| s.active_media_is_music).unwrap_or(false) { (12, "music_play") } else { (3, "video_play") };
         if let Some((idx, _)) = ui_operation { retry_commands.insert(idx, cmd.clone()); }
@@ -1033,6 +1051,8 @@ async fn worker_loop(
                 secs,
                 thumb_url,
             } => {
+                if media_ready { let _ = mpv.stop(); }
+                media_ready = false;
                 if let Ok(mut s) = shared.lock() {
                     s.current_vid = vid.clone();
                     s.current_duration_secs = secs;
@@ -1232,12 +1252,12 @@ async fn worker_loop(
                 audio_only,
                 start_secs,
             } => {
-                let max_h = match quality_idx {
-                    1 => 720,
-                    2 => 480,
-                    3 => 360,
-                    _ => 1080,
-                };
+                // Replace the previous source before resolving; an Err must not
+                // leave old audio playing or let its snapshot overwrite new UI.
+                if media_ready { let _ = mpv.stop(); }
+                media_ready = false;
+                let max_h = match quality_idx { 3 => 360, _ => 480 }; // 800×480 panel
+                let browser = shared.lock().map(|s| s.prefs.cookie_browser).unwrap_or(3);
                 if mpv.is_missing() {
                     // Say it in the screen's own words and keep the button
                     // usable: the next try reports again if mpv is still absent.
@@ -1253,8 +1273,11 @@ async fn worker_loop(
                     publish_outcome(&ui_weak, ui_operation, previous);
                     continue;
                 }
-                match diagnostics::observe("video_play", &vid, yt.resolve_stream(&vid, max_h, audio_only)).await {
+                match diagnostics::observe("video_play", &vid, yt.resolve_with_cookie_refresh(&vid, max_h, audio_only, browser)).await {
                     Ok(stream) => {
+                        subtitle_tracks = stream.subtitle_tracks.clone();
+                        let subtitle = selected_subtitle(&subtitle_tracks, subtitle_idx)
+                            .or_else(|| if subtitle_idx != 3 { stream.subtitle_url.clone() } else { None });
                         let primary = if audio_only {
                             stream.audio_url.as_deref()
                         } else {
@@ -1266,11 +1289,16 @@ async fn worker_loop(
                             } else {
                                 stream.audio_url.as_deref()
                             };
-                            match mpv.load_media(&vid, url, audio, audio_only, start_secs) {
+                            match mpv.load_media(&vid, url, audio, subtitle.as_deref(), audio_only, start_secs) {
                                 Ok(()) => {
+                                    media_ready = true;
+                                    let _ = mpv.set_speed(playback_speed);
+                                    let _ = mpv.set_sub_visibility(subtitle_idx != 3);
                                     let dur = stream.duration_secs;
+                                    let captions_available = subtitle.is_some();
                                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                                         let vs = ui.global::<VideoState<'_>>();
+                                        vs.set_captions_on(captions_available);
                                         vs.set_playing(true);
                                         vs.set_mpv_missing(false);
                                         vs.set_mpv_status_text(SharedString::from(""));
@@ -1631,6 +1659,7 @@ async fn worker_loop(
                 }
             }
             Cmd::PlayYtmTrack { track } => {
+                media_ready = false;
                 if let Ok(mut s) = shared.lock() {
                     s.active_media_is_music = true;
                     s.current_vid = track.id.clone();
@@ -1704,7 +1733,8 @@ async fn worker_loop(
                 } else {
                     stream_res.and_then(|stream| {
                         let url = stream.audio_url.as_deref().ok_or_else(|| "InnerTube / yt-dlp returned no audio stream".to_owned())?;
-                        mpv.load_media(&track.id, url, None, true, None).map_err(|e| format!("mpv playback: {e}"))?;
+                        mpv.load_media(&track.id, url, None, None, true, None).map_err(|e| format!("mpv playback: {e}"))?;
+                        media_ready = true;
                         Ok(stream.duration_secs)
                     })
                 };
@@ -1777,6 +1807,7 @@ async fn worker_loop(
                 publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvSpeed(sp) => {
+                playback_speed = sp;
                 let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_speed(sp) };
                 let error = result.err().map(|e| format!("mpv IPC: {e}"));
                 let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
@@ -1790,8 +1821,16 @@ async fn worker_loop(
                 diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
                 publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
-            Cmd::MpvSubVisibility(vis) => {
-                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_sub_visibility(vis) };
+            Cmd::MpvSubtitles(idx) => {
+                subtitle_idx = idx;
+                let url = selected_subtitle(&subtitle_tracks, idx);
+                let result = mpv.set_subtitle(url.as_deref());
+                if result.is_ok() {
+                    let enabled = url.is_some();
+                    let _ = ui_weak.upgrade_in_event_loop(move |ui| {
+                        ui.global::<VideoState<'_>>().set_captions_on(enabled);
+                    });
+                }
                 let error = result.err().map(|e| format!("mpv IPC: {e}"));
                 let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
                 diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
@@ -1809,6 +1848,7 @@ async fn worker_loop(
                     continue;
                 }
                 last_mpv_poll = Instant::now();
+                if !media_ready { continue; }
                 let snap = mpv.snapshot();
                 if let Some(error) = mpv.take_error() {
                     let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
@@ -1836,6 +1876,8 @@ async fn worker_loop(
 
                 if !is_music
                     && sb_on
+                    && media_ready
+                    && snap.status == MpvStatus::Playing
                     && !snap.paused
                     && let Some((target_end, seg)) =
                         sponsorblock::check_auto_skip(snap.position_secs, &segs, &skipped_set)
@@ -1912,9 +1954,10 @@ async fn worker_loop(
                         ms.set_playing(snap.status == MpvStatus::Playing);
                     } else {
                         let vs = ui.global::<VideoState<'_>>();
+                        vs.set_subtitle_text(SharedString::from(snap.subtitle_text.as_str()));
                         if snap.duration_secs > 1.0 {
                             vs.set_duration_secs(snap.duration_secs.round() as i32);
-                            vs.set_progress(progress);
+                            if !vs.get_scrubbing() { vs.set_progress(progress); }
                             vs.set_buffered(buffered);
                         }
                         vs.set_playing(snap.status == MpvStatus::Playing);
@@ -1931,6 +1974,22 @@ async fn worker_loop(
         }
         publish_outcome(&ui_weak, ui_operation, previous);
     }
+}
+
+fn selected_subtitle(tracks: &[(String, String)], idx: i32) -> Option<String> {
+    if idx == 3 { return None; }
+    let lang = if idx == 2 { "en" } else { "uk" };
+    let native = tracks.iter().find(|(l, _)| l.starts_with(lang));
+    let selected = native.or_else(|| if idx == 0 {
+        tracks.iter().find(|(l, _)| l.starts_with("en"))
+    } else { None })?;
+    let mut url = reqwest::Url::parse(&selected.1).ok()?;
+    // Both InnerTube and yt-dlp expose timedtext; request a format libmpv reads.
+    let pairs: Vec<_> = url.query_pairs().filter(|(k, _)| k != "fmt")
+        .map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
+    url.set_query(None);
+    url.query_pairs_mut().extend_pairs(pairs).append_pair("fmt", "vtt");
+    Some(url.into())
 }
 
 fn publish_outcome(ui: &Weak<AppWindow>, operation: Option<(usize, &'static str)>, previous: u64) {
@@ -2615,6 +2674,32 @@ mod diagnostics_ui_tests {
     use super::*;
 
     #[test]
+    fn unresolved_playback_blocks_all_transport_commands() {
+        let commands = [Cmd::MpvPause(false), Cmd::MpvSeekAbs(10.0), Cmd::MpvSeekRel(10.0),
+            Cmd::MpvSubtitles(0), Cmd::MpvSpeed(1.25), Cmd::MpvAudioOnly(false), Cmd::MpvStop, Cmd::PollMpv];
+        for cmd in commands {
+            assert!(!cmd.dispatchable(false), "must not reach the player after resolve Err: {cmd:?}");
+            assert!(cmd.dispatchable(true));
+        }
+    }
+
+    #[test]
+    fn subtitles_prefer_uk_then_en_and_off_never_loads_a_track() {
+        let tracks = vec![("en".into(), "https://www.youtube.com/api/timedtext?lang=en&fmt=json3".into()),
+            ("uk".into(), "https://www.youtube.com/api/timedtext?lang=uk".into())];
+        assert!(selected_subtitle(&tracks, 0).unwrap().contains("lang=uk"));
+        assert!(selected_subtitle(&tracks[..1], 0).unwrap().contains("lang=en"));
+        assert!(selected_subtitle(&tracks, 2).unwrap().contains("lang=en"));
+        assert!(selected_subtitle(&tracks, 0).unwrap().contains("fmt=vtt"));
+        assert_eq!(selected_subtitle(&tracks, 3), None);
+        let translated = vec![("uk".into(), "https://www.youtube.com/api/timedtext?lang=en&tlang=uk&fmt=json3".into())];
+        assert!(selected_subtitle(&translated, 1).unwrap().contains("tlang=uk"));
+        let prefs: VideoPrefs = serde_json::from_str(r#"{"cookie_browser":3}"#).unwrap();
+        assert_eq!(prefs.cookie_browser, 3);
+        assert!(prefs.sponsorblock_enabled);
+    }
+
+    #[test]
     fn inline_playback_and_catalog_show_the_latest_real_failure() {
         // AppWindow construction uses the same stack budget as the walk tests.
         std::thread::Builder::new()
@@ -2622,6 +2707,43 @@ mod diagnostics_ui_tests {
             .spawn(|| {
                 i_slint_backend_testing::init_no_event_loop();
                 let ui = AppWindow::new().unwrap();
+                let video = ui.global::<VideoState<'_>>();
+                for (x, zone) in [(0.0, -1), (266.0, -1), (267.0, 0), (533.0, 0), (534.0, 1), (799.0, 1)] {
+                    assert_eq!(video.invoke_tap_zone(x), zone);
+                }
+                let picks = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+                let picked = picks.clone();
+                video.on_player_set_subtitles(move |idx| picked.borrow_mut().push(idx));
+                video.invoke_select_subtitles(2);
+                assert!(video.get_captions_on());
+                video.invoke_toggle_captions();
+                assert_eq!(video.get_subtitle_idx(), 3);
+                assert!(!video.get_captions_on());
+                video.invoke_toggle_captions();
+                assert_eq!(video.get_subtitle_idx(), 2);
+                assert_eq!(*picks.borrow(), vec![2, 3, 2]);
+                ui.global::<Shell<'_>>().set_route(Route::VideoPlayer);
+                ui.set_push_x(0.0);
+                video.set_hud_visible(true);
+                ui.invoke_tapped(676.0, 52.0);
+                assert!(!video.get_captions_on(), "tap must hit the drawn caption button");
+                let destination = std::rc::Rc::new(std::cell::Cell::new(Route::None));
+                let captured = destination.clone();
+                ui.global::<crate::Navigator<'_>>().on_go(move |route| captured.set(route));
+                ui.invoke_tapped(748.0, 52.0);
+                assert_eq!(destination.get(), Route::VideoSettings);
+                ui.global::<Shell<'_>>().set_route(Route::VideoSettings);
+                ui.invoke_tapped(576.0, 176.0);
+                ui.invoke_tapped(576.0, 232.0);
+                assert_eq!(video.get_speed_idx(), 2);
+                ui.invoke_tapped(576.0, 120.0);
+                ui.invoke_tapped(576.0, 290.0);
+                assert_eq!(video.get_quality_idx(), 3);
+                ui.invoke_tapped(576.0, 288.0);
+                assert!(!video.get_sponsorblock_on());
+                ui.invoke_tapped(576.0, 344.0);
+                ui.invoke_tapped(576.0, 290.0);
+                assert_eq!(read_prefs_from_ui(&ui).cookie_browser, 3);
                 let state = ui.global::<YoutubeDiagnostics<'_>>();
                 state.set_issues(ModelRc::new(VecModel::from(vec![
                     YoutubeIssueModel::default(

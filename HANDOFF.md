@@ -1,5 +1,35 @@
 # HANDOFF — Blink (сесія 2026-07-26, Claude Code / Fable 5)
 
+## 2026-12-06 — Touch video player and cookie recovery
+
+The native fullscreen player now has working captions and a live settings
+sheet: screen-capped quality, playback speed, Ukrainian/English subtitle
+selection, SponsorBlock, and cookie-browser preference. Captions attach to
+the in-process libmpv source. Safari cookie refresh falls back to Firefox
+and discovered Zen profiles once after a sign-in failure; None disables it.
+Exports retain only YouTube/Google domains, are atomically written as 0600,
+and never expose cookie values in diagnostics. Failed resolves cannot issue
+player commands or leave the previous source playing.
+
+Flat translucent transport targets replace the metallic control. Side-third
+double taps seek ten seconds with feedback; the HUD hides after three seconds
+of playback. Scrubbing has a time bubble, with chapter ticks and SponsorBlock
+intervals on the timeline. Driver commands now support double taps and held
+pointer events, with playback/HUD/caption/settings state in JSON output.
+
+Offline release tests passed: 129 passed, zero failed. The release binary
+built with the requested external target directory, six jobs, and LTO off
+through the environment only. Muted real YouTube playback, CC off/on, pause,
+HUD hiding, seeking and held scrubbing were exercised through real pointer
+events in dark and light. A real sign-in response triggered one successful
+cookie refresh and resolve retry; an unavailable video stopped the previous
+source without a client-not-initialized error. Screenshots were visually
+inspected under `.context/player/`; logs and runtime evidence are alongside.
+QA processes were stopped; owner PID 19562 was preserved and the Mac remains
+muted. Two existing `launcher::Layout` visibility warnings remain. No Cargo
+profile edits, commits, pushes, or additional worktrees.
+
+
 ## 2026-12-06 — Native Home customization editor
 
 `device-shell/ui/launcher.slint` and `ui/screens/home.slint` now separate

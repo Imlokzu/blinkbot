@@ -24,13 +24,14 @@ pub struct MpvSnapshot {
     pub speed: f64,
     pub buffered_secs: f64,
     pub eof_reached: bool,
+    pub subtitle_text: String,
     pub error: Option<String>,
 }
 impl Default for MpvSnapshot {
     fn default() -> Self {
         Self { status: MpvStatus::Idle, position_secs: 0.0, duration_secs: 0.0,
             paused: false, volume: 60.0, muted: false, speed: 1.0,
-            buffered_secs: 0.0, eof_reached: false, error: None }
+            buffered_secs: 0.0, eof_reached: false, error: None, subtitle_text: String::new() }
     }
 }
 
@@ -56,6 +57,7 @@ impl Core {
             ("vo", "libmpv"), ("force-window", "no"), ("terminal", "no"),
             ("config", "no"), ("idle", "yes"), ("keep-open", "yes"),
             ("ytdl", "no"), ("hwdec", "no"),
+            ("sub-pos", "80"), ("sub-margin-y", "20"),
             ("osd-level", "0"), ("volume", "60"),
         ] {
             let name = CString::new(name).unwrap();
@@ -178,6 +180,7 @@ impl Player {
         for (idx, (name, format)) in [
             ("time-pos", 5), ("duration", 5), ("pause", 3), ("volume", 5),
             ("mute", 3), ("speed", 5), ("demuxer-cache-duration", 5), ("eof-reached", 3),
+            ("sub-text", 1),
         ].into_iter().enumerate() {
             let name = CString::new(name).unwrap();
             player.core.api.check(unsafe { (player.core.api.observe)(player.core.handle, idx as u64, name.as_ptr(), format) })
@@ -209,6 +212,10 @@ impl Player {
                         if prop.data.is_null() { continue; }
                         let name = unsafe { CStr::from_ptr(prop.name) }.to_str().unwrap_or("");
                         let value = unsafe { match prop.format {
+                            1 => {
+                                let text = *prop.data.cast::<*const std::ffi::c_char>();
+                                if text.is_null() { json!("") } else { json!(CStr::from_ptr(text).to_string_lossy()) }
+                            },
                             3 => json!(*prop.data.cast::<i32>() != 0),
                             5 => json!(*prop.data.cast::<f64>()),
                             _ => continue,
@@ -245,6 +252,7 @@ fn apply_property(s: &mut MpvSnapshot, name: &str, value: &Value) {
         "mute" => if let Some(v) = value.as_bool() { s.muted = v; },
         "speed" => if let Some(v) = value.as_f64() { s.speed = v.clamp(0.25, 4.0); },
         "demuxer-cache-duration" => if let Some(v) = value.as_f64() { s.buffered_secs = v.max(0.0); },
+        "sub-text" => if let Some(text) = value.as_str() { s.subtitle_text = text.to_owned(); },
         "eof-reached" => if let Some(v) = value.as_bool() { s.eof_reached = v; },
         _ => (),
     }
@@ -281,13 +289,14 @@ impl MpvController {
         let guard = self.player.lock().unwrap();
         guard.as_ref().ok_or_else(|| "mpv playback: client not initialized".to_owned())?.core.command(value)
     }
-    pub fn load_media(&self, media_id: &str, url: &str, audio_url: Option<&str>, audio_only: bool, start_secs: Option<f64>) -> Result<(), String> {
+    pub fn load_media(&self, media_id: &str, url: &str, audio_url: Option<&str>, subtitle_url: Option<&str>, audio_only: bool, start_secs: Option<f64>) -> Result<(), String> {
         self.ensure_started()?;
         self.snapshot.lock().unwrap().error = None;
         self.set_video_enabled(!audio_only)?;
         self.frames.reset(media_id);
         let mut options = serde_json::Map::new();
         if let Some(audio) = audio_url.filter(|_| !audio_only) { options.insert("audio-file".into(), json!(audio)); }
+        if let Some(subtitle) = subtitle_url { options.insert("sub-file".into(), json!(subtitle)); }
         if let Some(start) = start_secs.filter(|v| *v > 0.5) { options.insert("start".into(), json!(format!("{start:.1}"))); }
         // Named options work on both distro mpv and current mpv; the positional
         // loadfile argument layout changed in mpv 0.38. URLs stay structured.
@@ -315,6 +324,13 @@ impl MpvController {
         Ok(())
     }
     pub fn set_sub_visibility(&self, value: bool) -> Result<(), String> { self.command(json!(["set_property", "sub-visibility", value])) }
+    pub fn set_subtitle(&self, url: Option<&str>) -> Result<(), String> {
+        if let Some(url) = url {
+            let _ = self.command(json!(["sub-remove"]));
+            self.command(json!(["sub-add", url, "select"]))?;
+        }
+        self.set_sub_visibility(url.is_some())
+    }
     pub fn stop(&self) -> Result<(), String> {
         self.command(json!(["stop"]))?;
         self.frames.reset("");
@@ -334,7 +350,7 @@ mod tests {
         let c = MpvController::with_candidates(p.clone(), &[PathBuf::from("/nonexistent/blink-libmpv-test")]);
         assert!(c.is_missing());
         assert_eq!(c.snapshot().status, MpvStatus::Missing);
-        let error = c.load_media("clip", "https://example.invalid/video", None, false, None).unwrap_err();
+        let error = c.load_media("clip", "https://example.invalid/video", None, None, false, None).unwrap_err();
         assert!(error.contains("libmpv software renderer could not be loaded"));
         assert!(error.contains("No external player will be opened"));
         assert_eq!(super::super::error::YoutubeError::new("video_play", &error).category, super::super::error::Category::MpvMissing);
@@ -370,12 +386,19 @@ mod tests {
         wav.extend_from_slice(b"data"); wav.extend_from_slice(&(samples * 2).to_le_bytes());
         wav.resize(44 + samples as usize * 2, 0);
         std::fs::write(&path, wav).unwrap();
+        let sub = path.with_extension("srt");
+        std::fs::write(&sub, "1\n00:00:00,000 --> 00:00:04,000\nSubtitle smoke\n").unwrap();
         let p = Arc::new(FramePipeline::default());
         let c = MpvController::new(p.clone());
-        c.load_media("local", path.to_str().unwrap(), None, true, None).unwrap();
+        c.load_media("local", path.to_str().unwrap(), None, Some(sub.to_str().unwrap()), true, None).unwrap();
         let deadline = Instant::now() + Duration::from_secs(5);
         while c.snapshot().position_secs < 0.2 && Instant::now() < deadline { thread::sleep(Duration::from_millis(50)); }
         assert!(c.snapshot().position_secs > 0.2, "{:?}", c.snapshot());
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while c.snapshot().subtitle_text.is_empty() && Instant::now() < deadline { thread::sleep(Duration::from_millis(20)); }
+        assert_eq!(c.snapshot().subtitle_text.trim(), "Subtitle smoke");
+        c.set_subtitle(None).unwrap();
+        c.set_subtitle(Some(sub.to_str().unwrap())).unwrap();
         c.set_paused(true).unwrap();
         c.set_volume(72.0).unwrap();
         c.set_muted(true).unwrap();
@@ -385,5 +408,6 @@ mod tests {
         c.stop().unwrap();
         drop(c);
         std::fs::remove_file(path).unwrap();
+        std::fs::remove_file(sub).unwrap();
     }
 }

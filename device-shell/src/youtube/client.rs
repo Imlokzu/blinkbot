@@ -475,6 +475,28 @@ impl YoutubeClient {
         Ok(p.items.iter().take(20).map(map_comment).collect())
     }
 
+    /// Retry a bot-check failure once after a private browser-cookie refresh.
+    pub async fn resolve_with_cookie_refresh(
+        &mut self, video_id: &str, max_height: u32, audio_only: bool, browser: i32,
+    ) -> Result<ResolvedStream, String> {
+        let result = self.resolve_stream(video_id, max_height, audio_only).await;
+        if result.as_ref().err().is_some_and(|e|
+            super::error::YoutubeError::new("video_play", e).category == super::error::Category::SignIn
+        ) && browser != 3 {
+            let path = self.cookies_path.clone();
+            let vid = video_id.to_owned();
+            let started = Instant::now();
+            let refreshed = tokio::task::spawn_blocking(move || cookies::refresh_from_browser(&path, browser, &vid))
+                .await.map_err(|_| "cookie refresh task failed".to_owned()).and_then(|r| r);
+            diagnostics::record("cookie_refresh", video_id, started, refreshed.as_ref().err().map(String::as_str));
+            if refreshed.is_ok() {
+                self.reload_cookies().await;
+                return self.resolve_stream(video_id, max_height, audio_only).await;
+            }
+        }
+        result
+    }
+
     /// Resolves playable streams via `rustypipe::player`, falling back to `yt-dlp -J`.
     pub async fn resolve_stream(
         &self,
@@ -498,6 +520,8 @@ impl YoutubeClient {
                 .or_else(|| p.subtitles.iter().find(|s| s.lang.starts_with("uk")))
                 .or_else(|| p.subtitles.iter().find(|s| s.lang.starts_with("en")))
                 .map(|s| s.url.clone());
+            let subtitle_tracks: Vec<_> = p.subtitles.iter()
+                .map(|s| (s.lang.clone(), s.url.clone())).collect();
             let title = p.details.name.unwrap_or_default();
             let dur = p.details.duration;
 
@@ -515,41 +539,25 @@ impl YoutubeClient {
                         video_url: None,
                         audio_url: Some(a),
                         subtitle_url: sub_url,
+                        subtitle_tracks,
                         title,
                         duration_secs: dur,
                     });
                 }
             } else {
-                let best_muxed = p
-                    .video_streams
-                    .iter()
+                let muxed = p.video_streams.iter()
                     .filter(|s| s.drm_track_type.is_none() && s.height <= max_height)
-                    .max_by_key(|s| s.height)
-                    .map(|s| s.url.clone());
-                if let Some(m) = best_muxed {
-                    return Ok(ResolvedStream {
-                        video_id: video_id.to_owned(),
-                        video_url: Some(m),
-                        audio_url: None,
-                        subtitle_url: sub_url,
-                        title,
-                        duration_secs: dur,
-                    });
-                }
-                let best_video = p
-                    .video_only_streams
-                    .iter()
+                    .max_by_key(|s| s.height);
+                let video = p.video_only_streams.iter()
                     .filter(|s| s.drm_track_type.is_none() && s.height <= max_height)
-                    .max_by_key(|s| s.height)
-                    .map(|s| s.url.clone());
-                if let Some(v) = best_video {
+                    .max_by_key(|s| s.height);
+                let split = video.is_some_and(|v| best_audio.is_some() && muxed.is_none_or(|m| v.height > m.height));
+                let url = if split { video.map(|s| s.url.clone()) } else { muxed.map(|s| s.url.clone()) };
+                if let Some(url) = url {
                     return Ok(ResolvedStream {
-                        video_id: video_id.to_owned(),
-                        video_url: Some(v),
-                        audio_url: best_audio,
-                        subtitle_url: sub_url,
-                        title,
-                        duration_secs: dur,
+                        video_id: video_id.to_owned(), video_url: Some(url),
+                        audio_url: if split { best_audio } else { None },
+                        subtitle_url: sub_url, subtitle_tracks, title, duration_secs: dur,
                     });
                 }
             }

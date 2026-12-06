@@ -189,6 +189,7 @@ pub struct ResolvedStream {
     pub video_url: Option<String>,
     pub audio_url: Option<String>,
     pub subtitle_url: Option<String>,
+    pub subtitle_tracks: Vec<(String, String)>,
     pub title: String,
     pub duration_secs: u32,
 }
@@ -275,6 +276,8 @@ pub struct VideoPrefs {
     pub announce_skip: bool,
     pub show_dislikes: bool,
     pub proxy_thumbs: bool,
+    /// 0 = Safari (with Firefox/Zen fallback), 1 = Firefox, 2 = Zen, 3 = none.
+    pub cookie_browser: i32,
 }
 
 impl Default for VideoPrefs {
@@ -290,6 +293,7 @@ impl Default for VideoPrefs {
             announce_skip: true,
             show_dislikes: true,
             proxy_thumbs: true,
+            cookie_browser: 0,
         }
     }
 }

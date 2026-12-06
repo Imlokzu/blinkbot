@@ -131,10 +131,12 @@ Find:
 Watch:
 22. **Player**: always black with white controls, in both modes, because
     video is the content and the chrome must not tint it. Captions and
-    video settings sit top right. Skipped sponsor segments are dashed
-    outlines on the progress bar (no colour), and a chip counts them.
+    video settings sit top right. Skippable SponsorBlock intervals use a
+    restrained amber tint only on the timeline, distinguishing them from
+    chapters and buffered progress. Controls remain white on dark translucent
+    discs in both themes; the primary play button has no metal texture.
 23. **Video settings**: a glass sheet over the dimmed video. It holds
-    quality, speed, subtitles (Ukrainian auto-translation), sponsor skipping
+    quality capped to the screen, speed, Ukrainian/English subtitles, sponsor skipping
     and audio-only, which turns the screen off for music and podcasts.
 24. **Watch page**: the video, title, channel with a subscribe button,
     like/dislike, "Переказати" and save. Up next is on the right.

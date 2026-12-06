@@ -31,6 +31,8 @@ use crate::{AppWindow, Chrome, Device, Media, MusicState, Route, SettingsState, 
 const HELP: &str = "\
 commands (x y in logical px of the 800x480 screen, ms optional):
   tap X Y                 press and release (a normal finger tap)
+  double X Y              two taps for the player's seek ripple
+  press|move|release X Y   individual pointer event (capture a held scrub)
   long X Y [MS]           long press, default 700 ms
   swipe X0 Y0 X1 Y1 [MS]  drag in a straight line, default 220 ms
   back                    edge swipe from the left edge (system back)
@@ -217,6 +219,19 @@ fn parse(line: &str) -> Result<Cmd, String> {
                 shot: Some("tap".into()),
             }
         }
+        "double" => {
+            need(2)?;
+            let (x, y) = (nums[0], nums[1]);
+            Cmd::Steps { steps: with_settle(vec![Step::Press(x, y), Step::Wait(35), Step::Release(x, y),
+                Step::Wait(100), Step::Press(x, y), Step::Wait(35), Step::Release(x, y)], 100),
+                shot: Some("double".into()) }
+        }
+        "press" | "move" | "release" => {
+            need(2)?;
+            let (x, y) = (nums[0], nums[1]);
+            let event = match word.as_str() { "press" => Step::Press(x, y), "move" => Step::Move(x, y), _ => Step::Release(x, y) };
+            Cmd::Steps { steps: with_settle(vec![event], 100), shot: Some(word.clone()) }
+        }
         "long" => {
             need(2)?;
             let (x, y) = (nums[0], nums[1]);
@@ -349,7 +364,7 @@ fn state_fields(ui: &AppWindow) -> String {
     let chrome = ui.global::<Chrome<'_>>();
     let media = ui.global::<Media<'_>>();
     format!(
-        "\"route\":\"{}\",\"page\":\"{page}\",\"face\":\"{}\",\"push_x\":{push_x:.0},\"page_x\":{page_x:.0},\"dark\":{},\"quiet\":{},\"mic_on\":{},\"playing\":{},\"track\":\"{}\",\"bright\":{:.2},\"vol\":{:.2},\"quick\":{},\"ambient\":{},\"now\":{},\"media_playing\":{},\"media\":\"{}\",\"source\":\"{}\",\"pos\":{:.1},\"out\":{},\"video_frame\":{},\"video_playing\":{},\"video_progress\":{:.4}",
+        "\"route\":\"{}\",\"page\":\"{page}\",\"face\":\"{}\",\"push_x\":{push_x:.0},\"page_x\":{page_x:.0},\"dark\":{},\"quiet\":{},\"mic_on\":{},\"playing\":{},\"track\":\"{}\",\"bright\":{:.2},\"vol\":{:.2},\"quick\":{},\"ambient\":{},\"now\":{},\"media_playing\":{},\"media\":\"{}\",\"source\":\"{}\",\"pos\":{:.1},\"out\":{},\"video_frame\":{},\"video_playing\":{},\"video_progress\":{:.4},\"video_hud\":{},\"video_captions\":{},\"video_quality\":{},\"video_speed\":{},\"video_subtitle\":{},\"video_ripple\":{},\"video_subtitle_text\":\"{}\"",
         if route == Route::None {
             "none"
         } else {
@@ -374,6 +389,13 @@ fn state_fields(ui: &AppWindow) -> String {
         ui.global::<VideoState<'_>>().get_has_video_frame(),
         ui.global::<VideoState<'_>>().get_playing(),
         ui.global::<VideoState<'_>>().get_progress(),
+        ui.global::<VideoState<'_>>().get_hud_visible(),
+        ui.global::<VideoState<'_>>().get_captions_on(),
+        ui.global::<VideoState<'_>>().get_quality_idx(),
+        ui.global::<VideoState<'_>>().get_speed_idx(),
+        ui.global::<VideoState<'_>>().get_subtitle_idx(),
+        ui.global::<VideoState<'_>>().get_seek_ripple(),
+        esc(&ui.global::<VideoState<'_>>().get_subtitle_text()),
     )
 }
 

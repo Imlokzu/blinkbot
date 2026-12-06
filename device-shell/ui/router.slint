@@ -138,6 +138,7 @@ export component Router inherits Rectangle {
         if Shell.route == Route.apps { apps.dragged(phase, x0, y0, x, y); }
         if Shell.route == Route.settings_sound { settings-sound.dragged(phase, x0, y0, x, y); }
         if Shell.route == Route.settings_display { settings-display.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.video_player { video-player.dragged(phase, x0, y0, x, y); }
     }
 
     public function tapped(x: length, y: length) {

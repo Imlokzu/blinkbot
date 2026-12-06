@@ -66,8 +66,9 @@ export component VideoSettingsScreen inherits Rectangle {
     Image {
         width: 100%;
         height: 100%;
-        source: VideoState.has-current-thumb ? VideoState.current-thumb : VideoAssets.thumb(VideoState.current-vid);
-        image-fit: cover;
+        source: VideoState.has-video-frame ? VideoState.video-frame
+            : VideoState.has-current-thumb ? VideoState.current-thumb : VideoAssets.thumb(VideoState.current-vid);
+        image-fit: VideoState.has-video-frame ? contain : cover;
     }
 
     Rectangle {
@@ -132,9 +133,9 @@ export component VideoSettingsScreen inherits Rectangle {
     // Settings sheet slides in from the right (x +380 -> 0, standard) over the scrim.
     Rectangle {
         x: root.on-screen || Motion.reduced-motion ? 392px : 392px + 380px;
-        y: 32px;
+        y: 12px;
         width: 368px;
-        height: 408px;
+        height: 456px;
         opacity: root.on-screen ? 1.0 : 0.0;
         visible: self.opacity > 0.01;
 
@@ -152,7 +153,7 @@ export component VideoSettingsScreen inherits Rectangle {
             x: 0;
             y: 0;
             width: 368px;
-            height: 408px;
+            height: 456px;
             border-radius: 28px;
             background: #1c1c1f;
             drop-shadow-color: #00000099;
@@ -165,7 +166,7 @@ export component VideoSettingsScreen inherits Rectangle {
             x: 0;
             y: 0;
             width: 368px;
-            height: 408px;
+            height: 456px;
             border-radius: 28px;
             background: #1c1c1f;
             clip: true;
@@ -175,7 +176,7 @@ export component VideoSettingsScreen inherits Rectangle {
             x: root.sub-page == 0 ? 0px : (Motion.reduced-motion ? 0px : -368px);
             y: 0;
             width: 368px;
-            height: 408px;
+            height: 456px;
             opacity: root.sub-page == 0 ? 1.0 : 0.0;
             visible: self.opacity > 0.01;
 
@@ -214,7 +215,7 @@ export component VideoSettingsScreen inherits Rectangle {
                 {
                     label: @tr("video-settings" => "Subtitles"),
                     sub: (!VideoState.captions-on || VideoState.subtitle-idx == 3) ? @tr("video-settings" => "Off")
-                        : VideoState.subtitle-idx == 0 ? @tr("video-settings" => "Ukrainian, auto-translate")
+                        : VideoState.subtitle-idx == 0 ? @tr("video-settings" => "Auto: Ukrainian, then English")
                         : VideoState.subtitle-idx == 1 ? @tr("video-settings" => "Ukrainian")
                         : @tr("video-settings" => "English"),
                     is-switch: false,
@@ -225,6 +226,14 @@ export component VideoSettingsScreen inherits Rectangle {
                     sub: @tr("video-settings" => "SponsorBlock"),
                     is-switch: true,
                     on: VideoState.sponsorblock-on,
+                },
+                {
+                    label: @tr("video-settings" => "Cookie browser"),
+                    sub: VideoState.cookie-browser == 0 ? @tr("video-settings" => "Safari")
+                        : VideoState.cookie-browser == 1 ? @tr("video-settings" => "Firefox")
+                        : VideoState.cookie-browser == 2 ? @tr("video-settings" => "Zen") : @tr("video-settings" => "None"),
+                    is-switch: false,
+                    on: false,
                 },
                 {
                     label: @tr("video-settings" => "Audio only"),
@@ -284,7 +293,7 @@ export component VideoSettingsScreen inherits Rectangle {
                     on: row.on;
                 }
 
-                if i < 5: Rectangle {
+                if i < 6: Rectangle {
                     x: 24px;
                     y: 50px;
                     width: 320px;
@@ -299,7 +308,7 @@ export component VideoSettingsScreen inherits Rectangle {
             x: root.sub-page > 0 ? 0px : (Motion.reduced-motion ? 0px : 368px);
             y: 0;
             width: 368px;
-            height: 408px;
+            height: 456px;
             opacity: root.sub-page > 0 ? 1.0 : 0.0;
             visible: self.opacity > 0.01;
 
@@ -335,6 +344,7 @@ export component VideoSettingsScreen inherits Rectangle {
                 y: 20px;
                 text: root.sub-page == 1 ? @tr("video-settings" => "Quality")
                     : root.sub-page == 2 ? @tr("video-settings" => "Speed")
+                    : root.sub-page == 5 ? @tr("video-settings" => "Cookie browser")
                     : @tr("video-settings" => "Subtitles");
                 font-family: "Inter";
                 font-size: 19px;
@@ -348,7 +358,7 @@ export component VideoSettingsScreen inherits Rectangle {
                 width: 368px;
                 height: 260px;
 
-                for opt[i] in ["1080p", "720p", "480p", "360p"]: Rectangle {
+                for opt[i] in [@tr("video-settings" => "Auto (480p screen)"), @tr("video-settings" => "720p (480p screen cap)"), @tr("video-settings" => "480p"), @tr("video-settings" => "360p")]: Rectangle {
                     x: 0;
                     y: i * 56px;
                     width: 368px;
@@ -392,9 +402,9 @@ export component VideoSettingsScreen inherits Rectangle {
 
                 for opt[i] in [@tr("video-speed" => "0.75×"), @tr("video-speed" => "1.0×"), @tr("video-speed" => "1.25×"), @tr("video-speed" => "1.5×"), @tr("video-speed" => "2.0×")]: Rectangle {
                     x: 0;
-                    y: i * 54px;
+                    y: i * 56px;
                     width: 368px;
-                    height: 50px;
+                    height: 56px;
                     background: root.pressed-sub == i ? #ffffff18 : transparent;
                     animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
@@ -433,7 +443,7 @@ export component VideoSettingsScreen inherits Rectangle {
                 height: 260px;
 
                 for opt[i] in [
-                    @tr("video-settings" => "Ukrainian, auto-translate"),
+                    @tr("video-settings" => "Auto: Ukrainian, then English"),
                     @tr("video-settings" => "Ukrainian"),
                     @tr("video-settings" => "English"),
                     @tr("video-settings" => "Off"),
@@ -471,6 +481,21 @@ export component VideoSettingsScreen inherits Rectangle {
                         width: 320px;
                         height: 1px;
                         background: #ffffff1f;
+                    }
+                }
+            }
+
+            if root.sub-page == 5: Rectangle {
+                y: 62px; width: 368px; height: 280px;
+                for opt[i] in [@tr("video-settings" => "Safari"), @tr("video-settings" => "Firefox"), @tr("video-settings" => "Zen"), @tr("video-settings" => "None")]: Rectangle {
+                    y: i * 56px; width: 368px; height: 56px;
+                    background: VideoState.cookie-browser == i ? #ffffff18 : transparent;
+                    Text {
+                        x: 24px; width: 280px; height: 56px; vertical-alignment: center;
+                        text: opt; font-family: "Inter"; font-size: 17px; color: #fff;
+                    }
+                    if VideoState.cookie-browser == i: VideoIcon {
+                        x: 320px; y: 16px; kind: VideoIconKind.check; color: #fff;
                     }
                 }
             }
@@ -540,61 +565,55 @@ export component VideoSettingsScreen inherits Rectangle {
             }
             return;
         }
-        if x >= 392px && x < 760px && y >= 32px && y < 440px {
+        if x >= 392px && x < 760px && y >= 12px && y < 468px {
             if root.sub-page == 0 {
-                if y >= 372px && y < 428px {
-                    root.sub-page = 4;
-                    root.event-page = 0;
-                    YoutubeDiagnostics.refresh();
-                } else if y >= 92px && y < 372px {
-                    if y < 148px {
-                        flash-row(0);
-                        root.sub-page = 1;
-                    } else if y < 204px {
-                        flash-row(1);
-                        root.sub-page = 2;
-                    } else if y < 260px {
-                        flash-row(2);
-                        root.sub-page = 3;
-                    } else if y < 316px {
-                        flash-row(3);
+                if y >= 72px && y < 464px {
+                    let row = floor((y - 72px) / 56px);
+                    flash-row(row);
+                    if row == 0 { root.sub-page = 1; }
+                    else if row == 1 { root.sub-page = 2; }
+                    else if row == 2 { root.sub-page = 3; }
+                    else if row == 3 {
                         VideoState.sponsorblock-on = !VideoState.sponsorblock-on;
                         SettingsState.skip-segments = VideoState.sponsorblock-on;
                         VideoState.prefs-changed();
-                    } else {
-                        flash-row(4);
+                    } else if row == 4 { root.sub-page = 5; }
+                    else if row == 5 {
                         VideoState.audio-only = !VideoState.audio-only;
                         VideoState.player-set-audio-only(VideoState.audio-only);
+                    } else {
+                        root.sub-page = 4;
+                        root.event-page = 0;
+                        YoutubeDiagnostics.refresh();
                     }
                 }
             } else {
-                if y < 94px && x < 540px {
+                if y < 74px && x < 540px {
                     if !Motion.reduced-motion {
                         root.sub-back-pressed = true;
                         press-timer.running = true;
                     }
                     root.sub-page = 0;
-                } else if root.sub-page == 1 && y >= 94px && y < 318px {
-                    let pick = clamp(floor((y - 94px) / 56px), 0, 3);
+                } else if root.sub-page == 1 && y >= 74px && y < 298px {
+                    let pick = clamp(floor((y - 74px) / 56px), 0, 3);
                     flash-sub(pick);
                     VideoState.quality-idx = pick;
                     VideoState.player-set-quality(pick);
                     root.sub-page = 0;
-                } else if root.sub-page == 2 && y >= 94px && y < 364px {
-                    let pick = clamp(floor((y - 94px) / 54px), 0, 4);
+                } else if root.sub-page == 2 && y >= 74px && y < 354px {
+                    let pick = clamp(floor((y - 74px) / 56px), 0, 4);
                     flash-sub(pick);
                     VideoState.speed-idx = pick;
                     VideoState.player-set-speed(pick);
                     root.sub-page = 0;
-                } else if root.sub-page == 3 && y >= 94px && y < 318px {
-                    let pick = clamp(floor((y - 94px) / 56px), 0, 3);
+                } else if root.sub-page == 3 && y >= 74px && y < 298px {
+                    let pick = clamp(floor((y - 74px) / 56px), 0, 3);
                     flash-sub(pick);
-                    VideoState.subtitle-idx = pick;
-                    if pick != 3 {
-                        VideoState.last-subtitle-idx = pick;
-                    }
-                    VideoState.captions-on = pick != 3;
-                    VideoState.player-set-subtitles(pick);
+                    VideoState.select-subtitles(pick);
+                    root.sub-page = 0;
+                } else if root.sub-page == 5 && y >= 74px && y < 298px {
+                    VideoState.cookie-browser = clamp(floor((y - 74px) / 56px), 0, 3);
+                    VideoState.prefs-changed();
                     root.sub-page = 0;
                 }
             }

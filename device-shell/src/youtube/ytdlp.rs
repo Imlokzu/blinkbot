@@ -52,8 +52,13 @@ struct YtdlpInfo {
     thumbnail: Option<String>,
     url: Option<String>,
     formats: Option<Vec<YtdlpFormat>>,
+    subtitles: Option<std::collections::BTreeMap<String, Vec<YtdlpSubtitle>>>,
+    automatic_captions: Option<std::collections::BTreeMap<String, Vec<YtdlpSubtitle>>>,
     entries: Option<Vec<YtdlpInfo>>,
 }
+#[derive(Debug, Deserialize)]
+struct YtdlpSubtitle { url: String, ext: Option<String> }
+
 
 /// Parses `yt-dlp -J` output for a single video into a playable `ResolvedStream`.
 pub fn parse_stream_json(body: &str, max_height: u32, audio_only: bool) -> Result<ResolvedStream, String> {
@@ -62,6 +67,18 @@ pub fn parse_stream_json(body: &str, max_height: u32, audio_only: bool) -> Resul
     let vid = info.id.unwrap_or_default();
     let title = info.title.unwrap_or_default();
     let duration_secs = info.duration.unwrap_or(0.0).max(0.0) as u32;
+    let mut subtitle_tracks = Vec::new();
+    for tracks in [&info.subtitles, &info.automatic_captions].into_iter().flatten() {
+        for (lang, entries) in tracks {
+            if !subtitle_tracks.iter().any(|(l, _)| l == lang)
+                && let Some(s) = entries.iter().find(|s| s.ext.as_deref() == Some("vtt")) {
+                subtitle_tracks.push((lang.clone(), s.url.clone()));
+            }
+        }
+    }
+    let subtitle_url = subtitle_tracks.iter().find(|(l, _)| l.starts_with("uk"))
+        .or_else(|| subtitle_tracks.iter().find(|(l, _)| l.starts_with("en")))
+        .map(|(_, url)| url.clone());
 
     let formats = info.formats.unwrap_or_default();
     let is_http = |f: &&YtdlpFormat| {
@@ -98,53 +115,24 @@ pub fn parse_stream_json(body: &str, max_height: u32, audio_only: bool) -> Resul
             video_id: vid,
             video_url: None,
             audio_url: chosen,
-            subtitle_url: None,
+            subtitle_url,
+            subtitle_tracks,
             title,
             duration_secs,
         });
     }
 
-    // Prefer muxed HTTP stream <= max_height first (simplest for mpv), then split video+audio.
-    let best_muxed = formats
-        .iter()
-        .filter(is_http)
-        .filter(|f| {
-            f.vcodec.as_deref().is_some_and(|v| v != "none")
-                && f.acodec.as_deref().is_some_and(|a| a != "none")
-                && f.height.unwrap_or(0) <= max_height
-        })
-        .max_by_key(|f| f.height.unwrap_or(0))
-        .and_then(|f| f.url.clone());
-
-    if let Some(muxed) = best_muxed {
-        return Ok(ResolvedStream {
-            video_id: vid,
-            video_url: Some(muxed),
-            audio_url: None,
-            subtitle_url: None,
-            title,
-            duration_secs,
-        });
-    }
-
-    let best_video = formats
-        .iter()
-        .filter(is_http)
-        .filter(|f| {
-            f.vcodec.as_deref().is_some_and(|v| v != "none")
-                && f.height.unwrap_or(0) <= max_height
-        })
-        .max_by_key(|f| f.height.unwrap_or(0))
-        .and_then(|f| f.url.clone())
-        .or(info.url);
-
+    // Highest resolution within the physical panel cap; muxed wins a tie.
+    let best = formats.iter().filter(is_http)
+        .filter(|f| f.vcodec.as_deref().is_some_and(|v| v != "none")
+            && f.height.unwrap_or(0) <= max_height)
+        .max_by_key(|f| (f.height.unwrap_or(0), f.acodec.as_deref().is_some_and(|a| a != "none")));
+    let split = best.is_some_and(|f| f.acodec.as_deref() == Some("none"));
+    let video_url = best.and_then(|f| f.url.clone()).or_else(|| if formats.is_empty() { info.url } else { None });
     Ok(ResolvedStream {
-        video_id: vid,
-        video_url: best_video,
-        audio_url: best_audio,
-        subtitle_url: None,
-        title,
-        duration_secs,
+        video_id: vid, video_url,
+        audio_url: if split { best_audio } else { None },
+        subtitle_url, subtitle_tracks, title, duration_secs,
     })
 }
 
@@ -243,6 +231,17 @@ fn checked_output(cmd: &mut Command) -> Result<Output, String> {
     Ok(out)
 }
 
+/// Browser export output is deliberately discarded: it can contain secrets.
+pub fn export_browser_cookies(browser: &str, path: &Path, video_id: &str) -> Result<(), String> {
+    let bin = find_ytdlp_binary().ok_or_else(|| "yt-dlp not found".to_owned())?;
+    let mut cmd = Command::new(bin);
+    cmd.args(["--ignore-config", "--no-update", "--cookies-from-browser", browser, "--cookies"])
+        .arg(path).args(["--skip-download", "--simulate", "--ignore-errors"])
+        .arg(format!("https://www.youtube.com/watch?v={video_id}"));
+    let _ = run_with_timeout(&mut cmd, PROCESS_TIMEOUT);
+    if path.is_file() { Ok(()) } else { Err("browser cookies could not be exported".into()) }
+}
+
 pub fn version() -> Result<String, String> {
     let bin = find_ytdlp_binary().ok_or_else(|| "yt-dlp not found".to_owned())?;
     let out = run_with_timeout(Command::new(bin).arg("--version"), Duration::from_secs(3))?;
@@ -295,6 +294,13 @@ pub fn search_videos(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn extracts_vtt_tracks_preferring_ukrainian() {
+        let body = r#"{"id":"clip","url":"https://example.test/video", "subtitles":{"en":[{"url":"https://example.test/en","ext":"vtt"}]},"automatic_captions":{"uk":[{"url":"https://example.test/uk","ext":"vtt"}]}}"#;
+        let stream = parse_stream_json(body, 480, false).unwrap();
+        assert_eq!(stream.subtitle_url.as_deref(), Some("https://example.test/uk"));
+        assert_eq!(stream.subtitle_tracks.len(), 2);
+    }
     use super::*;
 
     #[test]
