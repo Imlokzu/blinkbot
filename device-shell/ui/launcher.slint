@@ -357,14 +357,17 @@ component EditChip inherits Rectangle {
     }
 }
 
-// Exported for Home's on-card controls; the hit region remains a full 44px.
+// Corner controls use a 28px disc inside the unchanged 44px hit region.
 export component HandleButton inherits Rectangle {
     in property <string> icon;
     in property <bool> on: false;
     in property <bool> pressed: false;
-    width: 44px; height: 44px; border-radius: 22px;
-    background: root.on ? Theme.solid : (Theme.dark ? #23262bf5 : #f6f7f9f5);
-    border-width: 1px; border-color: Theme.glass-rim;
+    width: 44px; height: 44px;
+    Rectangle {
+        x: 8px; y: 8px; width: 28px; height: 28px; border-radius: 14px;
+        background: root.on ? Theme.solid : (Theme.dark ? #23262bf5 : #f6f7f9f5);
+        border-width: 1px; border-color: Theme.glass-rim;
+    }
     transform-scale: root.pressed && !Motion.reduced-motion ? 0.96 : 1;
     animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
     EditorIcon { x: 11px; y: 11px; icon: root.icon; ink: root.on ? Theme.on-solid : Theme.fg; }
@@ -438,7 +441,7 @@ export component WidgetPreview inherits Rectangle {
         }
     }
     if root.kind == 0 || root.kind == 2: Rectangle {
-        x: 12px; y: 63px; width: parent.width - 24px; height: 3px; border-radius: 2px; background: Theme.fg-faint;
+        x: 12px; y: root.height - 13px; width: parent.width - 24px; height: 3px; border-radius: 2px; background: Theme.fg-faint;
         Rectangle { width: parent.width * 0.62; height: 3px; border-radius: 2px; background: Theme.fg; }
     }
 }
@@ -540,7 +543,7 @@ export component LauncherPanel inherits Rectangle {
 
     // Clipping is limited to the tray: no hidden hit regions under the dock.
     viewport := Rectangle {
-        x: 24px; y: 358px; width: root.width - 48px; height: 122px; clip: true;
+        x: 24px; y: 358px; width: root.width - 48px; height: 112px; clip: true;
         for tab in 3: Rectangle {
             width: parent.width; height: parent.height;
             opacity: Launcher.tab == tab ? 1 : 0;
@@ -549,25 +552,25 @@ export component LauncherPanel inherits Rectangle {
             for i in (tab == 0 ? Launcher.clock-styles : tab == 1 ? Launcher.scene-tiles.length : 7): Rectangle {
                 property <bool> picked: tab == 0 ? Launcher.clock-style == i : tab == 1 ? Launcher.scene == Launcher.scene-tiles[i] : Launcher.worn(i);
                 x: tab == Launcher.tab ? (viewport.width - root.tile-w) / 2 + i * root.pitch + root.offset : 0px;
-                y: 4px; width: tab == 2 ? 120px : 168px; height: 112px;
+                y: 4px; width: tab == 2 ? 120px : 168px; height: 108px;
                 visible: self.x + self.width > 0px && self.x < viewport.width;
                 animate x { duration: root.tracking || Motion.reduced-motion ? 0ms : Motion.standard; easing: Motion.ease-standard; }
                 transform-scale: Launcher.pressing(self.x + viewport.x, viewport.y, self.width, self.height) && !Motion.reduced-motion ? 0.96 : self.picked ? 1 : 0.94;
                 animate transform-scale { duration: Motion.reduced-motion ? 0ms : Motion.snappy; easing: Motion.ease-snappy; }
                 Rectangle {
-                    x: 0px; y: 0px; width: parent.width; height: 84px; border-radius: 22px;
+                    x: 0px; y: 0px; width: parent.width; height: 76px; border-radius: 22px;
                     border-width: parent.picked ? 2px : 1px;
                     border-color: parent.picked ? Theme.solid : Theme.glass-rim;
-                    if tab != 2: SceneThumbnail { x: 4px; y: 4px; width: parent.width - 8px; height: 76px; scene: tab == 0 ? Launcher.scene : Launcher.scene-tiles[i]; }
+                    if tab != 2: SceneThumbnail { x: 4px; y: 4px; width: parent.width - 8px; height: 68px; scene: tab == 0 ? Launcher.scene : Launcher.scene-tiles[i]; }
                     if tab == 0 && !Theme.dark && Wallpapers.dark-scene(Launcher.scene): Rectangle {
-                        x: 4px; y: 4px; width: parent.width - 8px; height: 76px;
+                        x: 4px; y: 4px; width: parent.width - 8px; height: 68px;
                         border-radius: 19px; background: #ffffffcc;
                     }
                     if tab == 0: PreviewClock {
-                        width: parent.width; height: 84px; style: i;
+                        width: parent.width; height: 76px; style: i;
                         h0: root.h0; h1: root.h1; m0: root.m0; m1: root.m1; hour: root.hour; minute: root.minute;
                     }
-                    if tab == 2: WidgetPreview { x: 4px; y: 4px; width: parent.width - 8px; height: 76px; kind: i; }
+                    if tab == 2: WidgetPreview { x: 4px; y: 4px; width: parent.width - 8px; height: 68px; kind: i; }
                     if (tab == 1 && Launcher.scene == Launcher.scene-tiles[i]) || tab == 2: Rectangle {
                         x: parent.width - 30px; y: 6px; width: 24px; height: 24px; border-radius: 12px;
                         property <bool> selected: tab == 1 ? Launcher.scene == Launcher.scene-tiles[i] : Launcher.worn(i);
@@ -579,10 +582,11 @@ export component LauncherPanel inherits Rectangle {
                     }
                 }
                 Text {
-                    y: 88px; width: parent.width; height: 24px;
+                    y: 84px; width: parent.width; height: 24px;
                     text: tab == 0 ? Launcher.clock-name(i) : tab == 1 ? Launcher.scene-name(Launcher.scene-tiles[i]) : Launcher.kind-name(i);
                     font-family: "Inter"; font-size: 15px; font-weight: parent.picked ? 600 : 500;
                     color: parent.picked ? Theme.fg : Theme.fg-muted; horizontal-alignment: center; overflow: elide;
+                    vertical-alignment: center;
                 }
             }
         }
@@ -595,7 +599,7 @@ export component LauncherPanel inherits Rectangle {
             else if x >= root.width - 140px && x < root.width - 28px { root.done(); }
         } else if y >= segments.y && y < segments.y + 48px && x >= segments.x && x < segments.x + segments.width {
             Launcher.tab = clamp(floor((x - segments.x) / 156px), 0, 2);
-        } else if y >= 358px && y < 476px && x >= viewport.x && x < viewport.x + viewport.width {
+        } else if y >= viewport.y && y < viewport.y + viewport.height && x >= viewport.x && x < viewport.x + viewport.width {
             let i = round((x - root.width / 2 - root.offset) / root.pitch);
             let count = Launcher.tab == 0 ? 12 : Launcher.tab == 1 ? Launcher.scene-tiles.length : 7;
             if i >= 0 && i < count {
@@ -611,7 +615,7 @@ export component LauncherPanel inherits Rectangle {
         if kind == 0 {
             root.down-x = x; root.down-y = y; root.origin = root.offset;
             root.dragged = false;
-            root.tracking = y >= 358px && x >= 24px && x < root.width - 24px;
+            root.tracking = y >= viewport.y && y < viewport.y + viewport.height && x >= viewport.x && x < viewport.x + viewport.width;
         } else if kind == 1 && root.tracking {
             if abs(x - root.down-x) > 8px { root.dragged = true; }
             if root.dragged {

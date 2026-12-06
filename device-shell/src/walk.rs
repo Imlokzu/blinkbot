@@ -1379,17 +1379,19 @@ mod tests {
             assert_eq!(launcher.get_background(), 10);
 
             real_tap(&ui, 526.0, 328.0);
-            // Default music/weather/face preview: drag the music body right.
-            real_drag(&ui, 280.0, 258.0, 450.0, 258.0);
+            // Exercise four cards, including the narrow face, before reordering.
+            real_tap(&ui, 636.0, 400.0);
+            assert_eq!(launcher.get_widgets().row_count(), 4);
+            real_drag(&ui, 222.0, 295.0, 430.0, 295.0);
             assert_eq!(launcher.get_widgets().row_data(1).unwrap().kind, 0);
             // The selected music size icon is a full 44px target.
-            real_tap(&ui, 310.0, 276.0);
+            real_tap(&ui, 251.0, 214.0);
             assert!(!launcher.get_widgets().row_data(1).unwrap().wide);
-            // Remove weather and add timer from its visual tray card.
-            real_tap(&ui, 321.0, 226.0);
-            assert_eq!(launcher.get_widgets().row_count(), 2);
-            real_tap(&ui, 636.0, 400.0);
-            assert!(launcher.get_widgets().iter().any(|w| w.kind == 2));
+            // Remove weather at its corner, then restore it from the tray.
+            real_tap(&ui, 257.0, 214.0);
+            assert_eq!(launcher.get_widgets().row_count(), 3);
+            real_tap(&ui, 240.0, 400.0);
+            assert!(launcher.get_widgets().iter().any(|w| w.kind == 1));
 
             real_tap(&ui, 90.0, 40.0);
             assert!(!launcher.get_editing());
