@@ -2,7 +2,7 @@ import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
 import { Shell } from "../shell.slint";
 import { Route } from "../routes.slint";
-import { VideoTheme } from "../widgets/video/state.slint";
+import { VideoTheme, VideoState } from "../widgets/video/state.slint";
 import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
 import {
     VideoChip,
@@ -26,8 +26,13 @@ export component VideoCommentsScreen inherits Rectangle {
     property <int> replying-to: -1;
     property <bool> voice-listening: false;
 
+    property <int> page: 0;
+
     changed visible => {
-        if !self.visible {
+        if self.visible {
+            root.page = 0;
+            VideoState.load-comments(root.sort-idx);
+        } else {
             root.replying-to = -1;
             root.voice-listening = false;
         }
@@ -72,8 +77,10 @@ export component VideoCommentsScreen inherits Rectangle {
             width: 300px;
             height: 169px;
             radius: 20px;
-            vid: "gwOrbr8KWDs";
-            duration-text: "23:55";
+            vid: VideoState.current-vid;
+            has-img: VideoState.has-current-thumb;
+            img: VideoState.current-thumb;
+            duration-text: VideoState.format-time(VideoState.duration-secs);
         }
 
         Text {
@@ -81,7 +88,7 @@ export component VideoCommentsScreen inherits Rectangle {
             y: 182px;
             width: 300px;
             height: 40px;
-            text: "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators";
+            text: VideoState.current-title;
             font-family: "Inter";
             font-size: 16px;
             font-weight: 600;
@@ -94,7 +101,7 @@ export component VideoCommentsScreen inherits Rectangle {
             x: 0;
             y: 230px;
             width: 300px;
-            text: "Improbable Matter · " + @tr("video-comments" => "144K views");
+            text: VideoState.current-channel + (VideoState.current-views-text != "" ? " · " + VideoState.current-views-text : "");
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
@@ -131,11 +138,15 @@ export component VideoCommentsScreen inherits Rectangle {
                     x: 0;
                     y: 0;
                     width: 260px;
-                    text: @tr("video-comments" => "A look at the magnetic approach to achieving controlled thermonuclear fusion as a viable energy source.");
+                    height: 116px;
+                    text: VideoState.current-description != ""
+                        ? VideoState.current-description
+                        : @tr("video-comments" => "No description.");
                     font-family: "Inter";
                     font-size: 15px;
                     font-weight: 400;
                     wrap: word-wrap;
+                    overflow: elide;
                     color: Theme.fg-muted;
                 }
             }
@@ -200,46 +211,39 @@ export component VideoCommentsScreen inherits Rectangle {
             chip-new := VideoChip { chip-height: 34px; sliding-pill: true; label: @tr("video-comments" => "Newest"); active: root.sort-idx == 1; }
         }
 
-        for c[i] in [
-            {
-                idx: 0,
-                letter: @tr("video-comments" => "A"),
-                name: @tr("video-comments" => "Andriy"),
-                body: @tr("video-comments" => "Clearest explanation of a tokamak I have ever seen. Thank you!"),
-                likes: 214,
-                liked: root.liked-0,
-                top: #b7b7b5,
-                bot: #5a5a5c,
-            },
-            {
-                idx: 1,
-                letter: @tr("video-comments" => "M"),
-                name: @tr("video-comments" => "Marta"),
-                body: @tr("video-comments" => "Can you do one on stellarators next?"),
-                likes: 86,
-                liked: root.liked-1,
-                top: #8e8e90,
-                bot: #2e2e30,
-            },
-            {
-                idx: 2,
-                letter: @tr("video-comments" => "O"),
-                name: @tr("video-comments" => "Oleh"),
-                body: @tr("video-comments" => "Watched all parts back to back, waiting for part four."),
-                likes: 31,
-                liked: root.liked-2,
-                top: #cfcfcc,
-                bot: #77777a,
-            },
-        ]: Rectangle {
-            property <int> slot: root.sort-idx == 0 ? i : (2 - i);
+        if VideoState.comments-loading && (root.sort-idx == 0 ? VideoState.comments-top.length : VideoState.comments-newest.length) == 0: Text {
+            x: 24px;
+            y: 120px;
+            width: 348px;
+            text: @tr("video-comments" => "Loading comments...");
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 400;
+            color: Theme.fg-muted;
+        }
 
+        if !VideoState.comments-loading && (root.sort-idx == 0 ? VideoState.comments-top.length : VideoState.comments-newest.length) == 0: Text {
+            x: 24px;
+            y: 120px;
+            width: 348px;
+            text: @tr("video-comments" => "No comments loaded.");
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 400;
+            color: Theme.fg-muted;
+        }
+
+        for c[i] in (root.sort-idx == 0 ? VideoState.comments-top : VideoState.comments-newest): Rectangle {
+            property <int> slot: i - root.page * 3;
+            property <bool> is-liked: (slot == 0 && root.liked-0) || (slot == 1 && root.liked-1) || (slot == 2 && root.liked-2);
+
+            visible: i >= root.page * 3 && i < (root.page + 1) * 3;
             x: 16px;
             y: 66px + slot * 98px;
             width: 364px;
             height: 92px;
             border-radius: 16px;
-            background: root.pressed-row == c.idx ? Theme.fg.with-alpha(0.08) : transparent;
+            background: root.pressed-row == slot ? Theme.fg.with-alpha(0.08) : transparent;
 
             animate y { duration: Motion.standard; easing: Motion.ease-standard; }
             animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
@@ -248,16 +252,14 @@ export component VideoCommentsScreen inherits Rectangle {
                 x: 8px;
                 y: 4px;
                 size: 36px;
-                letter: c.letter;
-                tone-top: c.top;
-                tone-bottom: c.bot;
+                letter: c.initial;
             }
 
             Text {
                 x: 56px;
                 y: 4px;
                 width: 300px;
-                text: c.name;
+                text: c.author + (c.published != "" ? " · " + c.published : "");
                 font-family: "Inter";
                 font-size: 15px;
                 font-weight: 600;
@@ -281,6 +283,7 @@ export component VideoCommentsScreen inherits Rectangle {
                     font-size: 16px;
                     font-weight: 400;
                     wrap: word-wrap;
+                    overflow: elide;
                     color: Theme.fg;
                 }
             }
@@ -289,18 +292,18 @@ export component VideoCommentsScreen inherits Rectangle {
                 x: 56px;
                 y: 70px;
                 kind: VideoIconKind.thumbsup;
-                color: c.liked ? Theme.fg : Theme.fg-muted;
-                weight: c.liked ? 2.1px : 1.6px;
+                color: is-liked ? Theme.fg : Theme.fg-muted;
+                weight: is-liked ? 2.1px : 1.6px;
             }
 
             Text {
                 x: 86px;
                 y: 72px;
-                text: (c.likes + (c.liked ? 1 : 0)) + "";
+                text: (c.likes + (is-liked ? 1 : 0)) + "";
                 font-family: "Inter";
                 font-size: 15px;
-                font-weight: c.liked ? 600 : 500;
-                color: c.liked ? Theme.fg : Theme.fg-muted;
+                font-weight: is-liked ? 600 : 500;
+                color: is-liked ? Theme.fg : Theme.fg-muted;
             }
 
             Text {
@@ -310,7 +313,7 @@ export component VideoCommentsScreen inherits Rectangle {
                 font-family: "Inter";
                 font-size: 15px;
                 font-weight: 600;
-                color: root.replying-to == c.idx ? Theme.fg : Theme.fg-muted;
+                color: root.replying-to == slot ? Theme.fg : Theme.fg-muted;
             }
         }
 
@@ -331,7 +334,7 @@ export component VideoCommentsScreen inherits Rectangle {
 
     public function tapped(x: length, y: length) {
         let sort-x = 364px + sort-row.x;
-        if y >= 40px && y < 74px && x >= sort-x && x < sort-x + sort-row.width {
+        if y >= 32px && y < 78px && x >= sort-x && x < sort-x + sort-row.width {
             if x < sort-x + chip-top.x + chip-top.width {
                 chip-top.pulse();
                 root.sort-idx = 0;
@@ -339,6 +342,8 @@ export component VideoCommentsScreen inherits Rectangle {
                 chip-new.pulse();
                 root.sort-idx = 1;
             }
+            root.page = 0;
+            VideoState.load-comments(root.sort-idx);
         } else if x >= 388px && x < 736px && y >= 392px && y < 440px {
             voice-btn.pulse();
             root.voice-listening = !root.voice-listening;
@@ -348,17 +353,17 @@ export component VideoCommentsScreen inherits Rectangle {
         } else if x >= 380px && x < 744px && y >= 90px && y < 384px {
             let slot = floor((y - 90px) / 98px);
             let local-y = (y - 90px) - slot * 98px;
-            let idx = root.sort-idx == 0 ? slot : (2 - slot);
-            if local-y < 92px {
+            let count = root.sort-idx == 0 ? VideoState.comments-top.length : VideoState.comments-newest.length;
+            if local-y < 92px && root.page * 3 + slot < count {
                 if local-y >= 64px && x >= 508px && x < 620px {
                     if !Motion.reduced-motion {
-                        root.pressed-row = idx;
+                        root.pressed-row = slot;
                         press-timer.running = true;
                     }
-                    root.replying-to = root.replying-to == idx ? -1 : idx;
+                    root.replying-to = root.replying-to == slot ? -1 : slot;
                     root.voice-listening = root.replying-to >= 0;
                 } else {
-                    toggle-like(idx);
+                    toggle-like(slot);
                 }
             }
         }

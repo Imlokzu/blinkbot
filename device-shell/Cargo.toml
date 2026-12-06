@@ -22,13 +22,13 @@ slint = { version = "=1.19.1", default-features = false }
 # Local time (Europe/Kyiv) from /etc/localtime. Pinned by Cargo.lock.
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 png = "0.18"
-# Cover decoding for the ambient screen's colour signature (src/media/
-# palette.rs). Slint already pulls the crate in for its image support, so this
-# adds no new dependency to the tree; JPEG is all the covers are.
-image = { version = "0.25", default-features = false, features = ["jpeg"] }
-# MPRIS (src/media/mpris.rs) is Linux only: the target table below always
-# brings it in there. Optional here so `cargo check --features mpris` type
-# checks that module on the Mac, which has no session bus to talk to.
+rustypipe = { version = "=0.11.4", default-features = false, features = ["rustls-tls-webpki-roots", "userdata"] }
+tokio = { version = "=1.54.1", default-features = false, features = ["rt", "rt-multi-thread", "sync", "time", "macros"] }
+reqwest = { version = "=0.12.28", default-features = false, features = ["json", "rustls-tls-webpki-roots"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+sha2 = "=0.10.9"
 zbus = { version = "5.19", optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]

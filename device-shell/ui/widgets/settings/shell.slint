@@ -287,9 +287,9 @@ export component SettingsShell inherits Rectangle {
         }
         if SettingsState.pair-account >= 0 && root.current-section == 5 {
             if x >= 408px && x < 552px && y >= 344px && y < 390px {
-                if SettingsState.pair-account == 0 { SettingsState.yt-connected = true; }
-                else if SettingsState.pair-account == 1 { SettingsState.ytm-connected = true; }
-                else if SettingsState.pair-account == 2 { SettingsState.tg-connected = true; }
+                if SettingsState.pair-account == 0 || SettingsState.pair-account == 1 {
+                    SettingsState.reload-yt-cookies();
+                } else if SettingsState.pair-account == 2 { SettingsState.tg-connected = true; }
                 else if SettingsState.pair-account == 3 { SettingsState.cal-connected = true; }
                 else if SettingsState.pair-account == 4 { SettingsState.phone-connected = true; }
                 SettingsState.pair-account = -1;

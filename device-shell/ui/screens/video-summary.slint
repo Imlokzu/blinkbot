@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
-import { Shell } from "../shell.slint";
+import { Shell, Navigator } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { Face, FaceState } from "../face.slint";
 import { VideoTheme, VideoState } from "../widgets/video/state.slint";
@@ -10,13 +10,13 @@ import {
     VideoThumb,
 } from "../widgets/video/controls.slint";
 
-// Screen 26, Bot summary: design/device-ui/screens/dark-26-video-summary.webp.
-// Flat surfaces; active series pill glides 160 ms snappy on chapter jump (MOTION.md).
+// Screen 26, Overview / Chapters: design/device-ui/screens/dark-26-video-summary.webp.
+// Flat surfaces; displays real video chapters/description when available.
 export component VideoSummaryScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
-    property <int> active-idx: 2;
+    property <int> active-idx: 0;
     property <bool> concise: false;
     property <int> pressed-ep: -1;
 
@@ -30,7 +30,8 @@ export component VideoSummaryScreen inherits Rectangle {
     }
 
     function select-part(idx: int) {
-        if idx >= 0 && idx < 4 {
+        let count = VideoState.chapters.length > 0 ? min(4, VideoState.chapters.length) : min(4, VideoState.up-next.length);
+        if idx >= 0 && idx < count {
             if !Motion.reduced-motion {
                 root.pressed-ep = idx;
                 press-timer.running = true;
@@ -75,17 +76,13 @@ export component VideoSummaryScreen inherits Rectangle {
             x: 120px;
             y: 22px;
             width: 240px;
-            text: root.active-idx == 0
-                ? (root.concise ? @tr("video-summary" => "SHORT · 14:44 → 15 S") : @tr("video-summary" => "SHORT · 14:44 → 30 S"))
-                : root.active-idx == 1
-                ? (root.concise ? @tr("video-summary" => "SHORT · 23:35 → 20 S") : @tr("video-summary" => "SHORT · 23:35 → 40 S"))
-                : root.active-idx == 2
-                ? (root.concise ? @tr("video-summary" => "SHORT · 23:55 → 15 S") : @tr("video-summary" => "SHORT · 23:55 → 40 S"))
-                : (root.concise ? @tr("video-summary" => "SHORT · 30:12 → 20 S") : @tr("video-summary" => "SHORT · 30:12 → 45 S"));
+            text: VideoState.duration-secs > 0
+                ? VideoState.format-time(VideoState.duration-secs) + " · " + VideoState.current-channel
+                : VideoState.current-channel;
             font-family: "Inter";
             font-size: 15px;
             font-weight: 600;
-            letter-spacing: 1.4px;
+            letter-spacing: 0.8px;
             color: Theme.fg-muted;
             overflow: elide;
         }
@@ -93,9 +90,9 @@ export component VideoSummaryScreen inherits Rectangle {
 
     Reveal {
         x: 40px;
-        y: 126px;
+        y: 120px;
         width: 350px;
-        height: 250px;
+        height: 256px;
         shown: Shell.on-screen(Route.video_summary);
         order: 1;
 
@@ -103,26 +100,36 @@ export component VideoSummaryScreen inherits Rectangle {
             x: 0;
             y: 0;
             width: 350px;
-            text: root.active-idx == 0
-                ? (root.concise
-                    ? @tr("video-summary" => "Part one introduces nuclear fusion reactions and why beam-target fusors lose more energy than they gain.")
-                    : @tr("video-summary" => "Part one of the fusion series covers basic thermonuclear reactions, why electrostatic fusors fall short, and what lattice confinement attempts."))
-                : root.active-idx == 1
-                ? (root.concise
-                    ? @tr("video-summary" => "Part two compares gravity confinement in stars with inertial fusion using high-power lasers.")
-                    : @tr("video-summary" => "Part two explains plasma confinement: how stars use gravity, how weapons bypass it, and how laser inertial fusion compresses fuel pellets."))
-                : root.active-idx == 2
-                ? (root.concise
-                    ? @tr("video-summary" => "Part three shows how tokamaks and stellarators trap hot plasma inside magnetic cages.")
-                    : @tr("video-summary" => "Part three of the nuclear fusion series covers magnetic confinement: how a magnetic field holds hot plasma, and compares tokamaks with stellarators."))
-                : (root.concise
-                    ? @tr("video-summary" => "Part four examines tritium breeding, neutron shielding, and the economics of future fusion plants.")
-                    : @tr("video-summary" => "Part four walks through practical power-plant engineering: tritium breeding blankets, radiation-hard materials, and net electricity output."));
+            text: VideoState.current-title;
             font-family: "Inter";
-            font-size: 19px;
-            font-weight: 400;
+            font-size: 18px;
+            font-weight: 600;
             wrap: word-wrap;
+            overflow: elide;
             color: Theme.fg;
+        }
+
+        Rectangle {
+            x: 0;
+            y: 56px;
+            width: 350px;
+            height: 200px;
+            clip: true;
+
+            Text {
+                x: 0;
+                y: 0;
+                width: 350px;
+                text: VideoState.current-description != ""
+                    ? VideoState.current-description
+                    : @tr("video-summary" => "No description available for this video.");
+                font-family: "Inter";
+                font-size: root.concise ? 15px : 17px;
+                font-weight: 400;
+                wrap: word-wrap;
+                overflow: elide;
+                color: Theme.fg-muted;
+            }
         }
     }
 
@@ -151,13 +158,13 @@ export component VideoSummaryScreen inherits Rectangle {
             width: 132px;
             height: 52px;
             has-icon: false;
-            label: @tr("video-summary" => "Shorter");
+            label: @tr("video-summary" => "Compact");
             font-size: 16px;
             active: root.concise;
         }
     }
 
-    // Series card (344x404 at x=416, y=40, r=34).
+    // Chapters / Related card (344x404 at x=416, y=40, r=34).
     Reveal {
         x: 416px;
         y: 40px;
@@ -177,15 +184,16 @@ export component VideoSummaryScreen inherits Rectangle {
             Text {
                 x: 24px;
                 y: 22px;
-                text: @tr("video-summary" => "Full series");
+                text: VideoState.chapters.length > 0
+                    ? @tr("video-summary" => "Chapters")
+                    : @tr("video-summary" => "Up next");
                 font-family: "Inter";
                 font-size: 17px;
                 font-weight: 600;
                 color: Theme.fg;
             }
 
-            // Gliding active row pill (160 ms snappy per MOTION.md).
-            Rectangle {
+            if VideoState.chapters.length > 0 || VideoState.up-next.length > 0: Rectangle {
                 x: 12px;
                 y: 52px + root.active-idx * 82px;
                 width: 320px;
@@ -196,12 +204,19 @@ export component VideoSummaryScreen inherits Rectangle {
                 animate y { duration: Motion.snappy; easing: Motion.ease-snappy; }
             }
 
-            for ep[i] in [
-                { vid: "2DzKXN1pcwY", head: "How nuclear fusion works (1)", sub: "fusors, thermonuclear reactions, lattice fusion" },
-                { vid: "mxmxZI2Ltvs", head: "How nuclear fusion works (2)", sub: "confinement, stars, nukes, inertial fusion energy" },
-                { vid: "gwOrbr8KWDs", head: "How nuclear fusion works (3)", sub: "magnetic confinement, tokamaks, stellarators" },
-                { vid: "ZHmHBMaS6Sw", head: "How nuclear fusion (maybe) works (4)", sub: "reactor practicalities" },
-            ]: Rectangle {
+            if VideoState.chapters.length == 0 && VideoState.up-next.length == 0: Text {
+                x: 24px;
+                y: 80px;
+                width: 296px;
+                text: @tr("video-summary" => "No chapters found.");
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 400;
+                color: Theme.fg-muted;
+            }
+
+            for ch[i] in VideoState.chapters: Rectangle {
+                visible: i < 4;
                 x: 24px;
                 y: 60px + i * 82px;
                 width: 300px;
@@ -215,15 +230,17 @@ export component VideoSummaryScreen inherits Rectangle {
                     width: 104px;
                     height: 58px;
                     radius: 10px;
-                    vid: ep.vid;
+                    vid: VideoState.current-vid;
+                    has-img: ch.has-thumb ? true : VideoState.has-current-thumb;
+                    img: ch.has-thumb ? ch.thumb : VideoState.current-thumb;
                     show-badge: false;
                 }
 
                 Text {
                     x: 116px;
-                    y: 0;
+                    y: 4px;
                     width: 180px;
-                    text: ep.head;
+                    text: ch.title;
                     font-family: "Inter";
                     font-size: 15px;
                     font-weight: root.active-idx == i ? 600 : 500;
@@ -231,24 +248,63 @@ export component VideoSummaryScreen inherits Rectangle {
                     overflow: elide;
                 }
 
-                Rectangle {
+                Text {
                     x: 116px;
-                    y: 22px;
+                    y: 30px;
                     width: 180px;
-                    height: 38px;
-                    clip: true;
+                    text: ch.time-text;
+                    font-family: "Inter";
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: Theme.fg-muted;
+                }
+            }
 
-                    Text {
-                        x: 0;
-                        y: 0;
-                        width: 180px;
-                        text: ep.sub;
-                        font-family: "Inter";
-                        font-size: 15px;
-                        font-weight: 500;
-                        wrap: word-wrap;
-                        color: Theme.fg-muted;
-                    }
+            for rel[i] in VideoState.up-next: Rectangle {
+                visible: VideoState.chapters.length == 0 && i < 4;
+                x: 24px;
+                y: 60px + i * 82px;
+                width: 300px;
+                height: 60px;
+                transform-scale: root.pressed-ep == i && !Motion.reduced-motion ? 0.97 : 1.0;
+                animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+                VideoThumb {
+                    x: 0;
+                    y: 0;
+                    width: 104px;
+                    height: 58px;
+                    radius: 10px;
+                    vid: rel.vid;
+                    has-img: rel.has-thumb;
+                    img: rel.thumb;
+                    show-badge: false;
+                }
+
+                Text {
+                    x: 116px;
+                    y: 0;
+                    width: 180px;
+                    text: rel.title;
+                    font-family: "Inter";
+                    font-size: 15px;
+                    font-weight: root.active-idx == i ? 600 : 500;
+                    color: Theme.fg;
+                    overflow: elide;
+                }
+
+                Text {
+                    x: 116px;
+                    y: 26px;
+                    width: 180px;
+                    text: rel.duration != "" && rel.duration != "0:00"
+                        ? rel.channel + " · " + rel.duration
+                        : rel.channel;
+                    font-family: "Inter";
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: Theme.fg-muted;
+                    overflow: elide;
                 }
             }
         }
@@ -257,20 +313,23 @@ export component VideoSummaryScreen inherits Rectangle {
     public function tapped(x: length, y: length) {
         if x >= 40px && x < 226px && y >= 392px && y < 444px {
             watch-btn.pulse();
-            if root.active-idx == 0 {
-                VideoState.select-player-video("2DzKXN1pcwY", "How nuclear fusion works (1) - fusors, thermonuclear reactions, lattice fusion", "Improbable Matter", 884);
-            } else if root.active-idx == 1 {
-                VideoState.select-player-video("mxmxZI2Ltvs", "How nuclear fusion works (2) - confinement, stars, nukes, inertial fusion energy", "Improbable Matter", 1415);
-            } else if root.active-idx == 2 {
-                VideoState.select-player-video("gwOrbr8KWDs", "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators", "Improbable Matter", 1435);
-            } else {
-                VideoState.select-player-video("ZHmHBMaS6Sw", "How nuclear fusion (maybe) works (4) - reactor practicalities", "Improbable Matter", 1812);
+            if VideoState.chapters.length > 0 && root.active-idx < VideoState.chapters.length && VideoState.duration-secs > 0 {
+                let start = VideoState.chapters[root.active-idx].start-secs;
+                VideoState.set-progress(clamp((start * 1.0) / VideoState.duration-secs, 0.0, 1.0));
             }
+            VideoState.play-current(VideoState.audio-only);
+            Navigator.go(Route.video_player);
         } else if x >= 236px && x < 368px && y >= 392px && y < 444px {
             shorter-btn.pulse();
             root.concise = !root.concise;
         } else if x >= 428px && x < 748px && y >= 92px && y < 420px {
-            select-part(floor((y - 92px) / 82px));
+            let slot = floor((y - 92px) / 82px);
+            if VideoState.chapters.length == 0 && slot < VideoState.up-next.length && root.active-idx == slot {
+                let rel = VideoState.up-next[slot];
+                VideoState.open-video(rel.vid, rel.cid, rel.title, rel.channel, rel.duration-secs, rel.thumb-url);
+            } else {
+                select-part(slot);
+            }
         }
     }
 }

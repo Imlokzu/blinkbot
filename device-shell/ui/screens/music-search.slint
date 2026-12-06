@@ -1,6 +1,9 @@
 import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
+import { Navigator } from "../shell.slint";
+import { Route } from "../routes.slint";
 import { GlassPanel } from "../glass.slint";
+import { TouchKeyboard } from "../widgets/touch-keyboard.slint";
 import { MusicArt } from "../widgets/music/art.slint";
 import { MusicBackdropScrim, PlayPauseButton } from "../widgets/music/controls.slint";
 import { MusicIcon, MusicIconKind } from "../widgets/music/icon.slint";
@@ -62,6 +65,23 @@ export component MusicSearchScreen inherits Rectangle {
     property <bool> mic-squashed: false;
     property <bool> pill-pressed: false;
     property <bool> top-playing: false;
+    property <bool> keyboard-open: false;
+
+    changed visible => {
+        if !self.visible {
+            root.keyboard-open = false;
+            return;
+        }
+        // Opening the screen searches what is already in the pill (the
+        // design shows a heard query), so live YouTube Music results are
+        // there on first sight rather than an empty page.
+        if MusicState.yt-source && !MusicState.ytm-loading
+            && MusicState.ytm-search-tracks.length == 0
+            && MusicState.ytm-search-albums.length == 0
+            && MusicState.ytm-search-query != "" {
+            MusicState.search-ytm(MusicState.ytm-search-query, root.active-chip);
+        }
+    }
 
     press-timer := Timer {
         interval: 90ms;
@@ -75,6 +95,24 @@ export component MusicSearchScreen inherits Rectangle {
     }
 
     function select-song(idx: int) {
+        if MusicState.yt-source || MusicState.ytm-search-tracks.length > 0 || MusicState.ytm-search-albums.length > 0 {
+            if (root.active-chip == 2 || root.active-chip == 4) && idx >= 0 && idx < MusicState.ytm-search-albums.length && idx < 4 {
+                root.active-song = idx;
+                let alb = MusicState.ytm-search-albums[idx];
+                MusicState.open-ytm-album(alb.id, alb.is-playlist, alb.title, alb.subtitle, alb.cover-url);
+                Navigator.go(Route.album);
+            } else if idx >= 0 && idx < MusicState.ytm-search-tracks.length && idx < 4 {
+                root.active-song = idx;
+                root.top-playing = false;
+                if !Motion.reduced-motion {
+                    root.pressed-song = idx;
+                    press-timer.running = true;
+                }
+                let trk = MusicState.ytm-search-tracks[idx];
+                MusicState.play-ytm-track(trk.id, trk.title, trk.artists, trk.album, trk.duration-secs, trk.cover-url);
+            }
+            return;
+        }
         if idx >= 0 && idx < 4 {
             root.active-song = idx;
             root.top-playing = false;
@@ -132,12 +170,12 @@ export component MusicSearchScreen inherits Rectangle {
             y: 0;
             width: 594px;
             height: 60px;
-            text: @tr("music-search" => "marek sadowski");
+            text: MusicState.ytm-search-query != "" ? MusicState.ytm-search-query : @tr("music-search" => "Search YouTube Music...");
             vertical-alignment: center;
             font-family: "Inter";
             font-size: 17px;
             font-weight: 500;
-            color: Theme.fg;
+            color: MusicState.ytm-search-query != "" ? Theme.fg : Theme.fg-muted;
             overflow: elide;
         }
 
@@ -217,7 +255,10 @@ export component MusicSearchScreen inherits Rectangle {
             width: 112px;
             height: 112px;
             radius: 56px;
-            cover-id: 1;
+            visible: MusicState.ytm-search-tracks.length > 0 || !MusicState.yt-source;
+            cover-id: MusicState.ytm-search-tracks.length > 0 ? MusicState.ytm-search-tracks[0].cover-id : 1;
+            has-cover-img: MusicState.ytm-search-tracks.length > 0 && MusicState.ytm-search-tracks[0].has-cover;
+            cover-img: MusicState.ytm-search-tracks.length > 0 ? MusicState.ytm-search-tracks[0].cover : MusicState.current-cover;
             depth: true;
         }
 
@@ -225,9 +266,11 @@ export component MusicSearchScreen inherits Rectangle {
             x: 24px;
             y: 178px;
             width: 252px;
-            text: "Marek Sadowski";
+            text: (MusicState.yt-source || MusicState.ytm-search-tracks.length > 0)
+                ? (MusicState.ytm-search-tracks.length > 0 ? MusicState.ytm-search-tracks[0].title : @tr("music-search" => "No results"))
+                : "Marek Sadowski";
             font-family: "Inter";
-            font-size: 26px;
+            font-size: 24px;
             font-weight: 600;
             letter-spacing: -0.6px;
             color: Theme.fg;
@@ -238,7 +281,9 @@ export component MusicSearchScreen inherits Rectangle {
             x: 24px;
             y: 214px;
             width: 252px;
-            text: @tr("music-search" => "Artist · 480K listeners");
+            text: (MusicState.yt-source || MusicState.ytm-search-tracks.length > 0)
+                ? (MusicState.ytm-search-tracks.length > 0 ? MusicState.ytm-search-tracks[0].artists : (MusicState.ytm-loading ? @tr("music-search" => "Searching...") : ""))
+                : @tr("music-search" => "Artist · 480K listeners");
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
@@ -250,6 +295,7 @@ export component MusicSearchScreen inherits Rectangle {
             x: 224px;
             y: 66px;
             diameter: 56px;
+            visible: MusicState.ytm-search-tracks.length > 0 || !MusicState.yt-source;
             shadow-y: 6px;
             shadow-blur: 16px;
             playing: root.top-playing;
@@ -260,12 +306,138 @@ export component MusicSearchScreen inherits Rectangle {
     Text {
         x: 364px;
         y: 170px;
-        text: @tr("music-search" => "SONGS");
+        text: (root.active-chip == 2 || root.active-chip == 4)
+            ? @tr("music-search" => "ALBUMS & PLAYLISTS")
+            : @tr("music-search" => "SONGS");
         font-family: "Inter";
         font-size: 15px;
         font-weight: 600;
         letter-spacing: 1.4px;
         color: Theme.fg-muted;
+    }
+
+    if MusicState.yt-source && !MusicState.ytm-loading
+        && MusicState.ytm-search-tracks.length == 0
+        && MusicState.ytm-search-albums.length == 0: Text {
+        x: 364px;
+        y: 202px;
+        width: 404px;
+        text: @tr("music-search" => "Nothing found. Try another artist or song.");
+        font-family: "Inter";
+        font-size: 16px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        wrap: word-wrap;
+    }
+
+    for row[i] in MusicState.ytm-search-albums: Rectangle {
+        visible: (MusicState.yt-source || MusicState.ytm-search-tracks.length > 0 || MusicState.ytm-search-albums.length > 0) && (root.active-chip == 2 || root.active-chip == 4) && i < 4;
+        x: 356px;
+        y: 196px + i * 62px;
+        width: 412px;
+        height: 56px;
+        border-radius: 18px;
+        background: root.pressed-song == i ? Theme.fg.with-alpha(0.14)
+            : root.active-song == i ? Theme.fg.with-alpha(0.08)
+            : transparent;
+        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+        MusicArt {
+            x: 8px;
+            y: 4px;
+            width: 48px;
+            height: 48px;
+            radius: 12px;
+            cover-id: row.cover-id;
+            has-cover-img: row.has-cover;
+            cover-img: row.cover;
+            depth: false;
+        }
+
+        Text {
+            x: 72px;
+            y: 8px;
+            width: 244px;
+            text: row.title;
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: 600;
+            color: Theme.fg;
+            overflow: elide;
+        }
+
+        Text {
+            x: 72px;
+            y: 31px;
+            width: 320px;
+            text: row.subtitle;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+    }
+
+    for row[i] in MusicState.ytm-search-tracks: Rectangle {
+        visible: (MusicState.yt-source || MusicState.ytm-search-tracks.length > 0) && root.active-chip != 2 && root.active-chip != 4 && i < 4;
+        x: 356px;
+        y: 196px + i * 62px;
+        width: 412px;
+        height: 56px;
+        border-radius: 18px;
+        background: root.pressed-song == i ? Theme.fg.with-alpha(0.14)
+            : root.active-song == i ? Theme.fg.with-alpha(0.08)
+            : transparent;
+        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+        MusicArt {
+            x: 8px;
+            y: 4px;
+            width: 48px;
+            height: 48px;
+            radius: 12px;
+            cover-id: row.cover-id;
+            has-cover-img: row.has-cover;
+            cover-img: row.cover;
+            depth: false;
+        }
+
+        Text {
+            x: 72px;
+            y: 8px;
+            width: 244px;
+            text: row.title;
+            font-family: "Inter";
+            font-size: 17px;
+            font-weight: 600;
+            color: Theme.fg;
+            overflow: elide;
+        }
+
+        Text {
+            x: 72px;
+            y: 31px;
+            width: 244px;
+            text: row.artists;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            overflow: elide;
+        }
+
+        Text {
+            x: 324px;
+            y: 18px;
+            width: 80px;
+            text: row.duration-text;
+            horizontal-alignment: right;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
     }
 
     for row[i] in [
@@ -274,6 +446,7 @@ export component MusicSearchScreen inherits Rectangle {
         { name: "Quiet Stairs", album: "North Stairwell", dur: "5:12", cover: 6 },
         { name: "Forest Study", album: "Moss & Cedar", dur: "6:08", cover: 7 },
     ]: Rectangle {
+        visible: !MusicState.yt-source && MusicState.ytm-search-tracks.length == 0;
         x: 356px;
         y: 196px + i * 62px;
         width: 412px;
@@ -333,7 +506,28 @@ export component MusicSearchScreen inherits Rectangle {
         }
     }
 
+    kb := TouchKeyboard {
+        open: root.keyboard-open;
+        text <=> MusicState.ytm-search-query;
+        placeholder: @tr("music-search" => "Search YouTube Music...");
+        submitted(q) => {
+            root.keyboard-open = false;
+            MusicState.yt-source = true;
+            MusicState.search-ytm(q, root.active-chip);
+        }
+        backspace => {
+            MusicState.pop-search-char();
+        }
+        closed => {
+            root.keyboard-open = false;
+        }
+    }
+
     public function tapped(x: length, y: length) {
+        if root.keyboard-open {
+            kb.tapped(x, y);
+            return;
+        }
         if x >= 700px && x < 760px && y >= 28px && y < 88px {
             if !Motion.reduced-motion {
                 root.mic-squashed = true;
@@ -344,7 +538,9 @@ export component MusicSearchScreen inherits Rectangle {
                 root.pill-pressed = true;
                 press-timer.running = true;
             }
+            root.keyboard-open = true;
         } else if y >= 104px && y < 144px {
+            let old = root.active-chip;
             if x >= chips-row.x + chip0.x && x < chips-row.x + chip0.x + chip0.width {
                 root.active-chip = 0;
             } else if x >= chips-row.x + chip1.x && x < chips-row.x + chip1.x + chip1.width {
@@ -356,9 +552,16 @@ export component MusicSearchScreen inherits Rectangle {
             } else if x >= chips-row.x + chip4.x && x < chips-row.x + chip4.x + chip4.width {
                 root.active-chip = 4;
             }
+            if root.active-chip != old && (MusicState.yt-source || MusicState.ytm-search-tracks.length > 0) {
+                MusicState.search-ytm(MusicState.ytm-search-query, root.active-chip);
+            }
         } else if x >= 260px && x < 332px && y >= 220px && y < 292px {
             top-play-btn.trigger-morph();
-            if MusicState.track-title == "Soft Pedals" {
+            if MusicState.ytm-search-tracks.length > 0 {
+                let top = MusicState.ytm-search-tracks[0];
+                MusicState.play-ytm-track(top.id, top.title, top.artists, top.album, top.duration-secs, top.cover-url);
+                root.top-playing = true;
+            } else if MusicState.track-title == "Soft Pedals" {
                 if root.top-playing || !MusicState.playing {
                     MusicState.toggle-play();
                 }

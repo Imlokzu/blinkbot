@@ -1,8 +1,8 @@
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
-import { Shell } from "../shell.slint";
+import { Shell, Navigator } from "../shell.slint";
 import { Route } from "../routes.slint";
-import { VideoTheme, VideoState } from "../widgets/video/state.slint";
+import { VideoTheme, VideoState, VideoCardModel, ChannelItemModel, PlaylistItemModel } from "../widgets/video/state.slint";
 import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
 import {
     VideoAvatar,
@@ -10,9 +10,10 @@ import {
     VideoSearchPill,
     VideoThumb,
 } from "../widgets/video/controls.slint";
+import { TouchKeyboard } from "../widgets/touch-keyboard.slint";
 
 // Screen 17, Video search: design/device-ui/screens/dark-17-video-search.webp.
-// Flat surfaces; coordinates match build_prototypes.py video_search().
+// Flat surfaces with live InnerTube search + on-screen keyboard.
 export component VideoSearchScreen inherits Rectangle {
     in property <image> plate;
     callback back();
@@ -20,6 +21,19 @@ export component VideoSearchScreen inherits Rectangle {
     property <int> active-chip: 0;
     property <int> active-row: -1;
     property <int> pressed-row: -1;
+    property <bool> keyboard-open: false;
+    property <[VideoCardModel]> videos: VideoState.search-videos;
+    property <[ChannelItemModel]> channels: VideoState.search-channels;
+    property <[PlaylistItemModel]> playlists: VideoState.search-playlists;
+
+    changed visible => {
+        if self.visible && VideoState.search-videos.length == 0 && !VideoState.search-loading {
+            VideoState.request-search(VideoState.search-query, root.active-chip);
+        }
+        if !self.visible {
+            root.keyboard-open = false;
+        }
+    }
 
     press-timer := Timer {
         interval: 90ms;
@@ -30,20 +44,30 @@ export component VideoSearchScreen inherits Rectangle {
         }
     }
 
+    function run-search(q: string) {
+        VideoState.search-query = q;
+        root.active-row = -1;
+        VideoState.request-search(q, root.active-chip);
+    }
+
     function select-row(idx: int) {
-        if idx >= 0 && idx < 3 {
-            root.active-row = idx;
-            if !Motion.reduced-motion {
-                root.pressed-row = idx;
-                press-timer.running = true;
+        root.active-row = idx;
+        if !Motion.reduced-motion {
+            root.pressed-row = idx;
+            press-timer.running = true;
+        }
+        if root.active-chip == 1 {
+            if idx >= 0 && idx < root.channels.length {
+                let ch = root.channels[idx];
+                VideoState.open-channel(ch.cid, ch.name);
+                Navigator.go(Route.video_channel);
             }
-            if idx == 0 {
-                VideoState.select-player-video("ydyOKIzOp5I", "Walking in LVIV / Ukraine - 4K 60fps (UHD)", "POPtravel", 3447);
-            } else if idx == 1 {
-                VideoState.select-player-video("evLObxKOiEQ", "Lviv city center walk", "Fragmenta Vitae", 400);
-            } else {
-                VideoState.select-player-video("FdRN-LZIZrw", "11 Dishes to try in UKRAINE | SO DELICIOUS!", "Peregrination", 823);
-            }
+        } else if root.active-chip == 2 {
+            // Playlists filter: open first search or channel fallback if needed.
+        } else if idx >= 0 && idx < root.videos.length {
+            let v = root.videos[idx];
+            VideoState.open-video(v.vid, v.cid, v.title, v.channel, v.duration-secs, v.thumb-url);
+            Navigator.go(Route.video_watch);
         }
     }
 
@@ -62,16 +86,16 @@ export component VideoSearchScreen inherits Rectangle {
             y: 0;
             width: 720px;
             height: 60px;
-            text: @tr("video-search" => "lviv walking tour");
-            placeholder: false;
+            text: VideoState.search-query == "" ? @tr("video-search" => "Search YouTube...") : VideoState.search-query;
+            placeholder: VideoState.search-query == "";
         }
     }
 
     chips-band := Reveal {
         x: 40px;
-        y: 104px;
+        y: 100px;
         width: 720px;
-        height: 40px;
+        height: 44px;
         shown: Shell.on-screen(Route.video_search);
         order: 1;
 
@@ -100,14 +124,14 @@ export component VideoSearchScreen inherits Rectangle {
         chips-row := HorizontalLayout {
             x: 0;
             y: 0;
-            height: 40px;
+            height: 44px;
             spacing: 8px;
 
-            chip0 := VideoChip { chip-height: 40px; sliding-pill: true; label: @tr("video-search" => "Videos"); active: root.active-chip == 0; }
-            chip1 := VideoChip { chip-height: 40px; sliding-pill: true; label: @tr("video-search" => "Channels"); active: root.active-chip == 1; }
-            chip2 := VideoChip { chip-height: 40px; sliding-pill: true; label: @tr("video-search" => "Playlists"); active: root.active-chip == 2; }
-            chip3 := VideoChip { chip-height: 40px; sliding-pill: true; label: @tr("video-search" => "Over 20 min"); active: root.active-chip == 3; }
-            chip4 := VideoChip { chip-height: 40px; sliding-pill: true; label: @tr("video-search" => "4K"); active: root.active-chip == 4; }
+            chip0 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-search" => "Videos"); active: root.active-chip == 0; }
+            chip1 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-search" => "Channels"); active: root.active-chip == 1; }
+            chip2 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-search" => "Playlists"); active: root.active-chip == 2; }
+            chip3 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-search" => "Over 20 min"); active: root.active-chip == 3; }
+            chip4 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-search" => "4K"); active: root.active-chip == 4; }
         }
     }
 
@@ -115,167 +139,266 @@ export component VideoSearchScreen inherits Rectangle {
         x: 32px;
         y: 160px;
         width: 736px;
-        height: 302px;
+        height: 306px;
         shown: Shell.on-screen(Route.video_search);
         order: 2;
 
-        for row[r] in [
-            {
-                vid: "ydyOKIzOp5I",
-                cid: "UClODDXeUIz1-FaKyN8dsNrA",
-                title: "Walking in LVIV / Ukraine - 4K 60fps (UHD)",
-                views: @tr("video-search" => "33K views"),
-                channel: "POPtravel",
-                dur: "57:27",
-                long: true,
-                is-4k: true,
-            },
-            {
-                vid: "evLObxKOiEQ",
-                cid: "UCv6k5WVENPhHXosNoPBlMXA",
-                title: "Lviv city center walk",
-                views: @tr("video-search" => "115 views"),
-                channel: "Fragmenta Vitae",
-                dur: "6:40",
-                long: false,
-                is-4k: false,
-            },
-            {
-                vid: "FdRN-LZIZrw",
-                cid: "UCFdjVmQMOaKP2nCUlZKt7Qw",
-                title: "11 Dishes to try in UKRAINE | SO DELICIOUS!",
-                views: @tr("video-search" => "6.8K views"),
-                channel: "Peregrination",
-                dur: "13:43",
-                long: false,
-                is-4k: false,
-            },
-        ]: Rectangle {
+        if VideoState.search-loading: Text {
+            x: 0;
+            y: 110px;
+            width: 736px;
+            text: @tr("video-search" => "Searching...");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 20px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+
+        for ch[r] in root.channels: Rectangle {
             x: 0;
             y: r * 102px;
             width: 736px;
             height: 98px;
+            visible: !VideoState.search-loading && root.active-chip == 1 && r < 3;
+            border-radius: 18px;
+            background: root.pressed-row == r ? VideoTheme.surface2 : transparent;
+
+            VideoAvatar {
+                x: 16px;
+                y: 17px;
+                size: 64px;
+                cid: ch.cid;
+                img: ch.avatar;
+                has-img: ch.has-avatar;
+            }
+
+            Text {
+                x: 96px;
+                y: 22px;
+                width: 600px;
+                text: ch.name;
+                font-family: "Inter";
+                font-size: 19px;
+                font-weight: 600;
+                color: Theme.fg;
+                overflow: elide;
+            }
+
+            Text {
+                x: 96px;
+                y: 50px;
+                width: 600px;
+                text: ch.subtitle;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+        }
+
+        for pl[r] in root.playlists: Rectangle {
+            x: 0;
+            y: r * 102px;
+            width: 736px;
+            height: 98px;
+            visible: !VideoState.search-loading && root.active-chip == 2 && r < 3;
+            border-radius: 18px;
+            background: root.pressed-row == r ? VideoTheme.surface2 : transparent;
+
+            VideoThumb {
+                x: 8px;
+                y: 4px;
+                width: 160px;
+                height: 90px;
+                radius: 14px;
+                vid: "";
+                img: pl.thumb;
+                has-img: pl.has-thumb;
+                show-badge: false;
+            }
+
+            Text {
+                x: 188px;
+                y: 16px;
+                width: 520px;
+                text: pl.title;
+                font-family: "Inter";
+                font-size: 18px;
+                font-weight: 600;
+                color: Theme.fg;
+                overflow: elide;
+            }
+
+            Text {
+                x: 188px;
+                y: 48px;
+                width: 520px;
+                text: pl.subtitle + " · " + pl.count-text;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+        }
+
+        for row[r] in root.videos: Rectangle {
+            x: 0;
+            y: r * 102px;
+            width: 736px;
+            height: 98px;
+            visible: !VideoState.search-loading && root.active-chip != 1 && root.active-chip != 2 && r < 3;
             border-radius: 18px;
             background: root.pressed-row == r ? VideoTheme.surface2
                 : root.active-row == r ? VideoTheme.surface.with-alpha(0.6)
                 : transparent;
-            opacity: (root.active-chip == 3 && !row.long) || (root.active-chip == 4 && !row.is-4k) ? 0.35 : 1.0;
             transform-scale: root.pressed-row == r && !Motion.reduced-motion ? 0.97 : 1.0;
 
             animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
-            animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
             animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
 
-        VideoThumb {
-            x: 8px;
-            y: 4px;
-            width: 160px;
-            height: 90px;
-            radius: 14px;
-            vid: row.vid;
-            duration-text: row.dur;
-        }
-
-        Text {
-            x: 188px;
-            y: 6px;
-            width: 520px;
-            text: row.title;
-            font-family: "Inter";
-            font-size: 17px;
-            font-weight: 600;
-            color: Theme.fg;
-            overflow: elide;
-        }
-
-        Text {
-            x: 188px;
-            y: 32px;
-            width: 520px;
-            text: row.views;
-            font-family: "Inter";
-            font-size: 15px;
-            font-weight: 500;
-            color: Theme.fg-muted;
-            overflow: elide;
-        }
-
-        VideoAvatar {
-            x: 188px;
-            y: 58px;
-            size: 24px;
-            cid: row.cid;
-        }
-
-        Text {
-            x: 220px;
-            y: 61px;
-            width: 260px;
-            text: row.channel;
-            font-family: "Inter";
-            font-size: 15px;
-            font-weight: 500;
-            color: Theme.fg-muted;
-            overflow: elide;
-        }
-
-        if r == 0: Rectangle {
-            x: 488px;
-            y: 54px;
-            width: 240px;
-            height: 32px;
-            border-radius: 16px;
-            background: VideoTheme.surface;
-
-            VideoIcon {
-                x: 12px;
+            VideoThumb {
+                x: 8px;
                 y: 4px;
-                kind: VideoIconKind.sparkle;
-                color: Theme.fg;
-                weight: 1.6px;
+                width: 160px;
+                height: 90px;
+                radius: 14px;
+                vid: row.vid;
+                img: row.thumb;
+                has-img: row.has-thumb;
+                duration-text: row.duration;
             }
 
             Text {
-                x: 42px;
-                y: 0;
-                width: 190px;
-                height: 32px;
-                text: @tr("video-search" => "Longest: 57 min, 4K");
-                vertical-alignment: center;
+                x: 188px;
+                y: 6px;
+                width: 520px;
+                text: row.title;
                 font-family: "Inter";
-                font-size: 15px;
-                font-weight: 500;
+                font-size: 17px;
+                font-weight: 600;
                 color: Theme.fg;
                 overflow: elide;
             }
+
+            Text {
+                x: 188px;
+                y: 32px;
+                width: 520px;
+                text: row.meta;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+
+            VideoAvatar {
+                x: 188px;
+                y: 58px;
+                size: 24px;
+                cid: row.cid;
+                img: row.avatar;
+                has-img: row.has-avatar;
+            }
+
+            Text {
+                x: 220px;
+                y: 61px;
+                width: 260px;
+                text: row.channel;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                overflow: elide;
+            }
+
+            if r == 0 && (row.is-long || row.is-4k): Rectangle {
+                x: 488px;
+                y: 54px;
+                width: 240px;
+                height: 32px;
+                border-radius: 16px;
+                background: VideoTheme.surface;
+
+                VideoIcon {
+                    x: 12px;
+                    y: 4px;
+                    kind: VideoIconKind.sparkle;
+                    color: Theme.fg;
+                    weight: 1.6px;
+                }
+
+                Text {
+                    x: 42px;
+                    y: 0;
+                    width: 190px;
+                    height: 32px;
+                    text: row.is-4k ? @tr("video-search" => "4K UHD") : @tr("video-search" => "Over 20 min");
+                    vertical-alignment: center;
+                    font-family: "Inter";
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: Theme.fg;
+                    overflow: elide;
+                }
             }
         }
     }
 
+    kbd := TouchKeyboard {
+        open: root.keyboard-open;
+        text <=> VideoState.search-query;
+        placeholder: @tr("video-search" => "Search YouTube...");
+        submitted(q) => {
+            root.keyboard-open = false;
+            run-search(q);
+        }
+        backspace => {
+            VideoState.pop-search-char();
+        }
+        closed => {
+            root.keyboard-open = false;
+        }
+    }
+
     public function tapped(x: length, y: length) {
+        if root.keyboard-open {
+            kbd.tapped(x, y);
+            return;
+        }
         if x >= 40px && x < 760px && y >= 28px && y < 88px {
             if x >= 706px {
                 search-pill.pulse-mic();
             } else {
                 search-pill.pulse-pill();
+                root.keyboard-open = true;
             }
-        } else if y >= 104px && y < 144px {
+        } else if y >= 100px && y < 144px {
             let cx = chips-band.x + chips-row.x;
             if x >= cx + chip0.x && x < cx + chip0.x + chip0.width {
                 chip0.pulse();
                 root.active-chip = 0;
+                run-search(VideoState.search-query);
             } else if x >= cx + chip1.x && x < cx + chip1.x + chip1.width {
                 chip1.pulse();
                 root.active-chip = 1;
+                run-search(VideoState.search-query);
             } else if x >= cx + chip2.x && x < cx + chip2.x + chip2.width {
                 chip2.pulse();
                 root.active-chip = 2;
+                run-search(VideoState.search-query);
             } else if x >= cx + chip3.x && x < cx + chip3.x + chip3.width {
                 chip3.pulse();
                 root.active-chip = 3;
+                run-search(VideoState.search-query);
             } else if x >= cx + chip4.x && x < cx + chip4.x + chip4.width {
                 chip4.pulse();
                 root.active-chip = 4;
+                run-search(VideoState.search-query);
             }
         } else if x >= 32px && x < 768px && y >= 160px && y < 466px {
             select-row(floor((y - 160px) / 102px));

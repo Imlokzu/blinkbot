@@ -1,27 +1,96 @@
-// Shared playback and fictional catalog state across the music screens (10-15).
-// Keeps play/pause, skip, scrub, volume, shuffle, repeat, like, and synced
-// lyrics playback in sync without modifying Rust or app-window.slint.
 import { SettingsState } from "../settings/state.slint";
 
+export struct MusicTrackModel {
+    id: string,
+    title: string,
+    artists: string,
+    album: string,
+    album-id: string,
+    duration-text: string,
+    duration-secs: int,
+    cover: image,
+    has-cover: bool,
+    cover-id: int,
+    cover-url: string,
+}
+
+export struct MusicAlbumModel {
+    id: string,
+    title: string,
+    subtitle: string,
+    cover: image,
+    has-cover: bool,
+    cover-id: int,
+    cover-url: string,
+    is-playlist: bool,
+}
+
+export struct LyricLineModel {
+    time-secs: float,
+    text: string,
+}
+
+// Shared playback and catalog state across the music screens (10-15).
+// Supports switching between the local sample catalog and live YouTube Music.
 export global MusicState {
-    in-out property <bool> playing: true;
+    // YouTube Music is the catalog behind the app: the screens open on live
+    // data, and the sample catalog below is only for the "source off" mode.
+    // Nothing is loaded into the player until a track is really started, so
+    // the mini player and Now Playing never show a made-up track.
+    in-out property <bool> playing: false;
+    in-out property <bool> yt-source: true;
+    in-out property <bool> mpv-missing: false;
+    in-out property <bool> ytm-loading: false;
+    in-out property <string> ytm-status: "";
+    in-out property <string> current-track-id: "";
+    in-out property <image> current-cover;
+    in-out property <bool> has-current-cover: false;
+
     in-out property <int> track-index: 0;       // 0..7 rotation
-    in-out property <string> track-title: @tr("music" => "Night Tram");
-    in-out property <string> track-artist: "Solomiia Veres";
-    in-out property <string> track-album: @tr("music" => "Rain on Glass");
+    in-out property <string> track-title: "";
+    in-out property <string> track-artist: "";
+    in-out property <string> track-album: "";
     in-out property <int> cover-id: 4;          // 1..8 matching ui/assets/music/cover-N-*
     in-out property <int> lyrics-id: 1;         // 1=Night Tram, 2=Paper Wing, 3=Golden Field, 0=none
-    in-out property <int> duration-secs: 228;   // 3:48
-    in-out property <float> elapsed-secs: 102.0;
-    in-out property <float> progress: 102.0 / 228.0;
-    in-out property <string> elapsed-text: "1:42";
-    in-out property <string> duration-text: "3:48";
-    // One system volume: the very same value as Controls and Settings ->
-    // Sound, so moving any slider moves them all.
+    in-out property <int> duration-secs: 0;
+    in-out property <float> elapsed-secs: 0.0;
+    in-out property <float> progress: 0.0;
+    in-out property <string> elapsed-text: "0:00";
+    in-out property <string> duration-text: "";
     in-out property <float> volume <=> SettingsState.volume;
     in-out property <bool> shuffle-on: false;
     in-out property <bool> repeat-on: false;
-    in-out property <bool> liked: true;
+    in-out property <bool> liked: false;
+
+    // Live YouTube Music models populated by src/youtube/mod.rs.
+    in-out property <string> ytm-search-query: "nils frahm";
+    in-out property <[MusicTrackModel]> ytm-continue;
+    in-out property <[MusicAlbumModel]> ytm-mixes;
+    in-out property <[MusicTrackModel]> ytm-search-tracks;
+    in-out property <[MusicAlbumModel]> ytm-search-albums;
+
+    in-out property <string> album-title: "";
+    in-out property <string> album-subtitle: "";
+    in-out property <image> album-cover;
+    in-out property <bool> has-album-cover: false;
+    in-out property <[MusicTrackModel]> album-tracks;
+    in-out property <[MusicTrackModel]> queue-tracks;
+
+    in-out property <[LyricLineModel]> ytm-lyrics;
+    in-out property <bool> ytm-lyrics-synced: false;
+    in-out property <string> ytm-lyrics-source: "";
+    in-out property <int> ytm-lyric-active: 0;
+
+    callback toggle-yt-source(bool);
+    callback search-ytm(string, int);
+    callback play-ytm-track(string, string, string, string, int, string);
+    callback open-ytm-album(string, bool, string, string, string);
+    callback playback-toggle();
+    callback playback-seek(float);
+    callback playback-volume(float);
+    callback playback-step(int);
+    callback load-lyrics(string, string, string, int);
+    callback pop-search-char();
 
     public pure function format-time(total-secs: int) -> string {
         floor(total-secs / 60) + ":" + ((total-secs - floor(total-secs / 60) * 60) < 10 ? "0" : "") + (total-secs - floor(total-secs / 60) * 60)
@@ -29,6 +98,9 @@ export global MusicState {
 
     public function toggle-play() {
         playing = !playing;
+        if yt-source {
+            playback-toggle();
+        }
     }
 
     public function toggle-like() {
@@ -39,19 +111,31 @@ export global MusicState {
         progress = clamp(p, 0.0, 1.0);
         elapsed-secs = progress * duration-secs;
         elapsed-text = format-time(round(elapsed-secs));
+        if yt-source {
+            playback-seek(progress);
+        }
     }
 
     public function set-elapsed(secs: float) {
         elapsed-secs = clamp(secs, 0.0, duration-secs);
         progress = duration-secs > 0 ? elapsed-secs / duration-secs : 0.0;
         elapsed-text = format-time(round(elapsed-secs));
+        if yt-source {
+            playback-seek(progress);
+        }
     }
 
     public function set-volume(v: float) {
         volume = clamp(v, 0.0, 1.0);
+        if yt-source {
+            playback-volume(volume);
+        }
     }
 
     public function tick(dt: float) {
+        if yt-source {
+            return;
+        }
         if playing && duration-secs > 0 {
             elapsed-secs = elapsed-secs + dt;
             if elapsed-secs >= duration-secs {
@@ -79,6 +163,8 @@ export global MusicState {
         cover: int,
         lyr-id: int,
     ) {
+        yt-source = false;
+        has-current-cover = false;
         track-index = idx;
         track-title = title;
         track-artist = artist;
@@ -122,6 +208,10 @@ export global MusicState {
     }
 
     public function step-track(delta: int) {
+        if yt-source {
+            playback-step(delta);
+            return;
+        }
         if delta > 0 {
             pick-by-index(track-index >= 7 ? 0 : track-index + 1);
         } else {

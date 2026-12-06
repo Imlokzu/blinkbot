@@ -15,19 +15,30 @@ export component LyricsScreen inherits Rectangle {
 
     // Follow MusicState when playing a track with lyrics; fall back to Track 1
     // (Night Tram) when the active track is instrumental.
+    property <bool> ytm-mode: MusicState.yt-source;
     property <int> eff-lyrics-id: MusicState.lyrics-id > 0 ? MusicState.lyrics-id : 1;
-    property <int> eff-cover-id: MusicState.lyrics-id > 0 ? MusicState.cover-id : 4;
-    property <string> eff-title: MusicState.lyrics-id > 0 ? MusicState.track-title : @tr("music" => "Night Tram");
-    property <string> eff-artist: MusicState.lyrics-id > 0 ? MusicState.track-artist : "Solomiia Veres";
-    property <int> eff-duration-secs: MusicState.lyrics-id > 0 ? MusicState.duration-secs : 228;
-    property <string> eff-duration-text: MusicState.lyrics-id > 0 ? MusicState.duration-text : "3:48";
+    property <int> eff-cover-id: root.ytm-mode ? MusicState.cover-id : (MusicState.lyrics-id > 0 ? MusicState.cover-id : 4);
+    property <string> eff-title: root.ytm-mode ? MusicState.track-title : (MusicState.lyrics-id > 0 ? MusicState.track-title : @tr("music" => "Night Tram"));
+    property <string> eff-artist: root.ytm-mode ? MusicState.track-artist : (MusicState.lyrics-id > 0 ? MusicState.track-artist : "Solomiia Veres");
+    property <int> eff-duration-secs: root.ytm-mode ? max(1, MusicState.duration-secs) : (MusicState.lyrics-id > 0 ? MusicState.duration-secs : 228);
+    property <string> eff-duration-text: root.ytm-mode ? MusicState.duration-text : (MusicState.lyrics-id > 0 ? MusicState.duration-text : "3:48");
 
     property <float> local-secs: 102.0;
-    property <float> cur-secs: MusicState.lyrics-id > 0 ? MusicState.elapsed-secs : root.local-secs;
-    property <float> cur-progress: clamp(root.eff-duration-secs > 0 ? root.cur-secs / root.eff-duration-secs : 0.0, 0.0, 1.0);
-    property <string> cur-elapsed-text: MusicState.lyrics-id > 0 ? MusicState.elapsed-text : MusicState.format-time(floor(root.local-secs));
+    property <float> cur-secs: root.ytm-mode ? MusicState.elapsed-secs : (MusicState.lyrics-id > 0 ? MusicState.elapsed-secs : root.local-secs);
+    property <float> cur-progress: root.ytm-mode ? MusicState.progress : clamp(root.eff-duration-secs > 0 ? root.cur-secs / root.eff-duration-secs : 0.0, 0.0, 1.0);
+    property <string> cur-elapsed-text: root.ytm-mode
+        ? (MusicState.duration-secs > 0 ? MusicState.elapsed-text : "")
+        : (MusicState.lyrics-id > 0 ? MusicState.elapsed-text : MusicState.format-time(floor(root.local-secs)));
 
-    property <int> active-line: root.line-for-time(root.eff-lyrics-id, root.cur-secs);
+    property <int> active-line: root.ytm-mode
+        ? clamp(MusicState.ytm-lyric-active, 0, max(0, MusicState.ytm-lyrics.length - 1))
+        : root.line-for-time(root.eff-lyrics-id, root.cur-secs);
+
+    changed visible => {
+        if self.visible && MusicState.yt-source && MusicState.current-track-id != "" {
+            MusicState.load-lyrics(MusicState.current-track-id, MusicState.track-title, MusicState.track-artist, MusicState.duration-secs);
+        }
+    }
 
     playback-timer := Timer {
         interval: 250ms;
@@ -59,6 +70,14 @@ export component LyricsScreen inherits Rectangle {
     }
 
     function jump-line(idx: int) {
+        if root.ytm-mode {
+            let clamped = clamp(idx, 0, max(0, MusicState.ytm-lyrics.length - 1));
+            MusicState.ytm-lyric-active = clamped;
+            if clamped < MusicState.ytm-lyrics.length && MusicState.ytm-lyrics-synced {
+                MusicState.set-elapsed(MusicState.ytm-lyrics[clamped].time-secs);
+            }
+            return;
+        }
         if MusicState.lyrics-id > 0 {
             MusicState.set-elapsed(root.line-time(root.eff-lyrics-id, clamp(idx, 0, 11)) + 0.5);
         } else {
@@ -67,7 +86,7 @@ export component LyricsScreen inherits Rectangle {
     }
 
     function scrub-lyrics(p: float) {
-        if MusicState.lyrics-id > 0 {
+        if root.ytm-mode || MusicState.lyrics-id > 0 {
             MusicState.set-progress(p);
         } else {
             root.local-secs = clamp(p, 0.0, 1.0) * root.eff-duration-secs;
@@ -86,6 +105,8 @@ export component LyricsScreen inherits Rectangle {
         height: 48px;
         radius: 12px;
         cover-id: root.eff-cover-id;
+        has-cover-img: root.ytm-mode && MusicState.has-current-cover;
+        cover-img: MusicState.current-cover;
         depth: false;
         crossfade: true;
     }
@@ -131,6 +152,51 @@ export component LyricsScreen inherits Rectangle {
         height: 308px;
         clip: true;
 
+        if root.ytm-mode && MusicState.ytm-lyrics.length == 0: Text {
+            x: 0;
+            y: 120px;
+            width: parent.width;
+            text: MusicState.ytm-loading ? @tr("lyrics" => "Loading lyrics...") : @tr("lyrics" => "No lyrics available");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 24px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+        }
+
+        for line[idx] in MusicState.ytm-lyrics: Text {
+            property <int> d: idx - root.active-line;
+
+            x: 0;
+            y: d == -2 ? 20px
+                : d == -1 ? 64px
+                : d == 0 ? 112px
+                : d == 1 ? 172px
+                : d == 2 ? 216px
+                : d < -2 ? 20px + (d + 2) * 44px
+                : 216px + (d - 2) * 44px;
+            width: parent.width;
+            text: line.text;
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: d == 0 ? 28px : (d == -1 || d == 1) ? 22px : 19px;
+            font-weight: d == 0 ? 600 : 400;
+            letter-spacing: -0.4px;
+            color: Theme.fg;
+            opacity: d == 0 ? 1.0 : (d == -1 || d == 1) ? 0.52 : (d == -2 || d == 2) ? 0.30 : 0.0;
+            visible: root.ytm-mode && self.opacity > 0.01;
+            overflow: elide;
+
+            animate y, font-size {
+                duration: Motion.deliberate;
+                easing: Motion.ease-deliberate;
+            }
+            animate opacity {
+                duration: Motion.deliberate;
+                easing: Motion.ease-standard;
+            }
+        }
+
         for idx in 12: Text {
             property <int> d: idx - root.active-line;
 
@@ -151,7 +217,7 @@ export component LyricsScreen inherits Rectangle {
             letter-spacing: -0.4px;
             color: Theme.fg;
             opacity: d == 0 ? 1.0 : (d == -1 || d == 1) ? 0.52 : (d == -2 || d == 2) ? 0.30 : 0.0;
-            visible: self.opacity > 0.01;
+            visible: !root.ytm-mode && self.opacity > 0.01;
             overflow: elide;
 
             animate y, font-size {

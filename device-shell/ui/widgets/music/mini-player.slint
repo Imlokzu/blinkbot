@@ -12,6 +12,8 @@ export component MiniPlayer inherits GlassPanel {
     in property <float> progress: 102.0 / 228.0;
     in property <bool> playing: true;
     in property <int> cover-id: 4;
+    in property <image> cover-img;
+    in property <bool> has-cover-img: false;
 
     width: 720px;
     height: 60px;
@@ -33,6 +35,8 @@ export component MiniPlayer inherits GlassPanel {
         height: 44px;
         radius: 12px;
         cover-id: root.cover-id;
+        cover-img: root.cover-img;
+        has-cover-img: root.has-cover-img;
         depth: false;
         crossfade: true;
     }

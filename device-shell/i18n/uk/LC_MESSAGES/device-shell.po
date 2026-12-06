@@ -2245,6 +2245,7 @@ msgid "Apps"
 msgstr "Програми"
 
 # --- launcher, the always-open dock, the real services (2026-12) ---
+
 msgctxt "launcher"
 msgid "Music"
 msgstr "Музика"
@@ -2365,6 +2366,7 @@ msgctxt "launcher"
 msgid "Tap a clock or a background to preview it here"
 msgstr "Торкнись годинника чи фону, щоб побачити його тут"
 
+
 msgctxt "settings-display"
 msgid "Panel always open"
 msgstr "Панель завжди відкрита"
@@ -2372,6 +2374,7 @@ msgstr "Панель завжди відкрита"
 msgctxt "settings-display"
 msgid "Clock, Back and Home on the right"
 msgstr "Годинник, назад і додому праворуч"
+
 
 msgctxt "home"
 msgid "Alarm"
@@ -2401,6 +2404,7 @@ msgctxt "home"
 msgid "Shopping"
 msgstr "Покупки"
 
+
 msgctxt "apps"
 msgid "YouTube"
 msgstr "YouTube"
@@ -2420,6 +2424,7 @@ msgstr "Spotify"
 msgctxt "apps"
 msgid "This app has no screen yet"
 msgstr "Цей застосунок ще без екрана"
+
 
 msgctxt "store"
 msgid "YouTube Music"
@@ -2632,6 +2637,7 @@ msgctxt "apps"
 msgid "Summary"
 msgstr "Переказ"
 
+# --- youtube & keyboard ---
 msgctxt "apps"
 msgid "Video"
 msgstr "Відео"
@@ -2695,3 +2701,272 @@ msgstr "через 6 год 12 хв"
 msgctxt "media"
 msgid "Music"
 msgstr "Музика"
+msgctxt "keyboard"
+msgid "Type to search..."
+msgstr "Введіть запит..."
+
+msgctxt "keyboard"
+msgid "Search"
+msgstr "Шукати"
+
+msgctxt "keyboard"
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgctxt "keyboard"
+msgid "Space"
+msgstr "Пробіл"
+
+msgctxt "lyrics"
+msgid "Loading lyrics..."
+msgstr "Завантаження тексту..."
+
+msgctxt "lyrics"
+msgid "No lyrics available"
+msgstr "Текст пісні недоступний"
+
+msgctxt "music-search"
+msgid "Search YouTube Music..."
+msgstr "Пошук у YouTube Music..."
+
+msgctxt "music-search"
+msgid "No results"
+msgstr "Нічого не знайдено"
+
+msgctxt "music-search"
+msgid "Searching..."
+msgstr "Пошук..."
+
+msgctxt "music-search"
+msgid "ALBUMS & PLAYLISTS"
+msgstr "АЛЬБОМИ ТА СПИСКИ"
+
+msgctxt "music"
+msgid "Loading YouTube Music..."
+msgstr "Завантаження YouTube Music..."
+
+msgctxt "music"
+msgid "Tap Search to explore YouTube Music."
+msgstr "Натисніть Пошук для YouTube Music."
+
+msgctxt "now-playing"
+msgid "mpv missing"
+msgstr "mpv відсутній"
+
+msgctxt "video-channel"
+msgid "No channel description."
+msgstr "Опис каналу відсутній."
+
+msgctxt "video-comments"
+msgid "No description."
+msgstr "Опис відсутній."
+
+msgctxt "video-comments"
+msgid "Loading comments..."
+msgstr "Завантаження коментарів..."
+
+msgctxt "video-comments"
+msgid "No comments loaded."
+msgstr "Коментарів не завантажено."
+
+msgctxt "video-home"
+msgid "Loading videos..."
+msgstr "Завантаження відео..."
+
+msgctxt "video-home"
+msgid "No videos loaded yet."
+msgstr "Відео ще не завантажено."
+
+msgctxt "video-home"
+msgid "Retry"
+msgstr "Повторити"
+
+msgctxt "video-home"
+msgid "Subs"
+msgstr "Підписки"
+
+msgctxt "video-home"
+msgid "Library"
+msgstr "Бібліотека"
+
+msgctxt "video-library"
+msgid "Add cookies in Accounts"
+msgstr "Додайте cookies в Акаунтах"
+
+msgctxt "video-library"
+msgid "Videos you watch will appear here."
+msgstr "Переглянуті відео з’являться тут."
+
+msgctxt "video-library"
+msgid "No playlists found."
+msgstr "Списки відтворення не знайдено."
+
+msgctxt "video-library"
+msgid "Sign in with cookies.txt in Settings > Accounts to sync playlists."
+msgstr "Увійдіть через cookies.txt у Параметри > Акаунти, щоб синхронізувати списки."
+
+msgctxt "video-player"
+msgid "mpv missing — audio/video backend unavailable"
+msgstr "mpv відсутній — відтворення недоступне"
+
+msgctxt "video-player"
+msgid "Audio only"
+msgstr "Лише аудіо"
+
+msgctxt "video-search"
+msgid "Search YouTube..."
+msgstr "Пошук на YouTube..."
+
+msgctxt "video-search"
+msgid "Searching..."
+msgstr "Пошук..."
+
+msgctxt "video-search"
+msgid "4K UHD"
+msgstr "4K UHD"
+
+msgctxt "video-subs"
+msgid "Sign in with YouTube cookies"
+msgstr "Увійдіть через YouTube cookies"
+
+msgctxt "video-subs"
+msgid "Save cookies.txt to ~/.config/blink/youtube/cookies.txt to load your subscriptions and history."
+msgstr "Збережіть cookies.txt у ~/.config/blink/youtube/cookies.txt, щоб завантажити підписки й історію."
+
+msgctxt "video-subs"
+msgid "Open Settings > Accounts"
+msgstr "Відкрити Параметри > Акаунти"
+
+msgctxt "video-subs"
+msgid "LOADING..."
+msgstr "ЗАВАНТАЖЕННЯ..."
+
+msgctxt "video-summary"
+msgid "No description available for this video."
+msgstr "Опис для цього відео відсутній."
+
+msgctxt "video-summary"
+msgid "Compact"
+msgstr "Стисло"
+
+msgctxt "video-summary"
+msgid "Chapters"
+msgstr "Розділи"
+
+msgctxt "video-summary"
+msgid "Up next"
+msgstr "Далі"
+
+msgctxt "video-summary"
+msgid "No chapters found."
+msgstr "Розділи відсутні."
+
+msgctxt "video-watch"
+msgid "Summary"
+msgstr "Огляд"
+
+msgctxt "video-watch"
+msgid "Loading related videos..."
+msgstr "Завантаження схожих відео..."
+
+msgctxt "settings-accounts"
+msgid "COOKIES FILE · NO PASSWORDS"
+msgstr "ФАЙЛ COOKIES · БЕЗ ПАРОЛІВ"
+
+msgctxt "settings-accounts"
+msgid "Export Netscape cookies.txt from a logged-in browser and save with chmod 0600 to ~/.config/blink/youtube/cookies.txt."
+msgstr "Експортуйте cookies.txt у форматі Netscape з браузера та збережіть із правами chmod 0600 у ~/.config/blink/youtube/cookies.txt."
+
+msgctxt "settings-accounts"
+msgid "Check"
+msgstr "Перевірити"
+
+msgctxt "settings-accounts"
+msgid "Signed in via cookies.txt"
+msgstr "Вхід через cookies.txt"
+
+msgctxt "settings-accounts"
+msgid "Not signed in · add cookies.txt"
+msgstr "Немає входу · додайте cookies.txt"
+
+msgctxt "settings-accounts"
+msgid "Cookies"
+msgstr "Cookies"
+
+
+# --- youtube client: real data states ---
+msgctxt "album"
+msgid "Album"
+msgstr "Альбом"
+
+msgctxt "album"
+msgid "Open a mix or a search result to see an album."
+msgstr "Відкрийте мікс або результат пошуку, щоб побачити альбом."
+
+msgctxt "music-search"
+msgid "Nothing found. Try another artist or song."
+msgstr "Нічого не знайдено. Спробуйте іншого виконавця чи пісню."
+
+
+# --- design review: header sheet, player, watch actions ---
+msgctxt "video-home"
+msgid "Video settings"
+msgstr "Налаштування відео"
+
+msgctxt "video-home"
+msgid "MY YOUTUBE"
+msgstr "МІЙ YOUTUBE"
+
+msgctxt "video-player"
+msgid "Can't play this video"
+msgstr "Не вдається відтворити відео"
+
+msgctxt "video-player"
+msgid "Try again"
+msgstr "Ще раз"
+
+
+# --- owner test: honest playback, related and empty states ---
+msgctxt "video-player"
+msgid "mpv is needed to play"
+msgstr "Потрібен mpv для відтворення"
+
+msgctxt "video-watch"
+msgid "mpv is needed to play"
+msgstr "Потрібен mpv для відтворення"
+
+msgctxt "video-watch"
+msgid "Playback could not start"
+msgstr "Не вдається відтворити відео"
+
+msgctxt "video-watch"
+msgid "Try again"
+msgstr "Ще раз"
+
+msgctxt "video-watch"
+msgid "Could not load related videos."
+msgstr "Не вдалося завантажити схожі відео."
+
+msgctxt "video-watch"
+msgid "No related videos."
+msgstr "Схожих відео немає."
+
+msgctxt "now-playing"
+msgid "Playback is unavailable"
+msgstr "Відтворення недоступне"
+
+msgctxt "now-playing"
+msgid "NOTHING IS PLAYING"
+msgstr "НІЧОГО НЕ ГРАЄ"
+
+msgctxt "now-playing"
+msgid "Pick a YouTube Music mix to start listening."
+msgstr "Оберіть мікс YouTube Music, щоб почати слухати."
+
+msgctxt "now-playing"
+msgid "Open Music to choose a mix."
+msgstr "Відкрийте Музику, щоб обрати мікс."
+
+msgctxt "now-playing"
+msgid "Open Music"
+msgstr "Відкрити Музику"

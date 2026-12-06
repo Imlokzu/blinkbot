@@ -13,6 +13,7 @@ mod media;
 mod nav;
 mod spring;
 mod walk;
+mod youtube;
 
 slint::include_modules!();
 

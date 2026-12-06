@@ -1,7 +1,7 @@
 import { Theme } from "../theme.slint";
 import { GlassPanel } from "../glass.slint";
 import { MusicIcon, MusicIconKind } from "music/icon.slint";
-import { MusicArt } from "music/art.slint";
+import { MediaCover } from "music/media-cover.slint";
 import { Media } from "../media.slint";
 import { AppLogos, AppMark } from "music/app-logo.slint";
 
@@ -40,13 +40,10 @@ export component NowPlayingWidget inherits GlassPanel {
 
             // The cover of what is actually playing: a fixed picture here
             // showed one album's art under another track's title.
-            MusicArt {
-                width: 100%;
-                height: 100%;
-                radius: 18px;
-                depth: false;
-                crossfade: true;
+            MediaCover {
+                width: 100%; height: 100%; radius: 18px;
                 cover-id: Media.cover-id;
+                has-art: Media.has-art; art: Media.art;
             }
 
             Rectangle {

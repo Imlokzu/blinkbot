@@ -1,0 +1,423 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+
+// Reusable monochrome on-screen keyboard overlay for Video and Music search.
+// Controlled solely via `tapped(x, y)` in 800x480 screen coordinates so it never
+// steals pointer events from AppWindow's top-level TouchArea.
+export component TouchKeyboard inherits Rectangle {
+    in property <bool> open: false;
+    in-out property <string> text: "";
+    in property <string> placeholder: @tr("keyboard" => "Type to search...");
+    callback submitted(string);
+    callback backspace();
+    callback closed();
+
+    property <bool> symbols: false;
+    property <string> pressed-key: "";
+
+    press-timer := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.pressed-key = "";
+        }
+    }
+
+    function flash(k: string) {
+        if !Motion.reduced-motion {
+            root.pressed-key = k;
+            press-timer.running = true;
+        }
+    }
+
+    function append-char(ch: string) {
+        flash(ch);
+        root.text = root.text + ch;
+    }
+
+    width: Theme.design-w;
+    height: Theme.design-h;
+    opacity: root.open ? 1.0 : 0.0;
+    visible: self.opacity > 0.01;
+
+    animate opacity {
+        duration: Motion.standard;
+        easing: Motion.ease-standard;
+    }
+
+    // Dim scrim.
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: Theme.dark ? #000000cc : #00000080;
+    }
+
+    // Input bar (720x60 at x=40, y=20).
+    Rectangle {
+        x: 40px;
+        y: 20px;
+        width: 720px;
+        height: 60px;
+        border-radius: 30px;
+        background: Theme.dark ? #1c1c1f : #ffffff;
+        border-width: 1px;
+        border-color: Theme.fg.with-alpha(0.2);
+
+        Text {
+            x: 24px;
+            y: 0;
+            width: 500px;
+            height: 60px;
+            text: root.text == "" ? root.placeholder : (root.text + "|");
+            vertical-alignment: center;
+            font-family: "Inter";
+            font-size: 18px;
+            font-weight: 500;
+            color: root.text == "" ? Theme.fg-muted : Theme.fg;
+            overflow: elide;
+        }
+
+        // Clear button (48x48 at x=536, y=6).
+        Rectangle {
+            x: 536px;
+            y: 6px;
+            width: 48px;
+            height: 48px;
+            border-radius: 24px;
+            background: Theme.fg.with-alpha(0.10);
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: "×";
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 22px;
+                font-weight: 500;
+                color: Theme.fg;
+            }
+        }
+
+        // Search submit pill (120x48 at x=592, y=6).
+        Rectangle {
+            x: 592px;
+            y: 6px;
+            width: 120px;
+            height: 48px;
+            border-radius: 24px;
+            background: Theme.solid;
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: @tr("keyboard" => "Search");
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: 600;
+                color: Theme.on-solid;
+            }
+        }
+    }
+
+    // Keyboard surface (752x368 at x=24, y=96).
+    Rectangle {
+        x: 24px;
+        y: 96px;
+        width: 752px;
+        height: 368px;
+        border-radius: 28px;
+        background: Theme.dark ? #161619 : #f0f0f2;
+        border-width: 1px;
+        border-color: Theme.fg.with-alpha(0.12);
+
+        // Row 0: 10 keys, 70x64 each, 4px gap, x=8 inside panel (32 on screen), y=18 (114 on screen).
+        for ch[i] in (root.symbols
+            ? ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
+            : ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"]
+        ): Rectangle {
+            x: 8px + i * 74px;
+            y: 18px;
+            width: 70px;
+            height: 64px;
+            border-radius: 14px;
+            background: root.pressed-key == ch ? Theme.solid : (Theme.dark ? #26262a : #ffffff);
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: ch;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 20px;
+                font-weight: 600;
+                color: root.pressed-key == ch ? Theme.on-solid : Theme.fg;
+            }
+        }
+
+        // Row 1: 9 keys, 74x64 each, 4px gap, x=26 inside panel (50 on screen), y=94 (190 on screen).
+        for ch[i] in (root.symbols
+            ? ["-", "/", ":", ";", "(", ")", "&", "@", "\""]
+            : ["a", "s", "d", "f", "g", "h", "j", "k", "l"]
+        ): Rectangle {
+            x: 26px + i * 78px;
+            y: 94px;
+            width: 74px;
+            height: 64px;
+            border-radius: 14px;
+            background: root.pressed-key == ch ? Theme.solid : (Theme.dark ? #26262a : #ffffff);
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: ch;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 20px;
+                font-weight: 600;
+                color: root.pressed-key == ch ? Theme.on-solid : Theme.fg;
+            }
+        }
+
+        // Row 2: [123/ABC] + 7 letter keys + [Backspace] at y=170 (266 on screen).
+        Rectangle {
+            x: 8px;
+            y: 170px;
+            width: 96px;
+            height: 64px;
+            border-radius: 14px;
+            background: Theme.dark ? #303036 : #e2e2e5;
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: root.symbols ? "ABC" : "123";
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 17px;
+                font-weight: 600;
+                color: Theme.fg;
+            }
+        }
+
+        for ch[i] in (root.symbols
+            ? [".", ",", "?", "!", "'", "+", "#"]
+            : ["z", "x", "c", "v", "b", "n", "m"]
+        ): Rectangle {
+            x: 112px + i * 76px;
+            y: 170px;
+            width: 72px;
+            height: 64px;
+            border-radius: 14px;
+            background: root.pressed-key == ch ? Theme.solid : (Theme.dark ? #26262a : #ffffff);
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: ch;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 20px;
+                font-weight: 600;
+                color: root.pressed-key == ch ? Theme.on-solid : Theme.fg;
+            }
+        }
+
+        Rectangle {
+            x: 648px;
+            y: 170px;
+            width: 96px;
+            height: 64px;
+            border-radius: 14px;
+            background: root.pressed-key == "BS" ? Theme.solid : (Theme.dark ? #303036 : #e2e2e5);
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: "⌫";
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 22px;
+                font-weight: 600;
+                color: root.pressed-key == "BS" ? Theme.on-solid : Theme.fg;
+            }
+        }
+
+        // Row 3: [Cancel] + [Space] + [Go] at y=252 (348 on screen), height 68px.
+        Rectangle {
+            x: 8px;
+            y: 252px;
+            width: 144px;
+            height: 68px;
+            border-radius: 18px;
+            background: Theme.dark ? #303036 : #e2e2e5;
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: @tr("keyboard" => "Cancel");
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 17px;
+                font-weight: 600;
+                color: Theme.fg;
+            }
+        }
+
+        Rectangle {
+            x: 164px;
+            y: 252px;
+            width: 400px;
+            height: 68px;
+            border-radius: 18px;
+            background: root.pressed-key == " " ? Theme.solid : (Theme.dark ? #26262a : #ffffff);
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: @tr("keyboard" => "Space");
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: 500;
+                color: root.pressed-key == " " ? Theme.on-solid : Theme.fg-muted;
+            }
+        }
+
+        Rectangle {
+            x: 576px;
+            y: 252px;
+            width: 168px;
+            height: 68px;
+            border-radius: 18px;
+            background: Theme.solid;
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: @tr("keyboard" => "Search");
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                font-family: "Inter";
+                font-size: 17px;
+                font-weight: 600;
+                color: Theme.on-solid;
+            }
+        }
+    }
+
+    public function tapped(x: length, y: length) {
+        if !root.open {
+            return;
+        }
+        // Top input bar buttons.
+        if y >= 20px && y < 80px {
+            if x >= 576px && x < 624px {
+                root.text = "";
+            } else if x >= 632px && x < 752px {
+                root.submitted(root.text);
+            }
+            return;
+        }
+        // Panel-local coordinates.
+        let px = x - 24px;
+        let py = y - 96px;
+        if px < 0px || px > 752px || py < 0px || py > 368px {
+            root.closed();
+            return;
+        }
+        if py >= 18px && py < 82px && px >= 8px && px < 748px {
+            let col = clamp(floor((px - 8px) / 74px), 0, 9);
+            if root.symbols {
+                if col == 0 { append-char("1"); }
+                else if col == 1 { append-char("2"); }
+                else if col == 2 { append-char("3"); }
+                else if col == 3 { append-char("4"); }
+                else if col == 4 { append-char("5"); }
+                else if col == 5 { append-char("6"); }
+                else if col == 6 { append-char("7"); }
+                else if col == 7 { append-char("8"); }
+                else if col == 8 { append-char("9"); }
+                else { append-char("0"); }
+            } else {
+                if col == 0 { append-char("q"); }
+                else if col == 1 { append-char("w"); }
+                else if col == 2 { append-char("e"); }
+                else if col == 3 { append-char("r"); }
+                else if col == 4 { append-char("t"); }
+                else if col == 5 { append-char("y"); }
+                else if col == 6 { append-char("u"); }
+                else if col == 7 { append-char("i"); }
+                else if col == 8 { append-char("o"); }
+                else { append-char("p"); }
+            }
+        } else if py >= 94px && py < 158px && px >= 26px && px < 728px {
+            let col = clamp(floor((px - 26px) / 78px), 0, 8);
+            if root.symbols {
+                if col == 0 { append-char("-"); }
+                else if col == 1 { append-char("/"); }
+                else if col == 2 { append-char(":"); }
+                else if col == 3 { append-char(";"); }
+                else if col == 4 { append-char("("); }
+                else if col == 5 { append-char(")"); }
+                else if col == 6 { append-char("&"); }
+                else if col == 7 { append-char("@"); }
+                else { append-char("\""); }
+            } else {
+                if col == 0 { append-char("a"); }
+                else if col == 1 { append-char("s"); }
+                else if col == 2 { append-char("d"); }
+                else if col == 3 { append-char("f"); }
+                else if col == 4 { append-char("g"); }
+                else if col == 5 { append-char("h"); }
+                else if col == 6 { append-char("j"); }
+                else if col == 7 { append-char("k"); }
+                else { append-char("l"); }
+            }
+        } else if py >= 170px && py < 234px {
+            if px >= 8px && px < 104px {
+                root.symbols = !root.symbols;
+            } else if px >= 112px && px < 644px {
+                let col = clamp(floor((px - 112px) / 76px), 0, 6);
+                if root.symbols {
+                    if col == 0 { append-char("."); }
+                    else if col == 1 { append-char(","); }
+                    else if col == 2 { append-char("?"); }
+                    else if col == 3 { append-char("!"); }
+                    else if col == 4 { append-char("'"); }
+                    else if col == 5 { append-char("+"); }
+                    else { append-char("#"); }
+                } else {
+                    if col == 0 { append-char("z"); }
+                    else if col == 1 { append-char("x"); }
+                    else if col == 2 { append-char("c"); }
+                    else if col == 3 { append-char("v"); }
+                    else if col == 4 { append-char("b"); }
+                    else if col == 5 { append-char("n"); }
+                    else { append-char("m"); }
+                }
+            } else if px >= 648px && px < 744px {
+                flash("BS");
+                root.backspace();
+            }
+        } else if py >= 252px && py < 320px {
+            if px >= 8px && px < 152px {
+                root.closed();
+            } else if px >= 164px && px < 564px {
+                append-char(" ");
+            } else if px >= 576px && px < 744px {
+                root.submitted(root.text);
+            }
+        }
+    }
+}

@@ -30,11 +30,22 @@ printf 'tap 180 390\nback\nrail\nstate\nquit\n' | $B --lang uk --drive /tmp/run1
 | `wait MS` | let time pass (timers, animations) and screenshot |
 | `shot [NAME]` | screenshot only |
 | `state` | JSON state only, no screenshot |
-| `go ROUTE` | jump to a screen by slug (debug shortcut, a user cannot do this) |
+| `go ROUTE` | jump to a screen by slug; hyphens and underscores both work (debug shortcut) |
+| `say "TEXT"` | submit a local voice command without audio input |
+| `ring alarm` / `ring timer [SECS]` | trigger an alarm or start a short timer (debug shortcuts) |
+| `media play "TITLE" "ARTIST"` | start the demo media source |
+| `media pause\|next\|prev\|stop\|seek P` | control the active media source |
+| `ambient` / `wake` | enter or leave the ambient screen |
 | `help` / `quit` | list commands / close the app |
 
 Lines starting with `#` are ignored, so a test can be a commented script file:
 `$B --lang uk --mode light --drive out/ < task-3.txt`. stdin EOF closes the app.
+
+Home editing starts with `long 360 200`; swipe down from the top edge to
+open the quick menu. Use an isolated `XDG_CONFIG_HOME` when driving the
+editor so saved layouts do not overwrite the owner's launcher settings.
+The Music catalog now loads YouTube Music; without a selected track the
+Now Bar is absent rather than showing sample playback.
 
 ## The state fields
 

@@ -31,11 +31,12 @@ import { AmbientScreen } from "screens/ambient.slint";
 export { Theme, Shell, Navigator, HomeData, Route, Launcher, Media, Chrome }
 // Exposed to Rust for `--drive` state reports.
 export { SettingsState } from "widgets/settings/state.slint";
-export { MusicState } from "widgets/music/state.slint";
+export { MusicState, MusicTrackModel, MusicAlbumModel, LyricLineModel } from "widgets/music/state.slint";
 export { VideoState } from "widgets/video/state.slint";
 export { FaceState } from "face.slint";
 export { Device, Hud, HudKind }
 export { TimerItem, AlarmItem } from "device.slint";
+export { VideoCardModel, ChannelItemModel, PlaylistItemModel, CommentItemModel, ChapterItemModel } from "widgets/video/state.slint";
 
 // The window: a fixed 800x480 design canvas, the static backdrop, the
 // Home <-> Face pager and the pushed-screen layer.
@@ -134,6 +135,7 @@ export component AppWindow inherits Window {
         ? @image-url("assets/glass-dark-800x480.png")
         : @image-url("assets/glass-light-800x480.png");
 
+
     tapped(x, y) => {
         if Shell.route != Route.none {
             router.tapped((x - root.push-x) / root.fit, (y - Theme.design-h / 2) / root.fit + Theme.design-h / 2);
@@ -161,6 +163,7 @@ export component AppWindow inherits Window {
             face-page.dragged(phase, x0 - root.page-x - Theme.design-w, y0, x - root.page-x - Theme.design-w, y);
         }
     }
+
 
     canvas := Rectangle {
         width: Theme.design-w;

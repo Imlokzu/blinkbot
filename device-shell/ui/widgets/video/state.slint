@@ -10,15 +10,89 @@ export global VideoTheme {
     out property <color> player-red: #ff2d3d;
 }
 
-// Shared playback and settings state across video screens (16-26).
+export struct VideoCardModel {
+    vid: string,
+    cid: string,
+    title: string,
+    channel: string,
+    meta: string,
+    duration: string,
+    duration-secs: int,
+    thumb: image,
+    has-thumb: bool,
+    avatar: image,
+    has-avatar: bool,
+    progress: float,
+    is-4k: bool,
+    is-long: bool,
+    thumb-url: string,
+    avatar-url: string,
+}
+
+export struct ChannelItemModel {
+    cid: string,
+    name: string,
+    subtitle: string,
+    avatar: image,
+    has-avatar: bool,
+    has-new: bool,
+}
+
+export struct PlaylistItemModel {
+    pid: string,
+    title: string,
+    subtitle: string,
+    count-text: string,
+    thumb: image,
+    has-thumb: bool,
+}
+
+export struct CommentItemModel {
+    id: string,
+    author: string,
+    initial: string,
+    body: string,
+    likes: int,
+    published: string,
+    liked: bool,
+}
+
+export struct ChapterItemModel {
+    title: string,
+    time-text: string,
+    start-secs: int,
+    thumb: image,
+    has-thumb: bool,
+}
+
+export struct SponsorMarkerModel {
+    start-frac: float,
+    width-frac: float,
+    category: string,
+}
+
+// Shared playback and backend-wired data across video screens (16-26).
 export global VideoState {
-    in-out property <bool> playing: true;
+    // Active video / player state
+    in-out property <bool> playing: false;
     in-out property <string> current-vid: "t5-NlTpmOhw";
+    in-out property <string> current-cid: "UCXrBsphhnDzaUnVr4Nt4DpA";
     in-out property <string> current-title: "Beautiful mountain systems of the Carpathians. 4k Video.";
     in-out property <string> current-channel: "space to live";
+    in-out property <string> current-views-text: "";
+    in-out property <string> current-subs-text: "";
+    in-out property <string> current-description: "";
+    in-out property <image> current-thumb;
+    in-out property <bool> has-current-thumb: false;
+    in-out property <image> current-avatar;
+    in-out property <bool> has-current-avatar: false;
     in-out property <int> duration-secs: 1079;
-    in-out property <float> progress: 0.38;
-    in-out property <float> buffered: 0.52;
+    in-out property <float> progress: 0.0;
+    in-out property <float> buffered: 0.0;
+
+    in-out property <string> likes-text: "—";
+    in-out property <string> dislikes-text: "—";
+    in-out property <bool> show-dislikes: true;
 
     in-out property <bool> liked: false;
     in-out property <bool> disliked: false;
@@ -29,10 +103,99 @@ export global VideoState {
     in-out property <bool> muted: false;
     in-out property <bool> sponsorblock-on: true;
     in-out property <bool> audio-only: false;
-    in-out property <int> quality-idx: 0;       // 0=1080p, 1=720p, 2=480p, 3=360p
+    in-out property <int> quality-idx: 1;       // 0=1080p, 1=720p, 2=480p, 3=360p
     in-out property <int> speed-idx: 1;         // 0=0.75x, 1=1.0x, 2=1.25x, 3=1.5x, 4=2.0x
     in-out property <int> subtitle-idx: 0;      // 0=Ukrainian auto, 1=Ukrainian, 2=English, 3=Off
     in-out property <int> last-subtitle-idx: 0;
+
+    in-out property <bool> mpv-missing: false;
+    in-out property <string> mpv-status-text: "";
+
+    // A play was asked for and could not start. `playback-needs-mpv` tells the
+    // screen to say mpv is required; the detail (which binary, which socket)
+    // stays in the log.
+    in-out property <bool> playback-failed: false;
+    in-out property <bool> playback-needs-mpv: false;
+
+    // SponsorBlock state
+    in-out property <[SponsorMarkerModel]> sponsor-markers;
+    in-out property <string> sponsor-chip-text: "";
+    in-out property <bool> sponsor-chip-visible: false;
+    in-out property <bool> sponsor-can-manual-skip: false;
+    in-out property <int> sponsor-skipped-count: 0;
+
+    // Home feed
+    in-out property <bool> feed-loading: false;
+    in-out property <string> feed-status: "";
+    in-out property <[VideoCardModel]> feed-items;
+
+    // Search
+    in-out property <string> search-query: "lviv walking tour";
+    in-out property <bool> search-loading: false;
+    in-out property <[VideoCardModel]> search-videos;
+    in-out property <[ChannelItemModel]> search-channels;
+    in-out property <[PlaylistItemModel]> search-playlists;
+
+    // Watch / Comments / Summary
+    in-out property <[VideoCardModel]> up-next;
+    // Only a running fetch shows the spinner; a failure says so, and an
+    // honestly empty list says there are no related videos.
+    in-out property <bool> up-next-loading: false;
+    in-out property <bool> up-next-failed: false;
+    in-out property <[ChapterItemModel]> chapters;
+    // Counts are shown only when known: an em dash is not a number.
+    in-out property <bool> has-likes: false;
+    in-out property <bool> has-dislikes: false;
+    in-out property <bool> comments-loading: false;
+    in-out property <[CommentItemModel]> comments-top;
+    in-out property <[CommentItemModel]> comments-newest;
+
+    // Subscriptions
+    in-out property <bool> subs-signed-in: false;
+    in-out property <bool> subs-loading: false;
+    in-out property <[ChannelItemModel]> subs-channels;
+    in-out property <[VideoCardModel]> subs-videos;
+
+    // Channel
+    in-out property <string> channel-id: "";
+    in-out property <string> channel-name: "";
+    in-out property <string> channel-sub-text: "";
+    in-out property <string> channel-description: "";
+    in-out property <image> channel-avatar;
+    in-out property <bool> has-channel-avatar: false;
+    in-out property <image> channel-banner;
+    in-out property <bool> has-channel-banner: false;
+    in-out property <[VideoCardModel]> channel-videos;
+    in-out property <[PlaylistItemModel]> channel-playlists;
+
+    // Library & Shorts
+    in-out property <bool> library-signed-in: false;
+    in-out property <[VideoCardModel]> library-continue;
+    in-out property <[PlaylistItemModel]> library-playlists;
+    in-out property <[VideoCardModel]> shorts-items;
+
+    // Backend callbacks (wired in src/youtube/mod.rs)
+    callback request-feed(int);
+    callback request-search(string, int);
+    callback open-video(string, string, string, string, int, string);
+    callback play-current(bool);
+    callback open-channel(string, string);
+    callback load-comments(int);
+    callback load-subscriptions();
+    callback load-library();
+    callback load-shorts();
+    callback player-toggle-play();
+    callback player-seek-abs(float);
+    callback player-seek-rel(int);
+    callback player-set-muted(bool);
+    callback player-set-speed(int);
+    callback player-set-quality(int);
+    callback player-set-subtitles(int);
+    callback player-set-audio-only(bool);
+    callback player-skip-active-segment();
+    callback player-next();
+    callback prefs-changed();
+    callback pop-search-char();
 
     public pure function quality-label() -> string {
         if (quality-idx == 0) { return "1080p"; }
@@ -55,18 +218,24 @@ export global VideoState {
 
     public function set-progress(p: float) {
         progress = clamp(p, 0.0, 1.0);
+        player-seek-abs(progress);
     }
 
     public function seek-seconds(delta: int) {
-        progress = clamp(progress + (delta * 1.0) / duration-secs, 0.0, 1.0);
+        if duration-secs > 0 {
+            progress = clamp(progress + (delta * 1.0) / duration-secs, 0.0, 1.0);
+        }
+        player-seek-rel(delta);
     }
 
     public function toggle-play() {
+        player-toggle-play();
         playing = !playing;
     }
 
     public function cycle-speed() {
         speed-idx = speed-idx >= 4 ? 0 : speed-idx + 1;
+        player-set-speed(speed-idx);
     }
 
     public function toggle-captions() {
@@ -82,24 +251,20 @@ export global VideoState {
                 subtitle-idx = last-subtitle-idx;
             }
         }
+        player-set-subtitles(subtitle-idx);
     }
 
     public function select-player-video(vid: string, title: string, channel: string, secs: int) {
         current-vid = vid;
         current-title = title;
         current-channel = channel;
-        duration-secs = secs;
-        progress = 0.38;
-        playing = true;
+        duration-secs = max(1, secs);
+        progress = 0.0;
+        playing = !mpv-missing;
+        open-video(vid, "", title, channel, secs, "");
     }
 
     public function next-sample-video() {
-        if current-vid == "t5-NlTpmOhw" {
-            select-player-video("gwOrbr8KWDs", "How nuclear fusion works (3) - magnetic confinement, tokamaks, stellarators", "Improbable Matter", 1435);
-        } else if current-vid == "gwOrbr8KWDs" {
-            select-player-video("ROYk9_7Dyrk", "Rust for Dummies in 7 Minutes", "The Coding Gopher", 429);
-        } else {
-            select-player-video("t5-NlTpmOhw", "Beautiful mountain systems of the Carpathians. 4k Video.", "space to live", 1079);
-        }
+        player-next();
     }
 }

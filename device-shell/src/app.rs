@@ -184,6 +184,7 @@ impl Options {
 /// Keeps all `slint::Timer` instances alive for the lifetime of `AppWindow`.
 pub struct AppHandle {
     _timers: Rc<Timers>,
+    _youtube: crate::youtube::YoutubeHandle,
 }
 
 struct Timers {
@@ -234,6 +235,7 @@ struct MediaPaint {
     cover: Cover,
     palette: Palette,
     image: Option<slint::Image>,
+    live_image: Option<slint::Image>,
 }
 
 impl AppMedia {
@@ -256,6 +258,7 @@ impl AppMedia {
                 cover: Cover::None,
                 palette: palette::deepen(palette::NEUTRAL, opt.dark),
                 image: None,
+                live_image: None,
             }),
             dark: opt.dark,
         };
@@ -278,16 +281,28 @@ impl AppMedia {
             media.set_playing(false);
             return;
         };
+        let music = ui.global::<crate::MusicState<'_>>();
+        let live_image = if np.origin == media::Origin::Music && music.get_yt_source()
+            && music.get_has_current_cover() {
+            Some(music.get_current_cover())
+        } else {
+            None
+        };
 
         let mut paint = self.paint.borrow_mut();
-        if !np.cover.same_art(&paint.cover) {
+        if !np.cover.same_art(&paint.cover) || live_image != paint.live_image {
             // Once per track: decode the cover, take its colours, and load
             // the file an MPRIS player named (Slint cannot fetch a URL).
-            paint.palette = palette::of(&np.cover, self.dark);
-            paint.image = match &np.cover {
+            paint.palette = if let Some(pixels) = live_image.as_ref().and_then(slint::Image::to_rgba8) {
+                palette::from_pixels(pixels.width(), pixels.height(), pixels.as_bytes(), self.dark)
+            } else {
+                palette::of(&np.cover, self.dark)
+            };
+            paint.image = live_image.clone().or_else(|| match &np.cover {
                 Cover::File(path) => slint::Image::load_from_path(path).ok(),
                 _ => None,
-            };
+            });
+            paint.live_image = live_image;
             paint.cover = np.cover.clone();
             let [a, b, c] = paint.palette.colors;
             media.set_tint_a(a);
@@ -760,6 +775,7 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
 
     let state = Rc::new(RefCell::new(AppState::new(opt.lang)));
     let timers = Rc::new(Timers::new());
+    let youtube = crate::youtube::wire(ui);
     let ui_weak = ui.as_weak();
     // The universal player, before any screen is shown, so the Now Bar and
     // the ambient screen have their track from the first frame.
@@ -1081,7 +1097,10 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
     // speaks (started by `sync_level_timer`), so idle Home wakes nobody.
     sync_level_timer(&ui_weak, &state, &timers);
 
-    AppHandle { _timers: timers }
+    AppHandle {
+        _timers: timers,
+        _youtube: youtube,
+    }
 }
 
 /// Captures the rendered window framebuffer and saves it as an RGBA PNG file.

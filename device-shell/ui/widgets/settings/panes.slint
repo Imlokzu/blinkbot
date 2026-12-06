@@ -820,9 +820,11 @@ export component SettingsAccountsPane inherits Rectangle {
         has-icon: true;
         icon: SettingsIconKind.play;
         label: @tr("settings-accounts" => "YouTube");
-        sub: SettingsState.yt-connected ? @tr("settings-accounts" => "Subscriptions, likes, playlists") : @tr("settings-accounts" => "Not connected");
+        sub: SettingsState.yt-connected
+            ? @tr("settings-accounts" => "Signed in via cookies.txt")
+            : (SettingsState.yt-cookies-status != "" ? SettingsState.yt-cookies-status : @tr("settings-accounts" => "Not signed in · add cookies.txt"));
         kind: SettingsRowKind.button;
-        value: SettingsState.yt-connected ? @tr("settings-accounts" => "Sign out") : @tr("settings-accounts" => "Connect");
+        value: SettingsState.yt-connected ? @tr("settings-accounts" => "Sign out") : @tr("settings-accounts" => "Cookies");
     }
 
     row-ytm := SettingsRow {
@@ -832,9 +834,11 @@ export component SettingsAccountsPane inherits Rectangle {
         has-icon: true;
         icon: SettingsIconKind.music;
         label: @tr("settings-accounts" => "YouTube Music");
-        sub: SettingsState.ytm-connected ? @tr("settings-accounts" => "Your mixes and library") : @tr("settings-accounts" => "Not connected");
+        sub: SettingsState.ytm-connected
+            ? @tr("settings-accounts" => "Signed in via cookies.txt")
+            : @tr("settings-accounts" => "Not signed in · add cookies.txt");
         kind: SettingsRowKind.button;
-        value: SettingsState.ytm-connected ? @tr("settings-accounts" => "Sign out") : @tr("settings-accounts" => "Connect");
+        value: SettingsState.ytm-connected ? @tr("settings-accounts" => "Sign out") : @tr("settings-accounts" => "Cookies");
     }
 
     row-tg := SettingsRow {
@@ -877,14 +881,14 @@ export component SettingsAccountsPane inherits Rectangle {
         if ly >= 112px && ly < 170px {
             row-yt.pulse();
             if SettingsState.yt-connected {
-                SettingsState.yt-connected = false;
+                SettingsState.sign-out-yt();
             } else {
                 SettingsState.pair-account = 0;
             }
         } else if ly >= 178px && ly < 236px {
             row-ytm.pulse();
             if SettingsState.ytm-connected {
-                SettingsState.ytm-connected = false;
+                SettingsState.sign-out-yt();
             } else {
                 SettingsState.pair-account = 1;
             }
@@ -987,18 +991,24 @@ export component SettingsVideoPane inherits Rectangle {
             row-skip.pulse();
             VideoState.sponsorblock-on = !VideoState.sponsorblock-on;
             SettingsState.skip-segments = VideoState.sponsorblock-on;
+            SettingsState.video-prefs-changed();
         } else if ly >= 152px && ly < 210px {
             row-cats.pulse();
             SettingsState.skip-cats = SettingsState.skip-cats >= 5 ? 2 : SettingsState.skip-cats + 1;
+            SettingsState.video-prefs-changed();
         } else if ly >= 218px && ly < 276px {
             row-announce.pulse();
             SettingsState.announce-skip = !SettingsState.announce-skip;
+            SettingsState.video-prefs-changed();
         } else if ly >= 284px && ly < 342px {
             row-dislikes.pulse();
             SettingsState.show-dislikes = !SettingsState.show-dislikes;
+            VideoState.show-dislikes = SettingsState.show-dislikes;
+            SettingsState.video-prefs-changed();
         } else if ly >= 350px && ly < 408px {
             row-thumbs.pulse();
             SettingsState.proxy-thumbs = !SettingsState.proxy-thumbs;
+            SettingsState.video-prefs-changed();
         }
     }
 }

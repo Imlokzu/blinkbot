@@ -75,7 +75,7 @@ pub fn from_image(img: &image::DynamicImage, dark: bool) -> Palette {
     from_pixels(small.width(), small.height(), small.as_raw(), dark)
 }
 
-fn from_pixels(w: u32, h: u32, rgba: &[u8], dark: bool) -> Palette {
+pub(crate) fn from_pixels(w: u32, h: u32, rgba: &[u8], dark: bool) -> Palette {
     let mut buckets = [Bucket::default(); BUCKETS];
     let mut average = [0f64; 3];
     let mut n = 0f64;

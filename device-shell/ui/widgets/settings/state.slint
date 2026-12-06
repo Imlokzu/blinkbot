@@ -54,8 +54,10 @@ export global SettingsState {
     in-out property <bool> forget-confirm: false;
 
     // Accounts
-    in-out property <bool> yt-connected: true;
-    in-out property <bool> ytm-connected: true;
+    in-out property <bool> yt-connected: false;
+    in-out property <bool> ytm-connected: false;
+    in-out property <string> yt-cookies-status: "";
+    in-out property <string> yt-cookies-path: "~/.config/blink/youtube/cookies.txt";
     in-out property <bool> tg-connected: true;
     in-out property <bool> cal-connected: false;
     in-out property <bool> phone-connected: false;
@@ -65,8 +67,12 @@ export global SettingsState {
     in-out property <bool> skip-segments: true;
     in-out property <int> skip-cats: 4;         // 2..5 categories
     in-out property <bool> announce-skip: true;
-    in-out property <bool> show-dislikes: false;
+    in-out property <bool> show-dislikes: true;
     in-out property <bool> proxy-thumbs: true;
+
+    callback reload-yt-cookies();
+    callback sign-out-yt();
+    callback video-prefs-changed();
 
     // About
     in-out property <bool> update-checked: false;

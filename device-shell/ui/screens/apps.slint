@@ -22,6 +22,7 @@ export component AppsScreen inherits Rectangle {
     property <int> pressed-idx: -1;
 
 
+
     press-timer := Timer {
         interval: 90ms;
         running: false;
@@ -93,6 +94,17 @@ export component AppsScreen inherits Rectangle {
             color: Theme.fg;
         }
 
+        video-btn := AppsGlassButton {
+            x: 464px;
+            y: 0px;
+            width: 116px;
+            height: 48px;
+            plate: root.plate;
+            has-icon: false;
+            label: @tr("apps" => "Video");
+            font-size: 16px;
+        }
+
         store-btn := AppsGlassButton {
             x: 596px;
             y: 0px;
@@ -120,7 +132,7 @@ export component AppsScreen inherits Rectangle {
         for item[i] in [
             { label: @tr("apps" => "Alarm"), img: @image-url("../assets/app-icons/alarm.png") },
             { label: @tr("apps" => "Timer"), img: @image-url("../assets/app-icons/hourglass.png") },
-            { label: @tr("apps" => "Music"), img: @image-url("../assets/app-icons/note.png") },
+            { label: @tr("apps" => "Music"), img: @image-url("../assets/app-icons/youtube-music.png") },
             { label: @tr("apps" => "Weather"), img: @image-url("../assets/app-icons/weather.png") },
             { label: @tr("apps" => "Calendar"), img: @image-url("../assets/app-icons/calendar.png") },
             { label: @tr("apps" => "Summary"), img: @image-url("../assets/app-icons/notebook.png") },
@@ -209,6 +221,9 @@ export component AppsScreen inherits Rectangle {
         if x >= 40px && x < 84px && y >= 32px && y < 76px {
             back-btn.pulse();
             root.back();
+        } else if x >= 464px && x < 580px && y >= 28px && y < 76px {
+            video-btn.pulse();
+            Navigator.go(Route.video_home);
         } else if x >= 620px && x < 760px && y >= 28px && y < 76px {
             store-btn.pulse();
             Navigator.go(Route.store);
@@ -224,5 +239,6 @@ export component AppsScreen inherits Rectangle {
             }
         }
     }
+
 
 }

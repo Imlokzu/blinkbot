@@ -6,6 +6,8 @@ import { Motion } from "../../motion.slint";
 // Set `crossfade: true` on dynamic hero/player slots for a 240 ms A/B fade.
 export component MusicArt inherits Rectangle {
     in property <int> cover-id: 1;
+    in property <image> cover-img;
+    in property <bool> has-cover-img: false;
     in property <length> radius: 22px;
     in property <bool> depth: true;
     in property <bool> crossfade: false;
@@ -103,14 +105,21 @@ export component MusicArt inherits Rectangle {
         clip: true;
         background: Theme.dark ? #161618 : #d8d8d6;
 
-        if !root.crossfade: Image {
+        if root.has-cover-img: Image {
+            width: 100%;
+            height: 100%;
+            image-fit: cover;
+            source: root.cover-img;
+        }
+
+        if !root.has-cover-img && !root.crossfade: Image {
             width: 100%;
             height: 100%;
             image-fit: cover;
             source: root.cover-source(root.cover-id, root.pick);
         }
 
-        if root.crossfade: Image {
+        if !root.has-cover-img && root.crossfade: Image {
             width: 100%;
             height: 100%;
             image-fit: cover;
@@ -123,7 +132,7 @@ export component MusicArt inherits Rectangle {
             }
         }
 
-        if root.crossfade: Image {
+        if !root.has-cover-img && root.crossfade: Image {
             width: 100%;
             height: 100%;
             image-fit: cover;

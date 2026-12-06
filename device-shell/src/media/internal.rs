@@ -20,6 +20,7 @@ pub struct InternalSource {
     /// The track index of the last snapshot, to notice a new track ("the
     /// user pressed next somewhere").
     track: i32,
+    track_id: slint::SharedString,
     playing: bool,
     /// When the current track last started playing.
     started: Instant,
@@ -36,6 +37,7 @@ impl InternalSource {
         Self {
             ui,
             track,
+            track_id: slint::SharedString::new(),
             playing: false,
             started: Instant::now(),
             stopped: false,
@@ -47,12 +49,17 @@ impl MediaSource for InternalSource {
     fn snapshot(&mut self) -> Option<NowPlaying> {
         let ui = self.ui.upgrade()?;
         let m = ui.global::<MusicState<'_>>();
+        if m.get_track_title().is_empty() {
+            return None;
+        }
         let track = m.get_track_index();
         let playing = m.get_playing();
-        if track != self.track || (playing && !self.playing) {
+        let track_id = m.get_current_track_id();
+        if track != self.track || track_id != self.track_id || (playing && !self.playing) {
             // A new track, or play after a pause: the newest start on the
             // device, so the Now Bar switches to us from another player.
             self.track = track;
+            self.track_id = track_id;
             self.started = Instant::now();
             self.stopped = false;
         }
@@ -61,13 +68,13 @@ impl MediaSource for InternalSource {
             title: m.get_track_title().to_string(),
             artist: m.get_track_artist().to_string(),
             album: m.get_track_album().to_string(),
-            cover: Cover::Bundled(m.get_cover_id().clamp(0, 8) as u8),
+            cover: if m.get_yt_source() { Cover::None } else { Cover::Bundled(m.get_cover_id().clamp(0, 8) as u8) },
             duration: Duration::from_secs(m.get_duration_secs().max(0) as u64),
             position: Duration::from_secs_f32(m.get_elapsed_secs().max(0.0)),
             playing: playing && !self.stopped,
-            app: Origin::Music.app().to_owned(),
+            app: if m.get_yt_source() { "YouTube Music" } else { Origin::Music.app() }.to_owned(),
             origin: Origin::Music,
-            lyrics: m.get_lyrics_id().clamp(0, 3) as u8,
+            lyrics: if m.get_yt_source() { 0 } else { m.get_lyrics_id().clamp(0, 3) as u8 },
             started: self.started,
         })
     }
@@ -98,7 +105,9 @@ impl MediaSource for InternalSource {
         self.stopped = true;
         if let Some(ui) = self.ui.upgrade() {
             let m = ui.global::<MusicState<'_>>();
-            m.set_playing(false);
+            if m.get_playing() {
+                m.invoke_toggle_play();
+            }
         }
         self.playing = false;
     }

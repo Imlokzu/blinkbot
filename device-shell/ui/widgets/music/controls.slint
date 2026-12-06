@@ -1,21 +1,26 @@
 import { Theme } from "../../theme.slint";
 import { Motion } from "../../motion.slint";
 import { GlassPanel, FrostPlate } from "../../glass.slint";
+import { Launcher, Wallpapers } from "../../launcher.slint";
 import { MusicIcon, MusicIconKind } from "icon.slint";
 
 // Pre-blurred backdrop + dimmed scrim used behind all music screens (Tier A/B).
 // Keeps the blur anchored to the window during edge-back swipes.
 export component MusicBackdropScrim inherits Rectangle {
+    // Kept for the screens that still pass their old plate; the scrim now
+    // takes the wallpaper's own frosted plate.
     in property <image> plate;
     in property <float> scrim-alpha: 0.55;
 
     width: Theme.design-w;
     height: Theme.design-h;
 
+    // The owner's wallpaper, frosted for the listening-style scrim (never the
+    // old mountains' plate: WALLPAPERS-FOR-AGENTS).
     FrostPlate {
         width: Theme.design-w;
         height: Theme.design-h;
-        plate: root.plate;
+        plate: Wallpapers.frost(Launcher.scene);
     }
 
     Rectangle {
