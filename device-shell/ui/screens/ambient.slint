@@ -119,7 +119,8 @@ component Visualiser inherits Rectangle {
 
 // A VU meter face, 100 degrees from -50 to +50: 21 ticks every 5 degrees
 // (long every 10), the scale's numbers at 15 px, the last third of the arc
-// in the cover's tint, a 2 px needle over a plate that hides its pivot.
+// in the cover's tint, and a 2 px needle under a 24 px cap that hides its
+// pivot in the cover's own colour.
 // The needle is damped (`target` eases in 180 ms), so it swings like a VU
 // and not like a seismograph; the levels come from a 66 ms step, so the
 // face only redraws 15 times a second.
@@ -127,7 +128,6 @@ component VuMeter inherits Rectangle {
     in property <float> needle: 0.2;
     in property <color> band: #b06a78;
     in property <color> ink: Theme.fg;
-    in property <color> plate: #0b0c0e;
 
     width: 332px;
     height: 300px;
@@ -211,17 +211,28 @@ component VuMeter inherits Rectangle {
         transform-rotation: (-50 + root.needle * 100) * 1deg;
     }
 
-    // The meter's base: a 120x24 plate that hides the pivot, drawn over the
-    // needle, so the joint never shows as a dot on the dial.
+    // The meter's pivot: a 24 px cap in the cover's own tint, drawn over
+    // the needle, so the joint never shows as a dot on the dial (a 120x24
+    // black plate read as a block lying under the arm, not as a meter).
     Rectangle {
-        x: 166px - 60px;
+        x: 166px - 12px;
         y: 276px - 12px;
-        width: 120px;
+        width: 24px;
         height: 24px;
         border-radius: 12px;
-        background: root.plate;
+        background: root.band;
         border-width: 1px;
-        border-color: root.ink.with-alpha(0.10);
+        border-color: root.ink.with-alpha(0.22);
+
+        // The spindle: a 4 px pin, so the needle clearly turns in it.
+        Rectangle {
+            x: 10px;
+            y: 10px;
+            width: 4px;
+            height: 4px;
+            border-radius: 2px;
+            background: root.ink;
+        }
     }
 }
 
@@ -234,7 +245,7 @@ component VuMeter inherits Rectangle {
 // take turns, one big element at a time (a swipe up or down switches, a tap
 // takes it all away) — 1. the cover (the BORK layout: the print at the left,
 // the clock, the track and the artist at the right); 2. the visualiser in
-// the cover's colours; 3. an analogue VU meter with a ticker; 4. the synced
+// the cover's colours; 3. an analogue VU meter with the album under it; 4. the synced
 // lyrics beside the cover. The chrome stays monochrome: the progress
 // hairline under the text column and four view dots at the bottom.
 //
@@ -299,8 +310,6 @@ export component AmbientScreen inherits Rectangle {
     // The tint of the dial's scale and the bars: the lightest saturated
     // stop, one colour, no white.
     property <color> accent: Media.tint-c;
-    // The ticker's soft pill: opaque, so both end fades match it exactly.
-    property <color> pill: Theme.dark ? #0b0c0e : #f7f6f2;
 
     function step-view(dir: int) {
         let next = root.view + dir;
@@ -521,7 +530,6 @@ export component AmbientScreen inherits Rectangle {
                 needle: needle-arm.needle;
                 band: root.accent;
                 ink: Theme.fg;
-                plate: Theme.dark ? #0b0c0e : #f7f6f2;
             }
 
             // The needle's value: set by the step below and eased in
@@ -674,101 +682,30 @@ export component AmbientScreen inherits Rectangle {
             }
         }
 
-        // The VU view's ticker: the album and the track, in one style
-        // (the album 15 px `fg-muted`, the title 20 px SemiBold), scrolling
-        // in a soft pill, so both ends can fade into it instead of cutting
-        // a word in half.
-        ticker-view := Rectangle {
+        // The VU view's album line: plain text under the dial and its
+        // numbers, on the cover itself, its full height inside a 44 px band
+        // so nothing is cut at the bottom. No strip behind it (an opaque
+        // pill read as a heavy black bar across a coloured screen), and no
+        // scrolling clip box, so no word is ever cut at an edge either.
+        // The track and the artist are the two lines above it.
+        Text {
             x: 380px;
             y: 336px;
             width: 380px;
             height: 44px;
-            border-radius: 22px;
-            background: transparent;
+            vertical-alignment: center;
+            text: Media.album;
+            font-family: "Inter";
+            font-size: 15px;
+            font-weight: 500;
+            letter-spacing: 0.2px;
+            color: Theme.fg-muted;
+            overflow: elide;
             opacity: (root.view == 2 ? 1.0 : 0.0) * root.fade(1);
             visible: self.opacity > 0.01;
             animate opacity {
                 duration: Motion.standard;
                 easing: Motion.ease-snappy;
-            }
-
-            // The soft pill, then a plain box over it that clips the
-            // scrolling line: a clipped rounded rectangle is not cut by
-            // every renderer, and the next copy of the line showed past
-            // the pill's right edge.
-            Rectangle {
-                x: 0px;
-                y: 0px;
-                width: 380px;
-                height: 44px;
-                border-radius: 22px;
-                background: root.pill;
-            }
-
-            // The scrolling line, clipped to a plain box (a clipped rounded
-            // rectangle is not cut by every renderer).
-            ticker-clip := Rectangle {
-            x: 0px;
-            y: 0px;
-            width: 380px;
-            height: 44px;
-            clip: true;
-
-            // 40 px a second after a 1.5 s rest at the head of each loop.
-            // The two copies are 380 px apart, so the jump back to the head
-            // lands on the identical picture and is never seen.
-            property <float> cycle: 0;
-            property <length> shift: clamp((self.cycle - 1.5) * 40, 0.0, 380.0) * 1px;
-            ticker-step := Timer {
-                interval: 66ms;
-                running: root.view == 2 && root.t > 0.5 && !Motion.reduced-motion;
-                triggered => {
-                    ticker-clip.cycle = ticker-clip.cycle + 0.066;
-                    if ticker-clip.cycle >= 11.0 {
-                        ticker-clip.cycle = 0;
-                    }
-                }
-            }
-
-            Text {
-                x: 24px - ticker-clip.shift;
-                y: 12px;
-                width: 640px;
-                height: 20px;
-                text: Media.title + "  ·  " + Media.album;
-                font-family: "Inter";
-                font-size: 20px;
-                font-weight: 600;
-                letter-spacing: -0.3px;
-                color: Theme.fg;
-            }
-            Text {
-                x: 24px + 380px - ticker-clip.shift;
-                y: 12px;
-                width: 640px;
-                height: 20px;
-                text: Media.title + "  ·  " + Media.album;
-                font-family: "Inter";
-                font-size: 20px;
-                font-weight: 600;
-                letter-spacing: -0.3px;
-                color: Theme.fg;
-            }
-
-            // A 24 px fade at each end, in the pill's own colour, so the
-            // line never cuts a word in half.
-            Rectangle {
-                x: 0px;
-                width: 24px;
-                height: 44px;
-                background: @linear-gradient(90deg, root.pill 0%, root.pill.with-alpha(0.0) 100%);
-            }
-            Rectangle {
-                x: 356px;
-                width: 24px;
-                height: 44px;
-                background: @linear-gradient(270deg, root.pill 0%, root.pill.with-alpha(0.0) 100%);
-            }
             }
         }
 
