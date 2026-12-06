@@ -131,13 +131,21 @@ the dependency error. Keep the Mac muted afterwards.
 
 ## Touch player verification
 
-Fullscreen controls use 56 px or larger targets: back `(52,52)`, captions
-`(676,52)`, settings `(748,52)`, rewind `(76,240)`, play/pause `(400,240)`,
-forward `(724,240)`. Background side thirds accept double-tap ±10 seconds;
-`double X Y` emits two real pointer taps 100 ms apart and captures the ripple.
-The center toggles playback when controls are visible. A first tap with hidden
-controls reveals them; playback hides them after 3 seconds without interaction.
-Drag the progress band at y=410 to scrub; release commits the preview position.
+Fullscreen video and controls occupy x=0..736 beside the dock; letterboxing
+is black. Controls are white, shadowed glyphs with invisible 56 px targets:
+back `(52,52)`, captions `(620,52)`, settings `(684,52)`, rewind `(256,240)`,
+forward `(480,240)`. Play/pause is centred at `(368,240)` with a 72 px target.
+`press` holds an icon at 90% scale and 70% opacity without a background flash;
+moving outside its target or releasing clears that feedback. Active captions
+have a small white underline, not a disc.
+
+Background side thirds accept double-tap ±10 seconds; `double X Y` emits two
+real pointer taps 100 ms apart and captures the icon/text over a light radial
+wash (120 ms in, 400 ms hold, 250 ms out). Use `(120,240)` / `(612,240)` to
+avoid the transport buttons. The center toggles playback when controls are
+visible. A first tap with hidden controls reveals them; playback hides them
+after 3 seconds without interaction. Drag the progress band at y=410,
+x=32..704 to scrub; release commits the preview position.
 
 Video settings stays over live frames and offers quality capped to the 480 px
 panel, five playback rates, Ukrainian/English captions, SponsorBlock, and a

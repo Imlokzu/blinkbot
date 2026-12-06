@@ -621,11 +621,11 @@ impl PlanBuilder {
 
     fn walk_video_player(&mut self) {
         self.open_route(Route::VideoPlayer);
-        self.tap("tap_play_pause", 400.0, 240.0);
-        self.tap("tap_rewind", 76.0, 240.0);
-        self.tap("tap_forward", 724.0, 240.0);
-        self.tap("tap_captions", 676.0, 52.0);
-        self.tap("tap_settings", 748.0, 52.0);
+        self.tap("tap_play_pause", 368.0, 240.0);
+        self.tap("tap_rewind", 256.0, 240.0);
+        self.tap("tap_forward", 480.0, 240.0);
+        self.tap("tap_captions", 620.0, 52.0);
+        self.tap("tap_settings", 684.0, 52.0);
         self.tap("close_settings", 280.0, 180.0);
         self.tap("tap_bar_scrub", 320.0, 410.0);
         self.tap_expect(

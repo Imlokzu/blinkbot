@@ -225,7 +225,7 @@ export global VideoState {
     }
     // Shared by rendering, hit testing, and the touch contract tests.
     public pure function tap-zone(x: length) -> int {
-        x < 800px / 3 ? -1 : x >= 1600px / 3 ? 1 : 0
+        x < 736px / 3 ? -1 : x >= 1472px / 3 ? 1 : 0
     }
 
     public function select-subtitles(idx: int) {

@@ -286,6 +286,9 @@ export component AppWindow inherits Window {
             width: 100%;
             height: 100%;
             pointer-event(e) => {
+                let kind = e.kind == PointerEventKind.down ? 0 : e.kind == PointerEventKind.up ? 2 : 3;
+                router.player-pointer(kind, (self.mouse-x - root.push-x) / root.fit,
+                    (self.mouse-y - Theme.design-h / 2) / root.fit + Theme.design-h / 2);
                 if e.kind == PointerEventKind.down {
                     root.pointer(0, self.mouse-x, self.mouse-y);
                 } else if e.kind == PointerEventKind.up {
@@ -294,7 +297,11 @@ export component AppWindow inherits Window {
                     root.pointer(3, self.mouse-x, self.mouse-y);
                 }
             }
-            moved => { root.pointer(1, self.mouse-x, self.mouse-y); }
+            moved => {
+                router.player-pointer(1, (self.mouse-x - root.push-x) / root.fit,
+                    (self.mouse-y - Theme.design-h / 2) / root.fit + Theme.design-h / 2);
+                root.pointer(1, self.mouse-x, self.mouse-y);
+            }
         }
 
         // The side rail sits above the gesture surface: closed, it only

@@ -11,11 +11,31 @@ Exports retain only YouTube/Google domains, are atomically written as 0600,
 and never expose cookie values in diagnostics. Failed resolves cannot issue
 player commands or leave the previous source playing.
 
-Flat translucent transport targets replace the metallic control. Side-third
-double taps seek ten seconds with feedback; the HUD hides after three seconds
-of playback. Scrubbing has a time bubble, with chapter ticks and SponsorBlock
-intervals on the timeline. Driver commands now support double taps and held
-pointer events, with playback/HUD/caption/settings state in JSON output.
+The fullscreen player's controls are now white, shadowed glyphs without
+background discs, including active CC (a small underline). Their invisible
+targets are 56 px, or 72 px for play; held feedback scales only the icon to
+90% and dims it to 70%. The video/HUD occupy x=0..736 beside the dock, with
+black letterboxing and scrims across the full player, not the fitted frame.
+Transport centres are (256,240), (368,240), and (480,240). Other video screens
+retain their existing shared overlay-button styling.
+
+Side-third double taps seek ten seconds with glyph/text over a soft light
+radial wash (120 ms in, 400 ms hold, 250 ms out); the HUD hides after three
+seconds of playback. Scrubbing has a time bubble, with chapter ticks and
+SponsorBlock intervals on the timeline. Driver commands support double taps
+and held pointer events, with playback/HUD/caption/settings state in JSON.
+The icon-only pass saves its muted dark/light playback evidence under
+`.context/player/icons/`; touch contract and walkthrough coordinates track
+the new geometry.
+
+The icon-only pass passed all 129 offline release tests. Its final placement
+build and muted real playback were verified separately after anchoring the
+736 px layers at x=0 (Slint otherwise centred them 32 px to the right).
+Dark/light screenshots cover visible/hidden controls, held feedback, a light
+skip wash, English subtitles, settings, and scrubbing. See
+`.context/player/icons/evidence.json` for exact paths and the 0.4286 scrub
+result. QA processes exited successfully, their private runtime caches were
+removed, owner PID 19562 was preserved, and output remains muted.
 
 Offline release tests passed: 129 passed, zero failed. The release binary
 built with the requested external target directory, six jobs, and LTO off

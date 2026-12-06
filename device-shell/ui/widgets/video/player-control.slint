@@ -1,0 +1,53 @@
+import { Motion } from "../../motion.slint";
+import { VideoIconKind } from "icon.slint";
+
+// SVG shadows follow the glyph alpha, never the invisible touch target.
+// They are rasterized with the asset rather than blurred on every video frame.
+export component VideoPlayerGlyph inherits Image {
+    in property <VideoIconKind> kind;
+    width: 48px; height: 48px;
+    source: root.kind == VideoIconKind.play ? @image-url("../../assets/player/play.svg")
+        : root.kind == VideoIconKind.pause ? @image-url("../../assets/player/pause.svg")
+        : root.kind == VideoIconKind.rewind ? @image-url("../../assets/player/rewind.svg")
+        : root.kind == VideoIconKind.forward ? @image-url("../../assets/player/forward.svg")
+        : root.kind == VideoIconKind.captions ? @image-url("../../assets/player/captions.svg")
+        : root.kind == VideoIconKind.sliders ? @image-url("../../assets/player/settings.svg")
+        : @image-url("../../assets/player/back.svg");
+}
+
+export component VideoPlayerControl inherits Rectangle {
+    in property <VideoIconKind> kind;
+    in property <length> size: 56px;
+    in property <bool> active: false;
+    in property <bool> held: false;
+    property <bool> pulsing: false;
+    property <bool> pressed: root.held || root.pulsing;
+    width: root.size; height: root.size;
+
+    public function pulse() {
+        root.pulsing = true;
+        press-timer.running = false;
+        press-timer.running = true;
+    }
+    press-timer := Timer {
+        interval: 120ms;
+        running: false;
+        triggered => { self.running = false; root.pulsing = false; }
+    }
+    Rectangle {
+        width: 100%; height: 100%;
+        opacity: root.pressed ? 0.7 : 1;
+        transform-scale: root.pressed && !Motion.reduced-motion ? 0.9 : 1;
+        animate opacity { duration: 80ms; }
+        animate transform-scale { duration: 80ms; easing: ease-out; }
+        VideoPlayerGlyph {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            kind: root.kind;
+        }
+        if root.active: Rectangle {
+            x: (parent.width - 18px) / 2; y: parent.height / 2 + 19px;
+            width: 18px; height: 3px; border-radius: 1.5px; background: #fff;
+        }
+    }
+}

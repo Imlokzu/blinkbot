@@ -2708,7 +2708,7 @@ mod diagnostics_ui_tests {
                 i_slint_backend_testing::init_no_event_loop();
                 let ui = AppWindow::new().unwrap();
                 let video = ui.global::<VideoState<'_>>();
-                for (x, zone) in [(0.0, -1), (266.0, -1), (267.0, 0), (533.0, 0), (534.0, 1), (799.0, 1)] {
+                for (x, zone) in [(0.0, -1), (245.0, -1), (246.0, 0), (490.0, 0), (491.0, 1), (735.0, 1)] {
                     assert_eq!(video.invoke_tap_zone(x), zone);
                 }
                 let picks = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
@@ -2725,12 +2725,22 @@ mod diagnostics_ui_tests {
                 ui.global::<Shell<'_>>().set_route(Route::VideoPlayer);
                 ui.set_push_x(0.0);
                 video.set_hud_visible(true);
-                ui.invoke_tapped(676.0, 52.0);
+                ui.invoke_tapped(620.0, 52.0);
                 assert!(!video.get_captions_on(), "tap must hit the drawn caption button");
+                video.set_duration_secs(200);
+                video.set_progress(0.5);
+                ui.invoke_tapped(228.0, 212.0);
+                assert!((video.get_progress() - 0.45).abs() < 0.001, "rewind target must seek ten seconds, not toggle playback");
+                ui.invoke_tapped(507.0, 267.0);
+                assert!((video.get_progress() - 0.5).abs() < 0.001, "forward target must include its bottom-right edge");
+                ui.invoke_tapped(368.0, 410.0);
+                assert!((video.get_progress() - 0.5).abs() < 0.001, "timeline midpoint must match the 736 px player");
                 let destination = std::rc::Rc::new(std::cell::Cell::new(Route::None));
                 let captured = destination.clone();
                 ui.global::<crate::Navigator<'_>>().on_go(move |route| captured.set(route));
                 ui.invoke_tapped(748.0, 52.0);
+                assert_eq!(destination.get(), Route::None, "dock must not activate player settings");
+                ui.invoke_tapped(684.0, 52.0);
                 assert_eq!(destination.get(), Route::VideoSettings);
                 ui.global::<Shell<'_>>().set_route(Route::VideoSettings);
                 ui.invoke_tapped(576.0, 176.0);

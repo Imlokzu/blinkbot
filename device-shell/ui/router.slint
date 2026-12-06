@@ -141,6 +141,10 @@ export component Router inherits Rectangle {
         if Shell.route == Route.video_player { video-player.dragged(phase, x0, y0, x, y); }
     }
 
+    public function player-pointer(kind: int, x: length, y: length) {
+        if Shell.route == Route.video_player { video-player.pointer(kind, x, y); }
+    }
+
     public function tapped(x: length, y: length) {
         root.tap-route = Shell.route;
         if root.has-issue && x >= 32px && x < 768px && y >= 350px && y < 450px {
