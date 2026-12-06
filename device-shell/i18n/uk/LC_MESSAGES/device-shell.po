@@ -2542,3 +2542,8 @@ msgstr "ТАЙМЕР"
 msgctxt "ambient"
 msgid "in 6 h 12 min"
 msgstr "через 6 год 12 хв"
+
+# --- media (the source app of the now bar, the quick menu's card) ---
+msgctxt "media"
+msgid "Music"
+msgstr "Музика"

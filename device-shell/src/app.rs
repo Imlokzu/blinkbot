@@ -224,6 +224,10 @@ pub struct AppMedia {
     demo: Rc<RefCell<MockSource>>,
     /// What `Media.tint-*` and `Media.art` currently show.
     paint: RefCell<MediaPaint>,
+    /// The mode the cover's colours are deepened for. Light mode lifts the
+    /// same hues (the ambient screen paints the cover under a white scrim),
+    /// dark mode keeps them deep enough for white type.
+    dark: bool,
 }
 
 struct MediaPaint {
@@ -250,9 +254,10 @@ impl AppMedia {
             demo,
             paint: RefCell::new(MediaPaint {
                 cover: Cover::None,
-                palette: palette::NEUTRAL,
+                palette: palette::deepen(palette::NEUTRAL, opt.dark),
                 image: None,
             }),
+            dark: opt.dark,
         };
         media.sync(ui);
         media
@@ -278,7 +283,7 @@ impl AppMedia {
         if !np.cover.same_art(&paint.cover) {
             // Once per track: decode the cover, take its colours, and load
             // the file an MPRIS player named (Slint cannot fetch a URL).
-            paint.palette = palette::of(&np.cover);
+            paint.palette = palette::of(&np.cover, self.dark);
             paint.image = match &np.cover {
                 Cover::File(path) => slint::Image::load_from_path(path).ok(),
                 _ => None,

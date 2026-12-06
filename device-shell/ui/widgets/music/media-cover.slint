@@ -1,0 +1,50 @@
+import { Theme } from "../../theme.slint";
+import { MusicArt } from "art.slint";
+
+// The cover of whatever plays, wherever it is small: the Now Bar's pill, the
+// quick menu's player card, the ambient screen's 300 px print. Our own covers
+// go through `MusicArt`, which already picks the nearest pre-sized JPEG for
+// the slot and crossfades on a track change, so there is one table of covers
+// in the app (this file used to carry a second copy of it). A file that an
+// MPRIS player named (`Media.art`) is drawn as it is, with the same rim.
+export component MediaCover inherits Rectangle {
+    in property <int> cover-id: 0;
+    in property <bool> has-art: false;
+    in property <image> art;
+    in property <length> radius: 18px;
+    in property <bool> depth: false;
+
+    border-radius: root.radius;
+    background: transparent;
+
+    if root.has-art: Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: root.radius;
+        clip: true;
+
+        Image {
+            width: 100%;
+            height: 100%;
+            source: root.art;
+            image-fit: cover;
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            border-radius: root.radius;
+            border-width: 1px;
+            border-color: Theme.fg.with-alpha(Theme.dark ? 0.12 : 0.08);
+        }
+    }
+
+    if !root.has-art: MusicArt {
+        width: 100%;
+        height: 100%;
+        radius: root.radius;
+        depth: root.depth;
+        crossfade: true;
+        cover-id: root.cover-id;
+    }
+}

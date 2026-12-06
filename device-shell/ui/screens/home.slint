@@ -11,6 +11,7 @@ import { TimerWidget } from "../widgets/timer.slint";
 import { FaceWidget } from "../widgets/face-widget.slint";
 import { AlarmWidget, DayWidget, ShoppingWidget } from "../widgets/cards.slint";
 import { MusicState } from "../widgets/music/state.slint";
+import { Media } from "../media.slint";
 
 // Data only Home shows. Rust (src/app.rs, src/clock.rs) writes it.
 export global HomeData {
@@ -191,9 +192,12 @@ export component HomeScreen inherits Rectangle {
                 width: 100%;
                 height: 100%;
                 plate: root.plate;
-                title: MusicState.track-title;
-                artist: MusicState.track-artist;
-                progress: MusicState.progress;
+                // The merged "now playing" (our Music app, or any MPRIS
+                // player on the Pi): this card *is* the Now Bar on Home, so
+                // it and the quick menu's card never disagree.
+                title: Media.title;
+                artist: Media.artist;
+                progress: Media.progress;
             }
             if w.kind == 1: WeatherWidget {
                 width: 100%;
@@ -265,6 +269,13 @@ export component HomeScreen inherits Rectangle {
     function hit(w: length, x: length, y: length, el-x: length, el-w: length) -> bool {
         x >= el-x && x < el-x + el-w && y >= 336px && y < 336px + w
     }
+    // The play/pause disc of the music card at index `i`: 48 px at the
+    // card's x + 224, y 56 (336 + 56 on the page).
+    pure function on-disc(i: int, x: length, y: length) -> bool {
+        return Launcher.kind-of(i) == 0
+            && x >= root.card-x(i) + 224px && x < root.card-x(i) + 272px
+            && y >= 392px && y < 440px;
+    }
     function open-widget(i: int) {
         let kind = Launcher.kind-of(i);
         if kind == 4 {
@@ -290,6 +301,27 @@ export component HomeScreen inherits Rectangle {
             return;
         }
         let n = Launcher.count();
+        // The music card's play/pause disc is the one transport of this
+        // screen, and its glyph shows what the tap does. It sits above the
+        // card's own region (which opens the player), so it takes the tap
+        // first; screens own no TouchArea (CONTRIBUTING §1), so the window's
+        // gesture layer hands the tap here.
+        if n > 0 && root.on-disc(0, x, y) {
+            Media.play-pause();
+            return;
+        }
+        if n > 1 && root.on-disc(1, x, y) {
+            Media.play-pause();
+            return;
+        }
+        if n > 2 && root.on-disc(2, x, y) {
+            Media.play-pause();
+            return;
+        }
+        if n > 3 && root.on-disc(3, x, y) {
+            Media.play-pause();
+            return;
+        }
         if n > 0 && root.hit(114px, x, y, root.card-x(0), root.card-w(0)) {
             root.open-widget(0);
         } else if n > 1 && root.hit(114px, x, y, root.card-x(1), root.card-w(1)) {

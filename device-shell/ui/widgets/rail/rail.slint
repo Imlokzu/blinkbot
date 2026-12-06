@@ -245,8 +245,11 @@ export component Rail inherits Rectangle {
     // The panel's content groups stagger in once it is a little open; they
     // vanish only when it is almost closed again.
     property <bool> shown: root.pos > 0.05;
-    // The dock is on unless the screen owns the whole canvas (Shell.immersive).
-    property <bool> dock-on: Theme.dock-always && !Shell.immersive(Shell.route);
+    // The dock is on unless the screen owns the whole canvas (Shell.immersive)
+    // or the ambient takeover is showing: that screen is painted edge to edge
+    // from the cover, so the column steps aside as it does for the night clock.
+    property <bool> dock-on: Theme.dock-always && !Shell.immersive(Shell.route)
+        && !Chrome.ambient;
     property <length> dock-w: root.dock-on ? Theme.dock-w : 0px;
 
     width: Theme.design-w;

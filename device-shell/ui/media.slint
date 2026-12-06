@@ -43,6 +43,13 @@ export global Media {
             + (floor(secs) - floor(secs / 60) * 60);
     }
 
+    // The source app's name as it should be read on screen. Our own Music app
+    // is a word, so it is translated; any other player's name is its own
+    // ("YouTube Music") and is never translated.
+    public pure function app-label() -> string {
+        return root.app == "Music" ? @tr("media" => "Music") : root.app;
+    }
+
     // The transport: Rust sends each one to the player that owns the track.
     callback play-pause();
     callback next();

@@ -2,11 +2,11 @@ import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
 import { Chrome } from "../chrome.slint";
 import { Media } from "../media.slint";
-import { HomeData } from "../screens/home.slint";
 import { GlassPanel } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
 import { MusicIcon, MusicIconKind } from "music/icon.slint";
-import { MediaCover } from "music/covers.slint";
+import { MediaCover } from "music/media-cover.slint";
+import { AppLogos, AppMark } from "music/app-logo.slint";
 import { SettingsState } from "settings/state.slint";
 
 // Lucide paths the shade needs and `ui/icon.slint` does not have (the same
@@ -32,29 +32,19 @@ component ShadeIcon inherits Path {
         : "M11 5L6 9H2v6h4l5 4V5z M15.54 8.46a5 5 0 0 1 0 7.07 M19.07 4.93a10 10 0 0 1 0 14.14";
 }
 
-// A round transport button; the primary one is liquid metal.
+// A round transport button. The primary one is a solid disc (one per sheet):
+// liquid metal is for the clock, the eyes and one hero action per screen, and
+// this sheet is a utility surface, not the Now playing screen.
 component ShadeDisc inherits Rectangle {
     in property <MusicIconKind> icon: MusicIconKind.play;
     in property <length> icon-size: 20px;
-    in property <bool> metal: false;
     callback clicked();
 
     border-radius: self.width / 2;
-    background: root.metal ? transparent : Theme.fg.with-alpha(0.10);
+    background: Theme.fg.with-alpha(0.10);
     // Press feedback (MOTION micro): the surface takes the press directly.
     transform-scale: touch.pressed && !Motion.reduced-motion ? 0.94 : 1.0;
     animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
-
-    if root.metal: Rectangle {
-        width: 100%;
-        height: 100%;
-        border-radius: self.width / 2;
-        background: Theme.dark
-            ? @linear-gradient(135deg, #ffffff 0%, #dcdde1 28%, #777980 62%, #c9cbd0 100%)
-            : @linear-gradient(135deg, #56585d 0%, #37383c 40%, #17181a 76%, #45474c 100%);
-        border-width: 1px;
-        border-color: Theme.dark ? #ffffff88 : #ffffff30;
-    }
 
     MusicIcon {
         x: (parent.width - self.width) / 2;
@@ -62,7 +52,34 @@ component ShadeDisc inherits Rectangle {
         width: root.icon-size;
         height: root.icon-size;
         kind: root.icon;
-        color: root.metal ? Theme.on-solid : Theme.fg;
+        color: Theme.fg;
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+// The primary disc: a solid white circle with black ink in dark mode (the
+// reverse in light), the one hero control of the sheet.
+component ShadePrimaryDisc inherits Rectangle {
+    in property <MusicIconKind> icon: MusicIconKind.play;
+    in property <length> icon-size: 24px;
+    callback clicked();
+
+    border-radius: self.width / 2;
+    background: Theme.solid;
+    // Press feedback (MOTION micro): the surface takes the press directly.
+    transform-scale: touch.pressed && !Motion.reduced-motion ? 0.94 : 1.0;
+    animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+
+    MusicIcon {
+        x: (parent.width - self.width) / 2 + (root.icon == MusicIconKind.play ? 1px : 0px);
+        y: (parent.height - self.height) / 2;
+        width: root.icon-size;
+        height: root.icon-size;
+        kind: root.icon;
+        color: Theme.on-solid;
     }
 
     touch := TouchArea {
@@ -185,10 +202,15 @@ component ShadeSlider inherits Rectangle {
     }
 }
 
-// Quiet, Mic and Wi-Fi: a 240x84 tile that fills with liquid metal when on
-// (the same pass as the Controls screen's tiles).
+// Quiet, Mic and Wi-Fi: a 240x84 tile, and the exception is the one
+// highlighted. What is normally on (Mic, Wi-Fi) stays a quiet glass tile, and
+// the off one fills with `Theme.solid` (white with black ink in dark mode,
+// the reverse in light), exactly like `dark-05-controls.webp`, where the
+// Wi-Fi tile is white and the others are glass. Liquid metal is for the
+// clock, the eyes and one hero action per screen, never for two tiles that
+// are on almost always.
 component ShadeToggle inherits Rectangle {
-    in property <bool> on: false;
+    in property <bool> highlighted: false;
     in property <string> label;
     in property <string> icon-name;
     callback toggled();
@@ -196,7 +218,7 @@ component ShadeToggle inherits Rectangle {
     width: 240px;
     height: 84px;
 
-    property <color> fg-col: root.on ? Theme.on-solid : Theme.fg;
+    property <color> fg-col: root.highlighted ? Theme.on-solid : Theme.fg;
 
     Rectangle {
         width: 100%;
@@ -210,12 +232,8 @@ component ShadeToggle inherits Rectangle {
             width: 100%;
             height: 100%;
             border-radius: 24px;
-            background: Theme.dark
-                ? @linear-gradient(135deg, #ffffff 0%, #dcdde1 28%, #777980 62%, #c9cbd0 100%)
-                : @linear-gradient(135deg, #56585d 0%, #37383c 40%, #17181a 76%, #45474c 100%);
-            border-width: 1px;
-            border-color: Theme.dark ? #ffffff88 : #ffffff30;
-            opacity: root.on ? 1.0 : 0.0;
+            background: Theme.solid;
+            opacity: root.highlighted ? 1.0 : 0.0;
             visible: self.opacity > 0.01;
             animate opacity {
                 duration: Motion.snappy;
@@ -269,9 +287,14 @@ component ShadeToggle inherits Rectangle {
 
 // The quick menu: a pull from the top edge (30 px) brings down a glass
 // sheet that follows the finger and settles with a spring. On it: the player
-// card (cover, title, artist, scrubbable progress, prev/play/next, output),
-// brightness and volume sliders that track the finger, Quiet, Mic and Wi-Fi,
-// and the clock. A tap on the dimmed area or a drag up closes it.
+// card (cover, source app, title, artist, scrubbable progress, prev/play/next,
+// output), brightness and volume sliders that track the finger, and Quiet,
+// Mic and Wi-Fi. A tap on the dimmed area or a drag up closes it.
+//
+// No clock: the sheet is a utility surface, and a 30 px number in a corner
+// read as a leftover (the status bar and the dock already show the time).
+// Without it the four groups share the 456 px with the 24 px inset they are
+// drawn to, instead of a fifth band crammed under them.
 //
 // The sheet is entirely in Slint, like the rail: it sits above the window's
 // gesture surface, so its own surfaces take the finger (the panel drags, the
@@ -445,15 +468,22 @@ export component QuickMenu inherits Rectangle {
                 overflow: elide;
             }
 
-            Text {
+            // The source app: its own mark, and its name in sentence case
+            // (our Music app's name is translated, a service's is not).
+            AppMark {
                 x: 124px;
+                y: 78px;
+                size: 18px;
+                app: Media.app;
+            }
+            Text {
+                x: AppLogos.has(Media.app) ? 148px : 124px;
                 y: 80px;
-                width: 340px;
-                text: Media.app;
+                width: 316px;
+                text: Media.app-label();
                 font-family: "Inter";
                 font-size: 15px;
-                font-weight: 600;
-                letter-spacing: 1.4px;
+                font-weight: 500;
                 color: Theme.fg-muted;
                 overflow: elide;
             }
@@ -513,12 +543,11 @@ export component QuickMenu inherits Rectangle {
                 icon-size: 18px;
                 clicked => { Media.previous(); }
             }
-            play-btn := ShadeDisc {
+            play-btn := ShadePrimaryDisc {
                 x: 552px;
                 y: 58px;
                 width: 60px;
                 height: 60px;
-                metal: true;
                 icon: Media.playing ? MusicIconKind.pause : MusicIconKind.play;
                 icon-size: 24px;
                 clicked => { Media.play-pause(); }
@@ -583,7 +612,7 @@ export component QuickMenu inherits Rectangle {
         // ---- brightness and volume -----------------------------------
         bright := ShadeSlider {
             x: 16px;
-            y: 180px;
+            y: 188px;
             icon-name: "sun";
             label: @tr("quick" => "Brightness");
             value: SettingsState.brightness;
@@ -593,7 +622,7 @@ export component QuickMenu inherits Rectangle {
 
         vol := ShadeSlider {
             x: 16px;
-            y: 248px;
+            y: 268px;
             icon-name: "volume";
             label: @tr("quick" => "Volume");
             value: SettingsState.volume;
@@ -602,66 +631,36 @@ export component QuickMenu inherits Rectangle {
         }
 
         // ---- Quiet, Mic, Wi-Fi ---------------------------------------
+        // Each tile is highlighted when it is the *exception*: Quiet is off
+        // by default, Mic and Wi-Fi on, so the sheet shows what is not
+        // normal instead of two white slabs that are on almost always.
         toggle-row := Rectangle {
             x: 16px;
-            y: 318px;
+            y: 348px;
             width: 744px;
             height: 84px;
             opacity: root.fade(3);
 
             quiet := ShadeToggle {
                 x: 0px;
-                on: SettingsState.dnd-on;
+                highlighted: SettingsState.dnd-on;
                 label: @tr("quick" => "Quiet");
                 icon-name: "moon";
                 toggled => { SettingsState.dnd-on = !SettingsState.dnd-on; }
             }
             mic := ShadeToggle {
                 x: 252px;
-                on: SettingsState.mic-on;
+                highlighted: !SettingsState.mic-on;
                 label: @tr("quick" => "Mic");
                 icon-name: "mic";
                 toggled => { SettingsState.mic-on = !SettingsState.mic-on; }
             }
             wifi := ShadeToggle {
                 x: 504px;
-                on: SettingsState.wifi-on;
+                highlighted: !SettingsState.wifi-on;
                 label: @tr("quick" => "Wi-Fi");
                 icon-name: "wifi";
                 toggled => { SettingsState.wifi-on = !SettingsState.wifi-on; }
-            }
-        }
-
-        // ---- clock and date ------------------------------------------
-        clock := Rectangle {
-            x: 16px;
-            y: 404px;
-            width: 744px;
-            height: 40px;
-            opacity: root.fade(4);
-
-            Text {
-                x: 0px;
-                y: 0px;
-                width: 200px;
-                text: HomeData.h0 + HomeData.h1 + ":" + HomeData.m0 + HomeData.m1;
-                font-family: "Inter";
-                font-size: 30px;
-                font-weight: 300;
-                letter-spacing: -1.2px;
-                color: Theme.fg;
-            }
-            Text {
-                x: 244px;
-                y: 12px;
-                width: 500px;
-                horizontal-alignment: right;
-                text: HomeData.date-line;
-                font-family: "Inter";
-                font-size: 15px;
-                font-weight: 500;
-                color: Theme.fg-muted;
-                overflow: elide;
             }
         }
     }

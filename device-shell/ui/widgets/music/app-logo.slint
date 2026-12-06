@@ -1,0 +1,45 @@
+import { Theme } from "../../theme.slint";
+
+// The source app's mark, for the Now Bar card (Home's Now playing widget
+// *is* the bar, so the card says which player owns the track).
+//
+// Only the players the device was drawn for have a mark (`ui/assets/app-icons`,
+// the services' own logos): our own Music app is a word and is translated
+// instead, and an unknown MPRIS player keeps its own name without a mark. A
+// wrong logo is worse than none, so `has` guards every draw.
+export global AppLogos {
+    public pure function has(app: string) -> bool {
+        app == "YouTube Music" || app == "YouTube"
+            || app == "Spotify" || app == "Telegram"
+    }
+
+    public pure function source(app: string) -> image {
+        app == "YouTube Music" ? @image-url("../../assets/app-icons/youtube-music.png")
+            : app == "YouTube" ? @image-url("../../assets/app-icons/youtube.png")
+            : app == "Spotify" ? @image-url("../../assets/app-icons/spotify.png")
+            : app == "Telegram" ? @image-url("../../assets/app-icons/telegram.png")
+            : @image-url("../../assets/app-icons/youtube-music.png");
+    }
+}
+
+// A 16 px mark on a rounded plate, so a mark with white around it still
+// reads on the card's glass.
+export component AppMark inherits Rectangle {
+    in property <string> app: "";
+    in property <length> size: 16px;
+
+    width: self.size;
+    height: self.size;
+    border-radius: self.size / 2;
+    background: Theme.dark ? #ffffff1a : #0b0b0c12;
+    visible: AppLogos.has(root.app);
+
+    Image {
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: parent.height - 2px;
+        source: AppLogos.source(root.app);
+        image-fit: contain;
+    }
+}
