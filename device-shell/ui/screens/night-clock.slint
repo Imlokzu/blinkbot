@@ -4,6 +4,8 @@ import { Shell } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { HomeData } from "home.slint";
 import { Device } from "../device.slint";
+import { Launcher } from "../launcher.slint";
+import { LauncherClock } from "../clock.slint";
 
 // Screen 8, Night clock: design/device-ui/screens/dark-08-night-clock.webp.
 // Pure black in both modes and zero motion except the one minute tick
@@ -11,9 +13,8 @@ import { Device } from "../device.slint";
 // brighter than 36% white, so a glance from bed never lights the room
 // (station-reviews #6, #7).
 //
-// Flat Inter Light digits instead of the chrome glyphs: on the real panel
-// their reflections broke up «8», «5» and «4» at 1 m (usertest-live-a 3.1
-// #2). The liquid-metal clock keeps its place on Home, which is bright.
+// The selected face carries over from Home, forced to dark ink by the shared
+// clock palette. All minute motion and seconds hands stop on this route.
 export component NightClockScreen inherits Rectangle {
     in property <image> plate;
     callback back();
@@ -34,22 +35,14 @@ export component NightClockScreen inherits Rectangle {
 
     background: #000000;
 
-    // 02:47 at 208 px, 36% white: readable sitting up at 50-80 cm. A
-    // Sunrise alarm lifts it towards 80% over the last 20 minutes
-    // (station-reviews #6), never into a bright flash.
-    Text {
-        x: 0px;
-        y: 96px;
-        width: Theme.design-w;
-        height: 250px;
-        text: HomeData.h0 + HomeData.h1 + ":" + HomeData.m0 + HomeData.m1;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-        font-family: "Inter";
-        font-size: 208px;
-        font-weight: 300;
-        letter-spacing: -8px;
-        color: #ffffff;
+    // Keep the existing night luminance/sunrise policy, without changing geometry.
+    LauncherClock {
+        x: (Theme.design-w - self.width) / 2;
+        y: 100px;
+        style: Launcher.clock-style;
+        h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
+        hour: HomeData.hour; minute: HomeData.minute; second: 0;
+        under: "";
         opacity: 0.36 + 0.44 * clamp(Device.sunrise, 0, 1);
     }
 
@@ -80,7 +73,8 @@ export component NightClockScreen inherits Rectangle {
         text: HomeData.date-line;
         horizontal-alignment: center;
         font-family: "Inter";
-        font-size: 19px;
+        font-size: 22px;
+        letter-spacing: 1px;
         font-weight: 500;
         color: #ffffff42;
     }

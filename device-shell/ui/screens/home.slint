@@ -151,11 +151,11 @@ export component HomeScreen inherits Rectangle {
             width: Theme.content-w;
             text: HomeData.date-line;
             horizontal-alignment: center;
-            font-family: "Inter"; font-size: Launcher.editing ? 15px : 19px; font-weight: 500;
+            font-family: "Inter"; font-size: Launcher.editing ? 15px : 22px; font-weight: 500;
+            letter-spacing: Launcher.editing ? 0px : 1px;
             color: Theme.fg-muted;
-            // The segmented and dot faces print the date (and weather) under
-            // their digits, the BORK layout; the line above would repeat it.
-            opacity: !Launcher.editing && (Launcher.clock-style == 3 || Launcher.clock-style == 9) ? 0 : 1;
+            // Segmented and Dots own the date below; never print it twice.
+            opacity: Launcher.clock-style == 3 || Launcher.clock-style == 9 ? 0 : 1;
 
             animate y, font-size, opacity { duration: Motion.standard; easing: Motion.ease-standard; }
         }
@@ -174,7 +174,7 @@ export component HomeScreen inherits Rectangle {
         }
         clock := Rectangle {
             x: (Theme.content-w - self.width) / 2;
-            y: Launcher.editing ? 34px : 82px;
+            y: Launcher.editing ? 34px : 104px;
             width: 520px; height: 212px;
             transform-origin: { x: 260px, y: Launcher.editing ? 0px : 106px };
             transform-scale: Launcher.editing ? 0.48 : 1;
@@ -184,7 +184,7 @@ export component HomeScreen inherits Rectangle {
                 style: slot == 0 ? content.face-a : content.face-b;
                 h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
                 hour: HomeData.hour; minute: HomeData.minute; second: HomeData.second;
-                under: HomeData.date-line + "  ·  " + HomeData.weather-temp;
+                under: Launcher.clock-style == 9 ? HomeData.date-line : HomeData.date-line + "  ·  " + HomeData.weather-temp;
                 opacity: (slot == 0) == content.show-a ? 1 : 0;
                 visible: self.opacity > 0.001;
                 animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }

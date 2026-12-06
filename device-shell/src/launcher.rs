@@ -28,6 +28,27 @@ const GAP: f32 = 12.0;
 /// How many clock faces `ui/clock.slint` draws (styles 0..=11); a saved
 /// style outside that range falls back to the nearest one.
 const CLOCK_STYLES: i32 = 12;
+/// Version 3 replaces faces in place. Keeping this table explicit prevents a
+/// later picker reorder from silently changing the owner's saved choice.
+const LEGACY_CLOCK_REPLACEMENTS: [i32; 12] = [
+    0, // Metal -> Glass Edge Metal
+    1, // Thin -> Quiet AOD / Ledger
+    2, // Bold -> Monument
+    3, // Segmented
+    4, // Analog -> Big Numeral Analog
+    5, // Italic -> Transit
+    6, // Stacked -> Overlap
+    7, // Station
+    8, // Duo -> Outline Duo
+    9, // Dots -> Dots Grid
+    10, // Flip
+    11, // Swiss
+];
+
+fn migrate_clock(clock: i32, version: i32) -> i32 {
+    let slot = clock.clamp(0, CLOCK_STYLES - 1);
+    if version < 3 { LEGACY_CLOCK_REPLACEMENTS[slot as usize] } else { slot }
+}
 /// The row runs 24 px in from each side of the content area.
 const ROW_MARGIN: f32 = 48.0;
 
@@ -196,7 +217,7 @@ pub fn parse(text: &str) -> Layout {
         None => defaults.background,
     };
     Layout {
-        clock: number_after(text, "clock").map_or(defaults.clock, |clock| clock.clamp(0, CLOCK_STYLES - 1)),
+        clock: number_after(text, "clock").map_or(defaults.clock, |clock| migrate_clock(clock, version)),
         background,
         background_light: number_after(text, "background_light")
             .map_or(defaults.background_light, |b| b.clamp(0, BACKGROUNDS - 1)),
@@ -209,7 +230,7 @@ pub fn parse(text: &str) -> Layout {
 }
 
 pub fn render(layout: &Layout) -> String {
-    let mut out = String::from("{\n  \"version\": 2,\n");
+    let mut out = String::from("{\n  \"version\": 3,\n");
     out.push_str(&format!("  \"clock\": {},\n", layout.clock));
     out.push_str(&format!("  \"background\": {},\n", layout.background));
     out.push_str(&format!("  \"background_light\": {},\n", layout.background_light));
@@ -434,6 +455,23 @@ pub fn wire(ui: &AppWindow) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn legacy_clock_choices_migrate_to_their_replacements_and_stay_saved() {
+        // An old selection must not drift to its neighbor, including unchanged faces.
+        for version in [1, 2, 3] {
+            for old in 0..12 {
+                let saved = format!(r#"{{"version":{version},"clock":{old},"background":10,"background_light":13,"widgets":[{{"kind":2,"wide":false}}]}}"#);
+                let migrated = parse(&saved);
+                assert_eq!(migrated.clock, old, "version {version}, slot {old}");
+                assert_eq!((migrated.background, migrated.background_light), (10, 13));
+                assert_eq!(migrated.widgets, vec![(2, false)]);
+                let written = render(&migrated);
+                assert_eq!(number_after(&written, "version"), Some(3));
+                assert_eq!(parse(&written), migrated);
+            }
+        }
+    }
 
     #[test]
     fn defaults_match_the_slint_global() {

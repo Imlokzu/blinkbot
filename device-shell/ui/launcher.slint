@@ -18,13 +18,8 @@ import { LauncherClock } from "clock.slint";
 import { MusicArt } from "widgets/music/art.slint";
 import { MusicState } from "widgets/music/state.slint";
 
-// The clock style is an int (0 liquid metal, 1 thin, 2 bold, 3 segmented,
-// 4 analog, 5 italic, 6 stacked, 7 station, 8 duo, 9 dots, 10 flip, 11
-// swiss): the edit sheet compares it with its twelve previews, and Slint has
-// no cast between an enum and the int of a `for` index. 0-6 follow the
-// BORK's own OS on this same 5" screen; 7-11 come from the lock-screen
-// research (review/CLOCK-STYLES-RESEARCH.md): a metal colon, weight
-// contrast, a dot matrix, flip cards and a railway dial, all in ink.
+// Twelve stable persisted slots. Version 3 replaces eight designs in place;
+// src/launcher.rs migrates old saved choices without reordering the picker.
 
 // One widget on the Home row: 0 music, 1 weather, 2 timer, 3 next alarm,
 // 4 the bot face, 5 the day, 6 the shopping list. `wide` is the
@@ -41,8 +36,8 @@ export global Launcher {
     in-out property <int> tab: 0;
     // The widget whose handles the sheet shows (-1 = none).
     in-out property <int> selected: -1;
-    // 0 liquid metal, 1 thin, 2 bold, 3 segmented, 4 analog, 5 italic,
-    // 6 stacked, 7 station, 8 duo, 9 dots, 10 flip, 11 swiss.
+    // 0 glass metal, 1 quiet, 2 monument, 3 segmented, 4 big numeral,
+    // 5 transit, 6 overlap, 7 station, 8 outline duo, 9 dots, 10 flip, 11 swiss.
     in-out property <int> clock-style: 0;
     out property <int> clock-styles: 12;
     // Shared press feedback without competing with the window gesture layer.
@@ -55,16 +50,16 @@ export global Launcher {
     }
 
     public pure function clock-name(i: int) -> string {
-        i == 0 ? @tr("launcher" => "Metal")
-            : i == 1 ? @tr("launcher" => "Thin")
-            : i == 2 ? @tr("launcher" => "Bold")
+        i == 0 ? @tr("launcher" => "Glass Edge Metal")
+            : i == 1 ? @tr("launcher" => "Quiet AOD")
+            : i == 2 ? @tr("launcher" => "Monument")
             : i == 3 ? @tr("launcher" => "Segment")
-            : i == 4 ? @tr("launcher" => "Analog")
-            : i == 5 ? @tr("launcher" => "Italic")
-            : i == 6 ? @tr("launcher" => "Stacked")
+            : i == 4 ? @tr("launcher" => "Big Numeral Analog")
+            : i == 5 ? @tr("launcher" => "Transit")
+            : i == 6 ? @tr("launcher" => "Overlap")
             : i == 7 ? @tr("launcher" => "Station")
-            : i == 8 ? @tr("launcher" => "Duo")
-            : i == 9 ? @tr("launcher" => "Dots")
+            : i == 8 ? @tr("launcher" => "Outline Duo")
+            : i == 9 ? @tr("launcher" => "Dots Grid")
             : i == 10 ? @tr("launcher" => "Flip")
             : @tr("launcher" => "Swiss")
     }
