@@ -92,6 +92,9 @@ export component AppWindow inherits Window {
             face-page.tapped(x - root.page-x - Theme.design-w, y);
         }
     }
+    public function edit-pointer(kind: int, x: length, y: length) {
+        home.edit-pointer(kind, x, y);
+    }
 
     // Forward a long press to the visible page: only Home has one.
     long-pressed(x, y) => {
@@ -200,7 +203,7 @@ export component AppWindow inherits Window {
         StatusBar {
             x: 0; y: 0;
             // Fades with the sheet instead of popping (it never slides).
-            property <float> fade: root.push-t * (1 - rail.pos);
+            property <float> fade: root.push-t * (1 - rail.pos) * (Launcher.editing ? 0 : 1);
             opacity: self.fade;
             visible: self.fade > 0.01;
         }

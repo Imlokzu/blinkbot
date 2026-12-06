@@ -1326,6 +1326,66 @@ mod tests {
     }
 
     #[test]
+    fn headless_launcher_editor_carousels_widgets_and_cancel() {
+        run_on_large_stack(|| {
+            use crate::Launcher;
+            use slint::Model;
+
+            let (ui, _app) = make_app();
+            let launcher = ui.global::<Launcher<'_>>();
+            let original_clock = launcher.get_clock_style();
+            let original_scene = launcher.get_background();
+            let original_widgets: Vec<_> = launcher.get_widgets().iter().collect();
+            ui.invoke_long_pressed(400.0, 240.0);
+            advance_ms(400, false);
+            assert!(launcher.get_editing());
+
+            // A swipe must select the real face without paging to the bot.
+            // Walking to the last face also catches an unreachable tail.
+            for face in 1..12 {
+                real_drag(&ui, 580.0, 400.0, 396.0, 400.0);
+                assert_eq!(launcher.get_clock_style(), face);
+                assert!(ui.get_page_x().abs() < 1.0);
+            }
+            real_tap(&ui, 372.0, 328.0);
+            real_drag(&ui, 580.0, 400.0, 396.0, 400.0);
+            assert_eq!(launcher.get_background(), 10);
+
+            real_tap(&ui, 526.0, 328.0);
+            // Default music/weather/face preview: drag the music body right.
+            real_drag(&ui, 280.0, 258.0, 450.0, 258.0);
+            assert_eq!(launcher.get_widgets().row_data(1).unwrap().kind, 0);
+            // The selected music size icon is a full 44px target.
+            real_tap(&ui, 310.0, 276.0);
+            assert!(!launcher.get_widgets().row_data(1).unwrap().wide);
+            // Remove weather and add timer from its visual tray card.
+            real_tap(&ui, 321.0, 226.0);
+            assert_eq!(launcher.get_widgets().row_count(), 2);
+            real_tap(&ui, 636.0, 400.0);
+            assert!(launcher.get_widgets().iter().any(|w| w.kind == 2));
+
+            real_tap(&ui, 90.0, 40.0);
+            assert!(!launcher.get_editing());
+            assert_eq!(launcher.get_clock_style(), original_clock);
+            assert_eq!(launcher.get_background(), original_scene);
+            let restored: Vec<_> = launcher.get_widgets().iter().collect();
+            assert_eq!(restored, original_widgets);
+
+            // Done establishes the next Cancel snapshot, even without a file
+            // in headless tests (the production drive checks disk persistence).
+            ui.invoke_long_pressed(400.0, 240.0);
+            real_tap(&ui, 556.0, 400.0);
+            real_tap(&ui, 660.0, 40.0);
+            assert!(!launcher.get_editing());
+            assert_eq!(launcher.get_clock_style(), 1);
+            ui.invoke_long_pressed(400.0, 240.0);
+            real_tap(&ui, 556.0, 400.0);
+            real_tap(&ui, 90.0, 40.0);
+            assert_eq!(launcher.get_clock_style(), 1);
+        });
+    }
+
+    #[test]
     fn headless_all_routes_tap_and_edge_back() {
         run_on_large_stack(|| {
             let (ui, _app) = make_app();

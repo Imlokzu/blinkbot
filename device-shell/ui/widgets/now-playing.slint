@@ -12,10 +12,12 @@ export component NowPlayingWidget inherits GlassPanel {
     in property <float> progress;   // 0..1
     width: 288px;
     height: 114px;
+    property <bool> compact: root.width < 240px;
 
     // Pre-sized 80x80 cover art with static shadow and subtle inner rim.
     Rectangle {
-        x: 16px; y: 17px; width: 80px; height: 80px;
+        x: root.compact ? 14px : 16px; y: root.compact ? 14px : 17px;
+        width: root.compact ? 52px : 80px; height: self.width;
         border-radius: 18px;
         drop-shadow-color: Theme.shadow;
         drop-shadow-blur: 16px;
@@ -50,16 +52,17 @@ export component NowPlayingWidget inherits GlassPanel {
     }
 
     Text {
-        x: 112px; y: 24px;
-        width: 160px;
+        x: root.compact ? 14px : 112px; y: root.compact ? 70px : 24px;
+        width: root.compact ? root.width - 28px : root.width - 128px;
         text: root.title;
-        font-family: "Inter"; font-size: 20px; font-weight: 600;
+        font-family: "Inter"; font-size: root.compact ? 15px : 20px; font-weight: 600;
         letter-spacing: -0.3px;
         color: Theme.fg;
         overflow: elide;
     }
 
     Text {
+        visible: !root.compact;
         x: 112px; y: 52px;
         width: 100px;
         text: root.artist;
@@ -69,7 +72,8 @@ export component NowPlayingWidget inherits GlassPanel {
     }
 
     Rectangle {
-        x: 112px; y: 86px; width: 96px; height: 4px;
+        x: root.compact ? 14px : 112px; y: root.compact ? 98px : 86px;
+        width: root.compact ? root.width - 28px : root.width - 192px; height: 4px;
         border-radius: 2px;
         background: Theme.fg-faint;
         Rectangle {
@@ -83,8 +87,9 @@ export component NowPlayingWidget inherits GlassPanel {
 
     // Play disc: flat solid circle with optically centered filled play triangle.
     Rectangle {
-        x: 224px; y: 64px; width: 48px; height: 48px;
-        border-radius: 24px;
+        x: root.width - (root.compact ? 58px : 64px); y: root.compact ? 18px : 64px;
+        width: root.compact ? 44px : 48px; height: self.width;
+        border-radius: self.width / 2;
         drop-shadow-color: Theme.shadow;
         drop-shadow-blur: 14px;
         drop-shadow-offset-y: 6px;
