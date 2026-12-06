@@ -4239,3 +4239,27 @@ the first needs real uptime data, the second a WebGL shader dependency.
 All eleven landing tests, locale checks, and the production build passed.
 agent-browser checked the footer on desktop and 390 px Ukrainian, the hover
 pill, spark canvas, Lenis activation, marquee drift, and a clean console.
+
+## 2026-12-06 — Device shell integration trial
+
+On `lead/merge-trial`, integrated live YouTube/YouTube Music over the launcher,
+feedback, and Now Bar merges (`1f9bb7de`), then merged launcher spacing commit
+`4c54e77e` (`7b6d2ed`). Removed a duplicate long-press callback and corrected
+palette-helper visibility so live Music artwork reaches universal media.
+No release profile changes were made.
+
+Both merge states passed all 117 release tests using offline dependencies,
+six build jobs, and `CARGO_PROFILE_RELEASE_LTO=off` on the Mac. A cached
+`rustls` metadata compiler panic was cleared with a package-only clean.
+The final release binary was driven in dark and light through Home,
+long-press editing (including widget addition/reordering and Cancel), Apps,
+Alarm, Timers, the swipe-down quick menu, Ambient, Video home, and Music.
+Screenshots and JSON state logs are local under `.context/merge/dark/` and
+`.context/merge/light/`; earlier overlay, brightness, and media-bridge
+captures are under the corresponding `*-pre-spacing/` directories.
+All QA app processes were closed; the Mac remains muted.
+
+Live catalogs and cover/title propagation work. Live audio could not be
+verified: standalone `yt-dlp` rejects the selected track with "Sign in to
+confirm you're not a bot." No owner cookies were accessed. Two existing
+`launcher::Layout` private-interface warnings remain. Nothing was pushed.
