@@ -26,7 +26,7 @@ use chrono::{Local, Timelike};
 
 use crate::{app, intents};
 use crate::walk::{face_slug, route_slug};
-use crate::{AppWindow, Chrome, Device, Media, MusicState, Route, SettingsState, Shell, Theme};
+use crate::{AppWindow, Chrome, Device, Media, MusicState, Route, SettingsState, Shell, Theme, VideoState};
 
 const HELP: &str = "\
 commands (x y in logical px of the 800x480 screen, ms optional):
@@ -38,6 +38,7 @@ commands (x y in logical px of the 800x480 screen, ms optional):
   wait MS                 let time pass (timers, animations)
   shot [NAME]             screenshot only
   state                   report state only, no screenshot
+  video ID                open and play a YouTube video in the watch screen
   go ROUTE                jump straight to a screen by slug (debug shortcut)
   say \"TEXT\"              speak a local command, e.g. say \"таймер 5 хвилин паста\"
   ring alarm              make an alarm ring now (debug shortcut)
@@ -59,6 +60,7 @@ enum Step {
     Release(f32, f32),
     Wait(u64),
     Navigate(Route),
+    Video(String),
     /// A local voice/text command, parsed by `intents`.
     Say(String),
     /// A ringing alarm (`alarm`) or a new timer that rings in `secs` (`timer`).
@@ -194,6 +196,16 @@ fn parse(line: &str) -> Result<Cmd, String> {
         v
     };
     Ok(match word.as_str() {
+        "video" => {
+            let id = it.next().ok_or("`video` needs a YouTube video ID")?;
+            if id.len() != 11 || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-') {
+                return Err("`video` needs an 11-character YouTube video ID".into());
+            }
+            Cmd::Steps {
+                steps: vec![Step::Video(id.to_owned()), Step::Wait(700)],
+                shot: Some("video".into()),
+            }
+        }
         "tap" => {
             need(2)?;
             let (x, y) = (nums[0], nums[1]);
@@ -337,7 +349,7 @@ fn state_fields(ui: &AppWindow) -> String {
     let chrome = ui.global::<Chrome<'_>>();
     let media = ui.global::<Media<'_>>();
     format!(
-        "\"route\":\"{}\",\"page\":\"{page}\",\"face\":\"{}\",\"push_x\":{push_x:.0},\"page_x\":{page_x:.0},\"dark\":{},\"quiet\":{},\"mic_on\":{},\"playing\":{},\"track\":\"{}\",\"bright\":{:.2},\"vol\":{:.2},\"quick\":{},\"ambient\":{},\"now\":{},\"media_playing\":{},\"media\":\"{}\",\"source\":\"{}\",\"pos\":{:.1},\"out\":{}",
+        "\"route\":\"{}\",\"page\":\"{page}\",\"face\":\"{}\",\"push_x\":{push_x:.0},\"page_x\":{page_x:.0},\"dark\":{},\"quiet\":{},\"mic_on\":{},\"playing\":{},\"track\":\"{}\",\"bright\":{:.2},\"vol\":{:.2},\"quick\":{},\"ambient\":{},\"now\":{},\"media_playing\":{},\"media\":\"{}\",\"source\":\"{}\",\"pos\":{:.1},\"out\":{},\"video_frame\":{},\"video_playing\":{},\"video_progress\":{:.4}",
         if route == Route::None {
             "none"
         } else {
@@ -359,6 +371,9 @@ fn state_fields(ui: &AppWindow) -> String {
         esc(&media.get_app()),
         media.get_position(),
         set.get_output_idx(),
+        ui.global::<VideoState<'_>>().get_has_video_frame(),
+        ui.global::<VideoState<'_>>().get_playing(),
+        ui.global::<VideoState<'_>>().get_progress(),
     )
 }
 
@@ -422,6 +437,12 @@ fn run_steps(
                 w.dispatch_event(WindowEvent::PointerExited);
             }
             Step::Navigate(r) => ui.invoke_navigate(r),
+            Step::Video(id) => {
+                let vs = ui.global::<VideoState<'_>>();
+                vs.invoke_open_video(id.as_str().into(), "".into(), "".into(), "".into(), 0, "".into());
+                vs.invoke_play_current(false);
+                ui.invoke_navigate(Route::VideoWatch);
+            }
             Step::Say(text) => note = Some(intents::handle(&ui, &text)),
             Step::Ring(what, secs) => {
                 let dev = ui.global::<Device<'_>>();

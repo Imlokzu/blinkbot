@@ -31,6 +31,7 @@ printf 'tap 180 390\nback\nrail\nstate\nquit\n' | $B --lang uk --drive /tmp/run1
 | `shot [NAME]` | screenshot only |
 | `state` | JSON state only, no screenshot |
 | `go ROUTE` | jump to a screen by slug; hyphens and underscores both work (debug shortcut) |
+| `video ID` | open and play a real YouTube video by its 11-character ID in the watch screen |
 | `say "TEXT"` | submit a local voice command without audio input |
 | `ring alarm` / `ring timer [SECS]` | trigger an alarm or start a short timer (debug shortcuts) |
 | `media play "TITLE" "ARTIST"` | start the demo media source |
@@ -52,6 +53,8 @@ Now Bar is absent rather than showing sample playback.
 `route` (the pushed screen slug or `none`), `page` (`home`, `face` or
 `pushed`), `face` (bot face state), `push_x` / `page_x` (navigation offsets),
 `dark`, `quiet` (Do not disturb), `mic_on`, `playing`, `track`.
+Embedded YouTube playback also reports `video_frame` (a decoded frame is in the
+Slint scene), `video_playing`, and `video_progress` (0–1).
 
 ## Testing like a user
 
@@ -65,13 +68,13 @@ tasks can only be judged from the face and answer screens.
 
 Video settings has a **Diagnostics** row, also reachable from Settings → Video.
 It shows the last 20 events (newest first, five per page), whether the cookie
-file is present, the discovered mpv path, and the yt-dlp version. Refresh probes
+file is present, the loadable libmpv library path, and the yt-dlp version. Refresh probes
 the installed dependencies again. No cookie contents are displayed.
 
 Failed catalog, search, channel, comments, library, lyrics, and playback requests
 show a translated category and a single redacted detail line. Retry repeats the
-failed operation rather than navigating away. mpv IPC replies, disconnects, and
-asynchronous playback errors are also reported. Network operations have bounded
+failed operation rather than navigating away. libmpv client, software renderer,
+and asynchronous playback errors are also reported. Network operations have bounded
 deadlines; yt-dlp search/resolve has a 30-second process deadline and is killed
 and reaped on timeout.
 
@@ -86,3 +89,42 @@ set `BLINK_NO_AUTO_FETCH=1`, point `BLINK_YOUTUBE_COOKIES` to a nonexistent path
 and drive `go video-subscriptions`. Use isolated `XDG_CONFIG_HOME`,
 `XDG_STATE_HOME`, and `BLINK_YOUTUBE_CACHE` directories for screenshots. Retry
 must append another event and return to an actionable error, not a spinner.
+
+## Embedded video (Mac and Pi)
+
+Playback uses dynamically loaded libmpv in-process (`vo=libmpv`,
+`force-window=no`), never the mpv executable. Missing libmpv or missing software
+render symbols reports the existing `mpv_missing` diagnostics category, with no
+external-window fallback. `BLINK_LIBMPV` selects an explicit library path (and
+can point to a nonexistent path to exercise that failure).
+
+On macOS install mpv with Homebrew; the default path is
+`/opt/homebrew/lib/libmpv.dylib`. On Raspberry Pi OS install the distro libmpv
+runtime (`libmpv2`, or `libmpv1` on older releases). No headers or link-time
+libmpv are required to build. The existing `--no-default-features --features pi`
+build uses the same software path under Slint linuxkms/femtovg, without X11 or
+Wayland. Actual Pi performance still needs hardware validation.
+
+The render-update callback wakes a dedicated render thread. Software RGB0
+frames are converted to opaque RGBA in three reusable SharedPixelBuffers;
+only the newest frame is delivered by a 30 Hz UI timer. Surfaces match the
+watch area (400×225) or player (800×480), bounded to 854×480 and 30 fps.
+Posters remain until the first decoded frame. Audio-only playback disables
+the video track and does not create a window. Pause, seeking, volume, captions,
+speed, progress, and SponsorBlock use the same in-process client.
+
+Muted smoke test (the app alone reads the existing cookie file):
+
+```bash
+osascript -e 'set volume output muted true'
+export BLINK_YOUTUBE_COOKIES="$HOME/.config/blink/youtube/cookies.txt"
+export BLINK_NO_AUTO_FETCH=1
+printf 'video jNQXAC9IVRw\nwait 5000\nstate\nshot watch\ntap 200 150\nwait 1000\nshot player\nquit\n' \
+  | "$B" --lang en --drive .context/embed
+```
+
+`mpv_embed` in the YouTube log records successful software-renderer startup;
+`mpv_frame` records the first frame delivered to the UI after a source change.
+Use `BLINK_LIBMPV=/nonexistent/libmpv` with the same drive command to verify
+the dependency error. Keep the Mac muted afterwards.
+

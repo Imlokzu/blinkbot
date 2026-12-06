@@ -86,6 +86,9 @@ export global VideoState {
     in-out property <bool> has-current-thumb: false;
     in-out property <image> current-avatar;
     in-out property <bool> has-current-avatar: false;
+    // Live software-rendered video, shared by watch and fullscreen surfaces.
+    in-out property <image> video-frame;
+    in-out property <bool> has-video-frame: false;
     in-out property <int> duration-secs: 1079;
     in-out property <float> progress: 0.0;
     in-out property <float> buffered: 0.0;
@@ -112,7 +115,7 @@ export global VideoState {
     in-out property <string> mpv-status-text: "";
 
     // A play was asked for and could not start. `playback-needs-mpv` tells the
-    // screen to say mpv is required; the detail (which binary, which socket)
+    // screen to say mpv is required; the detail (library and renderer)
     // stays in the log.
     in-out property <bool> playback-failed: false;
     in-out property <bool> playback-needs-mpv: false;

@@ -65,6 +65,20 @@ export component VideoWatchScreen inherits Rectangle {
             duration-text: VideoState.format-time(VideoState.duration-secs);
         }
 
+        if VideoState.has-video-frame && !VideoState.audio-only: Rectangle {
+            width: 400px;
+            height: 225px;
+            border-radius: 24px;
+            clip: true;
+            background: #000000;
+            Image {
+                width: 100%;
+                height: 100%;
+                source: VideoState.video-frame;
+                image-fit: contain;
+            }
+        }
+
         // SponsorBlock segment indicator badge if segments exist.
         if VideoState.sponsorblock-on && VideoState.sponsor-skipped-count > 0: Rectangle {
             x: 12px;
@@ -93,6 +107,7 @@ export component VideoWatchScreen inherits Rectangle {
             y: 76px;
             width: 72px;
             height: 72px;
+            visible: !VideoState.has-video-frame || !VideoState.playing;
 
             Rectangle {
                 x: (parent.width - self.width) / 2;
@@ -419,7 +434,9 @@ export component VideoWatchScreen inherits Rectangle {
                 root.play-squashed = true;
                 press-timer.running = true;
             }
-            VideoState.play-current(VideoState.audio-only);
+            if !VideoState.has-video-frame {
+                VideoState.play-current(VideoState.audio-only);
+            }
             Navigator.go(Route.video_player);
         } else if x >= 40px && x < 292px && y >= 326px && y < 376px {
             if VideoState.current-cid != "" {

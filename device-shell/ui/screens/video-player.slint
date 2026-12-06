@@ -11,7 +11,7 @@ import {
 
 // Screen 22, Video player: design/device-ui/screens/dark-22-video-player.webp.
 // Always black with white controls in both dark and light modes.
-// Driven by mpv JSON IPC when available; degrades cleanly to "mpv missing".
+// Driven by in-process libmpv; software frames work without a window system.
 export component VideoPlayerScreen inherits Rectangle {
     in property <image> plate;
     callback back();
@@ -80,8 +80,10 @@ export component VideoPlayerScreen inherits Rectangle {
     Image {
         width: 100%;
         height: 100%;
-        source: VideoState.has-current-thumb ? VideoState.current-thumb : VideoAssets.thumb(VideoState.current-vid);
-        image-fit: cover;
+        source: VideoState.has-video-frame && !VideoState.audio-only
+            ? VideoState.video-frame
+            : (VideoState.has-current-thumb ? VideoState.current-thumb : VideoAssets.thumb(VideoState.current-vid));
+        image-fit: VideoState.has-video-frame ? contain : cover;
         opacity: VideoState.audio-only ? 0.25 : 1.0;
     }
 

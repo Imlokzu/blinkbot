@@ -1,4 +1,4 @@
-//! YouTube + YouTube Music service running network, decoding, and `mpv` IPC
+//! YouTube + YouTube Music service with in-process libmpv software rendering
 //! off the Slint UI thread.
 
 pub mod diagnostics;
@@ -7,6 +7,8 @@ pub mod client;
 pub mod cookies;
 pub mod lyrics;
 pub mod mpv;
+mod mpv_native;
+mod frames;
 pub mod ryd;
 pub mod sponsorblock;
 pub mod thumbs;
@@ -26,7 +28,7 @@ use slint::{
 use crate::{
     AppWindow, ChapterItemModel, CommentItemModel, LyricLineModel, MusicAlbumModel, MusicState,
     MusicTrackModel, PlaylistItemModel, SettingsState, SponsorMarkerModel, VideoCardModel,
-    VideoState, ChannelItemModel, YoutubeDiagnostics, YoutubeIssueModel,
+    VideoState, ChannelItemModel, YoutubeDiagnostics, YoutubeIssueModel, Shell, Route,
 };
 
 use client::YoutubeClient;
@@ -178,6 +180,7 @@ impl SharedState {
 pub struct YoutubeHandle {
     tx: mpsc::Sender<Cmd>,
     _poll_timer: Timer,
+    _frame_timer: Timer,
 }
 
 impl YoutubeHandle {
@@ -192,7 +195,7 @@ impl YoutubeHandle {
     }
 }
 
-/// Wires YouTube + YouTube Music backends and `mpv` IPC into `AppWindow`.
+/// Wires YouTube + YouTube Music backends and embedded libmpv into `AppWindow`.
 pub fn wire(ui: &AppWindow) -> YoutubeHandle {
     let prefs = client::load_prefs();
     let shared = Arc::new(Mutex::new(SharedState::new(prefs.clone())));
@@ -215,6 +218,37 @@ pub fn wire(ui: &AppWindow) -> YoutubeHandle {
 
     let (tx, rx) = mpsc::channel::<Cmd>();
     let ui_weak = ui.as_weak();
+    let frames = Arc::new(frames::FramePipeline::default());
+    let worker_frames = frames.clone();
+    let frame_timer = Timer::default();
+    {
+        let ui_weak = ui.as_weak();
+        let mut generation = 0;
+        frame_timer.start(TimerMode::Repeated, frames::FRAME_INTERVAL, move || {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let vs = ui.global::<VideoState<'_>>();
+            let watch = ui.global::<Shell<'_>>().get_route() == Route::VideoWatch;
+            frames.request_size(if watch { 400 } else { 800 }, if watch { 225 } else { 480 });
+            let (current, media) = frames.source();
+            if current != generation || media.as_ref() != vs.get_current_vid().as_str()
+                || vs.get_audio_only() || !frames.ready.load(std::sync::atomic::Ordering::Acquire) {
+                vs.set_has_video_frame(false);
+                if current != generation { vs.set_video_frame(Image::default()); }
+                generation = current;
+            }
+            if let Some(frame) = frames.take_latest() {
+                if frame.generation == current && frame.media.as_ref() == vs.get_current_vid().as_str()
+                    && !vs.get_audio_only() {
+                    if !vs.get_has_video_frame() {
+                        diagnostics::record("mpv_frame", frame.media.as_ref(), Instant::now(), None);
+                    }
+                    vs.set_video_frame(Image::from_rgba8(frame.pixels.clone()));
+                    vs.set_has_video_frame(true);
+                }
+                frames.recycle(frame);
+            }
+        });
+    }
     let shared_worker = Arc::clone(&shared);
     let tx_worker = tx.clone();
 
@@ -242,6 +276,7 @@ pub fn wire(ui: &AppWindow) -> YoutubeHandle {
                 tx_worker,
                 ui_weak,
                 shared_worker,
+                worker_frames,
             ));
         });
 
@@ -290,6 +325,7 @@ pub fn wire(ui: &AppWindow) -> YoutubeHandle {
     YoutubeHandle {
         tx,
         _poll_timer: poll_timer,
+        _frame_timer: frame_timer,
     }
 }
 
@@ -326,6 +362,8 @@ fn wire_video_callbacks(
                 vs.set_current_channel(channel.clone());
                 vs.set_duration_secs(secs.max(1));
                 vs.set_progress(0.0);
+                vs.set_has_video_frame(false);
+                vs.set_has_current_thumb(false);
             }
             let _ = tx.send(Cmd::OpenVideo {
                 vid: vid.to_string(),
@@ -420,7 +458,8 @@ fn wire_video_callbacks(
         vs.on_player_toggle_play(move || {
             if let Some(ui) = ui_weak.upgrade() {
                 let playing = ui.global::<VideoState<'_>>().get_playing();
-                let _ = tx.send(Cmd::MpvPause(!playing));
+                // VideoState invokes this before flipping its local playing flag.
+                let _ = tx.send(Cmd::MpvPause(playing));
             }
         });
     }
@@ -791,6 +830,7 @@ async fn worker_loop(
     _tx_self: mpsc::Sender<Cmd>,
     ui_weak: Weak<AppWindow>,
     shared: Arc<Mutex<SharedState>>,
+    frames: Arc<frames::FramePipeline>,
 ) {
     let cache_dir = thumbs::cache_root();
     let thumbs_dir = thumbs::default_thumbs_dir();
@@ -814,15 +854,14 @@ async fn worker_loop(
     let mut sb = SponsorBlockClient::new(http.clone());
     let mut ryd_client = RydClient::new(http.clone());
     let mut lyrics_cache = LyricsCache::new(http.clone());
-    let mpv = MpvController::new(mpv::default_socket_path());
+    let mpv = MpvController::new(frames);
 
-    // Report initial mpv availability. The detail (which binary was looked for,
-    // where) belongs in the log, never on the screen: the person sees plain
-    // words and a way to try again.
+    // libmpv is a runtime dependency. Report the existing dependency category
+    // rather than launching a window-producing external player.
     {
         let missing = mpv.is_missing();
         if missing {
-            diagnostics::record("mpv_probe", "", Instant::now(), Some("mpv missing: checked PATH, /usr/bin, /usr/local/bin, /opt/homebrew/bin"));
+            diagnostics::record("mpv_probe", "", Instant::now(), Some(mpv.unavailable_reason()));
         }
         let _ = ui_weak.upgrade_in_event_loop(move |ui| {
             ui.global::<VideoState<'_>>().set_mpv_missing(missing);
@@ -1210,7 +1249,7 @@ async fn worker_loop(
                         vs.set_playback_failed(true);
                         vs.set_playback_needs_mpv(true);
                     });
-                    diagnostics::record("video_play", &vid, started, Some("mpv missing: binary not found on PATH or standard locations"));
+                    diagnostics::record("video_play", &vid, started, Some(mpv.unavailable_reason()));
                     publish_outcome(&ui_weak, ui_operation, previous);
                     continue;
                 }
@@ -1227,7 +1266,7 @@ async fn worker_loop(
                             } else {
                                 stream.audio_url.as_deref()
                             };
-                            match mpv.load_media(url, audio, audio_only, start_secs) {
+                            match mpv.load_media(&vid, url, audio, audio_only, start_secs) {
                                 Ok(()) => {
                                     let dur = stream.duration_secs;
                                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
@@ -1615,7 +1654,7 @@ async fn worker_loop(
                 }
 
                 if mpv.is_missing() {
-                    diagnostics::record("music_play", &track.id, started, Some("mpv missing: binary not found on PATH or standard locations"));
+                    diagnostics::record("music_play", &track.id, started, Some(mpv.unavailable_reason()));
                     let _ = ui_weak.upgrade_in_event_loop(|ui| {
                         let ms = ui.global::<MusicState<'_>>();
                         ms.set_playing(false);
@@ -1661,11 +1700,11 @@ async fn worker_loop(
                 });
 
                 let playback = if mpv.is_missing() {
-                    Err("mpv missing: binary not found on PATH or standard locations".to_owned())
+                    Err(mpv.unavailable_reason().to_owned())
                 } else {
                     stream_res.and_then(|stream| {
                         let url = stream.audio_url.as_deref().ok_or_else(|| "InnerTube / yt-dlp returned no audio stream".to_owned())?;
-                        mpv.load_media(url, None, true, None).map_err(|e| format!("mpv IPC: {e}"))?;
+                        mpv.load_media(&track.id, url, None, true, None).map_err(|e| format!("mpv playback: {e}"))?;
                         Ok(stream.duration_secs)
                     })
                 };
@@ -1942,7 +1981,7 @@ fn publish_outcome(ui: &Weak<AppWindow>, operation: Option<(usize, &'static str)
 
 fn refresh_diagnostics(ui: &Weak<AppWindow>) {
     let cookies_present = cookies::default_cookies_path().is_file();
-    let mpv_path = mpv::find_mpv_binary();
+    let mpv_path = mpv::find_mpv_library();
     let ytdlp_found = ytdlp::find_ytdlp_binary().is_some();
     let started = Instant::now();
     let version_result = ytdlp::version();
