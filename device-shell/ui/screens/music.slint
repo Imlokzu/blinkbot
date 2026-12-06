@@ -5,6 +5,7 @@ import { MusicBackdropScrim, MusicGlassButton } from "../widgets/music/controls.
 import { MiniPlayer } from "../widgets/music/mini-player.slint";
 import { MusicIconKind } from "../widgets/music/icon.slint";
 import { MusicState } from "../widgets/music/state.slint";
+import { Hud, HudKind } from "../widgets/hud.slint";
 
 // Screen 10, Music home: design/device-ui/screens/dark-10-music-home.webp.
 export component MusicScreen inherits Rectangle {
@@ -283,9 +284,11 @@ export component MusicScreen inherits Rectangle {
             if x >= 632px && x < 692px {
                 mini.trigger-play-morph();
                 MusicState.toggle-play();
+                Hud.show(MusicState.playing ? HudKind.play : HudKind.pause, 0, "");
             } else if x >= 692px && x < 760px {
                 mini.trigger-next-pulse();
                 MusicState.step-track(1);
+                Hud.show(HudKind.next, 0, "");
             }
         } else if x >= 560px && x < 712px && y >= 24px && y < 78px {
             yt-btn.pulse();

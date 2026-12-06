@@ -1,0 +1,155 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+import { Device } from "../device.slint";
+
+// Big transient confirmation (station research, "take" #1): one huge glyph
+// or number over a dimmed frame that fades out by itself. Readable from
+// 1-1.5 m, unlike a toast. Call `Hud.show(...)` from any screen, or from
+// Rust (src/app.rs, local intents).
+export enum HudKind {
+    none,
+    play,
+    pause,
+    like,
+    next,
+    previous,
+    volume,      // value = 0..1, shown as "60%"
+    brightness,  // value = 0..1
+    quiet-on,
+    quiet-off,
+    mic-on,
+    mic-off,
+    timer,       // text = "5:00"
+    alarm,       // text = "07:00"
+    wifi-on,
+    wifi-off,
+    done,        // a plain tick
+}
+
+export global Hud {
+    out property <HudKind> kind: HudKind.none;
+    out property <float> value: 0;
+    out property <string> text: "";
+    // Bumped by every show(); the layer restarts its fade on change.
+    out property <int> serial: 0;
+
+    public function show(k: HudKind, v: float, t: string) {
+        self.kind = k;
+        self.value = v;
+        self.text = t;
+        self.serial += 1;
+    }
+}
+
+component Glyph inherits Path {
+    in property <HudKind> kind;
+    viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+    fill: transparent;
+    stroke: #ffffff;
+    stroke-width: 1.6px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    // Lucide 24 px paths.
+    commands: root.kind == HudKind.play ? "M7 4l13 8-13 8z"
+        : root.kind == HudKind.pause ? "M8 4h2v16H8z M14 4h2v16h-2z"
+        : root.kind == HudKind.like ? "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+        : root.kind == HudKind.next ? "M5 4l10 8-10 8z M19 5v14"
+        : root.kind == HudKind.previous ? "M19 20L9 12l10-8z M5 19V5"
+        : root.kind == HudKind.quiet-on ? "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"
+        : root.kind == HudKind.quiet-off ? "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41"
+        : root.kind == HudKind.mic-on ? "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3"
+        : root.kind == HudKind.mic-off ? "M2 2l20 20 M18.89 13.23A7.12 7.12 0 0 0 19 12v-2 M5 10v2a7 7 0 0 0 12 5 M15 9.34V5a3 3 0 0 0-5.68-1.33 M9 9v3a3 3 0 0 0 5.12 2.12 M12 19v3"
+        : root.kind == HudKind.wifi-on ? "M5 12.55a11 11 0 0 1 14.08 0 M1.42 9a16 16 0 0 1 21.16 0 M8.53 16.11a6 6 0 0 1 6.95 0 M12 20h.01"
+        : root.kind == HudKind.wifi-off ? "M2 2l20 20 M8.5 16.5a5 5 0 0 1 7 0 M2 8.82a15 15 0 0 1 4.17-2.65 M10.66 5c4.01-.36 8.14.9 11.34 3.76 M16.85 11.25a10 10 0 0 1 2.22 1.68 M5 13a10 10 0 0 1 5.24-2.76 M12 20h.01"
+        : root.kind == HudKind.alarm ? "M12 21a8 8 0 1 0 0-16a8 8 0 1 0 0 16z M12 9v4l2 2 M5 3L2 6 M22 6l-3-3"
+        : root.kind == HudKind.timer ? "M10 2h4 M12 14l3-3 M12 6a8 8 0 1 0 0 16a8 8 0 1 0 0-16z"
+        : root.kind == HudKind.brightness ? "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41"
+        : root.kind == HudKind.volume ? "M11 5L6 9H2v6h4l5 4V5z M15.54 8.46a5 5 0 0 1 0 7.07 M19.07 4.93a10 10 0 0 1 0 14.14"
+        : "M20 6L9 17l-5-5";
+}
+
+// The overlay. Mount once, above every page and screen; it takes no input.
+export component HudLayer inherits Rectangle {
+    width: Theme.design-w;
+    height: Theme.design-h;
+
+    property <bool> up: false;
+    property <bool> numeric: Hud.kind == HudKind.volume || Hud.kind == HudKind.brightness;
+    property <bool> has-text: Hud.text != "" || root.numeric;
+    // At night the whole confirmation is dim: never a bright pop-up.
+    property <float> peak: Device.night ? 0.45 : 1.0;
+
+    changed serial => {
+        root.up = true;
+        hide.running = false;
+        hide.running = true;
+    }
+    property <int> serial: Hud.serial;
+
+    hide := Timer {
+        interval: 1100ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.up = false;
+        }
+    }
+
+    opacity: root.up ? root.peak : 0;
+    visible: self.opacity > 0.01;
+    animate opacity {
+        duration: root.up ? Motion.snappy : Motion.deliberate;
+        easing: Motion.ease-standard;
+    }
+
+    // The dimmed frame.
+    Rectangle {
+        background: #000000;
+        opacity: 0.45;
+    }
+
+    disc := Rectangle {
+        property <length> d: 200px;
+        width: self.d;
+        height: self.d;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: self.d / 2;
+        background: #16161acc;
+        border-width: 1px;
+        border-color: #ffffff22;
+
+        Glyph {
+            kind: Hud.kind;
+            width: root.has-text ? 64px : 104px;
+            height: self.width;
+            x: (parent.width - self.width) / 2;
+            y: root.has-text ? 34px : (parent.height - self.height) / 2;
+        }
+        if root.has-text: Text {
+            y: 108px;
+            width: parent.width;
+            horizontal-alignment: center;
+            text: root.numeric ? Math.round(Hud.value * 100) + "%" : Hud.text;
+            font-family: "Inter";
+            font-size: 46px;
+            font-weight: 300;
+            color: #ffffff;
+        }
+        // Thin level arc stand-in: a bar under the number for volume/brightness.
+        if root.numeric: Rectangle {
+            x: 50px;
+            y: 168px;
+            width: 100px;
+            height: 4px;
+            border-radius: 2px;
+            background: #ffffff26;
+            Rectangle {
+                x: 0;
+                width: parent.width * clamp(Hud.value, 0, 1);
+                border-radius: 2px;
+                background: #ffffff;
+            }
+        }
+    }
+}

@@ -33,6 +33,9 @@ export global HomeData {
     in property <string> day-when: @tr("home" => "Standup");
     in property <string> shop-next: @tr("home" => "Milk");
     in property <string> shop-left: @tr("home" => "3 of 8 left");
+    in property <string> timer-label: @tr("home" => "Pasta");
+    // "07:00" while an alarm is on; "" = no alarm.
+    in property <string> next-alarm: "";
 }
 
 // Screen 1, Home: screens/dark-01-home.webp, plus the launcher the owner
@@ -238,7 +241,7 @@ export component HomeScreen inherits Rectangle {
                 width: 100%;
                 height: 100%;
                 plate: root.plate;
-                label: @tr("home" => "Pasta");
+                label: HomeData.timer-label;
                 remaining: HomeData.timer-remaining;
                 progress: HomeData.timer-progress;
             }
@@ -273,6 +276,12 @@ export component HomeScreen inherits Rectangle {
                 next: HomeData.shop-next;
                 left: HomeData.shop-left;
             }
+        }
+        if HomeData.next-alarm != "" && !Launcher.editing: Text {
+            x: 0px; y: 456px; width: Theme.content-w;
+            text: @tr("home" => "Alarm") + "  " + HomeData.next-alarm;
+            horizontal-alignment: center;
+            font-family: "Inter"; font-size: 15px; color: Theme.fg-muted;
         }
 
     }

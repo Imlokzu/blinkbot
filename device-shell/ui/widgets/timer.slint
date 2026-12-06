@@ -2,23 +2,41 @@ import { Theme } from "../theme.slint";
 import { GlassPanel } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
 
-// Home widget: the running kitchen timer. Laid out from the card's own
-// width (144 px small, 288 px wide), not a fixed 156 px panel.
+// Home widget adapts to the launcher width and shows an empty state when
+// no timer remains, rather than a stale zero countdown.
 export component TimerWidget inherits GlassPanel {
     in property <string> label;       // "Pasta"
-    in property <string> remaining;   // "12:40"
+    in property <string> remaining;   // "12:40"; "" = nothing to count down
     in property <float> progress;     // 0..1
     width: 156px;
     height: 114px;
-    Icon { x: 18px; y: 18px; kind: IconKind.timer; }
-    Text {
+
+    property <bool> empty: root.remaining == "";
+
+    Icon { x: 18px; y: 18px; kind: IconKind.timer; color: root.empty ? Theme.fg-muted : Theme.fg; }
+    if root.empty: Text {
+        x: 16px; y: 46px;
+        width: 124px;
+        text: @tr("home" => "No timers");
+        font-family: "Inter"; font-size: 15px; font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+    if root.empty: Text {
+        x: 16px; y: 68px;
+        width: 124px;
+        text: "+ " + @tr("timers" => "New");
+        font-family: "Inter"; font-size: 17px; font-weight: 500;
+        color: Theme.fg;
+    }
+    if !root.empty: Text {
         x: 16px; y: 48px;
         text: root.remaining;
         font-family: "Inter"; font-size: 30px; font-weight: 400;
         letter-spacing: -0.8px;
         color: Theme.fg;
     }
-    Text {
+    if !root.empty: Text {
         x: 62px; y: 21px; width: root.width - 62px - 16px;
         text: root.label;
         overflow: elide;
@@ -26,7 +44,7 @@ export component TimerWidget inherits GlassPanel {
         font-family: "Inter"; font-size: 15px; font-weight: 500;
         color: Theme.fg-muted;
     }
-    Rectangle {
+    if !root.empty: Rectangle {
         x: 18px; y: 92px; width: root.width - 36px; height: 3px;
         border-radius: 2px;
         background: Theme.fg-faint;

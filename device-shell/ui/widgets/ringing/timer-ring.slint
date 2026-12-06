@@ -1,0 +1,177 @@
+import { Theme } from "../../theme.slint";
+import { Motion } from "../../motion.slint";
+import { Device } from "../../device.slint";
+import { Icon, IconKind } from "../../icon.slint";
+
+// Full-screen "timer done" overlay. Mounted by ui/app-window.slint while
+// Device.timer-ringing; modal, owns its own touch input.
+export component TimerRing inherits Rectangle {
+    width: Theme.design-w;
+    height: Theme.design-h;
+    background: Theme.dark ? #0b0b0d : #f2f2f0;
+
+    // Swallow background touches so nothing underneath fires accidentally.
+    TouchArea {
+        width: 100%;
+        height: 100%;
+    }
+
+    // Top badge pill (300, 32, 200x44, r=22).
+    Rectangle {
+        x: 300px;
+        y: 32px;
+        width: 200px;
+        height: 44px;
+        border-radius: 22px;
+        background: Theme.dark ? #ffffff18 : #ffffffcc;
+        border-width: 1px;
+        border-color: Theme.glass-rim;
+
+        Icon {
+            x: 20px;
+            y: 10px;
+            kind: IconKind.timer;
+            color: Theme.fg;
+            weight: 1.8px;
+        }
+
+        Text {
+            x: 52px;
+            y: 12px;
+            width: 136px;
+            text: @tr("timers" => "Timer done");
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 500;
+            color: Theme.fg;
+            overflow: elide;
+        }
+    }
+
+    // Huge 00:00 readout at 1-1.5 m distance.
+    Text {
+        x: 0;
+        y: 118px;
+        width: Theme.design-w;
+        text: "00:00";
+        horizontal-alignment: center;
+        font-family: "Inter";
+        font-size: 148px;
+        font-weight: 300;
+        letter-spacing: -6px;
+        color: Theme.fg;
+    }
+
+    // Ringing timer label(s).
+    Text {
+        x: 40px;
+        y: 294px;
+        width: 720px;
+        text: Device.ringing-label;
+        horizontal-alignment: center;
+        font-family: "Inter";
+        font-size: 26px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+
+    // Stop button (120, 360, 260x84, r=42) — primary solid action.
+    stop-btn := Rectangle {
+        x: 120px;
+        y: 360px;
+        width: 260px;
+        height: 84px;
+        border-radius: 42px;
+        background: Theme.solid;
+        transform-scale: stop-touch.pressed && !Motion.reduced-motion ? 0.96 : 1.0;
+
+        animate transform-scale {
+            duration: Motion.micro;
+            easing: Motion.ease-snappy;
+        }
+
+        Path {
+            x: 68px;
+            y: 30px;
+            width: 24px;
+            height: 24px;
+            viewbox-x: 0;
+            viewbox-y: 0;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            fill: transparent;
+            stroke: Theme.on-solid;
+            stroke-width: 2.2px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            commands: "M6 6h12v12H6z";
+        }
+
+        Text {
+            x: 102px;
+            y: 28px;
+            width: 120px;
+            text: @tr("timers" => "Stop");
+            font-family: "Inter";
+            font-size: 22px;
+            font-weight: 600;
+            color: Theme.on-solid;
+        }
+
+        stop-touch := TouchArea {
+            width: 100%;
+            height: 100%;
+            clicked => {
+                Device.timer-silence();
+            }
+        }
+    }
+
+    // +1 min button (420, 360, 260x84, r=42).
+    plus-btn := Rectangle {
+        x: 420px;
+        y: 360px;
+        width: 260px;
+        height: 84px;
+        border-radius: 42px;
+        background: Theme.dark ? #ffffff1a : #ffffffd9;
+        border-width: 1px;
+        border-color: Theme.glass-rim;
+        transform-scale: plus-touch.pressed && !Motion.reduced-motion ? 0.96 : 1.0;
+
+        animate transform-scale {
+            duration: Motion.micro;
+            easing: Motion.ease-snappy;
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            border-radius: 42px;
+            background: Theme.fg;
+            opacity: plus-touch.pressed ? 0.14 : 0.0;
+        }
+
+        Text {
+            x: 20px;
+            y: 28px;
+            width: 220px;
+            text: @tr("timers" => "+1 min");
+            horizontal-alignment: center;
+            font-family: "Inter";
+            font-size: 22px;
+            font-weight: 500;
+            color: Theme.fg;
+        }
+
+        plus-touch := TouchArea {
+            width: 100%;
+            height: 100%;
+            clicked => {
+                // -1 extends every currently ringing timer by 60 seconds.
+                Device.timer-extend(-1, 60);
+            }
+        }
+    }
+}

@@ -1,115 +1,197 @@
 import { Theme } from "../theme.slint";
-import { ClockGlyphs } from "../clock-glyphs.slint";
 import { Motion } from "../motion.slint";
 import { Shell } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { HomeData } from "home.slint";
-
-// Liquid-metal clock scaled to 176 px, always chrome for Night clock.
-component NightMetalClock inherits Rectangle {
-    in property <string> h0: "0";
-    in property <string> h1: "2";
-    in property <string> m0: "4";
-    in property <string> m1: "7";
-    in property <float> size: 176;
-    in property <length> tracking: -7px;
-
-    property <float> s: root.size / 168.0;
-    property <length> lh: ClockGlyphs.line-height * s;
-    property <length> pad: ClockGlyphs.pad * s;
-    property <length> x0: 4px * s;
-    property <length> x1: x0 + ClockGlyphs.advance(h0) * s + root.tracking;
-    property <length> x2: x1 + ClockGlyphs.advance(h1) * s + root.tracking;
-    property <length> x3: x2 + ClockGlyphs.advance(":") * s + root.tracking;
-    property <length> x4: x3 + ClockGlyphs.advance(m0) * s + root.tracking;
-    out property <length> ink-w: x4 + ClockGlyphs.advance(m1) * s - x0;
-
-    height: lh;
-    width: floor(ink-w / 1px) * 1px + 8px * s;
-
-    for g in [{ c: h0, x: x0 }, { c: h1, x: x1 }, { c: ":", x: x2 }, { c: m0, x: x3 }, { c: m1, x: x4 }]: Image {
-        x: g.x - pad;
-        y: 0px;
-        height: lh;
-        width: (self.source.width / 2 * 1px) * s;
-        source: ClockGlyphs.dark(g.c);
-        image-fit: fill;
-    }
-}
+import { Device } from "../device.slint";
 
 // Screen 8, Night clock: design/device-ui/screens/dark-08-night-clock.webp.
-// Pure black in both dark and light modes; zero motion except minute swap
-// (MOTION.md §1 & §4).
+// Pure black in both modes and zero motion except the one minute tick
+// (MOTION.md §1 & §4). Ultra-dim on purpose: nothing on this screen is
+// brighter than 36% white, so a glance from bed never lights the room
+// (station-reviews #6, #7).
+//
+// Flat Inter Light digits instead of the chrome glyphs: on the real panel
+// their reflections broke up «8», «5» and «4» at 1 m (usertest-live-a 3.1
+// #2). The liquid-metal clock keeps its place on Home, which is bright.
 export component NightClockScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
-    background: #000000;
+    // The first tap only shows the dim hint below; a second one within 5 s
+    // leaves the screen. One accidental 3 AM brush must never flash the
+    // bright Home page (usertest-live-a 3.3 #3).
+    property <bool> hint: false;
 
-    NightMetalClock {
-        x: (Theme.design-w - self.width) / 2;
-        y: 120px;
-        h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
-        size: 176;
-        tracking: -7px;
-        opacity: 0.36;
+    hint-timer := Timer {
+        interval: 3s;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.hint = false;
+        }
     }
 
+    background: #000000;
+
+    // 02:47 at 208 px, 36% white: readable sitting up at 50-80 cm. A
+    // Sunrise alarm lifts it towards 80% over the last 20 minutes
+    // (station-reviews #6), never into a bright flash.
     Text {
-        x: 0; y: 330px;
+        x: 0px;
+        y: 96px;
+        width: Theme.design-w;
+        height: 250px;
+        text: HomeData.h0 + HomeData.h1 + ":" + HomeData.m0 + HomeData.m1;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-family: "Inter";
+        font-size: 208px;
+        font-weight: 300;
+        letter-spacing: -8px;
+        color: #ffffff;
+        opacity: 0.36 + 0.44 * clamp(Device.sunrise, 0, 1);
+    }
+
+    // The date line, or — for 3 s after the first wake tap — "tap again to
+    // leave" in exactly its place, same 17 px style. The hint must never sit
+    // under the eyes: there it reads as a caption for the face.
+    if root.hint: Text {
+        x: 0px;
+        y: 331px;
+        width: Theme.design-w;
+        text: @tr("night-clock" => "Tap again to leave");
+        horizontal-alignment: center;
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 500;
+        color: #ffffff;
+        opacity: 0.36;
+
+        animate opacity {
+            duration: Motion.snappy;
+            easing: Motion.ease-standard;
+        }
+    }
+    if !root.hint: Text {
+        x: 0px;
+        y: 330px;
         width: Theme.design-w;
         text: HomeData.date-line;
         horizontal-alignment: center;
-        font-family: "Inter"; font-size: 18px; font-weight: 500;
-        color: #ffffff38;
+        font-family: "Inter";
+        font-size: 19px;
+        font-weight: 500;
+        color: #ffffff42;
     }
 
-    Path {
-        x: 352px; y: 372px;
-        width: 24px; height: 24px;
-        viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+    // The next alarm from the real alarm store (nothing when it is off).
+    if Device.next-alarm != "": Path {
+        x: 350px;
+        y: 370px;
+        width: 26px;
+        height: 26px;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
         fill: transparent;
-        stroke: #ffffff40;
+        stroke: #ffffff4a;
         stroke-width: 1.6px;
         stroke-line-cap: round;
         stroke-line-join: round;
         commands: "M12 21a8 8 0 1 0 0-16a8 8 0 1 0 0 16z M12 9v4l2 2 M5 3L2 6 M22 6l-3-3";
     }
-    Text {
-        x: 384px; y: 374px;
-        text: "07:00";
-        font-family: "Inter"; font-size: 17px; font-weight: 500;
-        color: #ffffff40;
+    if Device.next-alarm != "": Text {
+        x: 386px;
+        y: 367px;
+        width: 160px;
+        text: Device.next-alarm;
+        font-family: "Inter";
+        font-size: 23px;
+        font-weight: 500;
+        color: #ffffff4a;
+    }
+
+    // The running timer that ends first (Device.soonest), if any: one
+    // countdown in the bedroom, no second screen to look at. The loop
+    // renders a row per timer and only the soonest one shows.
+    for t[i] in Device.timers: Path {
+        visible: i == Device.soonest;
+        x: 352px;
+        y: 402px;
+        width: 22px;
+        height: 22px;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: transparent;
+        stroke: #ffffff40;
+        stroke-width: 1.6px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        commands: "M10 2h4 M12 14l3-3 M12 6a8 8 0 1 0 0 16a8 8 0 1 0 0-16z";
+    }
+    for t[i] in Device.timers: Text {
+        visible: i == Device.soonest;
+        x: 386px;
+        y: 400px;
+        width: 160px;
+        text: t.left;
+        font-family: "Inter";
+        font-size: 20px;
+        font-weight: 500;
+        color: #ffffff3d;
     }
 
     // Closed sleeping eye dashes (MOTION.md: blinks stop).
     Rectangle {
-        x: 375px; y: 440px;
-        width: 18px; height: 4px;
+        x: 375px;
+        y: 440px;
+        width: 18px;
+        height: 4px;
         border-radius: 2px;
-        background: #ffffff33;
+        background: #ffffff26;
     }
     Rectangle {
-        x: 407px; y: 440px;
-        width: 18px; height: 4px;
+        x: 407px;
+        y: 440px;
+        width: 18px;
+        height: 4px;
         border-radius: 2px;
-        background: #ffffff33;
+        background: #ffffff26;
     }
 
     // Arrives as an 800 ms slow fade out of black (MOTION §4 Night clock):
     // a black veil over everything, so nothing else ever animates here.
     Rectangle {
         background: #000000;
-        opacity: Shell.on-screen(Route.night-clock) ? 0 : 1;
+        opacity: Shell.on-screen(Route.night_clock) ? 0 : 1;
         visible: self.opacity > 0.01;
         animate opacity {
-            duration: Shell.on-screen(Route.night-clock) ? (Motion.reduced-motion ? 120ms : 800ms) : 0ms;
+            duration: Shell.on-screen(Route.night_clock) ? (Motion.reduced-motion ? 120ms : 800ms) : 0ms;
             easing: Motion.ease-drift;
         }
     }
 
+    // Content drag from the window's gesture layer (src/nav.rs): phase 0
+    // start, 1 move, 2 end, 3 cancel; (x0, y0) is where the finger went
+    // down, (x, y) where it is now, both in page coordinates.
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+    }
+
     public function tapped(x: length, y: length) {
-        // Any tap wakes the night clock back to the previous screen.
+        // One tap asks, the next one leaves: a single 3 AM brush is not a
+        // command (usertest-live-a 3.3 #3).
+        if !root.hint {
+            root.hint = true;
+            hint-timer.running = false;
+            hint-timer.running = true;
+            return;
+        }
+        hint-timer.running = false;
+        root.hint = false;
         root.back();
     }
 }

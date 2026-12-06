@@ -1,0 +1,80 @@
+// Device state that outlives any one screen: timers, alarms, night mode,
+// brightness. Rust owns it (src/device.rs, wired in src/app.rs); screens read
+// the `in` properties and ask for changes through the callbacks. A screen
+// never edits a timer or an alarm itself, so the Home widget, the Timers
+// screen, the ringing overlay and a voice command all see the same thing.
+//
+// Volume, mic, Quiet and Wi-Fi stay in SettingsState (one source of truth for
+// each, written from Slint and from src/app.rs alike).
+
+export struct TimerItem {
+    id: int,
+    label: string,       // "Pasta", or "" for an unnamed timer
+    left: string,        // "12:40", "1:02:03"; "0:00" while ringing
+    left-secs: int,
+    total-secs: int,
+    progress: float,     // 0 = just started .. 1 = done (share elapsed)
+    running: bool,       // false = paused (or ringing)
+    ringing: bool,       // reached 0:00 and not silenced yet
+}
+
+export struct AlarmItem {
+    id: int,
+    hour: int,
+    minute: int,
+    time: string,        // "07:00"
+    on: bool,
+    sunrise: bool,       // brighten the screen over 20 min before ringing
+    when: string,        // plain confirmation: "Tomorrow 07:00", "Today 21:30", "Off"
+    days: string,        // repeat rule on the list row: "Every day"
+}
+
+export global Device {
+    // ---- Timers (several at once, creation order) ----
+    in property <[TimerItem]> timers;
+    // Index into `timers` of the running timer that ends first; -1 = none.
+    in property <int> soonest: -1;
+    // A timer reached 0:00: the ringing overlay is up.
+    in property <bool> timer-ringing: false;
+    in property <string> ringing-label: "";   // label of the ringing timer(s)
+
+    // ---- Alarms ----
+    in property <[AlarmItem]> alarms;
+    in property <string> next-alarm: "";      // "07:00", "" = no alarm on
+    in property <string> next-alarm-when: ""; // "Tomorrow 07:00"
+    in property <bool> alarm-ringing: false;
+    in property <string> ringing-time: "07:00";
+    in property <string> snooze-until: "";    // "07:10" while snoozed, else ""
+    // 0..1 while a Sunrise alarm brightens the screen before it rings.
+    in property <float> sunrise: 0;
+
+    // ---- Night ----
+    // True inside the quiet-hours window (22:00-07:00): screens keep
+    // everything dim, nothing bright may pop up.
+    in property <bool> night: false;
+    // Setting: switch the screen off on the night clock in the dark (wake on tap).
+    in-out property <bool> night-screen-off: false;
+    // The screen is off right now (black, first tap only wakes it).
+    in property <bool> screen-off: false;
+
+    // ---- Display ----
+    // 0.05..1, the one brightness value (Controls, Settings, night dimming).
+    in-out property <float> brightness: 0.8;
+
+    // ---- Requests from screens ----
+    callback timer-add(int /* seconds */, string /* label */);
+    callback timer-toggle(int /* id */);             // pause / resume
+    callback timer-stop(int /* id */);               // remove it
+    callback timer-extend(int /* id */, int /* seconds */); // +1 min etc.
+    callback timer-silence();                        // stop every ringing timer
+    // id -1 creates a new alarm; otherwise moves an existing one.
+    callback alarm-set(int /* id */, int /* hour */, int /* minute */);
+    callback alarm-toggle(int /* id */);
+    callback alarm-sunrise(int /* id */);
+    callback alarm-delete(int /* id */);
+    callback alarm-snooze();                         // +10 min
+    callback alarm-stop();
+    callback wake();                                 // tap on a switched-off screen
+    callback brightness-changed(float);              // after a slider drag
+    callback volume-changed(float);                  // after a slider drag (SettingsState.volume)
+}

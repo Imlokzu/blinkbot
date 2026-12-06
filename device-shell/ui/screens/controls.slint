@@ -6,6 +6,8 @@ import { GlassPanel, FrostPlate } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
 import { HomeData } from "home.slint";
 import { SettingsState } from "../widgets/settings/state.slint";
+import { Device } from "../device.slint";
+import { Hud, HudKind } from "../widgets/hud.slint";
 
 // Local Lucide stroke icons not present in ui/icon.slint.
 component LocalIcon inherits Path {
@@ -194,15 +196,21 @@ export component ControlsScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
-    // Wi-Fi and Do not disturb are shared with Settings and the rail.
+    // Sample interactive state.
+    // Wi-Fi, volume, the microphones and Do not disturb are shared with
+    // Settings, the rail and the status bar; brightness is the one
+    // Device.brightness the whole shell (night dimming, software backlight)
+    // already uses.
     property <bool> wifi-on <=> SettingsState.wifi-on;
-    property <bool> mute-on: false;
+    property <bool> mute-on: !SettingsState.mic-on;
     property <bool> night-on: true;
     property <bool> dnd-on <=> SettingsState.dnd-on;
-    property <float> brightness: 0.70;
-    property <float> volume: 0.45;
+    property <float> brightness <=> Device.brightness;
+    property <float> volume <=> SettingsState.volume;
     property <int> flash-tile: -1;
     property <bool> entered: Shell.on-screen(Route.controls);
+    // 0 none, 1 brightness slider, 2 volume slider.
+    property <int> drag-slider: 0;
 
     flash-timer := Timer {
         interval: Motion.micro;
@@ -318,23 +326,66 @@ export component ControlsScreen inherits Rectangle {
         x >= rx && x < rx + rw && y >= ry && y < ry + rh
     }
 
+    // Content drag from the window's gesture layer (src/nav.rs): phase 0
+    // start, 1 move, 2 end, 3 cancel; (x0, y0) is where the finger went
+    // down, (x, y) where it is now, both in page coordinates.
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if phase == 0 {
+            if hit(x0, y0, slider-bright.x, slider-bright.y, slider-bright.width, slider-bright.height) {
+                root.drag-slider = 1;
+            } else if hit(x0, y0, slider-vol.x, slider-vol.y, slider-vol.width, slider-vol.height) {
+                root.drag-slider = 2;
+            } else {
+                root.drag-slider = 0;
+            }
+            return;
+        }
+        if root.drag-slider == 1 {
+            root.brightness = clamp((slider-bright.y + slider-bright.height - y) / slider-bright.height, 0.05, 1.0);
+        } else if root.drag-slider == 2 {
+            root.volume = clamp((slider-vol.y + slider-vol.height - y) / slider-vol.height, 0.0, 1.0);
+        }
+        if phase == 1 {
+            if root.drag-slider == 1 {
+                Hud.show(HudKind.brightness, root.brightness, "");
+            } else if root.drag-slider == 2 {
+                Hud.show(HudKind.volume, root.volume, "");
+            }
+        } else if phase == 2 {
+            if root.drag-slider == 1 {
+                Device.brightness-changed(root.brightness);
+            } else if root.drag-slider == 2 {
+                Device.volume-changed(root.volume);
+            }
+            root.drag-slider = 0;
+        } else {
+            root.drag-slider = 0;
+        }
+    }
+
     public function tapped(x: length, y: length) {
         if hit(x, y, tile-wifi.x, tile-wifi.y, tile-wifi.width, tile-wifi.height) {
             root.wifi-on = !root.wifi-on;
             root.flash-tile = 0;
+            Hud.show(root.wifi-on ? HudKind.wifi-on : HudKind.wifi-off, 0, "");
         } else if hit(x, y, tile-mute.x, tile-mute.y, tile-mute.width, tile-mute.height) {
-            root.mute-on = !root.mute-on;
+            SettingsState.mic-on = !SettingsState.mic-on;
             root.flash-tile = 1;
+            Hud.show(SettingsState.mic-on ? HudKind.mic-on : HudKind.mic-off, 0, "");
         } else if hit(x, y, tile-night.x, tile-night.y, tile-night.width, tile-night.height) {
             root.night-on = !root.night-on;
             root.flash-tile = 2;
+            Hud.show(root.night-on ? HudKind.quiet-on : HudKind.quiet-off, 0, "");
         } else if hit(x, y, tile-dnd.x, tile-dnd.y, tile-dnd.width, tile-dnd.height) {
             root.dnd-on = !root.dnd-on;
             root.flash-tile = 3;
+            Hud.show(root.dnd-on ? HudKind.quiet-on : HudKind.quiet-off, 0, "");
         } else if hit(x, y, slider-bright.x, slider-bright.y, slider-bright.width, slider-bright.height) {
             root.brightness = clamp((slider-bright.y + slider-bright.height - y) / slider-bright.height, 0.05, 1.0);
+            Hud.show(HudKind.brightness, root.brightness, "");
         } else if hit(x, y, slider-vol.x, slider-vol.y, slider-vol.width, slider-vol.height) {
-            root.volume = clamp((slider-vol.y + slider-vol.height - y) / slider-vol.height, 0.05, 1.0);
+            root.volume = clamp((slider-vol.y + slider-vol.height - y) / slider-vol.height, 0.0, 1.0);
+            Hud.show(HudKind.volume, root.volume, "");
         }
     }
 }

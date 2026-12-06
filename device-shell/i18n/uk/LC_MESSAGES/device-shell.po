@@ -5,7 +5,8 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: uk\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 # --- home ---
 msgctxt "home"
@@ -55,7 +56,6 @@ msgctxt "alarm"
 msgid "Snooze 10 min"
 msgstr "Ще 10 хвилин"
 
-
 # --- album ---
 msgctxt "album"
 msgid "Nils Frahm · 2013 · 9 tracks"
@@ -65,11 +65,14 @@ msgctxt "album"
 msgid "Play"
 msgstr "Слухати"
 
-
 # --- app-detail ---
 msgctxt "app-detail"
-msgid "A list managed by the bot. Say \"add milk\" and it's already there. Check off items with your finger, synced with your phone."
-msgstr "Список, який веде бот. Скажи «додай молоко» — і воно вже там. Відмічай куплене пальцем, список синхронізується з телефоном."
+msgid ""
+"A list managed by the bot. Say \"add milk\" and it's already there. Check "
+"off items with your finger, synced with your phone."
+msgstr ""
+"Список, який веде бот. Скажи «додай молоко» — і воно вже там. Відмічай "
+"куплене пальцем, список синхронізується з телефоном."
 
 msgctxt "app-detail"
 msgid "Blink · Utilities · 120 KB"
@@ -118,7 +121,6 @@ msgstr "ЩО БАЧИТЬ ЗАСТОСУНОК"
 msgctxt "app-detail"
 msgid "Yes, when you ask"
 msgstr "Так, коли ти попросиш"
-
 
 # --- apps ---
 msgctxt "apps"
@@ -181,7 +183,6 @@ msgctxt "apps"
 msgid "Weather"
 msgstr "Погода"
 
-
 # --- controls ---
 msgctxt "controls"
 msgid "Controls"
@@ -218,7 +219,6 @@ msgstr "Wi-Fi"
 msgctxt "controls"
 msgid "from 22:00"
 msgstr "з 22:00"
-
 
 # --- converter ---
 msgctxt "converter"
@@ -277,7 +277,6 @@ msgctxt "converter"
 msgid "ounces"
 msgstr "унції"
 
-
 # --- day ---
 msgctxt "day"
 msgid "+4° cloudy"
@@ -330,7 +329,6 @@ msgstr "Тренування"
 msgctxt "day"
 msgid "in 20 min"
 msgstr "за 20 хв"
-
 
 # --- face ---
 msgctxt "face"
@@ -425,7 +423,6 @@ msgctxt "face"
 msgid "z"
 msgstr "z"
 
-
 # --- lyrics ---
 msgctxt "lyrics"
 msgid "Lights run past the window,"
@@ -463,7 +460,6 @@ msgctxt "lyrics"
 msgid "where no one asks who we are."
 msgstr "де ніхто не спитає, хто ми."
 
-
 # --- message ---
 msgctxt "message"
 msgid "Are you coming to lunch at 13:00?"
@@ -492,7 +488,6 @@ msgstr "Відповісти"
 msgctxt "message"
 msgid "· Telegram · now"
 msgstr "· Telegram · зараз"
-
 
 # --- music ---
 msgctxt "music"
@@ -551,7 +546,6 @@ msgctxt "music"
 msgid "YT Music"
 msgstr "YT Music"
 
-
 # --- music-search ---
 msgctxt "music-search"
 msgid "Albums"
@@ -593,18 +587,15 @@ msgctxt "music-search"
 msgid "nils frahm"
 msgstr "нільс фрам"
 
-
 # --- night-clock ---
 msgctxt "night-clock"
 msgid "Friday, 5 December"
 msgstr "Пʼятниця, 5 грудня"
 
-
 # --- now-playing ---
 msgctxt "now-playing"
 msgid "NOW PLAYING"
 msgstr "ЗАРАЗ ГРАЄ"
-
 
 # --- offline ---
 msgctxt "offline"
@@ -639,7 +630,6 @@ msgctxt "offline"
 msgid "Wi-Fi settings"
 msgstr "Налаштувати Wi-Fi"
 
-
 # --- queue ---
 msgctxt "queue"
 msgid "Daily Mix"
@@ -673,7 +663,6 @@ msgctxt "queue"
 msgid "Untitled"
 msgstr "Без назви"
 
-
 # --- settings ---
 msgctxt "settings"
 msgid "About"
@@ -706,7 +695,6 @@ msgstr "Голос"
 msgctxt "settings"
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
-
 
 # --- settings-about ---
 msgctxt "settings-about"
@@ -757,7 +745,6 @@ msgctxt "settings-about"
 msgid "Version 0.4.9"
 msgstr "Версія 0.4.9"
 
-
 # --- settings-accounts ---
 msgctxt "settings-accounts"
 msgid "Calendar"
@@ -802,7 +789,6 @@ msgstr "Підписки, лайки, плейлисти"
 msgctxt "settings-accounts"
 msgid "Your mixes and library"
 msgstr "Твої мікси й бібліотека"
-
 
 # --- settings-display ---
 msgctxt "settings-display"
@@ -864,7 +850,6 @@ msgstr "Нічний годинник"
 msgctxt "settings-display"
 msgid "THEME"
 msgstr "ТЕМА"
-
 
 # --- settings-privacy ---
 msgctxt "settings-privacy"
@@ -939,7 +924,6 @@ msgctxt "settings-privacy"
 msgid "What I remember"
 msgstr "Що я пам'ятаю"
 
-
 # --- settings-sound ---
 msgctxt "settings-sound"
 msgid "23:00 to 07:00 — alarm only"
@@ -984,7 +968,6 @@ msgstr "USB-C ЦАП"
 msgctxt "settings-sound"
 msgid "Volume"
 msgstr "Гучність"
-
 
 # --- settings-video ---
 msgctxt "settings-video"
@@ -1034,7 +1017,6 @@ msgstr "Що пропускати"
 msgctxt "settings-video"
 msgid "YouTube doesn't see your device"
 msgstr "YouTube не бачить твій пристрій"
-
 
 # --- settings-voice ---
 msgctxt "settings-voice"
@@ -1113,7 +1095,6 @@ msgctxt "settings-voice"
 msgid "\"Hey, bot\""
 msgstr "«Гей, бот»"
 
-
 # --- settings-wifi ---
 msgctxt "settings-wifi"
 msgid "CONNECTED"
@@ -1179,7 +1160,6 @@ msgctxt "settings-wifi"
 msgid "or open blink.local"
 msgstr "або відкрий blink.local"
 
-
 # --- setup ---
 msgctxt "setup"
 msgid "Hi! I'm Blink."
@@ -1196,7 +1176,6 @@ msgstr "Крок {0} з 3"
 msgctxt "setup"
 msgid "or open blink.local"
 msgstr "або відкрий blink.local"
-
 
 # --- shopping-list ---
 msgctxt "shopping-list"
@@ -1258,7 +1237,6 @@ msgstr "«Додай помідори і два кілограми картоп�
 msgctxt "shopping-list"
 msgid "{0} of {1} bought"
 msgstr "{0} з {1} куплено"
-
 
 # --- store ---
 msgctxt "store"
@@ -1325,7 +1303,6 @@ msgctxt "store"
 msgid "Utilities"
 msgstr "Утиліти"
 
-
 # --- timers ---
 msgctxt "timers"
 msgid "+1 min"
@@ -1346,7 +1323,6 @@ msgstr "Таймери"
 msgctxt "timers"
 msgid "Washing machine"
 msgstr "Пральна машина"
-
 
 # --- video-channel ---
 msgctxt "video-channel"
@@ -1378,8 +1354,13 @@ msgid "How nuclear fusion works"
 msgstr "Як працює термоядерний синтез"
 
 msgctxt "video-channel"
-msgid "Independent science explainers on thermonuclear fusion, plasma physics, tokamaks, and stellarators. All featured episodes are published under Creative Commons."
-msgstr "Незалежні наукові пояснення про термоядерний синтез, фізику плазми, токамаки та стеларатори. Усі випуски опубліковані під ліцензією Creative Commons."
+msgid ""
+"Independent science explainers on thermonuclear fusion, plasma physics, "
+"tokamaks, and stellarators. All featured episodes are published under "
+"Creative Commons."
+msgstr ""
+"Незалежні наукові пояснення про термоядерний синтез, фізику плазми, токамаки "
+"та стеларатори. Усі випуски опубліковані під ліцензією Creative Commons."
 
 msgctxt "video-channel"
 msgid "Playlists"
@@ -1396,7 +1377,6 @@ msgstr "Підписано"
 msgctxt "video-channel"
 msgid "Videos"
 msgstr "Відео"
-
 
 # --- video-comments ---
 msgctxt "video-comments"
@@ -1446,7 +1426,6 @@ msgstr "Популярні"
 msgctxt "video-comments"
 msgid "Watched all parts back to back, waiting for part four."
 msgstr "Переглянув усі частини поспіль, чекаю четверту."
-
 
 # --- video-home ---
 msgctxt "video-home"
@@ -1517,7 +1496,6 @@ msgctxt "video-home"
 msgid "Y"
 msgstr "Я"
 
-
 # --- video-library ---
 msgctxt "video-library"
 msgid "12 videos"
@@ -1555,12 +1533,10 @@ msgctxt "video-library"
 msgid "Watch later"
 msgstr "Переглянути пізніше"
 
-
 # --- video-player ---
 msgctxt "video-player"
 msgid "Skipped 2 segments"
 msgstr "Пропущено 2 вставки"
-
 
 # --- video-search ---
 msgctxt "video-search"
@@ -1602,7 +1578,6 @@ msgstr "Відео"
 msgctxt "video-search"
 msgid "lviv walking tour"
 msgstr "прогулянка львовом"
-
 
 # --- video-settings ---
 msgctxt "video-settings"
@@ -1653,7 +1628,6 @@ msgctxt "video-settings"
 msgid "Video settings"
 msgstr "Налаштування відео"
 
-
 # --- video-shorts ---
 msgctxt "video-shorts"
 msgid "Comments"
@@ -1675,7 +1649,6 @@ msgctxt "video-shorts"
 msgid "Share"
 msgstr "Поділитися"
 
-
 # --- video-subs ---
 msgctxt "video-subs"
 msgid "19K"
@@ -1693,43 +1666,74 @@ msgctxt "video-subs"
 msgid "Subscriptions"
 msgstr "Підписки"
 
-
 # --- video-summary ---
 msgctxt "video-summary"
 msgid "Full series"
 msgstr "Увесь цикл"
 
 msgctxt "video-summary"
-msgid "Part four examines tritium breeding, neutron shielding, and the economics of future fusion plants."
-msgstr "Четверта частина розглядає виробництво тритію, нейтронний захист та економіку майбутніх електростанцій."
+msgid ""
+"Part four examines tritium breeding, neutron shielding, and the economics of "
+"future fusion plants."
+msgstr ""
+"Четверта частина розглядає виробництво тритію, нейтронний захист та "
+"економіку майбутніх електростанцій."
 
 msgctxt "video-summary"
-msgid "Part four walks through practical power-plant engineering: tritium breeding blankets, radiation-hard materials, and net electricity output."
-msgstr "Четверта частина про практику електростанцій: бланкети для тритію, радіаційностійкі матеріали та вихід чистої електроенергії."
+msgid ""
+"Part four walks through practical power-plant engineering: tritium breeding "
+"blankets, radiation-hard materials, and net electricity output."
+msgstr ""
+"Четверта частина про практику електростанцій: бланкети для тритію, "
+"радіаційностійкі матеріали та вихід чистої електроенергії."
 
 msgctxt "video-summary"
-msgid "Part one introduces nuclear fusion reactions and why beam-target fusors lose more energy than they gain."
-msgstr "Перша частина знайомить із реакціями синтезу й пояснює, чому фузори втрачають більше енергії, ніж дають."
+msgid ""
+"Part one introduces nuclear fusion reactions and why beam-target fusors lose "
+"more energy than they gain."
+msgstr ""
+"Перша частина знайомить із реакціями синтезу й пояснює, чому фузори "
+"втрачають більше енергії, ніж дають."
 
 msgctxt "video-summary"
-msgid "Part one of the fusion series covers basic thermonuclear reactions, why electrostatic fusors fall short, and what lattice confinement attempts."
-msgstr "Перша частина циклу про синтез — базові термоядерні реакції, обмеження електростатичних фузорів та спроби ґраткового утримання."
+msgid ""
+"Part one of the fusion series covers basic thermonuclear reactions, why "
+"electrostatic fusors fall short, and what lattice confinement attempts."
+msgstr ""
+"Перша частина циклу про синтез — базові термоядерні реакції, обмеження "
+"електростатичних фузорів та спроби ґраткового утримання."
 
 msgctxt "video-summary"
-msgid "Part three of the nuclear fusion series covers magnetic confinement: how a magnetic field holds hot plasma, and compares tokamaks with stellarators."
-msgstr "Третя частина циклу про термоядерний синтез — магнітний підхід. Як магнітне поле утримує гарячу плазму, і порівняння токамаків зі стелараторами."
+msgid ""
+"Part three of the nuclear fusion series covers magnetic confinement: how a "
+"magnetic field holds hot plasma, and compares tokamaks with stellarators."
+msgstr ""
+"Третя частина циклу про термоядерний синтез — магнітний підхід. Як магнітне "
+"поле утримує гарячу плазму, і порівняння токамаків зі стелараторами."
 
 msgctxt "video-summary"
-msgid "Part three shows how tokamaks and stellarators trap hot plasma inside magnetic cages."
-msgstr "Третя частина показує, як токамаки та стеларатори утримують гарячу плазму в магнітному полі."
+msgid ""
+"Part three shows how tokamaks and stellarators trap hot plasma inside "
+"magnetic cages."
+msgstr ""
+"Третя частина показує, як токамаки та стеларатори утримують гарячу плазму в "
+"магнітному полі."
 
 msgctxt "video-summary"
-msgid "Part two compares gravity confinement in stars with inertial fusion using high-power lasers."
-msgstr "Друга частина порівнює гравітаційне утримання в зорях з інерційним синтезом за допомогою потужних лазерів."
+msgid ""
+"Part two compares gravity confinement in stars with inertial fusion using "
+"high-power lasers."
+msgstr ""
+"Друга частина порівнює гравітаційне утримання в зорях з інерційним синтезом "
+"за допомогою потужних лазерів."
 
 msgctxt "video-summary"
-msgid "Part two explains plasma confinement: how stars use gravity, how weapons bypass it, and how laser inertial fusion compresses fuel pellets."
-msgstr "Друга частина пояснює утримання плазми: гравітація у зорях, вибуховий підхід та лазерне стиснення паливних капсул."
+msgid ""
+"Part two explains plasma confinement: how stars use gravity, how weapons "
+"bypass it, and how laser inertial fusion compresses fuel pellets."
+msgstr ""
+"Друга частина пояснює утримання плазми: гравітація у зорях, вибуховий підхід "
+"та лазерне стиснення паливних капсул."
 
 msgctxt "video-summary"
 msgid "SHORT · 14:44 → 15 S"
@@ -1770,7 +1774,6 @@ msgstr "Коротше"
 msgctxt "video-summary"
 msgid "Watch video"
 msgstr "Дивитися відео"
-
 
 # --- video-watch ---
 msgctxt "video-watch"
@@ -1953,7 +1956,8 @@ msgstr "Далі"
 
 msgctxt "setup"
 msgid "Open blink.local on your phone to connect accounts and preferences."
-msgstr "Відкрий blink.local на телефоні, щоб підключити акаунти й налаштування."
+msgstr ""
+"Відкрий blink.local на телефоні, щоб підключити акаунти й налаштування."
 
 msgctxt "setup"
 msgid "PAIRING CODE"
@@ -1965,7 +1969,9 @@ msgstr "Готовий до розмови"
 
 msgctxt "setup"
 msgid "Say \"Blink\" anytime to ask questions, play music, or set timers."
-msgstr "Скажи «Блінк» будь-коли, щоб спитати щось, увімкнути музику або поставити таймер."
+msgstr ""
+"Скажи «Блінк» будь-коли, щоб спитати щось, увімкнути музику або поставити "
+"таймер."
 
 msgctxt "setup"
 msgid "Wi-Fi connected"
@@ -1976,8 +1982,12 @@ msgid "Tomatoes"
 msgstr "Помідори"
 
 msgctxt "video-comments"
-msgid "A look at the magnetic approach to achieving controlled thermonuclear fusion as a viable energy source."
-msgstr "Огляд магнітного підходу до керованого термоядерного синтезу як надійного джерела енергії."
+msgid ""
+"A look at the magnetic approach to achieving controlled thermonuclear fusion "
+"as a viable energy source."
+msgstr ""
+"Огляд магнітного підходу до керованого термоядерного синтезу як надійного "
+"джерела енергії."
 
 msgctxt "video-comments"
 msgid "Can you do one on stellarators next?"
@@ -2235,7 +2245,6 @@ msgid "Apps"
 msgstr "Програми"
 
 # --- launcher, the always-open dock, the real services (2026-12) ---
-
 msgctxt "launcher"
 msgid "Music"
 msgstr "Музика"
@@ -2356,7 +2365,6 @@ msgctxt "launcher"
 msgid "Tap a clock or a background to preview it here"
 msgstr "Торкнись годинника чи фону, щоб побачити його тут"
 
-
 msgctxt "settings-display"
 msgid "Panel always open"
 msgstr "Панель завжди відкрита"
@@ -2364,7 +2372,6 @@ msgstr "Панель завжди відкрита"
 msgctxt "settings-display"
 msgid "Clock, Back and Home on the right"
 msgstr "Годинник, назад і додому праворуч"
-
 
 msgctxt "home"
 msgid "Alarm"
@@ -2394,7 +2401,6 @@ msgctxt "home"
 msgid "Shopping"
 msgstr "Покупки"
 
-
 msgctxt "apps"
 msgid "YouTube"
 msgstr "YouTube"
@@ -2414,7 +2420,6 @@ msgstr "Spotify"
 msgctxt "apps"
 msgid "This app has no screen yet"
 msgstr "Цей застосунок ще без екрана"
-
 
 msgctxt "store"
 msgid "YouTube Music"
@@ -2441,9 +2446,10 @@ msgid "Messages"
 msgstr "Повідомлення"
 
 msgctxt "store"
-msgid "Mixes, playlists and the bot's own picks — every music screen runs on it."
-msgstr "Мікси, плейлисти й добірки бота — на ньому працює кожен музичний екран."
-
+msgid ""
+"Mixes, playlists and the bot's own picks — every music screen runs on it."
+msgstr ""
+"Мікси, плейлисти й добірки бота — на ньому працює кожен музичний екран."
 
 msgctxt "controls"
 msgid "Tap a slider to set brightness or volume"
@@ -2533,3 +2539,108 @@ msgstr "Гортай, щоб обрати"
 msgctxt "launcher-editor"
 msgid "12:40"
 msgstr "12:40"
+
+# --- alarm (wave) ---
+msgctxt "alarm"
+msgid "Tap anywhere to snooze"
+msgstr "Торкнись будь-де — ще 10 хв"
+
+msgctxt "alarm"
+msgid "Today {0}"
+msgstr "Сьогодні {0}"
+
+msgctxt "alarm"
+msgid "Tomorrow {0}"
+msgstr "Завтра {0}"
+
+msgctxt "alarm"
+msgid "No alarm set"
+msgstr "Будильник не задано"
+
+msgctxt "alarm"
+msgid "+ New"
+msgstr "+ Новий"
+
+msgctxt "alarm"
+msgid "Drag to set"
+msgstr "Потягни, щоб змінити"
+
+msgctxt "alarm"
+msgid "Sunrise"
+msgstr "Світанок"
+
+msgctxt "alarm"
+msgid "Set"
+msgstr "Зберегти"
+
+# --- timers (wave) ---
+msgctxt "timers"
+msgid "Timer done"
+msgstr "Час вийшов"
+
+msgctxt "timers"
+msgid "Stop"
+msgstr "Вимкнути"
+
+msgctxt "timers"
+msgid "New timer"
+msgstr "Новий таймер"
+
+msgctxt "timers"
+msgid "{0} min"
+msgstr "{0} хв"
+
+msgctxt "timers"
+msgid "Start"
+msgstr "Пуск"
+
+msgctxt "timers"
+msgid "+ New"
+msgstr "+ Новий"
+
+msgctxt "timers"
+msgid "Paused"
+msgstr "На паузі"
+
+msgctxt "timers"
+msgid "Timer"
+msgstr "Таймер"
+
+msgctxt "timers"
+msgid "+{0} more"
+msgstr "ще {0}"
+
+msgctxt "timers"
+msgid "No active timers"
+msgstr "Немає активних таймерів"
+
+# --- alarm & timers button labels (wave) ---
+msgctxt "alarm"
+msgid "New"
+msgstr "Новий"
+
+msgctxt "alarm"
+msgid "Drag or tap"
+msgstr "Тягни або тисни"
+
+msgctxt "timers"
+msgid "New"
+msgstr "Новий"
+
+# --- apps (wave: apps grid) ---
+msgctxt "apps"
+msgid "Summary"
+msgstr "Переказ"
+
+msgctxt "apps"
+msgid "Video"
+msgstr "Відео"
+
+msgctxt "night-clock"
+msgid "Tap again to leave"
+msgstr "Натисни ще раз, щоб вийти"
+
+# --- home (wave: no timers) ---
+msgctxt "home"
+msgid "No timers"
+msgstr "Немає таймерів"

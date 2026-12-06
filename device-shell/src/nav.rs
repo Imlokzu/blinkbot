@@ -64,6 +64,11 @@ enum Drag {
     EdgeHome {
         y0: f32,
     },
+    /// A screen-owned slider, wheel or list drag.
+    Content {
+        x0: f32,
+        y0: f32,
+    },
     Swallow,
 }
 
@@ -92,6 +97,15 @@ pub enum Effect {
     /// top screen is in (forward push, or a cancelled pop).
     SwapDone {
         popped: bool,
+    },
+    /// A content drag to hand to the visible screen. phase: 0 start,
+    /// 1 move, 2 end, 3 cancel; `(x0, y0)` is the press point.
+    Drag {
+        phase: i32,
+        x0: f32,
+        y0: f32,
+        x: f32,
+        y: f32,
     },
 }
 
@@ -154,10 +168,7 @@ impl Nav {
     }
 
     pub fn dragging(&self) -> bool {
-        matches!(
-            self.drag,
-            Some(Drag::Pager { .. } | Drag::Back { .. } | Drag::Pop { .. })
-        )
+        matches!(self.drag, Some(Drag::Pager { .. } | Drag::Back { .. } | Drag::Pop { .. } | Drag::Content { .. }))
     }
 
     /// True while a spring still has to be stepped.
@@ -271,15 +282,13 @@ impl Nav {
                 self.drag = Some(match axis {
                     Axis::Horizontal if self.route_open => {
                         if x < EDGE_BACK && (self.has_history || self.swapping) && !self.closing {
-                            Drag::Pop {
-                                origin: self.swap.pos,
-                            }
+                            Drag::Pop { origin: self.swap.pos }
                         } else if x < EDGE_BACK {
-                            Drag::Back {
-                                origin: self.push.pos,
-                            }
+                            Drag::Back { origin: self.push.pos }
                         } else {
-                            Drag::Swallow
+                            // A horizontal drag away from the edge belongs to
+                            // the screen (sliders), not to navigation.
+                            Drag::Content { x0: x, y0: y }
                         }
                     }
                     Axis::Horizontal => Drag::Pager {
@@ -290,6 +299,10 @@ impl Nav {
                     // Home from anywhere. Every other vertical drag
                     // swallows (the top edge belongs to another branch).
                     Axis::Vertical if y >= PAGE_H - EDGE_BOTTOM => Drag::EdgeHome { y0: y },
+                    // Vertical drags over a pushed screen are the screen's
+                    // (alarm wheels, lists, scrolling). On the pager they
+                    // still do nothing.
+                    Axis::Vertical if self.route_open => Drag::Content { x0: x, y0: y },
                     Axis::Vertical => Drag::Swallow,
                 });
                 if self.drag == Some(Drag::Swallow) {
@@ -302,9 +315,18 @@ impl Nav {
                     self.swap_goal = 0.0;
                     return Effect::PopStarted;
                 }
+                if let Some(Drag::Content { x0, y0 }) = self.drag {
+                    return Effect::Drag {
+                        phase: 0,
+                        x0,
+                        y0,
+                        x: x0,
+                        y: y0,
+                    };
+                }
                 Effect::None
             }
-            Out::Drag { dx, .. } => {
+            Out::Drag { dx, dy, .. } => {
                 match self.drag {
                     Some(Drag::Pager { origin, .. }) => {
                         self.pager.pos = band(origin + dx, Self::page_target(PAGES - 1), 0.0);
@@ -318,11 +340,20 @@ impl Nav {
                         self.swap.pos = band(origin + dx, 0.0, PAGE_W);
                         self.swap.target = self.swap.pos;
                     }
+                    Some(Drag::Content { x0, y0 }) => {
+                        return Effect::Drag {
+                            phase: 1,
+                            x0,
+                            y0,
+                            x: x0 + dx,
+                            y: y0 + dy,
+                        };
+                    }
                     _ => {}
                 }
                 Effect::None
             }
-            Out::Release { dy, vy, vx, .. } => match self.drag.take() {
+            Out::Release { vx, vy, dx, dy, .. } => match self.drag.take() {
                 Some(Drag::Pager { start_page, .. }) => {
                     let start = Self::page_target(start_page);
                     let moved = self.pager.pos - start; // < 0 = towards the next page
@@ -364,15 +395,35 @@ impl Nav {
                         Effect::None
                     }
                 }
+                Some(Drag::Content { x0, y0 }) => {
+                    self.resettle();
+                    Effect::Drag {
+                        phase: 2,
+                        x0,
+                        y0,
+                        x: x0 + dx,
+                        y: y0 + dy,
+                    }
+                }
                 _ => {
                     self.resettle();
                     Effect::None
                 }
             },
             Out::Cancel { .. } => {
-                self.drag = None;
+                let canceled = self.drag.take();
                 self.resettle();
-                self.go_to_page(self.page)
+                self.go_to_page(self.page);
+                match canceled {
+                    Some(Drag::Content { x0, y0 }) => Effect::Drag {
+                        phase: 3,
+                        x0,
+                        y0,
+                        x: x0,
+                        y: y0,
+                    },
+                    _ => Effect::Page(self.page),
+                }
             }
         }
     }

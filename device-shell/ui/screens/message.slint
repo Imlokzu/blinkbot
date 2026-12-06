@@ -1,25 +1,71 @@
 import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
 import { GlassPanel } from "../glass.slint";
-import {
-    AppsBackdropScrim,
-    AppsSolidButton,
-} from "../widgets/apps/controls.slint";
+import { AppsSolidButton } from "../widgets/apps/controls.slint";
 import { AppsIconKind } from "../widgets/apps/icon.slint";
 
+// A clipped multi-line text body that a finger can scroll. Used for long
+// answers (recipes): the banner stays 112 px tall, the text moves under it.
+component ScrollBody inherits Rectangle {
+    in property <string> text;
+    in-out property <length> scroll: 0;
+
+    property <length> drag-y0: 0;
+    property <length> drag-base: 0;
+    property <bool> dragging: false;
+    clip: true;
+
+    body := Text {
+        y: root.scroll;
+        width: parent.width;
+        height: self.preferred-height;
+        text: root.text;
+        wrap: word-wrap;
+        font-family: "Inter";
+        font-size: 21px;
+        font-weight: 400;
+        letter-spacing: -0.3px;
+        color: Theme.fg;
+    }
+
+    // How far the text runs past the visible strip.
+    property <length> overflow: max(0px, body.preferred-height - root.height);
+
+    public function drag(phase: int, y0: length, y: length) {
+        if phase == 0 {
+            root.dragging = true;
+            root.drag-y0 = y0;
+            root.drag-base = root.scroll;
+        } else if phase == 1 || phase == 2 {
+            if root.dragging {
+                root.scroll = clamp(root.drag-base + (y - root.drag-y0), -root.overflow, 0px);
+            }
+            if phase == 2 {
+                root.dragging = false;
+            }
+        } else {
+            root.dragging = false;
+        }
+    }
+}
+
 // Screen 32, Message banner: design/device-ui/screens/dark-32-message.webp.
-// Drops from top (y: -140 -> 24, 240 ms standard) over a pre-blurred scrim,
-// with a single voice reply action and 8 s auto-dismiss (MOTION.md §4).
+// A floating strip over the live screen (AppWindow keeps Home drawn behind it),
+// dropped from the top (y: -140 -> 24, 240 ms standard) with a single voice
+// reply action, a scrollable body for long answers, and 8 s auto-dismiss
+// (MOTION.md §4). It never takes the screen over: tap outside or wait it out.
 export component MessageScreen inherits Rectangle {
     in property <image> plate;
     callback back();
 
     property <bool> entered: root.visible;
     property <bool> replying: false;
+    // Keeps the drag alive after the finger leaves the text strip.
+    property <bool> drag-msg: false;
 
     auto-dismiss := Timer {
         interval: 8000ms;
-        running: root.visible && !root.replying;
+        running: root.visible && !root.replying && !root.drag-msg;
         triggered => {
             self.running = false;
             root.back();
@@ -30,11 +76,6 @@ export component MessageScreen inherits Rectangle {
         if !root.visible {
             root.replying = false;
         }
-    }
-
-    AppsBackdropScrim {
-        plate: root.plate;
-        scrim-alpha: 0.3;
     }
 
     banner := GlassPanel {
@@ -92,19 +133,14 @@ export component MessageScreen inherits Rectangle {
             color: Theme.fg-muted;
         }
 
-        Text {
+        body := ScrollBody {
             x: 108px;
             y: 52px;
             width: 416px;
+            height: 48px;
             text: root.replying
                 ? @tr("message" => "Listening for reply...")
                 : @tr("message" => "Are you coming to lunch at 13:00?");
-            font-family: "Inter";
-            font-size: 21px;
-            font-weight: 400;
-            letter-spacing: -0.3px;
-            color: Theme.fg;
-            overflow: elide;
         }
 
         reply-btn := AppsSolidButton {
@@ -116,6 +152,23 @@ export component MessageScreen inherits Rectangle {
             has-icon: true;
             icon: AppsIconKind.mic;
             label: root.replying ? @tr("message" => "Listening") : @tr("message" => "Reply");
+        }
+    }
+
+    // Content drag from the window's gesture layer (src/nav.rs): phase 0
+    // start, 1 move, 2 end, 3 cancel; (x0, y0) is where the finger went
+    // down, (x, y) where it is now, both in page coordinates.
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if phase == 0 {
+            // The text strip: banner origin + (108, 52), 416x48.
+            root.drag-msg = x0 >= banner.x + 108px && x0 < banner.x + 108px + 416px
+                && y0 >= banner.y + 52px && y0 < banner.y + 52px + 48px;
+        }
+        if root.drag-msg {
+            body.drag(phase, y0, y);
+        }
+        if phase == 2 || phase == 3 {
+            root.drag-msg = false;
         }
     }
 

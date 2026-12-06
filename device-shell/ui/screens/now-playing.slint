@@ -11,6 +11,7 @@ import {
 } from "../widgets/music/controls.slint";
 import { MusicIcon, MusicIconKind } from "../widgets/music/icon.slint";
 import { MusicState } from "../widgets/music/state.slint";
+import { Hud, HudKind } from "../widgets/hud.slint";
 
 // Screen 11, Now playing: design/device-ui/screens/dark-11-now-playing.webp.
 // Hierarchy: hero cover + title first, artist/album, scrubbable progress,
@@ -379,12 +380,15 @@ export component NowPlayingScreen inherits Rectangle {
         } else if x >= 520px && x < 608px && y >= 288px && y < 376px {
             play-btn.trigger-morph();
             MusicState.toggle-play();
+            Hud.show(MusicState.playing ? HudKind.play : HudKind.pause, 0, "");
         } else if x >= 420px && x < 492px && y >= 296px && y < 368px {
             prev-btn.pulse();
             MusicState.step-track(-1);
+            Hud.show(HudKind.previous, 0, "");
         } else if x >= 636px && x < 708px && y >= 296px && y < 368px {
             next-btn.pulse();
             MusicState.step-track(1);
+            Hud.show(HudKind.next, 0, "");
         } else if x >= 372px && x < 420px && y >= 304px && y < 360px {
             shuffle-btn.pulse();
             MusicState.shuffle-on = !MusicState.shuffle-on;
@@ -394,6 +398,7 @@ export component NowPlayingScreen inherits Rectangle {
         } else if x >= 664px && x < 714px && y >= 44px && y < 96px {
             like-btn.pulse();
             MusicState.toggle-like();
+            Hud.show(HudKind.like, 0, "");
         } else if x >= 714px && x < 764px && y >= 44px && y < 96px {
             queue-btn.pulse();
             root.queue-sheet-open = true;
@@ -405,6 +410,7 @@ export component NowPlayingScreen inherits Rectangle {
             MusicState.set-progress((x - 380px) / 380px);
         } else if x >= 412px && x < 768px && y >= 398px && y < 448px {
             MusicState.set-volume((x - 416px) / 344px);
+            Hud.show(HudKind.volume, MusicState.volume, "");
         }
     }
 }

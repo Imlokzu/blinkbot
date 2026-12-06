@@ -1,16 +1,30 @@
 import { Theme } from "theme.slint";
 import { Icon, IconKind } from "icon.slint";
+import { SettingsState } from "widgets/settings/state.slint";
 
 // Top status strip shared by core screens. It never moves (MOTION §1), so
-// it is drawn by the window above the pager, not inside each page. With the
-// always-open dock on, the whole cluster steps left so the dock's clock has
-// the corner to itself.
-// TODO: real battery / Wi-Fi state; the prototype values stand in.
+// it is drawn above the pager, with shared Wi-Fi and microphone state.
+// The cluster steps left to leave the always-open dock its own corner.
 export component StatusBar inherits Rectangle {
     in property <int> battery: 87;
-    in property <bool> wifi: true;
+    in property <bool> wifi: SettingsState.wifi-on;
+    in property <bool> mic-on: SettingsState.mic-on;
     width: Theme.design-w;
     height: 60px;
+
+    // Slashed microphone, shown only while the microphones are off.
+    if !root.mic-on: Path {
+        x: 668px - Theme.dock-w; y: 18px;
+        width: 24px; height: 24px;
+        viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
+        fill: transparent;
+        stroke: Theme.fg-muted;
+        stroke-width: 1.8px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        commands: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3 M3 3l18 18";
+    }
+
     Text {
         x: 600px - Theme.dock-w; y: 21px; width: 86px;
         text: root.battery + "%";

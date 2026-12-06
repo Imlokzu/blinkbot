@@ -416,16 +416,15 @@ impl PlanBuilder {
     }
 
     fn walk_alarm(&mut self) {
+        // The alarm screen is an editor now: wheels, Sunrise and Save.
         self.open_route(Route::Alarm);
-        self.tap("tap_swipe_pill", 200.0, 410.0);
-        self.tap_expect(
-            "tap_snooze",
-            638.0,
-            410.0,
-            NAV_SETTLE_MS,
-            Expectation::ReturnedHome,
-        );
-        self.open_route(Route::Alarm);
+        self.tap("hour_up", 100.0, 160.0);
+        self.tap("hour_down", 100.0, 338.0);
+        self.tap("minute_up", 300.0, 160.0);
+        self.tap("minute_down", 300.0, 338.0);
+        self.tap("toggle_sunrise", 100.0, 405.0);
+        self.tap("save_alarm", 250.0, 400.0);
+        self.tap("select_first_alarm", 580.0, 150.0);
         self.edge_back();
     }
 
@@ -451,9 +450,11 @@ impl PlanBuilder {
     }
 
     fn walk_night_clock(&mut self) {
+        // One tap only shows the hint; the second one leaves (3 AM safety).
         self.open_route(Route::NightClock);
+        self.tap("tap_hint", 400.0, 240.0);
         self.tap_expect(
-            "tap_wake",
+            "tap_leave",
             400.0,
             240.0,
             NAV_SETTLE_MS,
@@ -694,17 +695,43 @@ impl PlanBuilder {
     }
 
     fn walk_apps(&mut self) {
+        // One page of 12 real apps now: every tile opens its screen, the
+        // header reaches the Store, the back button goes Home. Each launch is
+        // popped back to the grid (the edge swipe keeps the sheet open).
         self.open_route(Route::Apps);
         self.tap("tap_store_btn", 690.0, 52.0);
-        self.tap_expect("launch_alarm", 88.0, 174.0, 420, Expectation::None);
-        self.tap_expect("close_launch", 62.0, 50.0, 350, Expectation::None);
-        self.tap_expect("launch_settings", 712.0, 342.0, 420, Expectation::None);
-        self.tap_expect("close_launch_2", 400.0, 240.0, 350, Expectation::None);
-        self.tap("tap_dot_1", 402.0, 450.0);
-        self.tap("tap_page1_icon0", 88.0, 174.0);
-        self.tap("tap_dot_2", 416.0, 450.0);
-        self.tap("tap_dot_0", 388.0, 450.0);
-        self.edge_back();
+        self.swipe_expect(
+            "edge_back_to_apps",
+            10.0,
+            240.0,
+            420.0,
+            240.0,
+            NAV_SETTLE_MS,
+            Expectation::RouteIs(Route::Apps),
+        );
+        for (name, x, y) in [
+            ("launch_alarm", 88.0, 152.0),
+            ("launch_timer", 213.0, 152.0),
+            ("launch_video", 337.0, 342.0),
+        ] {
+            self.tap(name, x, y);
+            self.swipe_expect(
+                "edge_back_to_apps",
+                10.0,
+                240.0,
+                420.0,
+                240.0,
+                NAV_SETTLE_MS,
+                Expectation::RouteIs(Route::Apps),
+            );
+        }
+        self.tap_expect(
+            "apps_back_home",
+            62.0,
+            50.0,
+            NAV_SETTLE_MS,
+            Expectation::ReturnedHome,
+        );
     }
 
     fn walk_store(&mut self) {
@@ -1462,8 +1489,11 @@ mod tests {
                     &[(695.0, 57.0), (560.0, 136.0), (562.0, 416.0)],
                 ),
                 (Route::VideoSummary, &[(302.0, 418.0), (588.0, 133.0)]),
-                (Route::Apps, &[(400.0, 40.0), (62.0, 50.0), (402.0, 450.0)]),
-                (Route::Store, &[(734.0, 52.0), (40.0, 330.0)]),
+                // One page of real apps, every tile opens a screen: tap only
+                // dead space here so the edge swipe at the end still goes Home
+                // (a tile tap would push a screen under the sliding sheet).
+                (Route::Apps, &[(400.0, 460.0), (760.0, 470.0)]),
+                (Route::Store, &[(734.0, 52.0), (336.0, 326.0)]),
                 (Route::AppDetail, &[(234.0, 188.0)]),
                 (Route::ShoppingList, &[(268.0, 132.0), (268.0, 324.0)]),
                 (
@@ -1502,6 +1532,11 @@ mod tests {
                 for &(x, y) in points {
                     tap(&ui, x, y);
                 }
+                if route == Route::Store {
+                    assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::VideoHome);
+                    edge_back(&ui);
+                    assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Store);
+                }
 
                 edge_back(&ui);
                 assert_eq!(
@@ -1519,15 +1554,20 @@ mod tests {
             }
 
             // Verify explicit state-changing taps on screens that close or change theme.
+            // The night clock asks before it leaves: one tap is only a hint.
             ui.invoke_navigate(Route::NightClock);
             advance_ms(800, true);
             tap(&ui, 400.0, 240.0);
             advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::NightClock);
+            tap(&ui, 400.0, 240.0);
+            advance_ms(800, true);
             assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
 
+            // The alarm screen's back button (top left).
             ui.invoke_navigate(Route::Alarm);
             advance_ms(800, true);
-            tap(&ui, 638.0, 410.0);
+            tap(&ui, 64.0, 48.0);
             advance_ms(800, true);
             assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
 

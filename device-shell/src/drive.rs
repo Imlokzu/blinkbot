@@ -22,8 +22,11 @@ use std::time::Duration;
 use slint::platform::{PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, Timer, Weak};
 
+use chrono::{Local, Timelike};
+
+use crate::intents;
 use crate::walk::{face_slug, route_slug};
-use crate::{AppWindow, MusicState, Route, SettingsState, Shell, Theme};
+use crate::{AppWindow, Device, MusicState, Route, SettingsState, Shell, Theme};
 
 const HELP: &str = "\
 commands (x y in logical px of the 800x480 screen, ms optional):
@@ -36,6 +39,9 @@ commands (x y in logical px of the 800x480 screen, ms optional):
   shot [NAME]             screenshot only
   state                   report state only, no screenshot
   go ROUTE                jump straight to a screen by slug (debug shortcut)
+  say \"TEXT\"              speak a local command, e.g. say \"таймер 5 хвилин паста\"
+  ring alarm              make an alarm ring now (debug shortcut)
+  ring timer [SECS]       start a timer that rings in SECS seconds, default 3
   help                    this text
   quit                    close the app
 every command prints one JSON line and (except state/help) saves a PNG";
@@ -49,6 +55,10 @@ enum Step {
     Release(f32, f32),
     Wait(u64),
     Navigate(Route),
+    /// A local voice/text command, parsed by `intents`.
+    Say(String),
+    /// A ringing alarm (`alarm`) or a new timer that rings in `secs` (`timer`).
+    Ring(String, i32),
 }
 
 enum Cmd {
@@ -56,6 +66,21 @@ enum Cmd {
     State,
     Help,
     Quit,
+}
+
+/// Removes one pair of surrounding quotes (`"..."`, `'...'`, `«...»`).
+fn strip_quotes(s: &str) -> String {
+    let mut chars = s.chars();
+    if let (Some(first), Some(last)) = (chars.next(), s.chars().last()) {
+        let paired = matches!(
+            (first, last),
+            ('"', '"') | ('\'', '\'') | ('«', '»') | ('“', '”')
+        );
+        if paired && s.chars().count() >= 2 {
+            return s.chars().skip(1).take(s.chars().count() - 2).collect();
+        }
+    }
+    s.to_owned()
 }
 
 fn parse(line: &str) -> Result<Cmd, String> {
@@ -116,6 +141,30 @@ fn parse(line: &str) -> Result<Cmd, String> {
                 .find(|r| route_slug(*r) == slug)
                 .ok_or_else(|| format!("unknown route `{slug}`"))?;
             Cmd::Steps { steps: vec![Step::Navigate(route), Step::Wait(700)], shot: Some(format!("go-{slug}")) }
+        }
+        "say" => {
+            // Everything after the word, one pair of quotes removed.
+            let rest = line.trim().split_once(char::is_whitespace).map_or("", |(_, r)| r.trim());
+            let text = strip_quotes(rest);
+            if text.is_empty() {
+                return Err("`say` needs text, e.g. say \"timer 5 minutes\"".into());
+            }
+            Cmd::Steps {
+                steps: with_settle(vec![Step::Say(text)], 600),
+                shot: Some("say".into()),
+            }
+        }
+        "ring" => {
+            let what = line.split_whitespace().nth(1).unwrap_or("alarm").to_ascii_lowercase();
+            if what != "alarm" && what != "timer" {
+                return Err(format!("`ring {what}`: try `ring alarm` or `ring timer [SECS]`"));
+            }
+            let secs = nums.first().map_or(3, |v| v.max(1.0) as i32);
+            let settle = if what == "timer" { secs as u64 * 1000 + 600 } else { 900 };
+            Cmd::Steps {
+                steps: with_settle(vec![Step::Ring(what.clone(), secs)], settle),
+                shot: Some(format!("ring-{what}")),
+            }
         }
         "state" => Cmd::State,
         "help" | "?" => Cmd::Help,
@@ -190,7 +239,12 @@ fn save_logical_png(ui: &AppWindow, path: &std::path::Path) -> Result<(), String
     enc.write_header().and_then(|mut wr| wr.write_image_data(&out)).map_err(|e| format!("PNG write failed: {e}"))
 }
 
-fn run_steps(ui_weak: Weak<AppWindow>, mut steps: VecDeque<Step>, done: Box<dyn FnOnce(&AppWindow)>) {
+fn run_steps(
+    ui_weak: Weak<AppWindow>,
+    mut steps: VecDeque<Step>,
+    mut note: Option<String>,
+    done: Box<dyn FnOnce(&AppWindow, Option<String>)>,
+) {
     let Some(ui) = ui_weak.upgrade() else { return };
     while let Some(step) = steps.pop_front() {
         let w = ui.window();
@@ -202,14 +256,24 @@ fn run_steps(ui_weak: Weak<AppWindow>, mut steps: VecDeque<Step>, done: Box<dyn 
                 w.dispatch_event(WindowEvent::PointerExited);
             }
             Step::Navigate(r) => ui.invoke_navigate(r),
+            Step::Say(text) => note = Some(intents::handle(&ui, &text)),
+            Step::Ring(what, secs) => {
+                let dev = ui.global::<Device<'_>>();
+                if what == "timer" {
+                    dev.invoke_timer_add(secs, slint::SharedString::from("Test"));
+                } else {
+                    let now = Local::now();
+                    dev.invoke_alarm_set(-1, now.hour() as i32, now.minute() as i32);
+                }
+            }
             Step::Wait(ms) => {
                 let weak = ui_weak.clone();
-                Timer::single_shot(Duration::from_millis(ms.max(1)), move || run_steps(weak, steps, done));
+                Timer::single_shot(Duration::from_millis(ms.max(1)), move || run_steps(weak, steps, note, done));
                 return;
             }
         }
     }
-    done(&ui);
+    done(&ui, note);
 }
 
 /// Spawns the stdin reader. The app keeps running until `quit` or EOF.
@@ -246,7 +310,7 @@ pub fn start(ui: &AppWindow, out_dir: PathBuf) -> Result<(), String> {
                             _ => (vec![], None),
                         };
                         let weak = ui.as_weak();
-                        run_steps(weak, steps.into(), Box::new(move |ui: &AppWindow| {
+                        run_steps(weak, steps.into(), None, Box::new(move |ui: &AppWindow, note: Option<String>| {
                             let shot_field = match shot {
                                 Some(name) => {
                                     let path = dir.join(format!("{n:03}-{name}.png"));
@@ -257,7 +321,10 @@ pub fn start(ui: &AppWindow, out_dir: PathBuf) -> Result<(), String> {
                                 }
                                 None => String::new(),
                             };
-                            let _ = tx.send(format!("{{\"n\":{n},\"cmd\":\"{cmd_text}\",\"ok\":true{shot_field},{}}}", state_fields(ui)));
+                            let intent_field = note
+                                .map(|n| format!(",\"intent\":\"{}\"", esc(&n)))
+                                .unwrap_or_default();
+                            let _ = tx.send(format!("{{\"n\":{n},\"cmd\":\"{cmd_text}\",\"ok\":true{shot_field}{intent_field},{}}}", state_fields(ui)));
                         }));
                     });
                     match posted {
