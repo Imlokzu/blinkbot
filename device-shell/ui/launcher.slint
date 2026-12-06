@@ -1,16 +1,11 @@
 // The launcher: what Home lets the owner change, and how it looks while it
 // is being changed.
 //
-// Home is a real launcher, not a fixed layout. A 600 ms press on Home enters
-// edit mode: the page scales down, the widget row hides, and an edit sheet
-// rises over the lower half with three tabs — the clock styles, the
-// backgrounds, and the widgets (add from a tray, pick one, move it, make it
-// small or wide, remove it). Done saves to `~/.config/blink/launcher.json`
-// (src/launcher.rs), which is loaded at the next start; Cancel puts back
-// what was there before the press (Rust keeps that snapshot).
-//
-// Screens never own TouchAreas (the window's gesture layer is above them,
-// CONTRIBUTING §1): Home forwards taps to `LauncherPanel.tapped()`.
+// A long press opens a rounded live Home preview and a separate editor.
+// The visual carousels are finger-tracked; their release snaps to a face or
+// wallpaper. Widget edits keep the same Rust model and persistence contract.
+// Done saves; Cancel restores the snapshot held by src/launcher.rs.
+// The window forwards pointer samples, so screens never own TouchAreas.
 //
 // LauncherBackdrop lives here so `glass.slint` can read the chosen
 // background without a cycle: the window draws it behind the pager, and every
@@ -20,6 +15,8 @@
 import { Theme } from "theme.slint";
 import { Motion } from "motion.slint";
 import { LauncherClock } from "clock.slint";
+import { MusicArt } from "widgets/music/art.slint";
+import { MusicState } from "widgets/music/state.slint";
 
 // The clock style is an int (0 liquid metal, 1 thin, 2 bold, 3 segmented,
 // 4 analog, 5 italic, 6 stacked, 7 station, 8 duo, 9 dots, 10 flip, 11
@@ -48,6 +45,14 @@ export global Launcher {
     // 6 stacked, 7 station, 8 duo, 9 dots, 10 flip, 11 swiss.
     in-out property <int> clock-style: 0;
     out property <int> clock-styles: 12;
+    // Shared press feedback without competing with the window gesture layer.
+    in-out property <bool> pressed: false;
+    in-out property <length> press-x: -1px;
+    in-out property <length> press-y: -1px;
+    public pure function pressing(x: length, y: length, w: length, h: length) -> bool {
+        self.pressed && self.press-x >= x && self.press-x < x + w
+            && self.press-y >= y && self.press-y < y + h
+    }
 
     public pure function clock-name(i: int) -> string {
         i == 0 ? @tr("launcher" => "Metal")
@@ -173,6 +178,10 @@ export global Launcher {
 // as they show the mountains (the glass trick in glass.slint).
 export global Wallpapers {
     public pure function is-photo(i: int) -> bool { i >= 9 && i <= 13 }
+    // Day ink needs a quiet light plate on the deliberately dark scenes.
+    public pure function dark-scene(i: int) -> bool {
+        i == 1 || i == 2 || i == 3 || i == 5 || i == 6 || i == 8 || (i >= 9 && i <= 11)
+    }
 
     public pure function photo(i: int) -> image {
         i == 9 ? @image-url("assets/wallpapers/dark-ridges.jpg")
@@ -209,7 +218,7 @@ export global Wallpapers {
 
 // The Home background: one drawing the window and every glass plate use, so
 // the blur a panel shows is the background it actually sits on.
-export component LauncherBackdrop inherits Rectangle {
+component SceneImage inherits Rectangle {
     in property <int> style: 0;
     in property <bool> dark: Theme.dark;
     in property <image> own;
@@ -290,410 +299,333 @@ export component LauncherBackdrop inherits Rectangle {
     }
 }
 
-// A small chip: the sheet's tabs, Done and Cancel.
+// Two real scenes, never a fade through black. Only the incoming scene is
+// painted once the transition settles; thumbnails use this same renderer.
+export component LauncherBackdrop inherits Rectangle {
+    in property <int> style: 0;
+    in property <bool> dark: Theme.dark;
+    in property <image> own;
+    in property <bool> has-own: false;
+    property <int> previous: 0;
+    property <int> current: 0;
+    property <bool> reveal: true;
+    init => { root.previous = root.style; root.current = root.style; }
+    changed style => {
+        root.previous = root.current;
+        root.current = root.style;
+        root.reveal = false;
+        kick.restart();
+    }
+    kick := Timer {
+        interval: 16ms;
+        triggered => { self.running = false; root.reveal = true; }
+    }
+    SceneImage {
+        visible: incoming.opacity < 0.999;
+        style: root.previous; dark: root.dark; own: root.own; has-own: root.has-own;
+    }
+    incoming := SceneImage {
+        style: root.current; dark: root.dark; own: root.own; has-own: root.has-own;
+        opacity: root.reveal ? 1 : 0;
+        animate opacity { duration: root.reveal ? (Motion.reduced-motion ? 120ms : 400ms) : 0ms; easing: Motion.ease-standard; }
+    }
+}
+
+component EditorIcon inherits Path {
+    in property <string> icon;
+    in property <color> ink: Theme.fg;
+    width: 22px; height: 22px;
+    viewbox-width: 24; viewbox-height: 24;
+    commands: root.icon;
+    fill: transparent; stroke: root.ink; stroke-width: 1.8px;
+    stroke-line-cap: round; stroke-line-join: round;
+}
+
 component EditChip inherits Rectangle {
     in property <string> label;
-    in property <bool> on: false;
     in property <bool> solid: false;
-
-    height: 44px;
-    border-radius: 22px;
-    background: root.solid ? Theme.solid : (root.on ? (Theme.dark ? #ffffff1f : #0b0b0c18) : (Theme.dark ? #ffffff10 : #0b0b0c0c));
-    border-width: root.solid ? 0 : 1px;
-    border-color: Theme.dark ? #ffffff24 : #0b0b0c1a;
-
+    in property <bool> pressed: false;
+    height: 48px; border-radius: 24px;
+    background: root.solid ? Theme.solid : transparent;
+    transform-scale: root.pressed && !Motion.reduced-motion ? 0.96 : 1;
+    animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
     Text {
-        x: 0;
-        y: 0;
-        width: parent.width;
-        height: parent.height;
-        vertical-alignment: center;
-        horizontal-alignment: center;
         text: root.label;
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: root.on || root.solid ? 600 : 500;
-        color: root.solid ? Theme.on-solid : Theme.fg;
-        overflow: elide;
+        horizontal-alignment: center; vertical-alignment: center;
+        font-family: "Inter"; font-size: 17px; font-weight: root.solid ? 600 : 500;
+        color: root.solid ? Theme.on-solid : Theme.fg-muted;
     }
 }
 
-// A 44 px handle for the picked widget: move left / right, small-wide,
-// remove. Small enough to sit four in a row and big enough for a finger.
-component HandleButton inherits Rectangle {
+// Exported for Home's on-card controls; the hit region remains a full 44px.
+export component HandleButton inherits Rectangle {
     in property <string> icon;
     in property <bool> on: false;
-    in property <bool> enabled: true;
-
-    width: 44px;
-    height: 44px;
-    border-radius: 22px;
-    opacity: root.enabled ? 1 : 0.28;
-    background: root.on ? Theme.solid : (Theme.dark ? #1c1d21ee : #e9eaedee);
-    border-width: 1px;
-    border-color: Theme.dark ? #ffffff2e : #0b0b0c24;
-
-    Path {
-        x: 12px;
-        y: 12px;
-        width: 20px;
-        height: 20px;
-        viewbox-width: 24;
-        viewbox-height: 24;
-        commands: root.icon;
-        fill: transparent;
-        stroke: root.on ? Theme.on-solid : Theme.fg;
-        stroke-width: 2px;
-        stroke-line-cap: round;
-        stroke-line-join: round;
-    }
+    in property <bool> pressed: false;
+    width: 44px; height: 44px; border-radius: 22px;
+    background: root.on ? Theme.solid : (Theme.dark ? #23262bf5 : #f6f7f9f5);
+    border-width: 1px; border-color: Theme.glass-rim;
+    transform-scale: root.pressed && !Motion.reduced-motion ? 0.96 : 1;
+    animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+    EditorIcon { x: 11px; y: 11px; icon: root.icon; ink: root.on ? Theme.on-solid : Theme.fg; }
 }
 
-// One clock style as a small live preview: the real face at 0.19 scale
-// (520x212 -> 99x40), so every preview is exactly what Home will show,
-// metal included, instead of a hand-drawn approximation.
 component PreviewClock inherits Rectangle {
-    in property <int> style: 0;
-    in property <string> h0: "1";
-    in property <string> h1: "4";
-    in property <string> m0: "3";
-    in property <string> m1: "2";
-    in property <int> hour: 14;
-    in property <int> minute: 32;
-
+    in property <int> style;
+    in property <string> h0; in property <string> h1;
+    in property <string> m0; in property <string> m1;
+    in property <int> hour; in property <int> minute;
     LauncherClock {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
-        transform-scale: 0.19;
+        transform-scale: 0.28;
         style: root.style;
-        h0: root.h0;
-        h1: root.h1;
-        m0: root.m0;
-        m1: root.m1;
-        hour: root.hour;
-        minute: root.minute;
-        // A still preview: no seconds hand sweeping in twelve tiles.
-        second: 0;
-        under: "";
+        h0: root.h0; h1: root.h1; m0: root.m0; m1: root.m1;
+        hour: root.hour; minute: root.minute; second: 0; under: "";
     }
 }
 
-// The edit sheet over the lower half of Home (y 248..480): the tabs, the
-// picked tab's content, and the picked widget's handles. Solid, not glass: it
-// may sit over any background the owner is trying out.
+// A genuine wallpaper composition, including gradients at their full canvas
+// coordinates instead of stretching only a small corner of the scene.
+component SceneThumbnail inherits Rectangle {
+    in property <int> scene;
+    clip: true; border-radius: 19px;
+    SceneImage {
+        x: (parent.width - 800px) / 2; y: (parent.height - 480px) / 2;
+        width: 800px; height: 480px;
+        transform-scale: root.width / 800px;
+        style: root.scene; own: Launcher.own-wallpaper; has-own: Launcher.own-name != "";
+    }
+}
+
+// Miniatures communicate the widget's content before it is added, not only
+// its name. The tray is intentionally still; only the active drag lifts.
+export component WidgetPreview inherits Rectangle {
+    in property <int> kind;
+    in property <string> time: @tr("launcher-editor" => "12:40");
+    border-radius: 19px;
+    background: @linear-gradient(180deg, Theme.glass-top 0%, Theme.glass-bottom 100%);
+    border-width: 1px; border-color: Theme.glass-rim;
+    if root.kind == 0: Rectangle {
+        x: 12px; y: 14px; width: 42px; height: 42px; border-radius: 10px; clip: true;
+        MusicArt { width: 42px; height: 42px; radius: 10px; depth: false; crossfade: true; cover-id: MusicState.cover-id; }
+    }
+    if root.kind == 0: EditorIcon { x: 64px; y: 22px; icon: MusicState.playing ? "M8 5v14 M16 5v14" : "M8 4l12 8-12 8z"; }
+    if root.kind == 1: EditorIcon { x: 12px; y: 17px; width: 30px; height: 30px; icon: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"; }
+    if root.kind == 1: Text {
+        x: 50px; y: 13px; text: @tr("launcher-editor" => "3°");
+        font-family: "Inter"; font-size: 30px; font-weight: 300; color: Theme.fg;
+    }
+    if root.kind == 2 || root.kind == 3: Text {
+        x: 12px; y: 13px; text: root.kind == 2 ? root.time : @tr("launcher-editor" => "07:00");
+        font-family: "Inter"; font-size: 28px; font-weight: 300; color: Theme.fg;
+    }
+    if root.kind == 4: Rectangle {
+        x: (root.width - 38px) / 2; y: 18px; width: 12px; height: 30px; border-radius: 6px; background: Theme.fg;
+        Rectangle { x: 26px; width: 12px; height: 30px; border-radius: 6px; background: Theme.fg; }
+    }
+    if root.kind == 5: Rectangle {
+        x: 14px; y: 18px; width: 3px; height: 36px; border-radius: 2px; background: Theme.fg-faint;
+        Rectangle { x: -2px; y: 3px; width: 7px; height: 7px; border-radius: 4px; background: Theme.fg; }
+        Rectangle { x: 14px; y: 4px; width: 47px; height: 5px; border-radius: 2px; background: Theme.fg; }
+        Rectangle { x: 14px; y: 20px; width: 35px; height: 4px; border-radius: 2px; background: Theme.fg-faint; }
+    }
+    if root.kind == 6: Rectangle {
+        for i in 2: Rectangle {
+            x: 14px; y: 18px + i * 21px; width: 12px; height: 12px;
+            border-radius: 4px; border-width: 1.5px; border-color: Theme.fg-muted;
+            Rectangle { x: 21px; y: 4px; width: 40px - i * 10px; height: 4px; border-radius: 2px; background: Theme.fg-muted; }
+        }
+    }
+    if root.kind == 0 || root.kind == 2: Rectangle {
+        x: 12px; y: 63px; width: parent.width - 24px; height: 3px; border-radius: 2px; background: Theme.fg-faint;
+        Rectangle { width: parent.width * 0.62; height: 3px; border-radius: 2px; background: Theme.fg; }
+    }
+}
+
 export component LauncherPanel inherits Rectangle {
     in property <bool> shown: false;
-    in property <string> h0: "1";
-    in property <string> h1: "4";
-    in property <string> m0: "3";
-    in property <string> m1: "2";
-    in property <int> hour: 14;
-    in property <int> minute: 32;
-    callback done();
-    callback cancel();
+    in property <string> h0; in property <string> h1;
+    in property <string> m0; in property <string> m1;
+    in property <int> hour; in property <int> minute;
+    callback done(); callback cancel();
+    width: Theme.content-w; height: 480px;
+    x: 0px; y: 0px;
+    opacity: root.shown ? 1 : 0;
+    visible: self.opacity > 0.001;
+    animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
 
-    width: Theme.design-w;
-    height: 480px;
+    property <length> pitch: Launcher.tab == 2 ? 132px : 184px;
+    property <length> tile-w: Launcher.tab == 2 ? 120px : 168px;
+    property <length> offset: 0px;
+    property <length> origin: 0px;
+    property <length> down-x: 0px;
+    property <length> down-y: 0px;
+    property <bool> tracking: false;
+    property <bool> dragged: false;
+    pure function scene-index() -> int {
+        // The scene lists are short and stable; no second order is persisted.
+        Theme.dark ? (Launcher.scene >= 9 ? Launcher.scene - 9 : Launcher.scene + 3)
+            : (Launcher.scene >= 12 ? Launcher.scene - 12 : Launcher.scene + 2)
+    }
+    function align-picker() {
+        root.offset = -(Launcher.tab == 0 ? Launcher.clock-style : Launcher.tab == 1 ? root.scene-index() : 0) * root.pitch;
+    }
+    changed shown => { if root.shown { root.align-picker(); } }
+    property <int> active-tab: Launcher.tab;
+    changed active-tab => { root.tracking = false; root.align-picker(); }
 
-    property <int> picked: Launcher.selected;
+    EditChip {
+        x: 24px; y: 16px; width: 132px; label: @tr("launcher" => "Cancel");
+        pressed: Launcher.pressing(self.x, self.y, self.width, self.height);
+    }
+    Text {
+        x: 160px; y: 16px; width: root.width - 320px; height: 48px;
+        text: @tr("launcher-editor" => "Customize Home");
+        horizontal-alignment: center; vertical-alignment: center;
+        font-family: "Inter"; font-size: 19px; font-weight: 600; color: Theme.fg;
+    }
+    EditChip {
+        x: root.width - 140px; y: 16px; width: 112px; solid: true; label: @tr("launcher" => "Done");
+        pressed: Launcher.pressing(self.x, self.y, self.width, self.height);
+    }
 
-    sheet := Rectangle {
-        y: root.shown ? 248px : (Motion.reduced-motion ? 248px : 480px);
-        width: Theme.design-w;
-        height: 232px;
-        background: Theme.dark ? #141519f7 : #f2f3f5f7;
-        border-top-left-radius: 28px;
-        border-top-right-radius: 28px;
-        drop-shadow-color: Theme.shadow;
-        drop-shadow-blur: 22px;
-        drop-shadow-offset-y: -6px;
-
-        animate y {
-            duration: Motion.deliberate;
-            easing: Motion.ease-deliberate;
+    segments := Rectangle {
+        x: (root.width - 468px) / 2; y: 304px; width: 468px; height: 48px;
+        border-radius: 24px; background: Theme.dark ? #080a0d70 : #ffffff80;
+        border-width: 1px; border-color: Theme.glass-rim;
+        Rectangle {
+            x: 4px + Launcher.tab * 154px; y: 4px; width: 152px; height: 40px;
+            border-radius: 20px; background: Theme.dark ? #ffffff24 : #10131b12;
+            border-width: 1px; border-color: Theme.glass-rim;
+            animate x { duration: Motion.snappy; easing: Motion.ease-snappy; }
         }
-
-        // Tabs.
-        EditChip { x: 28px; y: 10px; width: 136px; on: Launcher.tab == 0; label: @tr("launcher" => "Clock"); }
-        EditChip { x: 172px; y: 10px; width: 148px; on: Launcher.tab == 1; label: @tr("launcher" => "Background"); }
-        EditChip { x: 328px; y: 10px; width: 136px; on: Launcher.tab == 2; label: @tr("launcher" => "Widgets"); }
-        EditChip { x: 476px; y: 10px; width: 108px; label: @tr("launcher" => "Cancel"); }
-        EditChip { x: 592px; y: 10px; width: 124px; solid: true; label: @tr("launcher" => "Done"); }
-
-        // Tab 0, the clock styles: two rows of six live previews, 108x70
-        // tiles on a 116 px pitch, all left of the dock (x 28..716).
-        for i in Launcher.clock-styles: Rectangle {
-            visible: Launcher.tab == 0;
-            x: 28px + mod(i, 6) * 116px;
-            y: 62px + floor(i / 6) * 76px;
-            width: 108px;
-            height: 70px;
-            border-radius: 16px;
-            background: Theme.dark ? #ffffff0f : #0b0b0c0c;
-            border-width: Launcher.clock-style == i ? 2px : 1px;
-            border-color: Launcher.clock-style == i ? Theme.solid : (Theme.dark ? #ffffff1c : #0b0b0c14);
-
-            PreviewClock {
-                x: 0;
-                y: 4px;
-                width: parent.width;
-                height: 42px;
-                style: i;
-                h0: root.h0;
-                h1: root.h1;
-                m0: root.m0;
-                m1: root.m1;
-                hour: root.hour;
-                minute: root.minute;
+        for i in 3: Rectangle {
+            x: 3px + i * 154px; width: 154px; height: 48px;
+            EditorIcon {
+                x: 17px; y: 13px;
+                icon: i == 0 ? "M12 8v4l3 2 M22 12a10 10 0 1 1-20 0a10 10 0 0 1 20 0"
+                    : i == 1 ? "M4 3h16a1 1 0 0 1 1 1v16H3V4a1 1 0 0 1 1-1 M3 16l6-6 4 4 3-3 5 5 M16 7h.01"
+                    : "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z";
+                ink: Launcher.tab == i ? Theme.fg : Theme.fg-muted;
             }
             Text {
-                x: 4px;
-                y: 46px;
-                width: parent.width - 8px;
-                height: 20px;
-                vertical-alignment: center;
-                horizontal-alignment: center;
-                text: Launcher.clock-name(i);
-                font-family: "Inter";
-                font-size: 15px;
-                font-weight: 500;
-                color: Launcher.clock-style == i ? Theme.fg : Theme.fg-muted;
-                overflow: elide;
+                x: 47px; width: 102px; height: 48px;
+                text: i == 0 ? @tr("launcher" => "Clock") : i == 1 ? @tr("launcher" => "Background") : @tr("launcher" => "Widgets");
+                vertical-alignment: center; font-family: "Inter"; font-size: 15px;
+                font-weight: Launcher.tab == i ? 600 : 500; color: Launcher.tab == i ? Theme.fg : Theme.fg-muted;
             }
         }
+    }
 
-        // Tab 1, the backgrounds: this mode's photos first, then the
-        // scenes that work in both modes and the owner's own image. Each
-        // tile is the real 800x480 scene scaled to 108x65, name on a scrim.
-        for v[k] in Launcher.scene-tiles: Rectangle {
-            visible: Launcher.tab == 1;
-            x: 28px + mod(k, 6) * 116px;
-            y: 62px + floor(k / 6) * 72px;
-            width: 108px;
-            height: 65px;
-            border-radius: 14px;
-            clip: true;
-
-            LauncherBackdrop {
-                x: (parent.width - Theme.design-w) / 2;
-                y: (parent.height - Theme.design-h) / 2;
-                width: Theme.design-w;
-                height: Theme.design-h;
-                transform-scale: 108 / 800;
-                style: v;
-                own: Launcher.own-wallpaper;
-                has-own: Launcher.own-name != "";
-            }
-            Rectangle {
-                y: parent.height - 26px;
-                height: 26px;
-                background: @linear-gradient(180deg, #00000000 0%, #0000008c 100%);
-            }
-            Text {
-                x: 8px;
-                y: parent.height - 22px;
-                width: parent.width - 16px;
-                height: 20px;
-                vertical-alignment: center;
-                text: Launcher.scene-name(v);
-                font-family: "Inter";
-                font-size: 15px;
-                font-weight: 600;
-                color: #ffffff;
-                overflow: elide;
-            }
-            Rectangle {
-                border-radius: 14px;
-                border-width: Launcher.scene == v ? 2px : 1px;
-                border-color: Launcher.scene == v ? Theme.solid : (Theme.dark ? #ffffff24 : #0b0b0c1a);
-            }
-        }
-
-        // Tab 2, the widgets: the tray adds, the strip picks, the handles
-        // move / size / remove the picked one.
-        for i in 7: Rectangle {
-            visible: Launcher.tab == 2;
-            x: 28px + i * 98px;
-            y: 58px;
-            width: 92px;
-            height: 44px;
-            border-radius: 22px;
-            background: Theme.dark ? #ffffff12 : #0b0b0c12;
-            border-width: 1px;
-            border-color: Theme.dark ? #ffffff20 : #0b0b0c18;
-
-            Rectangle {
-                width: 100%;
-                height: 100%;
-                border-radius: 22px;
-                background: Theme.solid;
-                opacity: Launcher.worn(i) ? 0.18 : 0.0;
-            }
-            Text {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                height: parent.height;
-                vertical-alignment: center;
-                horizontal-alignment: center;
-                text: Launcher.kind-name(i);
-                font-family: "Inter";
-                font-size: 15px;
-                font-weight: 500;
-                color: Theme.fg;
-                overflow: elide;
-            }
-        }
-
-        // The row's widgets: pick one, its handles appear below.
-        for w[i] in Launcher.widgets: Rectangle {
-            visible: Launcher.tab == 2;
-            x: 28px + i * 116px;
-            y: 110px;
-            width: 108px;
-            height: 40px;
-            border-radius: 14px;
-            background: root.picked == i ? Theme.solid : (Theme.dark ? #ffffff10 : #0b0b0c10);
-            border-width: 1px;
-            border-color: Theme.dark ? #ffffff24 : #0b0b0c1a;
-
-            Text {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                height: parent.height;
-                vertical-alignment: center;
-                horizontal-alignment: center;
-                text: Launcher.kind-name(w.kind) + (w.wide ? "  ·  " + @tr("launcher" => "wide") : "");
-                font-family: "Inter";
-                font-size: 15px;
-                font-weight: 500;
-                color: root.picked == i ? Theme.on-solid : Theme.fg;
-                overflow: elide;
-            }
-        }
-
-        // Handles of the picked widget (the widgets tab only).
-        if root.picked >= 0: Text {
-            visible: Launcher.tab == 2;
-            x: 28px;
-            y: 158px;
-            width: 300px;
-            height: 44px;
-            vertical-alignment: center;
-            text: Launcher.kind-name(Launcher.kind-of(root.picked));
-            font-family: "Inter";
-            font-size: 15px;
-            font-weight: 600;
-            color: Theme.fg;
-            overflow: elide;
-        }
-        if root.picked >= 0: HandleButton {
-            visible: Launcher.tab == 2;
-            x: 340px;
-            y: 158px;
-            icon: "M15 18l-6-6 6-6";
-            enabled: root.picked > 0;
-        }
-        if root.picked >= 0: HandleButton {
-            visible: Launcher.tab == 2;
-            x: 392px;
-            y: 158px;
-            icon: "M9 18l6-6-6-6";
-            enabled: root.picked < Launcher.widgets.length - 1;
-        }
-        if root.picked >= 0 && Launcher.kind-of(root.picked) != 4: HandleButton {
-            visible: Launcher.tab == 2;
-            x: 444px;
-            y: 158px;
-            icon: Launcher.wide-of(root.picked)
-                ? "M4 8h16 M4 16h10 M8 4l-4 4 4 4 M16 12l4 4-4 4"
-                : "M4 8h16 M4 16h10 M8 4l-4 4 4 4 M16 12l4 4-4 4";
-            on: Launcher.wide-of(root.picked);
-        }
-        if root.picked >= 0: HandleButton {
-            visible: Launcher.tab == 2;
-            x: 496px;
-            y: 158px;
-            icon: "M18 6L6 18 M6 6l12 12";
-        }
-
+    // At the beginning of a carousel the empty leading space carries a
+    // short instruction. It fades before the preceding cards enter it.
+    Rectangle {
+        x: 32px; y: 374px; width: 232px; height: 82px;
+        opacity: clamp(1 + root.offset / 64px, 0, 1);
+        visible: self.opacity > 0.001;
+        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
         Text {
-            visible: Launcher.tab == 2;
-            x: 556px;
-            y: 158px;
-            width: 160px;
-            height: 44px;
-            vertical-alignment: center;
-            text: Launcher.tab == 2
-                ? @tr("launcher" => "Pick a widget to move it, resize it or remove it")
-                : @tr("launcher" => "Tap a clock or a background to preview it here");
-            font-family: "Inter";
-            font-size: 15px;
-            font-weight: 500;
-            color: Theme.fg-muted;
+            x: 0px; y: 0px; width: parent.width; height: 30px;
+            text: Launcher.tab == 0 ? @tr("launcher-editor" => "Clock face") : Launcher.tab == 1 ? @tr("launcher-editor" => "Wallpaper") : @tr("launcher-editor" => "Add widgets");
+            font-family: "Inter"; font-size: 21px; font-weight: 600; color: Theme.fg;
+        }
+        Text {
+            x: 0px; y: 36px; width: parent.width; height: 44px;
+            text: Launcher.tab == 2 ? @tr("launcher-editor" => "Drag cards to arrange") : @tr("launcher-editor" => "Swipe to explore");
+            font-family: "Inter"; font-size: 15px; font-weight: 500; color: Theme.fg-muted;
             wrap: word-wrap;
         }
     }
 
-    // Hit-testing in page coordinates: the window's gesture layer is above
-    // the screens, so a screen never owns a TouchArea (CONTRIBUTING §1).
+    // Clipping is limited to the tray: no hidden hit regions under the dock.
+    viewport := Rectangle {
+        x: 24px; y: 358px; width: root.width - 48px; height: 122px; clip: true;
+        for tab in 3: Rectangle {
+            width: parent.width; height: parent.height;
+            opacity: Launcher.tab == tab ? 1 : 0;
+            visible: self.opacity > 0.001;
+            animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
+            for i in (tab == 0 ? Launcher.clock-styles : tab == 1 ? Launcher.scene-tiles.length : 7): Rectangle {
+                property <bool> picked: tab == 0 ? Launcher.clock-style == i : tab == 1 ? Launcher.scene == Launcher.scene-tiles[i] : Launcher.worn(i);
+                x: tab == Launcher.tab ? (viewport.width - root.tile-w) / 2 + i * root.pitch + root.offset : 0px;
+                y: 4px; width: tab == 2 ? 120px : 168px; height: 112px;
+                visible: self.x + self.width > 0px && self.x < viewport.width;
+                animate x { duration: root.tracking || Motion.reduced-motion ? 0ms : Motion.standard; easing: Motion.ease-standard; }
+                transform-scale: Launcher.pressing(self.x + viewport.x, viewport.y, self.width, self.height) && !Motion.reduced-motion ? 0.96 : self.picked ? 1 : 0.94;
+                animate transform-scale { duration: Motion.reduced-motion ? 0ms : Motion.snappy; easing: Motion.ease-snappy; }
+                Rectangle {
+                    x: 0px; y: 0px; width: parent.width; height: 84px; border-radius: 22px;
+                    border-width: parent.picked ? 2px : 1px;
+                    border-color: parent.picked ? Theme.solid : Theme.glass-rim;
+                    if tab != 2: SceneThumbnail { x: 4px; y: 4px; width: parent.width - 8px; height: 76px; scene: tab == 0 ? Launcher.scene : Launcher.scene-tiles[i]; }
+                    if tab == 0 && !Theme.dark && Wallpapers.dark-scene(Launcher.scene): Rectangle {
+                        x: 4px; y: 4px; width: parent.width - 8px; height: 76px;
+                        border-radius: 19px; background: #ffffffcc;
+                    }
+                    if tab == 0: PreviewClock {
+                        width: parent.width; height: 84px; style: i;
+                        h0: root.h0; h1: root.h1; m0: root.m0; m1: root.m1; hour: root.hour; minute: root.minute;
+                    }
+                    if tab == 2: WidgetPreview { x: 4px; y: 4px; width: parent.width - 8px; height: 76px; kind: i; }
+                    if (tab == 1 && Launcher.scene == Launcher.scene-tiles[i]) || tab == 2: Rectangle {
+                        x: parent.width - 30px; y: 6px; width: 24px; height: 24px; border-radius: 12px;
+                        property <bool> selected: tab == 1 ? Launcher.scene == Launcher.scene-tiles[i] : Launcher.worn(i);
+                        background: self.selected ? Theme.solid : (Theme.dark ? #16191fee : #f6f7f9ee);
+                        EditorIcon { x: 4px; y: 4px; width: 16px; height: 16px;
+                            icon: parent.selected ? "M5 12l4 4L19 6" : "M12 5v14 M5 12h14";
+                            ink: parent.selected ? Theme.on-solid : Theme.fg;
+                        }
+                    }
+                }
+                Text {
+                    y: 88px; width: parent.width; height: 24px;
+                    text: tab == 0 ? Launcher.clock-name(i) : tab == 1 ? Launcher.scene-name(Launcher.scene-tiles[i]) : Launcher.kind-name(i);
+                    font-family: "Inter"; font-size: 15px; font-weight: parent.picked ? 600 : 500;
+                    color: parent.picked ? Theme.fg : Theme.fg-muted; horizontal-alignment: center; overflow: elide;
+                }
+            }
+        }
+    }
+
     public function tapped(x: length, y: length) {
-        if !root.shown || y < 248px {
-            return;
-        }
-        let ly = y - 248px;
-        // Tabs.
-        if ly < 54px {
-            if x >= 28px && x < 164px { Launcher.tab = 0; }
-            else if x >= 172px && x < 320px { Launcher.tab = 1; }
-            else if x >= 328px && x < 464px { Launcher.tab = 2; }
-            else if x >= 476px && x < 584px { root.cancel(); }
-            else if x >= 592px && x < 716px { root.done(); }
-            return;
-        }
-        if Launcher.tab == 0 {
-            let row = ly >= 62px && ly < 132px ? 0 : (ly >= 138px && ly < 208px ? 1 : -1);
-            let col = floor((x - 28px) / 116px);
-            if row >= 0 && col >= 0 && col < 6 && x < 28px + col * 116px + 108px {
-                Launcher.clock-style = row * 6 + col;
-            }
-        } else if Launcher.tab == 1 {
-            let row = ly >= 62px && ly < 127px ? 0 : (ly >= 134px && ly < 199px ? 1 : -1);
-            let col = floor((x - 28px) / 116px);
-            let k = row * 6 + col;
-            if row >= 0 && col >= 0 && col < 6 && x < 28px + col * 116px + 108px
-                && k < Launcher.scene-tiles.length {
-                Launcher.set-scene(Launcher.scene-tiles[k]);
-            }
-        } else {
-            if ly >= 58px && ly < 102px {
-                let i = floor((x - 28px) / 98px);
-                if i >= 0 && i < 7 && x < 28px + i * 98px + 92px {
-                    Launcher.add-widget(i);
-                }
-                return;
-            }
-            if ly >= 110px && ly < 150px {
-                let i = floor((x - 28px) / 116px);
-                if i >= 0 && i < Launcher.widgets.length && x < 28px + i * 116px + 108px {
-                    Launcher.selected = i;
-                }
-                return;
-            }
-            if ly >= 158px && ly < 202px && Launcher.selected >= 0 {
-                let i = Launcher.selected;
-                if x >= 340px && x < 384px {
-                    if i > 0 { Launcher.move-widget(i, i - 1); }
-                } else if x >= 392px && x < 436px {
-                    if i < Launcher.widgets.length - 1 { Launcher.move-widget(i, i + 1); }
-                } else if x >= 444px && x < 488px {
-                    if Launcher.kind-of(i) != 4 { Launcher.toggle-wide(i); }
-                } else if x >= 496px && x < 540px {
-                    Launcher.remove-widget(i);
-                }
-                return;
+        if !root.shown { return; }
+        if y >= 16px && y < 64px {
+            if x >= 24px && x < 156px { root.cancel(); }
+            else if x >= root.width - 140px && x < root.width - 28px { root.done(); }
+        } else if y >= segments.y && y < segments.y + 48px && x >= segments.x && x < segments.x + segments.width {
+            Launcher.tab = clamp(floor((x - segments.x) / 156px), 0, 2);
+        } else if y >= 358px && y < 476px && x >= viewport.x && x < viewport.x + viewport.width {
+            let i = round((x - root.width / 2 - root.offset) / root.pitch);
+            let count = Launcher.tab == 0 ? 12 : Launcher.tab == 1 ? Launcher.scene-tiles.length : 7;
+            if i >= 0 && i < count {
+                root.offset = -i * root.pitch;
+                if Launcher.tab == 0 { Launcher.clock-style = i; }
+                else if Launcher.tab == 1 { Launcher.set-scene(Launcher.scene-tiles[i]); }
+                else { Launcher.add-widget(i); }
             }
         }
+    }
+
+    public function pointer(kind: int, x: length, y: length) {
+        if kind == 0 {
+            root.down-x = x; root.down-y = y; root.origin = root.offset;
+            root.dragged = false;
+            root.tracking = y >= 358px && x >= 24px && x < root.width - 24px;
+        } else if kind == 1 && root.tracking {
+            if abs(x - root.down-x) > 8px { root.dragged = true; }
+            if root.dragged {
+                let count = Launcher.tab == 0 ? 12 : Launcher.tab == 1 ? Launcher.scene-tiles.length : 7;
+                root.offset = clamp(root.origin + x - root.down-x, -(count - 1) * root.pitch, 0px);
+                if Launcher.tab == 0 { Launcher.clock-style = round(-root.offset / root.pitch); }
+            }
+        } else if kind == 2 {
+            root.tracking = false;
+            if root.dragged {
+                let i = round(-root.offset / root.pitch);
+                root.offset = -i * root.pitch;
+                if Launcher.tab == 1 { Launcher.set-scene(Launcher.scene-tiles[i]); }
+            } else if abs(x - root.down-x) < 10px && abs(y - root.down-y) < 10px { root.tapped(x, y); }
+        } else if kind == 3 { root.tracking = false; root.align-picker(); }
     }
 }

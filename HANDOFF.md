@@ -1,5 +1,28 @@
 # HANDOFF — Blink (сесія 2026-07-26, Claude Code / Fable 5)
 
+## 2026-12-06 — Native Home customization editor
+
+`device-shell/ui/launcher.slint` and `ui/screens/home.slint` now separate
+editor chrome from a rounded live Home preview. Long-press Home, swipe the
+clock/wallpaper carousels, or open Widgets to add a preview, drag an on-page
+card, remove it with its minus badge, or toggle its size with the selected
+card's size icon. Cancel restores the saved snapshot; Done keeps the existing
+`launcher.json` schema and mode-specific wallpaper choices. All twelve faces
+and seven widget kinds remain available. Compact music cards now contain
+their artwork, track label, progress, and transport glyph within their width.
+
+The editor routes raw pointers before the Home/Face pager, with no competing
+screen TouchArea. Scene changes crossfade over 400 ms; reduced motion removes
+the Home zoom and carousel snap travel. Dark scenes selected in light mode
+get a light clock plate for readable ink. Ukrainian editor copy is appended
+under `launcher-editor` in the existing PO catalog.
+
+Real-pointer regression coverage in `src/walk.rs` exercises every clock face,
+wallpaper selection, widget drag/size/remove/add, Cancel rollback, and the
+Done snapshot. Drive screenshots and isolated launcher configs are under
+`.context/launcher/`; the owner's launcher file is not used by these runs.
+No commit or push was made, as requested for this worktree.
+
 ## 2026-11-12 — Blink Chat 0.3.2: reply phase, reasoning, headings
 
 Replies show their phase (sending, thinking, tool) and an expandable

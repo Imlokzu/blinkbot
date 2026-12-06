@@ -2496,3 +2496,40 @@ msgstr "Імла"
 msgctxt "launcher"
 msgid "Sea"
 msgstr "Море"
+
+# --- launcher-editor ---
+msgctxt "launcher-editor"
+msgid "Customize Home"
+msgstr "Налаштувати дім"
+
+msgctxt "launcher-editor"
+msgid "3°"
+msgstr "3°"
+
+msgctxt "launcher-editor"
+msgid "07:00"
+msgstr "07:00"
+
+msgctxt "launcher-editor"
+msgid "Clock face"
+msgstr "Стиль годинника"
+
+msgctxt "launcher-editor"
+msgid "Wallpaper"
+msgstr "Шпалери"
+
+msgctxt "launcher-editor"
+msgid "Add widgets"
+msgstr "Додати віджети"
+
+msgctxt "launcher-editor"
+msgid "Drag cards to arrange"
+msgstr "Перетягуй картки на свій смак"
+
+msgctxt "launcher-editor"
+msgid "Swipe to explore"
+msgstr "Гортай, щоб обрати"
+
+msgctxt "launcher-editor"
+msgid "12:40"
+msgstr "12:40"

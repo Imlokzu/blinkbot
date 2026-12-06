@@ -567,6 +567,15 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
         let timers_rc = Rc::clone(&timers);
         ui.on_pointer(move |kind, x, y| {
             let Some(ui) = ui_weak.upgrade() else { return };
+            // The editor owns drags while open; never feed those samples to
+            // the Home/Face pager or a carousel swipe becomes navigation.
+            if ui.global::<crate::Launcher<'_>>().get_editing()
+                && ui.global::<Shell<'_>>().get_route() == Route::None
+                && ui.get_page_x().abs() < 1.0
+            {
+                ui.invoke_edit_pointer(kind, x, y);
+                return;
+            }
             let (effect, face_state, level) = {
                 let mut st = state_rc.borrow_mut();
                 let t = st.epoch.elapsed().as_secs_f64();
