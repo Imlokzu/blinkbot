@@ -2970,3 +2970,80 @@ msgstr "Відкрийте Музику, щоб обрати мікс."
 msgctxt "now-playing"
 msgid "Open Music"
 msgstr "Відкрити Музику"
+
+# --- unified customizable Control Center ---
+msgctxt "control-center"
+msgid "Control Center"
+msgstr "Центр керування"
+
+msgctxt "control-center"
+msgid "Now playing"
+msgstr "Зараз грає"
+
+msgctxt "control-center"
+msgid "Brightness"
+msgstr "Яскравість"
+
+msgctxt "control-center"
+msgid "Volume"
+msgstr "Гучність"
+
+msgctxt "control-center"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgctxt "control-center"
+msgid "Mute"
+msgstr "Без звуку"
+
+msgctxt "control-center"
+msgid "Quiet"
+msgstr "Не турбувати"
+
+msgctxt "control-center"
+msgid "Night mode"
+msgstr "Нічний режим"
+
+msgctxt "control-center"
+msgid "Microphone"
+msgstr "Мікрофон"
+
+msgctxt "control-center"
+msgid "Output"
+msgstr "Вивід звуку"
+
+msgctxt "control-center"
+msgid "Edit"
+msgstr "Зміни"
+
+msgctxt "control-center"
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgctxt "control-center"
+msgid "Done"
+msgstr "Готово"
+
+msgctxt "control-center"
+msgid "+"
+msgstr "+"
+
+msgctxt "control-center"
+msgid "Drag to arrange"
+msgstr "Перетягніть плитки"
+
+msgctxt "control-center"
+msgid "Could not save"
+msgstr "Не вдалося зберегти"
+
+msgctxt "control-center"
+msgid "Nothing playing"
+msgstr "Нічого не грає"
+
+msgctxt "control-center"
+msgid "Your music, here"
+msgstr "Ваша музика тут"
+
+msgctxt "control-center"
+msgid "Make room for what matters.\nAdd controls with +."
+msgstr "Залиште лише потрібне.\nДодайте плитки кнопкою +."
