@@ -19,6 +19,7 @@ export global ClockFaceState {
 export component FaceDigit inherits Rectangle {
     in property <string> c: "0";
     in property <int> kind: 0;
+    in property <color> ink: ClockFaceState.ink;
     in property <bool> moving: true;
     in property <length> rise: 0px;
     in property <duration> duration: 140ms;
@@ -42,6 +43,7 @@ export component FaceDigit inherits Rectangle {
         width: parent.width; height: parent.height;
         source: ClockArt.glyph(root.kind, ClockFaceState.dark, root.previous);
         image-fit: fill;
+        colorize: root.ink;
         opacity: 1 - incoming.opacity;
         visible: self.opacity > 0.001;
     }
@@ -49,6 +51,7 @@ export component FaceDigit inherits Rectangle {
         width: parent.width; height: parent.height;
         source: ClockArt.glyph(root.kind, ClockFaceState.dark, root.current);
         image-fit: fill;
+        colorize: root.ink;
         y: root.reveal || ClockFaceState.still ? 0px : root.rise;
         opacity: root.reveal || ClockFaceState.still ? 1 : 0;
         animate y, opacity {
@@ -63,6 +66,7 @@ export component FaceDigit inherits Rectangle {
 export component TransitDigit inherits Rectangle {
     in property <string> c: "0";
     in property <bool> moving: true;
+    in property <color> ink: ClockFaceState.ink;
     width: 96px; height: 184px;
     property <int> phase: 5;
     changed c => {
@@ -84,6 +88,7 @@ export component TransitDigit inherits Rectangle {
             x: 0px; y: -(32px + band * 24.6px);
             width: 96px; height: 184px;
             image-fit: fill;
+            colorize: root.ink;
             source: ClockArt.glyph(5, ClockFaceState.dark, root.c);
         }
     }

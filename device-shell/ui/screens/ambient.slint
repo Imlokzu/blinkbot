@@ -740,6 +740,8 @@ export component AmbientScreen inherits Rectangle {
         LauncherClock {
             x: (Theme.design-w - self.width) / 2;
             y: 54px;
+            transform-origin: { x: self.width / 2, y: 0px };
+            transform-scale: Launcher.clock-style == 2 ? 0.70 : 1;
             style: Launcher.clock-style;
             h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
             hour: HomeData.hour;
@@ -756,7 +758,7 @@ export component AmbientScreen inherits Rectangle {
             letter-spacing: 1px;
             color: Theme.fg-muted;
             opacity: root.fade(1)
-                * (Launcher.clock-style == 3 || Launcher.clock-style == 9 ? 0 : 1);
+                * (Launcher.clock-style == 0 || Launcher.clock-style == 3 || Launcher.clock-style == 4 || Launcher.clock-style == 9 ? 0 : 1);
         }
 
         // Weather, the next alarm and the kitchen timer: three calm columns,

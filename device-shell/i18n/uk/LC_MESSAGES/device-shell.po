@@ -2295,10 +2295,6 @@ msgid "Done"
 msgstr "Готово"
 
 msgctxt "launcher"
-msgid "Glass Edge Metal"
-msgstr "Скляний метал"
-
-msgctxt "launcher"
 msgid "Quiet AOD"
 msgstr "Тихий AOD"
 
@@ -2309,10 +2305,6 @@ msgstr "Монумент"
 msgctxt "launcher"
 msgid "Mono"
 msgstr "Моно"
-
-msgctxt "launcher"
-msgid "Big Numeral Analog"
-msgstr "Великі цифри"
 
 msgctxt "launcher"
 msgid "Overlap"
@@ -2970,3 +2962,67 @@ msgstr "Відкрийте Музику, щоб обрати мікс."
 msgctxt "now-playing"
 msgid "Open Music"
 msgstr "Відкрити Музику"
+
+msgctxt "launcher"
+msgid "Emblem"
+msgstr "Емблема"
+
+msgctxt "launcher"
+msgid "Italic Sweep"
+msgstr "Курсив зі стрілкою"
+
+msgctxt "clock-options"
+msgid "White"
+msgstr "Білий"
+
+msgctxt "clock-options"
+msgid "Warm white"
+msgstr "Теплий білий"
+
+msgctxt "clock-options"
+msgid "Metal"
+msgstr "Метал"
+
+msgctxt "clock-options"
+msgid "Ice blue"
+msgstr "Крижаний блакитний"
+
+msgctxt "clock-options"
+msgid "Amber"
+msgstr "Бурштиновий"
+
+msgctxt "clock-options"
+msgid "Mint"
+msgstr "Мʼятний"
+
+msgctxt "clock-options"
+msgid "Coral"
+msgstr "Кораловий"
+
+msgctxt "clock-options"
+msgid "From wallpaper"
+msgstr "Зі шпалер"
+
+msgctxt "clock-options"
+msgid "Ghost on"
+msgstr "Тінь сегментів: так"
+
+msgctxt "clock-options"
+msgid "Ghost off"
+msgstr "Тінь сегментів: ні"
+
+msgctxt "clock-options"
+msgid "Seconds hand"
+msgstr "Секундна стрілка"
+
+msgctxt "clock-options"
+msgid "Minutes hand"
+msgstr "Хвилинна стрілка"
+
+msgctxt "clock-options"
+msgid "Date above"
+msgstr "Дата вгорі"
+
+msgctxt "clock-options"
+msgid "Date below"
+msgstr "Дата внизу"

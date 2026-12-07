@@ -39,6 +39,8 @@ export component NightClockScreen inherits Rectangle {
     LauncherClock {
         x: (Theme.design-w - self.width) / 2;
         y: 100px;
+        transform-origin: { x: self.width / 2, y: 0px };
+        transform-scale: Launcher.clock-style == 2 ? 0.68 : 1;
         style: Launcher.clock-style;
         h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
         hour: HomeData.hour; minute: HomeData.minute; second: 0;

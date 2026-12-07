@@ -2,6 +2,8 @@ import { Theme } from "theme.slint";
 import { ClockGlyphs } from "clock-glyphs.slint";
 import { Motion } from "motion.slint";
 import { ClockFaceState, FaceDigit, TransitDigit } from "clock-face-components.slint";
+import { ClockOptions } from "clock-options.slint";
+import { Chrome } from "chrome.slint";
 
 
 // One digit of the segmented face: seven bars, on or off. The bars are the
@@ -9,6 +11,8 @@ import { ClockFaceState, FaceDigit, TransitDigit } from "clock-face-components.s
 // come from `ClockGlyphs.mask()` (one char -> seven segments).
 export component SegDigit inherits Rectangle {
     in property <string> c: "0";
+    in property <color> ink: ClockFaceState.ink;
+    in property <bool> ghost: true;
 
     // `t` is the bar thickness; the previews scale it down.
     in property <length> t: 13px;
@@ -19,13 +23,13 @@ export component SegDigit inherits Rectangle {
     height: 150px;
 
     // a b c d e f g, clockwise from the top bar.
-    Rectangle { background: ClockFaceState.ink; x: root.t; y: 0; width: parent.width - 2 * root.t; height: root.t; opacity: mod(root.mask, 2) == 1 ? 1 : 0.07; }
-    Rectangle { background: ClockFaceState.ink; x: parent.width - root.t; y: root.t; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 2), 2) == 1 ? 1 : 0.07; }
-    Rectangle { background: ClockFaceState.ink; x: parent.width - root.t; y: 2 * root.t + root.bar; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 4), 2) == 1 ? 1 : 0.07; }
-    Rectangle { background: ClockFaceState.ink; x: root.t; y: parent.height - root.t; width: parent.width - 2 * root.t; height: root.t; opacity: mod(floor(root.mask / 8), 2) == 1 ? 1 : 0.07; }
-    Rectangle { background: ClockFaceState.ink; x: 0; y: 2 * root.t + root.bar; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 16), 2) == 1 ? 1 : 0.07; }
-    Rectangle { background: ClockFaceState.ink; x: 0; y: root.t; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 32), 2) == 1 ? 1 : 0.07; }
-    Rectangle { background: ClockFaceState.ink; x: root.t; y: root.t + root.bar; width: parent.width - 2 * root.t; height: root.t; opacity: mod(floor(root.mask / 64), 2) == 1 ? 1 : 0.07; }
+    Rectangle { background: root.ink; x: root.t; y: 0; width: parent.width - 2 * root.t; height: root.t; opacity: mod(root.mask, 2) == 1 ? 1 : (root.ghost ? 0.08 : 0); }
+    Rectangle { background: root.ink; x: parent.width - root.t; y: root.t; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 2), 2) == 1 ? 1 : (root.ghost ? 0.08 : 0); }
+    Rectangle { background: root.ink; x: parent.width - root.t; y: 2 * root.t + root.bar; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 4), 2) == 1 ? 1 : (root.ghost ? 0.08 : 0); }
+    Rectangle { background: root.ink; x: root.t; y: parent.height - root.t; width: parent.width - 2 * root.t; height: root.t; opacity: mod(floor(root.mask / 8), 2) == 1 ? 1 : (root.ghost ? 0.08 : 0); }
+    Rectangle { background: root.ink; x: 0; y: 2 * root.t + root.bar; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 16), 2) == 1 ? 1 : (root.ghost ? 0.08 : 0); }
+    Rectangle { background: root.ink; x: 0; y: root.t; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 32), 2) == 1 ? 1 : (root.ghost ? 0.08 : 0); }
+    Rectangle { background: root.ink; x: root.t; y: root.t + root.bar; width: parent.width - 2 * root.t; height: root.t; opacity: mod(floor(root.mask / 64), 2) == 1 ? 1 : (root.ghost ? 0.08 : 0); }
 }
 
 // One fixed-width, centred digit that slides in when its character changes.
@@ -103,6 +107,7 @@ global DotFont {
 // a faint grid so the digit reads as a display, not as loose dots.
 component DotDigit inherits Rectangle {
     in property <string> c: "0";
+    in property <color> ink: ClockFaceState.ink;
     width: 84px;
     height: 120px;
     for i in 35: Rectangle {
@@ -111,7 +116,7 @@ component DotDigit inherits Rectangle {
         width: 12px;
         height: 12px;
         border-radius: 6px;
-        background: ClockFaceState.ink;
+        background: root.ink;
         opacity: DotFont.lit(root.c, mod(i, 5), floor(i / 5)) ? 1 : (ClockFaceState.dark ? 0.04 : 0.05);
         animate opacity { duration: ClockFaceState.still ? 0ms : 100ms; easing: Motion.ease-snappy; }
     }
@@ -122,6 +127,7 @@ component DotDigit inherits Rectangle {
 // as two halves.
 component FlipCard inherits Rectangle {
     in property <string> c: "0";
+    in property <color> ink: ClockFaceState.ink;
     width: 104px;
     height: 160px;
     border-radius: 14px;
@@ -134,6 +140,7 @@ component FlipCard inherits Rectangle {
         width: 100%;
         height: 100%;
         c: root.c;
+        ink: root.ink;
         size: 128px;
         weight: 600;
         kick-dy: -10px;
@@ -154,10 +161,10 @@ global MetalBrush {
         : @linear-gradient(180deg, #4a4a50 0%, #0b0b0c 55%, #3a3a40 100%);
 }
 
-// Exactly twelve stable persisted slots, all in the same 520x212 frame.
+// Twelve stable persisted slots; Monument alone owns a taller 660x312 frame.
 // Photo backgrounds remain visible through outline counters and strip gaps.
 export component LauncherClock inherits Rectangle {
-    // 0 glass metal, 1 quiet, 2 monument, 3 segmented, 4 big numeral analog,
+    // 0 emblem, 1 quiet, 2 monument, 3 segment, 4 italic sweep,
     // 5 transit, 6 overlap, 7 station, 8 outline duo, 9 dots, 10 flip, 11 swiss.
     in property <int> style: 0;
     in property <string> h0: "1";
@@ -167,20 +174,35 @@ export component LauncherClock inherits Rectangle {
     in property <int> hour: 14;
     in property <int> minute: 32;
     in property <int> second: 0;
+    property <int> color-index: ClockOptions.colors[root.style];
+    property <int> variant: ClockOptions.variants[root.style];
+    property <color> ink: ClockOptions.ink(root.color-index, ClockFaceState.dark);
+    property <brush> material: root.color-index == 2 ? MetalBrush.fill : root.ink;
     // Date and weather, printed under the segmented face.
     in property <string> under: "";
 
-    width: 520px;
-    height: 212px;
+    width: root.style == 2 ? 660px : 520px;
+    height: root.style == 2 ? 312px : 212px;
 
-    // One static material hero, with a flat colon rather than extra jewelry.
+    // An original molten loop sits behind transparent outline numerals.
     if root.style == 0: Rectangle {
-        FaceDigit { x: 28px; y: 4px; width: 116px; height: 203px; kind: 4; c: root.h0; rise: 6px; }
-        FaceDigit { x: 138px; y: 4px; width: 116px; height: 203px; kind: 4; c: root.h1; rise: 6px; }
-        Rectangle { x: 255px; y: 83px; width: 10px; height: 10px; border-radius: 5px; background: ClockFaceState.ink; }
-        Rectangle { x: 255px; y: 124px; width: 10px; height: 10px; border-radius: 5px; background: ClockFaceState.ink; }
-        FaceDigit { x: 266px; y: 4px; width: 116px; height: 203px; kind: 4; c: root.m0; rise: 6px; }
-        FaceDigit { x: 376px; y: 4px; width: 116px; height: 203px; kind: 4; c: root.m1; rise: 6px; }
+        Image {
+            x: 0px; y: -24px; width: 520px; height: 260px;
+            source: ClockFaceState.dark ? @image-url("assets/clock-faces/emblem-glow-dark.png") : @image-url("assets/clock-faces/emblem-glow-light.png");
+            colorize: root.ink; image-fit: fill;
+        }
+        Image {
+            x: 0px; y: -24px; width: 520px; height: 260px;
+            source: ClockFaceState.dark ? @image-url("assets/clock-faces/emblem-dark.png") : @image-url("assets/clock-faces/emblem-light.png");
+            opacity: ClockFaceState.dark ? 0.65 : 0.30;
+            image-fit: fill;
+        }
+        for digit[i] in [root.h0, root.h1, root.m0, root.m1]: FaceDigit {
+            x: i < 2 ? i * 120px : 280px + (i - 2) * 120px; y: 0px; width: 120px; height: 200px;
+            ink: root.ink; kind: 2; c: digit;
+        }
+        Rectangle { x: 253px; y: 80px; width: 6px; height: 6px; border-radius: 3px; background: root.ink; }
+        Rectangle { x: 253px; y: 122px; width: 6px; height: 6px; border-radius: 3px; background: root.ink; }
     }
 
     // Quiet / Ledger: no minute movement, no decorative material.
@@ -195,91 +217,106 @@ export component LauncherClock inherits Rectangle {
             x: 40px + (i < 2 ? i * 98px : 244px + (i - 2) * 98px);
             y: 8px; width: 98px; height: 188px;
             text: digit; font-family: "Inter"; font-size: 164px; font-weight: 400;
-            horizontal-alignment: center; vertical-alignment: center; color: ClockFaceState.ink;
+            horizontal-alignment: center; vertical-alignment: center; color: root.ink;
         }
-        Rectangle { x: 255px; y: 83px; width: 10px; height: 10px; border-radius: 5px; background: ClockFaceState.ink; }
-        Rectangle { x: 255px; y: 121px; width: 10px; height: 10px; border-radius: 5px; background: ClockFaceState.ink; }
+        Rectangle { x: 255px; y: 83px; width: 10px; height: 10px; border-radius: 5px; background: root.ink; }
+        Rectangle { x: 255px; y: 121px; width: 10px; height: 10px; border-radius: 5px; background: root.ink; }
     }
 
-    // Monument: genuinely heavy condensed Anton; 176px visible ink, no box.
+    // Tall inline lock-screen typography. Home reserves its own 312px stage.
     if root.style == 2: Rectangle {
-        FaceDigit { x: 0px; width: 116px; height: 212px; c: root.h0; moving: false; }
-        FaceDigit { x: 116px; width: 116px; height: 212px; c: root.h1; moving: false; }
-        Rectangle { x: 250px; y: 78px; width: 12px; height: 12px; border-radius: 6px; background: MetalBrush.fill; }
-        Rectangle { x: 250px; y: 126px; width: 12px; height: 12px; border-radius: 6px; background: MetalBrush.fill; }
-        FaceDigit { x: 282px; width: 116px; height: 212px; c: root.m0; rise: 6px; }
-        FaceDigit { x: 398px; width: 116px; height: 212px; c: root.m1; rise: 6px; }
+        for digit[i] in [root.h0, root.h1, root.m0, root.m1]: FaceDigit {
+            x: i < 2 ? i * 148px : 364px + (i - 2) * 148px;
+            width: 148px; height: 312px; c: digit; ink: root.ink; moving: false;
+        }
+        Rectangle { x: 322px; y: 106px; width: 16px; height: 16px; background: root.material; }
+        Rectangle { x: 322px; y: 192px; width: 16px; height: 16px; background: root.material; }
     }
 
-    // Segmented: seven-bar digits with the date and weather under them.
+    // Segment: 96% of the face frame; the underline is inside its reservation.
     if root.style == 3: Rectangle {
-        y: 0;
-        width: 100%;
-        height: 212px;
+        x: 10px; y: 4px; width: 500px; height: 208px;
+        for digit[i] in [root.h0, root.h1, root.m0, root.m1]: SegDigit {
+            x: i < 2 ? i * 116px : 276px + (i - 2) * 116px;
+            width: 108px; height: 168px; t: 14px; c: digit;
+            ink: root.ink; ghost: root.variant == 0;
+        }
         Rectangle {
-            x: 67px;
-            y: 6px;
-            width: 386px;
-            height: 150px;
-            SegDigit { x: 0; c: root.h0; }
-            SegDigit { x: 92px; c: root.h1; }
-            // The colon: two dots between the hour and the minute.
-            Rectangle { x: 184px; y: 46px; width: 14px; height: 14px; border-radius: 7px; background: ClockFaceState.ink; }
-            Rectangle { x: 184px; y: 90px; width: 14px; height: 14px; border-radius: 7px; background: ClockFaceState.ink; }
-            SegDigit { x: 206px; c: root.m0; }
-            SegDigit { x: 298px; c: root.m1; }
+            x: 242px; y: 50px; width: 12px; height: 12px; border-radius: 6px; background: root.ink;
+            opacity: ClockFaceState.still || mod(root.second, 2) == 0 ? 1 : 0.25;
+            animate opacity { duration: ClockFaceState.still ? 0ms : 450ms; easing: ease-in-out; }
+        }
+        Rectangle {
+            x: 242px; y: 104px; width: 12px; height: 12px; border-radius: 6px; background: root.ink;
+            opacity: ClockFaceState.still || mod(root.second, 2) == 0 ? 1 : 0.25;
+            animate opacity { duration: ClockFaceState.still ? 0ms : 450ms; easing: ease-in-out; }
         }
         Text {
-            y: 164px;
-            width: 100%;
-            horizontal-alignment: center;
-            text: root.under;
-            font-family: "Inter";
-            font-size: 19px;
-            font-weight: 500;
-            color: Theme.fg-muted;
-            overflow: elide;
+            y: 194px; width: 100%; horizontal-alignment: center; text: root.under;
+            font-family: "Inter"; font-size: 16px; font-weight: 500;
+            color: ClockFaceState.secondary; overflow: elide;
         }
     }
 
-    // Open numeral dial, with only the hub in metal. No competing outer bezel.
+    // Bold true italic silhouettes with one thin hand drawn above the time.
     if root.style == 4: Rectangle {
-        x: 160px; y: 6px; width: 200px; height: 200px;
-        property <angle> hour-angle: (mod(root.hour, 12) * 30 + root.minute * 0.5) * 1deg;
-        property <angle> minute-angle: (root.minute * 6) * 1deg;
-        for numeral[i] in ["12", "3", "6", "9"]: Text {
-            x: (i == 1 ? 157px : i == 3 ? 43px : 100px) - 36px;
-            y: (i == 0 ? 38px : i == 2 ? 162px : 100px) - 30px;
-            width: 72px; height: 60px; text: numeral;
-            font-family: "Inter"; font-size: 44px; font-weight: 600;
-            letter-spacing: i == 0 ? -2px : 0px;
-            horizontal-alignment: center; vertical-alignment: center; color: ClockFaceState.ink;
+        for digit[i] in [root.h0, root.h1, root.m0, root.m1]: FaceDigit {
+            x: i < 2 ? i * 120px : 280px + (i - 2) * 120px; y: -4px; width: 120px; height: 200px;
+            kind: 7; c: digit; ink: root.ink; moving: false;
+        }
+        Rectangle { x: 255px; y: 70px; width: 8px; height: 8px; border-radius: 4px; background: root.ink; }
+        Rectangle { x: 255px; y: 114px; width: 8px; height: 8px; border-radius: 4px; background: root.ink; }
+        property <bool> sleeping: ClockFaceState.night || Chrome.ambient;
+        // Unwrapped local phase avoids a backwards turn at 59 -> 0.
+        property <float> phase: 0;
+        property <int> previous-second: root.second;
+        property <float> turn: 0;
+        property <bool> reset-phase: true;
+        settle := Timer { interval: 16ms; triggered => { parent.reset-phase = false; self.running = false; } }
+        init => { self.phase = root.variant == 0 ? root.second * 6 : root.minute * 6 + root.second / 10; settle.restart(); }
+        property <int> observed: root.second;
+        changed observed => {
+            if self.previous-second > root.second { self.turn += root.variant == 0 ? 360 : (root.minute == 0 ? 360 : 0); }
+            self.previous-second = root.second;
+            self.phase = self.turn + (root.variant == 0 ? root.second * 6 : root.minute * 6 + root.second / 10);
+        }
+        property <int> observed-variant: root.variant;
+        changed observed-variant => { self.reset-phase = true; self.turn = 0; self.phase = root.variant == 0 ? root.second * 6 : root.minute * 6 + root.second / 10; settle.restart(); }
+        Rectangle {
+            visible: !parent.sleeping;
+            x: 259px; y: 105px; width: 2px; height: 2px;
+            transform-rotation: parent.phase * 1deg;
+            // The contrast edge stays above the date even at six o'clock.
+            Rectangle { x: -1px; y: -95px; width: 4px; height: 122px; border-radius: 2px; background: ClockFaceState.dark ? #07111de0 : #ffffffe0; }
+            Rectangle { x: 0px; y: -94px; width: 2px; height: 120px; border-radius: 1px; background: root.ink; }
+            animate transform-rotation { duration: Motion.reduced-motion || parent.sleeping || parent.reset-phase ? 0ms : 1000ms; easing: linear; }
         }
         Rectangle {
-            x: 99px; y: 99px; width: 2px; height: 2px; transform-rotation: parent.hour-angle;
-            Rectangle { x: -3.5px; y: -47px; width: 9px; height: 48px; border-radius: 4.5px; background: ClockFaceState.ink; }
+            x: 254px; y: 100px; width: 12px; height: 12px; border-radius: 6px;
+            background: ClockFaceState.dark ? #07111de0 : #ffffffe0;
+            Rectangle { x: 2px; y: 2px; width: 8px; height: 8px; border-radius: 4px; background: root.material; }
         }
-        Rectangle {
-            x: 99px; y: 99px; width: 2px; height: 2px; transform-rotation: parent.minute-angle;
-            Rectangle { x: -1.5px; y: -71px; width: 5px; height: 72px; border-radius: 2.5px; background: ClockFaceState.ink; }
-        }
-        Rectangle { x: 94px; y: 94px; width: 12px; height: 12px; border-radius: 6px; background: MetalBrush.fill; }
+    }
+    if root.style == 0 || root.style == 4: Text {
+        y: 202px; width: 520px; text: root.under;
+        font-family: "Inter"; font-size: 16px; font-weight: 500;
+        color: ClockFaceState.secondary; horizontal-alignment: center; overflow: elide;
     }
 
     // Transit: one silhouette interrupted by five matte, precisely clipped bands.
     if root.style == 5: Rectangle {
-        TransitDigit { x: 40px; y: 14px; c: root.h0; moving: false; }
-        TransitDigit { x: 140px; y: 14px; c: root.h1; moving: false; }
-        Rectangle { x: 253px; y: 89px; width: 10px; height: 10px; background: ClockFaceState.ink; }
-        Rectangle { x: 253px; y: 119px; width: 10px; height: 10px; background: ClockFaceState.ink; }
-        TransitDigit { x: 284px; y: 14px; c: root.m0; }
-        TransitDigit { x: 384px; y: 14px; c: root.m1; }
+        TransitDigit { ink: root.ink; x: 40px; y: 14px; c: root.h0; moving: false; }
+        TransitDigit { ink: root.ink; x: 140px; y: 14px; c: root.h1; moving: false; }
+        Rectangle { x: 253px; y: 89px; width: 10px; height: 10px; background: root.ink; }
+        Rectangle { x: 253px; y: 119px; width: 10px; height: 10px; background: root.ink; }
+        TransitDigit { ink: root.ink; x: 284px; y: 14px; c: root.m0; }
+        TransitDigit { ink: root.ink; x: 384px; y: 14px; c: root.m1; }
     }
 
     // Overlap: equal 136px pairs, tight horizontal nesting, 3px separation.
     if root.style == 6: Rectangle {
-        FaceDigit { x: 172px; y: 0px; width: 176px; height: 108px; kind: 3; c: root.h0 + root.h1; duration: 160ms; }
-        FaceDigit { x: 172px; y: 98px; width: 176px; height: 108px; kind: 6; c: root.m0 + root.m1; duration: 160ms; }
+        FaceDigit { ink: root.ink; x: 172px; y: 0px; width: 176px; height: 108px; kind: 3; c: root.h0 + root.h1; duration: 160ms; }
+        FaceDigit { ink: root.ink; x: 172px; y: 98px; width: 176px; height: 108px; kind: 6; c: root.m0 + root.m1; duration: 160ms; }
     }
 
     // Station: light digits in fixed cells, the colon replaced by two metal
@@ -289,20 +326,20 @@ export component LauncherClock inherits Rectangle {
         y: 0;
         width: 100%;
         height: 212px;
-        TickText { x: 40px;  y: 6px; width: 104px; height: 200px; c: root.h0; size: 168px; weight: 300; }
-        TickText { x: 144px; y: 6px; width: 104px; height: 200px; c: root.h1; size: 168px; weight: 300; }
-        Rectangle { x: 248px; y: 85px; width: 16px; height: 16px; border-radius: 8px; background: MetalBrush.fill; }
-        Rectangle { x: 248px; y: 122px; width: 16px; height: 16px; border-radius: 8px; background: MetalBrush.fill; }
-        TickText { x: 272px; y: 6px; width: 104px; height: 200px; c: root.m0; size: 168px; weight: 300; }
-        TickText { x: 376px; y: 6px; width: 104px; height: 200px; c: root.m1; size: 168px; weight: 300; }
+        TickText { ink: root.ink; x: 40px;  y: 6px; width: 104px; height: 200px; c: root.h0; size: 168px; weight: 300; }
+        TickText { ink: root.ink; x: 144px; y: 6px; width: 104px; height: 200px; c: root.h1; size: 168px; weight: 300; }
+        Rectangle { x: 248px; y: 85px; width: 16px; height: 16px; border-radius: 8px; background: root.material; }
+        Rectangle { x: 248px; y: 122px; width: 16px; height: 16px; border-radius: 8px; background: root.material; }
+        TickText { ink: root.ink; x: 272px; y: 6px; width: 104px; height: 200px; c: root.m0; size: 168px; weight: 300; }
+        TickText { ink: root.ink; x: 376px; y: 6px; width: 104px; height: 200px; c: root.m1; size: 168px; weight: 300; }
     }
 
     // Outline Duo: identical 600-weight silhouettes, solid hours / 3px contour minutes.
     if root.style == 8: Rectangle {
-        FaceDigit { x: 58px; y: 6px; width: 96px; height: 200px; kind: 1; c: root.h0; moving: false; }
-        FaceDigit { x: 154px; y: 6px; width: 96px; height: 200px; kind: 1; c: root.h1; moving: false; }
-        FaceDigit { x: 270px; y: 6px; width: 96px; height: 200px; kind: 2; c: root.m0; }
-        FaceDigit { x: 366px; y: 6px; width: 96px; height: 200px; kind: 2; c: root.m1; }
+        FaceDigit { ink: root.ink; x: 58px; y: 6px; width: 96px; height: 200px; kind: 1; c: root.h0; moving: false; }
+        FaceDigit { ink: root.ink; x: 154px; y: 6px; width: 96px; height: 200px; kind: 1; c: root.h1; moving: false; }
+        FaceDigit { ink: root.ink; x: 270px; y: 6px; width: 96px; height: 200px; kind: 2; c: root.m0; }
+        FaceDigit { ink: root.ink; x: 366px; y: 6px; width: 96px; height: 200px; kind: 2; c: root.m1; }
     }
 
     // Dots: a dot-matrix time with the date and weather underneath.
@@ -315,12 +352,12 @@ export component LauncherClock inherits Rectangle {
             y: 28px;
             width: 420px;
             height: 120px;
-            DotDigit { x: 0; c: root.h0; }
-            DotDigit { x: 96px; c: root.h1; }
-            Rectangle { x: 204px; y: 36px; width: 12px; height: 12px; border-radius: 6px; background: ClockFaceState.ink; }
-            Rectangle { x: 204px; y: 72px; width: 12px; height: 12px; border-radius: 6px; background: ClockFaceState.ink; }
-            DotDigit { x: 240px; c: root.m0; }
-            DotDigit { x: 336px; c: root.m1; }
+            DotDigit { ink: root.ink; x: 0; c: root.h0; }
+            DotDigit { ink: root.ink; x: 96px; c: root.h1; }
+            Rectangle { x: 204px; y: 36px; width: 12px; height: 12px; border-radius: 6px; background: root.ink; }
+            Rectangle { x: 204px; y: 72px; width: 12px; height: 12px; border-radius: 6px; background: root.ink; }
+            DotDigit { ink: root.ink; x: 240px; c: root.m0; }
+            DotDigit { ink: root.ink; x: 336px; c: root.m1; }
         }
         Text {
             y: 166px;
@@ -341,10 +378,10 @@ export component LauncherClock inherits Rectangle {
         y: 0;
         width: 100%;
         height: 212px;
-        FlipCard { x: 26px;  y: 26px; c: root.h0; }
-        FlipCard { x: 138px; y: 26px; c: root.h1; }
-        FlipCard { x: 278px; y: 26px; c: root.m0; }
-        FlipCard { x: 390px; y: 26px; c: root.m1; }
+        FlipCard { ink: root.ink; x: 26px;  y: 26px; c: root.h0; }
+        FlipCard { ink: root.ink; x: 138px; y: 26px; c: root.h1; }
+        FlipCard { ink: root.ink; x: 278px; y: 26px; c: root.m0; }
+        FlipCard { ink: root.ink; x: 390px; y: 26px; c: root.m1; }
     }
 
     // Swiss: a railway dial in ink. The seconds hand sweeps in 58.5 s and
@@ -356,7 +393,7 @@ export component LauncherClock inherits Rectangle {
         height: 200px;
         border-radius: 100px;
         border-width: 1px;
-        border-color: ClockFaceState.ink.with-alpha(0.3);
+        border-color: root.ink.with-alpha(0.3);
 
         property <angle> hour-angle: (mod(root.hour, 12) * 30 + root.minute * 0.5) * 1deg;
         property <angle> minute-angle: (root.minute * 6) * 1deg;
@@ -367,29 +404,29 @@ export component LauncherClock inherits Rectangle {
         for i in 60: Rectangle {
             x: 99px; y: 99px; width: 2px; height: 2px;
             transform-rotation: i * 6deg;
-            if mod(i, 5) == 0: Rectangle { x: -1px; y: -95px; width: 4px; height: 22px; background: ClockFaceState.ink; }
+            if mod(i, 5) == 0: Rectangle { x: -1px; y: -95px; width: 4px; height: 22px; background: root.ink; }
             if mod(i, 5) != 0: Rectangle { x: 0; y: -95px; width: 2px; height: 8px; background: ClockFaceState.secondary; }
         }
 
         Rectangle {
             x: 99px; y: 99px; width: 2px; height: 2px;
             transform-rotation: parent.hour-angle;
-            Rectangle { x: -3px; y: -60px; width: 8px; height: 62px; border-radius: 1px; background: ClockFaceState.ink; }
+            Rectangle { x: -3px; y: -60px; width: 8px; height: 62px; border-radius: 1px; background: root.ink; }
         }
         Rectangle {
             x: 99px; y: 99px; width: 2px; height: 2px;
             transform-rotation: parent.minute-angle;
-            Rectangle { x: -2px; y: -88px; width: 6px; height: 90px; border-radius: 1px; background: ClockFaceState.ink; }
+            Rectangle { x: -2px; y: -88px; width: 6px; height: 90px; border-radius: 1px; background: root.ink; }
         }
         Rectangle {
             visible: !ClockFaceState.still;
             x: 99px; y: 99px; width: 2px; height: 2px;
             transform-rotation: parent.second-angle;
-            Rectangle { x: 0; y: -92px; width: 2px; height: 112px; background: ClockFaceState.ink; }
-            Rectangle { x: -6px; y: -80px; width: 14px; height: 14px; border-radius: 7px; background: ClockFaceState.ink; }
+            Rectangle { x: 0; y: -92px; width: 2px; height: 112px; background: root.ink; }
+            Rectangle { x: -6px; y: -80px; width: 14px; height: 14px; border-radius: 7px; background: root.ink; }
             // Instant on the wrap back to 0; the hand already sits at 12.
             animate transform-rotation { duration: root.second == 0 || ClockFaceState.still ? 0ms : 1000ms; easing: linear; }
         }
-        Rectangle { x: 95px; y: 95px; width: 10px; height: 10px; border-radius: 5px; background: ClockFaceState.ink; }
+        Rectangle { x: 95px; y: 95px; width: 10px; height: 10px; border-radius: 5px; background: root.ink; }
     }
 }
