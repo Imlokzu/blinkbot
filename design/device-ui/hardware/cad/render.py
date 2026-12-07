@@ -16,11 +16,11 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 from OCP.BRep import BRep_Tool
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
-from OCP.TopAbs import TopAbs_FACE
+from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS
 
@@ -41,7 +41,7 @@ GLASS = (0.05, 0.06, 0.08)
 
 def tessellate(shape, tol=0.25, angular=0.4):
     """Triangle soup of a brep shape, in millimetres."""
-    BRepMesh_IncrementalMesh(shape, tol, False, angular, True)
+    BRepMesh_IncrementalMesh(shape, tol, False, angular, False)
     verts, faces = [], []
     exp = TopExp_Explorer(shape, TopAbs_FACE)
     while exp.More():
@@ -51,12 +51,13 @@ def tessellate(shape, tol=0.25, angular=0.4):
             base = len(verts)
             n = tri.NbNodes()
             for i in range(1, n + 1):
-                p = tri.Node(i)
+                p = tri.Node(i).Transformed(face.Location().Transformation())
                 verts.append((p.X(), p.Y(), p.Z()))
+            reversed_face = face.Orientation() == TopAbs_REVERSED
             for i in range(1, tri.NbTriangles() + 1):
                 t = tri.Triangle(i)
-                faces.append((base + t.Value(1) - 1, base + t.Value(2) - 1,
-                              base + t.Value(3) - 1))
+                order = (1, 3, 2) if reversed_face else (1, 2, 3)
+                faces.append(tuple(base + t.Value(j) - 1 for j in order))
         exp.Next()
     return np.array(verts, dtype=np.float64), np.array(faces, dtype=np.int64)
 
@@ -248,7 +249,15 @@ def render(meshes, cam, width=1600, height=1200, ss=2, bg_top=(0.97, 0.965, 0.95
         if m.kind == "glass":
             shade *= 0.55
         shade = _tone(m, shade)
-        colour = np.clip(m.colour[None, :] * shade[:, None], 0, 1)
+        base_colour = np.broadcast_to(m.colour, (len(m.faces), 3)).copy()
+        if m.name in {"fr7_l", "fr7_r"}:
+            # Shade the actual front cone disk, not a painted circle overlay.
+            cone_cx = dev.SPK_CENTRES[0 if m.name == "fr7_l" else 1]
+            radial = np.hypot(m.centres[:, 0] - cone_cx, m.centres[:, 2] - dev.SPK_Z)
+            cone = (np.isclose(m.centres[:, 1], -62.6) &
+                    (radial < 28) & (np.abs(n[:, 1]) > 0.99))
+            base_colour[cone] = (0.24, 0.25, 0.27)
+        colour = np.clip(base_colour * shade[:, None], 0, 1)
 
         _raster(zbuf, img, tri_u[keep], tri_v[keep],
                 depth[m.faces][keep], colour[keep])
@@ -267,10 +276,10 @@ def _paste_screen(img, cam, project, ui_path):
     if not os.path.exists(ui_path):
         return
     ui = np.asarray(Image.open(ui_path).convert("RGB"), dtype=np.float32) / 255.0
-    y_glass = -dev.D / 2 + dev.SCREEN_PANEL_T
-    z0 = dev.SCREEN_Z - dev.SCREEN_H / 2
-    z1 = dev.SCREEN_Z + dev.SCREEN_H / 2
-    x0, x1 = -dev.SCREEN_W / 2, dev.SCREEN_W / 2
+    y_glass = -dev.D / 2
+    z0 = dev.SCREEN_Z - dev.SCREEN_ACTIVE_H / 2
+    z1 = dev.SCREEN_Z + dev.SCREEN_ACTIVE_H / 2
+    x0, x1 = -dev.SCREEN_ACTIVE_W / 2, dev.SCREEN_ACTIVE_W / 2
     world = np.array([[x0, y_glass, z0], [x1, y_glass, z0],
                       [x1, y_glass, z1], [x0, y_glass, z1]])
     u, v = project(cam.to_camera(world))
@@ -402,7 +411,7 @@ def main():
     print(f"  {len(meshes)} parts, "
           f"{sum(len(m.faces) for m in meshes)} triangles", flush=True)
 
-    ui = "/Users/hhh/projects/maintained/claude bot/design/device-ui/hardware/img/ui-ours-home.png"
+    ui = os.path.join(os.path.dirname(__file__), "..", "img", "ui-ours-home.png")
 
     # 01 front
     cam = Camera((0, -1000, 88), (0, 0, 88), up=(0, 0, 1))
@@ -424,10 +433,15 @@ def main():
     # 04 cut-away: the shells are cut in half, everything inside stays whole,
     # so the picture shows where each part really sits
     cut = []
+    shells = {"grille_frame", "speaker_box", "speaker_lids", "head_frame", "alu_side_shell",
+              "alu_front_plate", "grille_cloth", "top_lid", "alu_top_plate"}
     for m in meshes:
-        v, f = clip(m.verts, m.faces, (0, 0, 0), (1, 0, 0), -1.0)
-        if len(f):
-            cut.append(make_mesh(m.name, v, f, m.colour, m.kind))
+        if m.name in shells:
+            v, f = clip(m.verts, m.faces, (0, 0, 0), (1, 0, 0), -1.0)
+            if len(f):
+                cut.append(make_mesh(m.name, v, f, m.colour, m.kind))
+        else:
+            cut.append(m)
     cam = Camera((980, -520, 105), (0, 0, 100), up=(0, 0, 1))
     render(cut, cam, 1600, 1300, cull=False).save(os.path.join(OUT, "04-cutaway.png"))
     print("  04-cutaway", flush=True)
@@ -441,6 +455,43 @@ def main():
     cam = Camera((0, 0, 1000), (0, 0, 0), up=(0, 1, 0))
     render(meshes, cam, 1400, 1300).save(os.path.join(OUT, "06-top.png"))
     print("  06-top", flush=True)
+
+    # Rear cutaway: keep real cable solids and all purchased parts. Removing
+    # rear covers is an assembly view, not transparency hiding intersections.
+    hidden = {"grille_cloth", "alu_side_shell", "alu_top_plate", "top_lid",
+              "back_panel", "grille_frame"}
+    wiring = [m for m in meshes if m.name not in hidden]
+    cam = Camera(orbit((0, 5, 85), 145, 20, 980), (0, 5, 85))
+    image = render(wiring, cam, 1400, 1400, cull=False, shadow=False)
+    sheet = Image.new("RGB", (2150, 1400), (245, 245, 241))
+    sheet.paste(image, (0, 0))
+    draw = ImageDraw.Draw(sheet)
+    font = ImageFont.load_default(size=22)
+    title = ImageFont.load_default(size=30)
+    draw.text((1410, 35), "RECOMMENDED / WIRING", fill=(30, 35, 40), font=title)
+    for index, spec in enumerate(dev.cable_specs()):
+        y = 110 + index * 66
+        colour = tuple(round(c * 255) for c in spec.colour)
+        draw.line((1410, y+12, 1460, y+12), fill=colour, width=10)
+        draw.text((1475, y), spec.label, fill=(30,35,40), font=font)
+        draw.text((1475, y+25), f"OD {spec.diameter:g} / bend R{spec.bend:g} mm",
+                  fill=(90,95,100), font=font)
+    draw.text((1410, 1290), "Three separate external supplies. No +5V paralleling.",
+              fill=(30,35,40), font=font)
+    sheet.save(os.path.join(OUT, "07-wiring.png"))
+    print("  07-wiring", flush=True)
+
+    # Fabric/front carrier removed to expose both distinct FR7 frames.
+    stereo = [m for m in meshes if m.name not in {"grille_cloth", "grille_frame"}]
+    cam = Camera((0, -1000, 84), (0, 0, 84))
+    image = render(stereo, cam, 1400, 1400, cull=False, screen_ui=ui)
+    draw = ImageDraw.Draw(image)
+    draw.text((30, 30), "VISATON FR7 / 4 ohm x2 - separate sealed chambers",
+              fill=(30,35,40), font=font)
+    draw.text((30, 70), f"Case: {dev.W:g} x {dev.D:g} x {dev.H:g} mm / {dev.BOARD}",
+              fill=(30,35,40), font=font)
+    image.save(os.path.join(OUT, "08-stereo-front.png"))
+    print("  08-stereo-front", flush=True)
 
 
 if __name__ == "__main__":

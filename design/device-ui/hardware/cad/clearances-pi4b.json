@@ -1,0 +1,651 @@
+{
+  "board": "pi4b",
+  "case_mm": [
+    154.0,
+    150.0,
+    170.0
+  ],
+  "assembly_bounds_mm": [
+    -77.0,
+    -75.0,
+    -2.5,
+    77.0,
+    91.0,
+    170.0
+  ],
+  "parts": 77,
+  "intersections": [],
+  "low_cable_clearances": [],
+  "fit_clearances_mm": {
+    "lcd_module / pi4b": 29.4,
+    "fr7_l / fr7_r": 5.25,
+    "alfa_awus036axml / speaker_box": 26.0,
+    "alfa_awus036axml / max98306": 8.6,
+    "antenna_l / alu_side_shell": 6.0,
+    "respeaker_lite / alu_top_plate": 5.1,
+    "mega4 / fan_shim": 5.5
+  },
+  "radial_channel_clearance_mm": 0.7,
+  "errors": 0,
+  "cables": [
+    {
+      "name": "hdmi",
+      "diameter_mm": 4.5,
+      "bend_radius_mm": 10,
+      "installed_length_mm": 145.62,
+      "points_mm": [
+        [
+          -62,
+          -61.5,
+          131
+        ],
+        [
+          -62,
+          -5.0,
+          131
+        ],
+        [
+          -62,
+          -5.0,
+          86
+        ],
+        [
+          -20,
+          -5.0,
+          86
+        ],
+        [
+          -20,
+          -20.0,
+          86
+        ]
+      ]
+    },
+    {
+      "name": "screen_usb",
+      "diameter_mm": 3.5,
+      "bend_radius_mm": 4,
+      "installed_length_mm": 164.42,
+      "points_mm": [
+        [
+          -48,
+          -61,
+          105
+        ],
+        [
+          -48,
+          -50,
+          105
+        ],
+        [
+          -56,
+          -50,
+          105
+        ],
+        [
+          -56,
+          60,
+          105
+        ],
+        [
+          -56,
+          60,
+          94
+        ],
+        [
+          -28.0,
+          60,
+          94
+        ],
+        [
+          -28.0,
+          55,
+          94
+        ]
+      ]
+    },
+    {
+      "name": "respeaker_usb",
+      "diameter_mm": 3.5,
+      "bend_radius_mm": 4,
+      "installed_length_mm": 187.7,
+      "points_mm": [
+        [
+          0.0,
+          55,
+          94
+        ],
+        [
+          0.0,
+          61,
+          94
+        ],
+        [
+          12.0,
+          61,
+          94
+        ],
+        [
+          12.0,
+          61,
+          145
+        ],
+        [
+          48,
+          61,
+          145
+        ],
+        [
+          48,
+          6,
+          145
+        ],
+        [
+          20,
+          6,
+          145
+        ],
+        [
+          20,
+          16,
+          145
+        ]
+      ]
+    },
+    {
+      "name": "radio_usb",
+      "diameter_mm": 5.0,
+      "bend_radius_mm": 5,
+      "installed_length_mm": 124.92,
+      "points_mm": [
+        [
+          28.0,
+          55,
+          94
+        ],
+        [
+          28.0,
+          65,
+          94
+        ],
+        [
+          57,
+          65,
+          94
+        ],
+        [
+          57,
+          54,
+          94
+        ],
+        [
+          57,
+          54,
+          25
+        ],
+        [
+          42.5,
+          54,
+          25
+        ]
+      ]
+    },
+    {
+      "name": "dac_usb",
+      "diameter_mm": 3.5,
+      "bend_radius_mm": 5,
+      "installed_length_mm": 53.21,
+      "points_mm": [
+        [
+          -57.5,
+          10,
+          94
+        ],
+        [
+          -67.0,
+          10,
+          94
+        ],
+        [
+          -67.0,
+          10,
+          125
+        ],
+        [
+          -50,
+          10,
+          125
+        ]
+      ]
+    },
+    {
+      "name": "hub_upstream",
+      "diameter_mm": 5.0,
+      "bend_radius_mm": 5,
+      "installed_length_mm": 119.66,
+      "points_mm": [
+        [
+          52.5,
+          -25.0,
+          100
+        ],
+        [
+          52.5,
+          -25.0,
+          133
+        ],
+        [
+          52.5,
+          26,
+          133
+        ],
+        [
+          55.5,
+          26,
+          115
+        ],
+        [
+          55.5,
+          10,
+          115
+        ],
+        [
+          55.5,
+          10,
+          105
+        ]
+      ]
+    },
+    {
+      "name": "audio",
+      "diameter_mm": 3.0,
+      "bend_radius_mm": 3,
+      "installed_length_mm": 153.42,
+      "points_mm": [
+        [
+          -5,
+          10,
+          125
+        ],
+        [
+          65,
+          10,
+          125
+        ],
+        [
+          65,
+          30,
+          125
+        ],
+        [
+          65,
+          30,
+          59
+        ]
+      ]
+    },
+    {
+      "name": "speaker_l",
+      "diameter_mm": 3.6,
+      "bend_radius_mm": 3,
+      "installed_length_mm": 149.07,
+      "points_mm": [
+        [
+          43,
+          33.4,
+          42
+        ],
+        [
+          43,
+          37,
+          42
+        ],
+        [
+          26,
+          37,
+          42
+        ],
+        [
+          26,
+          28,
+          42
+        ],
+        [
+          -35.625,
+          28,
+          42
+        ],
+        [
+          -35.625,
+          -35,
+          42
+        ]
+      ]
+    },
+    {
+      "name": "speaker_r",
+      "diameter_mm": 3.6,
+      "bend_radius_mm": 3,
+      "installed_length_mm": 112.11,
+      "points_mm": [
+        [
+          65,
+          33.4,
+          37
+        ],
+        [
+          65,
+          38,
+          37
+        ],
+        [
+          65,
+          38,
+          28
+        ],
+        [
+          35.625,
+          38,
+          28
+        ],
+        [
+          35.625,
+          -35,
+          28
+        ]
+      ]
+    },
+    {
+      "name": "amp_in",
+      "diameter_mm": 2.0,
+      "bend_radius_mm": 2,
+      "installed_length_mm": 37.28,
+      "points_mm": [
+        [
+          58,
+          63,
+          16
+        ],
+        [
+          58,
+          36,
+          16
+        ],
+        [
+          67,
+          36,
+          16
+        ],
+        [
+          67,
+          39,
+          16
+        ]
+      ]
+    },
+    {
+      "name": "amp_switch",
+      "diameter_mm": 2.0,
+      "bend_radius_mm": 2,
+      "installed_length_mm": 45.42,
+      "points_mm": [
+        [
+          69,
+          43,
+          23
+        ],
+        [
+          69,
+          43,
+          31
+        ],
+        [
+          69,
+          59,
+          31
+        ],
+        [
+          47,
+          59,
+          31
+        ],
+        [
+          47,
+          61,
+          31
+        ]
+      ]
+    },
+    {
+      "name": "amp_vdd",
+      "diameter_mm": 2.0,
+      "bend_radius_mm": 2,
+      "installed_length_mm": 49.23,
+      "points_mm": [
+        [
+          59,
+          65,
+          35
+        ],
+        [
+          72,
+          65,
+          35
+        ],
+        [
+          72,
+          30,
+          35
+        ],
+        [
+          69.05,
+          30,
+          35
+        ]
+      ]
+    },
+    {
+      "name": "amp_return",
+      "diameter_mm": 2.0,
+      "bend_radius_mm": 2,
+      "installed_length_mm": 72.86,
+      "points_mm": [
+        [
+          58,
+          63,
+          20
+        ],
+        [
+          58,
+          59,
+          20
+        ],
+        [
+          58,
+          59,
+          26
+        ],
+        [
+          74.6,
+          59,
+          26
+        ],
+        [
+          74.6,
+          30,
+          26
+        ],
+        [
+          74.6,
+          30,
+          42
+        ],
+        [
+          69.05,
+          30,
+          42
+        ]
+      ]
+    },
+    {
+      "name": "pi_power",
+      "diameter_mm": 4.0,
+      "bend_radius_mm": 5,
+      "installed_length_mm": 146.97,
+      "points_mm": [
+        [
+          -25,
+          70,
+          112
+        ],
+        [
+          -25,
+          54,
+          112
+        ],
+        [
+          -48,
+          54,
+          112
+        ],
+        [
+          -48,
+          54,
+          80.5
+        ],
+        [
+          -48,
+          -10.0,
+          80.5
+        ],
+        [
+          -34.8,
+          -10.0,
+          80.5
+        ],
+        [
+          -34.8,
+          -20.0,
+          80.5
+        ]
+      ]
+    },
+    {
+      "name": "hub_power",
+      "diameter_mm": 4.0,
+      "bend_radius_mm": 4,
+      "installed_length_mm": 168.62,
+      "points_mm": [
+        [
+          0,
+          70,
+          112
+        ],
+        [
+          0,
+          47,
+          112
+        ],
+        [
+          -48,
+          47,
+          112
+        ],
+        [
+          -48,
+          47,
+          100.8
+        ],
+        [
+          -48,
+          -24,
+          100.8
+        ],
+        [
+          -32.0,
+          -24,
+          100.8
+        ],
+        [
+          -32.0,
+          -16,
+          100.8
+        ]
+      ]
+    },
+    {
+      "name": "antenna_l",
+      "diameter_mm": 2.0,
+      "bend_radius_mm": 5,
+      "installed_length_mm": 19.0,
+      "points_mm": [
+        [
+          -30,
+          62,
+          20
+        ],
+        [
+          -30,
+          81,
+          20
+        ]
+      ]
+    },
+    {
+      "name": "antenna_r",
+      "diameter_mm": 2.0,
+      "bend_radius_mm": 5,
+      "installed_length_mm": 19.0,
+      "points_mm": [
+        [
+          30,
+          62,
+          20
+        ],
+        [
+          30,
+          81,
+          20
+        ]
+      ]
+    },
+    {
+      "name": "fan",
+      "diameter_mm": 1.6,
+      "bend_radius_mm": 2,
+      "installed_length_mm": 94.57,
+      "points_mm": [
+        [
+          7,
+          -16,
+          133
+        ],
+        [
+          13,
+          -16,
+          133
+        ],
+        [
+          13,
+          -8,
+          133
+        ],
+        [
+          -40,
+          -8,
+          133
+        ],
+        [
+          -40,
+          -8,
+          142
+        ],
+        [
+          -40,
+          -30,
+          142
+        ]
+      ]
+    }
+  ]
+}

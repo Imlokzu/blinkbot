@@ -1,1233 +1,750 @@
-"""Parametric model of the desk device: a small Yandex Station BORK style speaker
-with a 5" screen, modelled around the real parts that go inside it.
+"""Real OCP packaging model for the BOM-v2 recommended desk device.
 
-Everything is in millimetres. Origin: the centre of the bottom face, X to the
-right, Y to the back, Z up. So the device stands on Z = 0, its front face is
-Y = -65 and its back face Y = +65.
-
-    Z 170  +--------------------------+  top of the aluminium
-           |        metal head        |
-    Z  80  +--------------------------+  shoulder: metal lip over the fabric
-           |    fabric mesh body      |
-    Z   0  +--------------------------+
-
-The file is one flat list of parameters (edit them after measuring your real
-parts), then generic solid helpers, then one function per part, then the
-exporters.
-
-Note on the toolchain: the brief asks for build123d or CadQuery. Neither could
-be installed on this machine (no network from the shell), so the model is
-written against OCP, which is the Open CASCADE binding that both of them wrap.
-The API is lower level, the kernel is the same: real brep, real STEP, real STL.
-Porting a part function to build123d later is mechanical.
+Millimetres; X right, Y rear, Z up. Bought parts are documented conservative
+keepout solids, except the display imported from the manufacturer's STEP.
+Run through the shared Mac lock; see README.md for dimensions and build gates.
 """
-
 from __future__ import annotations
 
+import itertools
+import json
 import math
 import os
-import sys
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+import sys
 
-from OCP.BRepAdaptor import BRepAdaptor_Curve
+import numpy as np
+from OCP.BRep import BRep_Builder
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common, BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
 from OCP.BRepBndLib import BRepBndLib
-from OCP.BRepBuilderAPI import (
-    BRepBuilderAPI_MakeFace,
-    BRepBuilderAPI_MakePolygon,
-    BRepBuilderAPI_Transform,
-)
+from OCP.BRepBuilderAPI import (BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace,
+                               BRepBuilderAPI_MakeWire, BRepBuilderAPI_MakeVertex, BRepBuilderAPI_Transform)
 from OCP.BRepCheck import BRepCheck_Analyzer
-from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
+from OCP.BRepExtrema import BRepExtrema_DistShapeShape
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
-from OCP.BRepPrimAPI import (
-    BRepPrimAPI_MakeBox,
-    BRepPrimAPI_MakeCylinder,
-    BRepPrimAPI_MakePrism,
-)
-from OCP.collections import List_TopoDS_Shape
-from OCP.Bnd import Bnd_Box
+from OCP.BRepOffsetAPI import BRepOffsetAPI_MakePipe
+from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
+from OCP.GC import GC_MakeArcOfCircle
 from OCP.GProp import GProp_GProps
-from OCP.STEPControl import STEPControl_AsIs, STEPControl_Writer
+from OCP.Bnd import Bnd_Box
+from OCP.STEPControl import STEPControl_Reader, STEPControl_Writer, STEPControl_AsIs
 from OCP.StlAPI import StlAPI_Writer
-from OCP.TopAbs import TopAbs_EDGE, TopAbs_SOLID
-from OCP.TopExp import TopExp_Explorer
-from OCP.TopoDS import TopoDS
-from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec
+from OCP.TopoDS import TopoDS_Compound
+from OCP.collections import List_TopoDS_Shape
+from OCP.gp import gp_Ax2, gp_Circ, gp_Dir, gp_Pnt, gp_Trsf, gp_Vec
 
-# =============================================================================
-# PARAMETERS - measure your parts and change these, then run the file again
-# =============================================================================
-
-# ---- outer envelope ---------------------------------------------------------
-W = 140.0          # width, X
-D = 130.0          # depth, Y
-H_BODY = 80.0      # fabric mesh body height
-H_HEAD = 90.0      # metal head height
-H = H_BODY + H_HEAD  # 170
-
-Y_FRONT = -D / 2   # -65
-Y_BACK = D / 2     # +65
-
-R_PLAN_BODY = 16.0     # corner radius of the body, seen from above
-R_PLAN_HEAD = 12.0     # corner radius of the head
-FABRIC_T = 0.8         # grille cloth thickness: the printed frame is this much
-                       # smaller so the finished body is flush with the metal
-
-# ---- sheet metal ------------------------------------------------------------
-ALU_T = 1.5                 # brushed aluminium sheet
-ALU_BEND_R_IN = R_PLAN_HEAD - ALU_T   # 10.5 inner bend radius
-ALU_K = 0.44                # K-factor for the flat pattern (air bending)
-
-# ---- printed parts ----------------------------------------------------------
-WALL = 2.5             # nominal printed wall
-BASE_H = 6.0           # bottom plate, including the 3 mm plinth the feet sit in
-
-# ---- 5" HDMI touch LCD (Waveshare-style module) ----------------------------
-SCREEN_W = 121.0       # module face, including its bezel
-SCREEN_H = 77.0
-SCREEN_PANEL_T = 5.0   # glass + panel
-SCREEN_PCB_W = 90.0    # driver board stuck on the back of the panel
-SCREEN_PCB_H = 62.0
-SCREEN_PCB_T = 8.0
-SCREEN_Z = H_BODY + H_HEAD * 0.5       # 125, centre of the head -> Z 86.5..163.5
-
-# ---- Orange Pi 5 (RK3588S) -------------------------------------------------
-OPI_W = 100.0          # long edge, horizontal when upright
-OPI_H = 62.0           # short edge, vertical
-OPI_T = 1.6
-OPI_Y_FRONT = -46.0    # front face of the PCB, 6 mm behind the screen's driver
-OPI_Z = 88.0           # bottom edge of the PCB; top edge at 150
-HSINK_W = 62.0         # 52Pi heatsink + fan, on the back of the board
-HSINK_H = 45.0
-HSINK_T = 23.0
-HSINK_Z = 96.5
-FAN_W = 30.0
-FAN_T = 10.0
-
-# ---- Seeed ReSpeaker Lite (2 mics, XU316) ----------------------------------
-MIC_W = 86.0
-MIC_D = 35.0
-MIC_T = 9.4
-MIC_Z = 154.0          # bottom face; the mics fire up through the top
-MIC_Y = 20.0           # front edge; it sits behind the control well
-MIC_HOLE_D = 2.4
-MIC_HOLE_X = 33.0      # spacing of the two MEMS ports - measure yours
-MIC_HOLE_Y = 37.5
-
-# ---- Dayton Audio DMA58-4 and DMA58-PR -------------------------------------
-SPK_FRAME = 55.9       # square frame
-SPK_CUTOUT = 49.8      # baffle cutout
-SPK_DEPTH = 31.8       # behind the baffle face
-PR_DEPTH = 18.0        # passive radiator, same frame
-SPK_Z = 40.0           # centre height in the body
-SPK_HOLE_PITCH = 35.0  # mounting holes, opposite corners - MEASURE YOUR DRIVER
-
-# ---- speaker box (it holds the DMA58-4 + PR) -------------------------------
-# The box opens downwards and is closed by the body floor with a foam gasket,
-# so it prints in one piece without internal support.
-BOX_X = 63.0           # half width
-BOX_Y0 = -58.0         # front face; the driver frame sits in front of it
-BOX_Y1 = 20.8          # rear wall, the PR sits in it
-BOX_Z0 = BASE_H        # 6, sits on the body floor
-BOX_Z1 = H_BODY - 6.0  # 74, its top face: the body deck is above it
-
-# ---- top controls ----------------------------------------------------------
-WELL_D = 76.0          # sunken control well diameter
-WELL_CY = -20.0        # its centre, Y
-KNOB_D = 38.0
-KNOB_H = 4.4
-BTN_D = 13.0
-BTN_X = 26.0
-ENC_BODY = 12.5        # EC11 size rotary encoder body
-ENC_LEN = 15.0
-SHAFT_D = 6.35
-LED_D = 3.0
-
-# ---- rear panel services ---------------------------------------------------
-USBC_CUT = (9.4, 3.6)      # snap-in panel mount USB-C, power in
-USBA_CUT = (13.4, 6.0)     # snap-in panel mount USB-A, x2
-RJ45_CUT = (24.0, 19.0)    # D-shape cutout (Neutrik style)
-JACK_D = 6.2               # 3.5 mm jack, M8 threaded bush
-PORT_Z = 111.0             # centre height of the port row
-PORT_X = (-52.0, -30.0, -8.0, 18.0, 46.0)   # USB-C, USB-A, USB-A, RJ45, jack
-
-VENT_X = (-30.0, 30.0)     # exhaust grille, behind the fan
-VENT_Z = (126.0, 156.0)
-INTAKE_N = 14              # intake slots, low on the back
-INTAKE_Z = (82.0, 96.0)
-
-# ---- fasteners -------------------------------------------------------------
-M3_CLEAR = 3.4
-M3_INSERT = 4.2        # hole for a heat-set M3 brass insert
-M3_INSERT_DEPTH = 8.0
-M25_INSERT = 3.6
-M25_INSERT_DEPTH = 6.0
-
-# =============================================================================
-# generic solid helpers
-# =============================================================================
+OUT = Path(__file__).resolve().parent
+BOARD = os.environ.get("BOARD", "pi4b")
+if BOARD not in ("pi4b", "opi5"):
+    raise ValueError("BOARD must be pi4b or opi5")
+# +14 width: two 66 mm FR7 frames, individual walls and grille clearance.
+# +20 depth: full USB plug bodies, bend space, and a rear radio/antenna bay.
+W, D, H_BODY, H = 154.0, 150.0, 80.0, 170.0
+ALU_T, WALL, FABRIC_T = 1.5, 2.5, 0.8
+SCREEN_W, SCREEN_H, SCREEN_PANEL_T = 126.9, 70.7, 5.15
+SCREEN_ACTIVE_W, SCREEN_ACTIVE_H, SCREEN_Z = 110.4, 62.1, 125.0
+SCREEN_REFERENCE = OUT / "reference/waveshare-28919.stp"
+# Original STEP XYZ -> device (Y, -Z-72, X+125); measured in the kernel.
+SCREEN_HDMI = (-49.113, -70.0, 131.0)
+SCREEN_USB = (-40.41, -70.0, 105.0)
+BOARD_W, BOARD_H = (85.0, 56.0) if BOARD == "pi4b" else (100.0, 62.0)
+BOARD_Y, BOARD_Z, BOARD_T = (-34.0 if BOARD=="pi4b" else -18.5), 88.0, 1.6
+BOARD_SHIFT = BOARD_Y + 34.0
+HUB_X = 0.0 if BOARD=="pi4b" else -7.0
+HDMI_ROUTE_Y = -5.0 if BOARD=="pi4b" else 26.0
+DAC_Y = 10.0 if BOARD=="pi4b" else 34.0
+MIC_ROUTE_Z = 145.0 if BOARD=="pi4b" else 147.0
+SCREEN_ROUTE_Z = 105.0 if BOARD=="pi4b" else 106.0
+BOARD_HOLES = ([(x - 42.5, z + BOARD_Z) for x in (3.5, 61.5) for z in (3.5, 52.5)]
+               if BOARD == "pi4b" else [(x, z) for x in (-46.5, 46.5) for z in (91.5, 146.5)])
+# MEASURE: Orange Pi hole pitch/connector positions and cooler selected by owner.
+SPK_FRAME, SPK_CUTOUT, SPK_DEPTH = 66.0, 61.0, 28.0
+SPK_CENTRES, SPK_Z = (-35.625, 35.625), 40.0
+SPK_PITCH = 74.0 / math.sqrt(2)  # official FR7 drawing: holes on diameter 74
+BOX_X, BOX_Y0, BOX_Y1, BOX_Z0, BOX_Z1 = 70.0, -59.0, 16.0, 6.2, 74.0
+BAFFLE_T, DIVIDER_T = 4.0, 2.5
+AMP_W, AMP_H, AMP_T = 28.1, 24.0, 10.4
+AMP_X, AMP_Y, AMP_Z = 55.0, 23.0, 35.0
+RF_W, RF_H, RF_T = 85.0, 63.0, 20.0
+RF_Y, RF_Z = 42.0, 8.0
+MIC_W, MIC_D, MIC_T, MIC_Z, MIC_Y = 86.0, 35.0, 9.4, 154.0, 23.0
+MIC_X = 33.0  # MEASURE: mic port centres; no drawing establishes this pitch.
+# MEASURE: RP-SMA positions, radome and hinge; conservative external keepout.
+ANTENNA_X, ANTENNA_Y, ANTENNA_Z = (-30.0, 30.0), 86.0, 20.0
+ANTENNA_H, ANTENNA_R = 140.0, 5.0
+WELL_CY, WELL_D, KNOB_D, BTN_X = -28.0, 76.0, 38.0, 29.0
+CABLE_CLEARANCE = 0.7
+PRINT = (0.72, 0.73, 0.72)
+METAL = (0.84, 0.85, 0.87)
+DARK = (0.13, 0.14, 0.16)
+GREEN = (0.20, 0.45, 0.30)
 
 
 def box(x0, x1, y0, y1, z0, z1):
-    """Axis aligned box from two corners; order of min/max does not matter."""
-    x0, x1 = min(x0, x1), max(x0, x1)
-    y0, y1 = min(y0, y1), max(y0, y1)
-    z0, z1 = min(z0, z1), max(z0, z1)
-    return BRepPrimAPI_MakeBox(gp_Pnt(x0, y0, z0), x1 - x0, y1 - y0, z1 - z0).Shape()
+    return BRepPrimAPI_MakeBox(gp_Pnt(min(x0, x1), min(y0, y1), min(z0, z1)),
+                               abs(x1-x0), abs(y1-y0), abs(z1-z0)).Shape()
 
 
 def cyl(cx, cy, z0, z1, r):
-    """Vertical cylinder."""
-    return BRepPrimAPI_MakeCylinder(
-        gp_Ax2(gp_Pnt(cx, cy, z0), gp_Dir(0, 0, 1)), r, z1 - z0
-    ).Shape()
-
-
-def cyl_x(x0, x1, cy, cz, r):
-    """Cylinder along X, from x0 to x1."""
-    x0, x1 = min(x0, x1), max(x0, x1)
-    return BRepPrimAPI_MakeCylinder(
-        gp_Ax2(gp_Pnt(x0, cy, cz), gp_Dir(1, 0, 0)), r, x1 - x0
-    ).Shape()
+    return BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(cx, cy, z0), gp_Dir(0, 0, 1)), r, z1-z0).Shape()
 
 
 def cyl_y(cx, y0, y1, cz, r):
-    """Cylinder along Y, from y0 to y1."""
-    y0, y1 = min(y0, y1), max(y0, y1)
-    return BRepPrimAPI_MakeCylinder(
-        gp_Ax2(gp_Pnt(cx, y0, cz), gp_Dir(0, 1, 0)), r, y1 - y0
-    ).Shape()
+    return BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(cx, y0, cz), gp_Dir(0, 1, 0)), r, y1-y0).Shape()
 
 
-def _list(shapes):
-    out = List_TopoDS_Shape()
+def compound(shapes):
+    result, builder = TopoDS_Compound(), BRep_Builder()
+    builder.MakeCompound(result)
     for shape in shapes:
-        out.Append(shape)
-    return out
+        builder.Add(result, shape)
+    return result
 
 
-def fuse(*shapes):
-    """Union of all the shapes in one boolean."""
-    shapes = [s for s in shapes if s is not None]
-    if len(shapes) == 1:
-        return shapes[0]
-    algo = BRepAlgoAPI_Fuse()
-    algo.SetArguments(_list(shapes[:1]))
-    algo.SetTools(_list(shapes[1:]))
-    algo.SetNonDestructive(True)
-    algo.Build()
-    return algo.Shape()
+def boolean(cls, shape, tools):
+    if not tools:
+        return shape
+    args, operands = List_TopoDS_Shape(), List_TopoDS_Shape()
+    args.Append(shape)
+    for tool in tools:
+        operands.Append(tool)
+    op = cls()
+    op.SetArguments(args)
+    op.SetTools(operands)
+    op.SetNonDestructive(True)
+    op.Build()
+    if not op.IsDone():
+        raise RuntimeError(f"{cls.__name__} failed")
+    return op.Shape()
 
 
 def cut(shape, *tools):
-    """Subtract every tool from the shape in one boolean."""
-    tools = [t for t in tools if t is not None]
-    if not tools:
-        return shape
-    algo = BRepAlgoAPI_Cut()
-    algo.SetArguments(_list([shape]))
-    algo.SetTools(_list(tools))
-    algo.SetNonDestructive(True)
-    algo.Build()
-    return algo.Shape()
+    return boolean(BRepAlgoAPI_Cut, shape, tools)
+
+
+def fuse(*shapes):
+    return boolean(BRepAlgoAPI_Fuse, shapes[0], shapes[1:])
 
 
 def common(a, b):
-    algo = BRepAlgoAPI_Common()
-    algo.SetArguments(_list([a]))
-    algo.SetTools(_list([b]))
-    algo.SetNonDestructive(True)
-    algo.Build()
-    return algo.Shape()
-
-
-def _ends(edge):
-    c = BRepAdaptor_Curve(edge)
-    return c.Value(c.FirstParameter()), c.Value(c.LastParameter())
-
-
-def _is_line(edge):
-    return BRepAdaptor_Curve(edge).GetType() == 0  # GeomAbs_Line
+    return boolean(BRepAlgoAPI_Common, a, [b])
 
 
 def bbox(shape):
-    b = Bnd_Box()
-    # AddOptimal takes the exact bounds of trimmed surfaces; the plain Add
-    # inflates curved faces, which made every rounded part look 1.2 mm too big
-    try:
-        BRepBndLib.AddOptimal_s(shape, b, False, False)
-    except AttributeError:                       # OCP 7 naming
-        BRepBndLib.Add_s(shape, b)
-    lo, hi = b.CornerMin(), b.CornerMax()
+    bounds = Bnd_Box()
+    BRepBndLib.AddOptimal_s(shape, bounds, False, False)
+    lo, hi = bounds.CornerMin(), bounds.CornerMax()
     return (lo.X(), lo.Y(), lo.Z(), hi.X(), hi.Y(), hi.Z())
 
 
 def volume(shape):
     props = GProp_GProps()
-    try:
-        BRepGProp.VolumeProperties_s(shape, props)
-    except AttributeError:
-        BRepGProp.VolumeProperties(shape, props)
+    BRepGProp.VolumeProperties_s(shape, props)
     return abs(props.Mass())
 
 
-def fillet(shape, radius, predicate, label=""):
-    """Fillet every edge the predicate accepts. Returns the shape unchanged if
-    the kernel refuses, so one stubborn corner never kills the whole build."""
-    builder = BRepFilletAPI_MakeFillet(shape)
-    count = 0
-    exp = TopExp_Explorer(shape, TopAbs_EDGE)
-    while exp.More():
-        edge = TopoDS.Edge(exp.Current())
-        try:
-            if predicate(edge):
-                builder.Add(radius, edge)
-                count += 1
-        except Exception:
-            pass
-        exp.Next()
-    if count == 0:
-        return shape
-    try:
-        builder.Build()
-        if not builder.IsDone():
-            raise RuntimeError("not done")
-        out = builder.Shape()
-    except Exception:
-        print(f"    ! fillet {label} r{radius} failed, left sharp")
-        return shape
-    return out
+def distance(a, b):
+    op = BRepExtrema_DistShapeShape(a, b)
+    op.Perform()
+    if not op.IsDone():
+        raise RuntimeError("distance check failed")
+    return op.Value()
 
 
-def vertical(edge):
-    """Edge parallel to Z."""
-    if not _is_line(edge):
-        return False
-    a, b = _ends(edge)
-    return (
-        abs(a.X() - b.X()) < 1e-6
-        and abs(a.Y() - b.Y()) < 1e-6
-        and abs(a.Z() - b.Z()) > 1e-3
-    )
+def rounded_rect(x0, y0, x1, y1, r, seg=12):
+    return [(cx+r*math.cos(math.radians(a+90*i/seg)),
+             cy+r*math.sin(math.radians(a+90*i/seg)))
+            for cx, cy, a in ((x1-r,y1-r,0),(x0+r,y1-r,90),
+                              (x0+r,y0+r,180),(x1-r,y0+r,270))
+            for i in range(seg+1)]
 
 
-def at_z(z, tol=1e-4):
-    """Edge whose two ends both sit on the plane Z = z."""
-
-    def predicate(edge):
-        a, b = _ends(edge)
-        return abs(a.Z() - z) < tol and abs(b.Z() - z) < tol
-
-    return predicate
-
-
-def rbox(x0, x1, y0, y1, z0, z1, plan=None, top=None, bottom=None, label=""):
-    """Box with rounded vertical edges, then rounded top and bottom loops."""
-    s = box(x0, x1, y0, y1, z0, z1)
-    if plan:
-        s = fillet(s, plan, vertical, f"{label} plan")
-    if top:
-        s = fillet(s, top, at_z(z1), f"{label} top")
-    if bottom:
-        s = fillet(s, bottom, at_z(z0), f"{label} bottom")
-    return s
-
-
-def plate_xz(contour, y0, y1):
-    """Flat plate whose outline lives in the XZ plane, extruded from y0 to y1.
-    Thin plates are always built this way: a corner fillet on a 1.5 mm edge is
-    not something the kernel can do."""
-    poly = BRepBuilderAPI_MakePolygon()
-    for u, v in contour:
-        poly.Add(gp_Pnt(u, 0.0, v))
-    poly.Close()
-    face = BRepBuilderAPI_MakeFace(poly.Wire()).Face()
-    solid = BRepPrimAPI_MakePrism(face, gp_Vec(0.0, y1 - y0, 0.0)).Shape()
-    trsf = gp_Trsf()
-    trsf.SetTranslation(gp_Vec(0.0, y0, 0.0))
-    return BRepBuilderAPI_Transform(solid, trsf, True).Shape()
-
-
-def plate_xy(contour, z0, z1):
-    """Flat plate whose outline lives in the XY plane, extruded in Z."""
-    poly = BRepBuilderAPI_MakePolygon()
-    for u, v in contour:
-        poly.Add(gp_Pnt(u, v, 0.0))
-    poly.Close()
-    face = BRepBuilderAPI_MakeFace(poly.Wire()).Face()
-    solid = BRepPrimAPI_MakePrism(face, gp_Vec(0.0, 0.0, z1 - z0)).Shape()
-    trsf = gp_Trsf()
-    trsf.SetTranslation(gp_Vec(0.0, 0.0, z0))
-    return BRepBuilderAPI_Transform(solid, trsf, True).Shape()
-
-
-def _slot_row(x0, x1, z0, z1, n, gap, radius=1.2, y0=58.0, y1=64.0):
-    """A row of vertical slots through a plate in the XZ plane, as solids."""
-    out = []
-    width = (x1 - x0 - gap * (n - 1)) / n
-    for i in range(n):
-        sx = x0 + i * (width + gap)
-        out.append(plate_xz(rounded_rect(sx, z0, sx + width, z1, radius), y0, y1))
-    return out
-
-
-def slots(x0, x1, z0, z1, n, gap, y0, y1):
-    """A row of vertical slots from x0..x1, cut through y0..y1."""
-    parts = []
-    width = (x1 - x0 - gap * (n - 1)) / n
-    for i in range(n):
-        sx0 = x0 + i * (width + gap)
-        parts.append(box(sx0, sx0 + width, y0, y1, z0, z1))
-    return fuse(*parts)
-
-
-# =============================================================================
-# part bookkeeping
-# =============================================================================
+def rbox(x0, x1, y0, y1, z0, z1, r):
+    # Exact union of rectangles and cylinders, not faceted display geometry.
+    return fuse(box(x0+r,x1-r,y0,y1,z0,z1), box(x0,x1,y0+r,y1-r,z0,z1),
+                *[cyl(x,y,z0,z1,r) for x in (x0+r,x1-r) for y in (y0+r,y1-r)])
 
 
 @dataclass
 class Part:
     name: str
     shape: object
-    material: str = "printed"     # printed | metal | bought | glass
-    colour: tuple = (0.82, 0.82, 0.84)
+    material: str = "printed"
+    colour: tuple = PRINT
     note: str = ""
-    stl: bool = False             # print it, so export an STL
-    amount: int = 1
+    stl: bool = False
 
-    def moved(self, dx=0.0, dy=0.0, dz=0.0):
-        """Return a copy shifted by (dx, dy, dz) - used for exploded views."""
+    def moved(self, dx=0, dy=0, dz=0):
         trsf = gp_Trsf()
         trsf.SetTranslation(gp_Vec(dx, dy, dz))
-        return Part(
-            self.name,
-            BRepBuilderAPI_Transform(self.shape, trsf, True).Shape(),
-            self.material,
-            self.colour,
-            self.note,
-            self.stl,
-            self.amount,
-        )
+        return Part(self.name, BRepBuilderAPI_Transform(self.shape,trsf,True).Shape(),
+                    self.material,self.colour,self.note,self.stl)
 
 
-# =============================================================================
-# the fabric body
-# =============================================================================
+@dataclass(frozen=True)
+class Cable:
+    name: str
+    points: tuple
+    diameter: float
+    bend: float
+    colour: tuple
+    label: str
 
-# the printed frame is FABRIC_T smaller than the finished body on every side
-FRAME_HW = W / 2 - FABRIC_T   # half width of the printed body frame
-FRAME_HD = D / 2 - FABRIC_T
-DECK_Z = H_BODY - 6.0                 # top deck of the body: 74..80
+    def length(self):
+        pts = [np.asarray(p,dtype=float) for p in self.points]
+        length = sum(np.linalg.norm(b-a) for a,b in zip(pts,pts[1:]))
+        for a,b,c in zip(pts,pts[1:],pts[2:]):
+            u,v = (b-a)/np.linalg.norm(b-a),(c-b)/np.linalg.norm(c-b)
+            angle = math.acos(float(np.clip(np.dot(u,v),-1,1)))
+            length += self.bend*(angle-2*math.tan(angle/2))
+        return round(float(length),2)
 
-BODY_OPEN_FRONT = (-46.0, 46.0, 10.0, 70.0)   # x0, x1, z0, z1 of the front hole
-BODY_OPEN_SIDE = (-44.0, 44.0, 14.0, 66.0)    # y0, y1, z0, z1 of the side holes
-BODY_OPEN_REAR = (-38.0, 38.0, 10.0, 70.0)
+
+def swept_route(points, diameter, bend):
+    """Circular sweep with tangent circular bends, never a sharp polyline."""
+    if bend <= diameter/2:
+        raise ValueError("bend radius must exceed swept tube radius, including channel clearance")
+    pts = [np.asarray(p, dtype=float) for p in points]
+    wire = BRepBuilderAPI_MakeWire()
+    start = pts[0]
+    for i in range(1, len(pts)-1):
+        a, b, c = pts[i-1:i+2]
+        u, v = (b-a)/np.linalg.norm(b-a), (c-b)/np.linalg.norm(c-b)
+        angle = math.acos(float(np.clip(np.dot(u,v),-1,1)))
+        if angle < 1e-6:
+            continue
+        if abs(angle-math.pi) < 1e-6:
+            raise ValueError("route cannot reverse on itself")
+        trim = bend*math.tan(angle/2)
+        entry, exit = b-u*trim, b+v*trim
+        if np.dot(entry-start,u) < -1e-5 or np.linalg.norm(c-b) < trim:
+            raise ValueError(f"bend {bend} does not fit {points} at {i}")
+        if np.linalg.norm(entry-start) > 1e-5:
+            wire.Add(BRepBuilderAPI_MakeEdge(gp_Pnt(*start),gp_Pnt(*entry)).Edge())
+        bisector = (v-u)/np.linalg.norm(v-u)
+        centre = b + bisector*bend/math.sin((math.pi-angle)/2)
+        radial = (entry-centre)+(exit-centre)
+        mid = centre + radial/np.linalg.norm(radial)*bend
+        arc = GC_MakeArcOfCircle(gp_Pnt(*entry),gp_Pnt(*mid),gp_Pnt(*exit)).Value()
+        wire.Add(BRepBuilderAPI_MakeEdge(arc).Edge())
+        start = exit
+    if np.linalg.norm(pts[-1]-start) > 1e-5:
+        wire.Add(BRepBuilderAPI_MakeEdge(gp_Pnt(*start),gp_Pnt(*pts[-1])).Edge())
+    axis = gp_Dir(*(pts[1]-pts[0]))
+    ring = BRepBuilderAPI_MakeWire(BRepBuilderAPI_MakeEdge(
+        gp_Circ(gp_Ax2(gp_Pnt(*pts[0]),axis),diameter/2)).Edge()).Wire()
+    pipe = BRepOffsetAPI_MakePipe(wire.Wire(),BRepBuilderAPI_MakeFace(ring).Face())
+    pipe.Build()
+    if not pipe.IsDone():
+        raise RuntimeError("cable sweep failed")
+    return pipe.Shape()
 
 
-def make_grille_frame():
-    """The printed shell the grille cloth is stretched over: four walls, a
-    floor and a top deck the head screws onto. Open at the front, both sides
-    and the back so the driver and the passive radiator can breathe through
-    the cloth."""
-    outer = rbox(-FRAME_HW, FRAME_HW, -FRAME_HD, FRAME_HD, 0.0, H_BODY,
-                 plan=R_PLAN_BODY - FABRIC_T, top=3.0, bottom=3.0, label="body outer")
-    cavity = rbox(-FRAME_HW + WALL, FRAME_HW - WALL, -FRAME_HD + WALL,
-                  FRAME_HD - WALL, BASE_H, H_BODY + 40,
-                  plan=R_PLAN_BODY - FABRIC_T - WALL, label="body cavity")
-    shell = cut(outer, cavity)
+@lru_cache(maxsize=1)
+def cable_specs():
+    # MEASURE: all connector/elbow envelopes and cable minimum bend radii.
+    # Paths are installed lengths, NOT a claim that 500 mm stock leads vanish.
+    # Long stock leads must be replaced with measured short data-capable leads.
+    return (
+        Cable("hdmi", ((-62,-61.5,131),(-62,HDMI_ROUTE_Y,131),(-62,HDMI_ROUTE_Y,86),
+                        (-20,HDMI_ROUTE_Y,86),(-20,-20+BOARD_SHIFT,86)),4.5,10,(0.92,0.50,0.10),"HDMI: SBC to LCD"),
+        Cable("screen_usb", ((-48,-61,105),(-48,-50,105),(-56,-50,SCREEN_ROUTE_Z),(-56,60,SCREEN_ROUTE_Z),
+                              (-56,60,94),(-28+HUB_X,60,94),(-28+HUB_X,55,94)),3.5,4,(0.12,0.60,0.95),"USB: hub to screen"),
+        Cable("respeaker_usb", ((HUB_X,55,94),(HUB_X,61,94),(12+HUB_X,61,94),(12+HUB_X,61,MIC_ROUTE_Z),
+                                 (48,61,MIC_ROUTE_Z),(48,6,MIC_ROUTE_Z),(20,6,MIC_ROUTE_Z),(20,16,MIC_ROUTE_Z)),3.5,4,(0.10,0.75,0.67),"USB: hub to ReSpeaker XMOS"),
+        Cable("radio_usb", ((28+HUB_X,55,94),(28+HUB_X,65,94),(57,65,94),(57,54,94),
+                             (57,54,25),(42.5,54,25)),5.0,5,(0.55,0.35,0.90),"USB3: hub to ALFA"),
+        Cable("dac_usb", (((-57.5,10,94),(-67,10,94),(-67,10,125),(-50,10,125)) if BOARD=="pi4b" else
+                          ((-64.5,10,94),(-71,10,94),(-71,10,125),(-71,34,125),(-50,34,125))),
+              3.5,5,(0.75,0.35,0.75),"USB: hub to stereo DAC"),
+        Cable("hub_upstream", ((BOARD_W/2+10,-25+BOARD_SHIFT,100),(BOARD_W/2+10,-25+BOARD_SHIFT,133),
+                                (BOARD_W/2+10,26,133),(55.5+HUB_X,26,115),
+                                (55.5+HUB_X,10,115),(55.5+HUB_X,10,105)),5.0,5,(0.20,0.40,0.90),"USB3: SBC to MEGA4 upstream"),
+        Cable("audio", (((-5,10,125),(65,10,125),(65,30,125),(65,30,59)) if BOARD=="pi4b" else
+                        ((-5,34,125),(59,34,125),(59,47,125),(59,47,70),(59,30,70),(59,30,59))),
+              3.0,3,(0.90,0.72,0.12),"TRS: USB DAC to MAX98306 L/R/GND"),
+        Cable("speaker_l", ((43,33.4,42),(43,37,42),(26,37,42),(26,28,42),
+                             (-35.625,28,42),(-35.625,-35,42)),3.6,3,(0.95,0.22,0.23),"L+/L-: isolated twisted speaker pair"),
+        Cable("speaker_r", ((65,33.4,37),(65,38,37),(65,38,28),
+                             (35.625,38,28),(35.625,-35,28)),3.6,3,(0.25,0.70,0.25),"R+/R-: isolated twisted speaker pair"),
+        Cable("amp_in", ((58,63,16),(58,36,16),(67,36,16),(67,39,16)),2.0,2,(0.95,0.25,0.12),"5V amp inlet to 2A fuse"),
+        Cable("amp_switch", ((69,43,23),(69,43,31),(69,59,31),(47,59,31),
+                              (47,61,31)),2.0,2,(0.95,0.35,0.12),"2A fuse to amp-only switch"),
+        Cable("amp_vdd", ((59,65,35),(72,65,35),(72,30,35),(69.05,30,35)),2.0,2,(0.95,0.20,0.10),"Switched 5V to MAX98306 VDD"),
+        Cable("amp_return", ((58,63,20),(58,59,20),(58,59,26),(74.6,59,26),
+                              (74.6,30,26),(74.6,30,42),(69.05,30,42)),2.0,2,(0.20,0.23,0.26),"Separate amp DC return, no speaker negative"),
+        Cable("pi_power", ((-25,70,112),(-25,54,112),(-48,54,112),(-48,54,80.5),
+                            (-48,-10+BOARD_SHIFT,80.5),(-34.8,-10+BOARD_SHIFT,80.5),
+                            (-34.8,-20+BOARD_SHIFT,80.5)),4.0,5,(0.85,0.15,0.20),"PSU 1: SBC USB-C, no hub backfeed"),
+        Cable("hub_power", (((0,70,112),(0,47,112),(-48,47,112),(-48,47,100.8),
+                              (-48,-24,100.8),(-32,-24,100.8),(-32,-16,100.8)) if BOARD=="pi4b" else
+                             ((0,70,112),(0,47,112),(-68,47,112),(-68,47,100.8),
+                              (-68,20,100.8),(-39,20,100.8),(-39,-10,100.8))),
+              4.0,4,(0.95,0.45,0.45),"PSU 2: MEGA4 USB-C only"),
+        Cable("antenna_l", ((-30,62,20),(-30,81,20)),2.0,5,(0.25,0.30,0.35),"RP-SMA L: external antenna"),
+        Cable("antenna_r", ((30,62,20),(30,81,20)),2.0,5,(0.40,0.45,0.50),"RP-SMA R: external antenna"),
+        Cable("fan", (((7,-16,133),(13,-16,133),(13,-8,133),(-40,-8,133),
+                        (-40,-8,142),(-40,-30,142)) if BOARD=="pi4b" else
+                       ((7,6.2,133),(7,12,133),(-40,12,133),(-40,12,142),(-40,-14.5,142))),
+              1.6,2,(0.50,0.60,0.10),"Cooling fan motor/control lead"),
+    )
 
-    # top deck: the head frame is screwed down into it, and it closes the
-    # speaker box
-    deck = rbox(-FRAME_HW + WALL, FRAME_HW - WALL, -FRAME_HD + WALL,
-                FRAME_HD - WALL, DECK_Z, H_BODY,
-                plan=R_PLAN_BODY - FABRIC_T - WALL, label="deck")
-    shell = fuse(shell, deck)
 
-    fx0, fx1, fz0, fz1 = BODY_OPEN_FRONT
-    sx0, sx1, sz0, sz1 = BODY_OPEN_SIDE
-    rx0, rx1, rz0, rz1 = BODY_OPEN_REAR
-    openings = [
-        rbox(fx0, fx1, -80, -40, fz0, fz1, plan=7, label="front hole"),
-        rbox(FRAME_HW - WALL - 8, 80, sx0, sx1, sz0, sz1, plan=7, label="side hole"),
-        rbox(-80, -FRAME_HW + WALL + 8, sx0, sx1, sz0, sz1, plan=7, label="side hole"),
-        rbox(rx0, rx1, 30, 80, rz0, rz1, plan=7, label="rear hole"),
+CABLE_TERMINALS = {
+    "hdmi": ("lcd_hdmi_elbow","sbc_hdmi_elbow"),
+    "screen_usb": ("lcd_usb_elbow","hub_downstream_plug_0"),
+    "respeaker_usb": ("hub_downstream_plug_1","xmos_usb_elbow"),
+    "radio_usb": ("hub_downstream_plug_2","alfa_awus036axml"),
+    "dac_usb": ("hub_side_plug","usb_dac"),
+    "hub_upstream": ("sbc_usb3_plug","hub_upstream_elbow"),
+    "audio": ("usb_dac","max98306"),
+    "speaker_l": ("max98306","fr7_l"), "speaker_r": ("max98306","fr7_r"),
+    "amp_in": ("amp_dc_jack","fuse_2a_covered"),
+    "amp_switch": ("fuse_2a_covered","amp_rocker"),
+    "amp_vdd": ("amp_rocker","max98306"), "amp_return": ("amp_dc_jack","max98306"),
+    "pi_power": (None,"sbc_power_elbow"), "hub_power": (None,"hub_power_elbow"),
+    "antenna_l": ("alfa_awus036axml","antenna_l"),
+    "antenna_r": ("alfa_awus036axml","antenna_r"),
+    "fan": ("fan_shim" if BOARD=="pi4b" else "opi5_cooler","gpio_fan_terminal"),
+}
+
+
+@lru_cache(maxsize=1)
+def cables():
+    return tuple(Part("cable_"+c.name,swept_route(c.points,c.diameter,c.bend),
+                      "cable",c.colour,c.label) for c in cable_specs())
+
+
+@lru_cache(maxsize=1)
+def cable_tools():
+    return tuple(swept_route(c.points,c.diameter+2*CABLE_CLEARANCE,c.bend) for c in cable_specs())
+
+
+def speaker_box():
+    shells = []
+    for x0,x1 in ((-BOX_X,-DIVIDER_T/2),(DIVIDER_T/2,BOX_X)):
+        shell = cut(box(x0,x1,BOX_Y0,BOX_Y1,BOX_Z0,BOX_Z1-WALL),
+                    box(x0+WALL,x1-WALL,BOX_Y0+BAFFLE_T,BOX_Y1-WALL,
+                        BOX_Z0+WALL,BOX_Z1))
+        centre = (x0+x1)/2
+        holes = [cyl_y(centre,BOX_Y0-1,BOX_Y0+BAFFLE_T+1,SPK_Z,SPK_CUTOUT/2+0.3)]
+        holes += [cyl_y(centre+sx*SPK_PITCH/2,BOX_Y0-1,BOX_Y0+BAFFLE_T+1,
+                        SPK_Z+sz*SPK_PITCH/2,2.2) for sx in (-1,1) for sz in (-1,1)]
+        shells.append(cut(shell,*holes))
+    # Separate rear feedthrough per chamber; seal around wire with neutral-cure
+    # silicone. Never join chamber airspaces through a common cable tunnel.
+    return cut(compound(shells), *[cable_tools()[i] for i in (7,8)])
+
+
+def speaker_lids():
+    return compound([box(x0,x1,BOX_Y0,BOX_Y1,BOX_Z1-WALL,BOX_Z1)
+                     for x0,x1 in ((-BOX_X,-DIVIDER_T/2),(DIVIDER_T/2,BOX_X))])
+
+
+def grille_frame():
+    hw, hd = W/2-FABRIC_T, D/2-FABRIC_T
+    outer = rbox(-hw,hw,-hd,hd,0,H_BODY,15.2)
+    shell = cut(outer,rbox(-hw+WALL,hw-WALL,-hd+WALL,hd-WALL,5.8,H_BODY+1,12.7))
+    shell = cut(shell,box(-71,71,-80,-55,6.1,74.1),
+                box(-60,60,50,80,7,73),box(-80,80,-45,45,12,68))
+    # An explicit rear service plate supports three power/RF strain reliefs.
+    rear = common(box(-70,70,70,72.5,6,74),outer)
+    pads = [common(box(sx*65-9,sx*65+9,sy*55-6,sy*55+6,74,80),outer)
+            for sx,sy in itertools.product((-1,1),repeat=2)]
+    shell = fuse(shell,*pads)
+    holes = [cyl_y(x,69,74,20,3.0) for x in ANTENNA_X]
+    holes += [cyl_y(58,69,74,18,4.3),box(45,59,69,74,23,42)]
+    holes += [cyl(sx*65,sy*55,73,81,2.1) for sx,sy in itertools.product((-1,1),repeat=2)]
+    return cut(fuse(shell,rear),*holes,*cable_tools())
+
+
+def head_frame():
+    shell = cut(rbox(-75,75,-73.3,72.5,80,164.3,10),
+                rbox(-72.5,72.5,-70.8,74,82.5,165,7.5),
+                box(-64.25,64.25,-80,-63,88.85,161.15))
+    # Mounting crossrails and real bored board/hub standoffs; located outside
+    # purchased keepouts, not an amp-sized anonymous pad.
+    rails = [box(-44,44,-43,-38,84,87),box(-44,44,33,38,84,87)]
+    supports = []
+    for sx,sy in itertools.product((-1,1),repeat=2):
+        column = cut(cyl(sx*69,sy*50,82.5,164.5,4),cyl(sx*69,sy*50,156.5,165,2.1))
+        supports.append(column)
+    for sx in (-1,1):
+        for z in (88,161):
+            supports.append(cut(cyl_y(sx*70,-73.3,-63,z,3.5),cyl_y(sx*70,-74,-65,z,2.1)))
+        for z in (102,158):
+            x0,x1 = sorted((sx*55,sx*73))
+            supports.append(cut(box(x0,x1,64,70,z-4,z+4),cyl_y(sx*59,63,71,z,2.1)))
+    shell = cut(shell,*[cyl(sx*65,sy*55,79,84,1.7) for sx,sy in itertools.product((-1,1),repeat=2)])
+    for x,z in BOARD_HOLES:
+        supports.append(cut(cyl_y(x,-41,BOARD_Y-0.2,z,3),cyl_y(x,-42,BOARD_Y+1,z,1.4)))
+        rails.append(box(x-3,x+3,-44,-41,82.5,z+3))
+    for x in (-39,19):
+        for y in (-12.5,36.5):
+            supports.append(cut(cyl(x+HUB_X,y,82.5,88.8,3),cyl(x+HUB_X,y,81,90,1.4)))
+    frame = common(fuse(shell,*rails,*supports),rbox(-75,75,-73.3,72.5,80,164.5,10))
+    return cut(frame,*cable_tools(),
+               box(-40.5,-29.1,-33.1+BOARD_SHIFT,-19.3+BOARD_SHIFT,77.8,88.7))
+
+
+def screen_clamp():
+    # Retention at the panel edges; the complete controller/connectors remain
+    # outside this ring's empty centre.
+    ring = cut(box(-65,65,-68.5,-66.0,87.5,162.5),
+               box(-61,61,-69,-65,91.2,158.8))
+    return cut(ring,*cable_tools(),box(-67.7,-48.4,-69.2,-60.8,123.3,138.7))
+
+
+def top_lid():
+    lid = rbox(-75,75,-73.3,72.5,164.5,168.3,10)
+    holes = [cyl(0,WELL_CY,164,169,WELL_D/2+0.2)]
+    holes += [cyl(sx*MIC_X,40.5,164,169,1.3) for sx in (-1,1)]
+    holes += [cyl(sx*69,sy*50,164,169,1.7) for sx,sy in itertools.product((-1,1),repeat=2)]
+    lid = cut(lid,*holes,*cable_tools())
+    saddles = []
+    for sx in (-1,1):
+        for y in (27,50):
+            x0,x1 = sorted((sx*44,sx*47))
+            s0,s1 = sorted((sx*42,sx*47))
+            saddles += [box(x0,x1,y,y+4,151.5,164.5),box(s0,s1,y,y+4,151.5,154)]
+    return cut(fuse(lid,*saddles),*cable_tools())
+
+
+def control_carrier():
+    pocket = cut(box(-9,9,WELL_CY-9,WELL_CY+9,147,164),
+                 box(-6.5,6.5,WELL_CY-6.5,WELL_CY+6.5,146,165))
+    return pocket
+
+
+def back_panel():
+    panel = box(-69,69,70,72.5,83,163.8)
+    holes = [box(x-6,x+6,69,74,108,116) for x in (-25,0)]
+    holes += [cyl_y(sx*59,69,74,z,1.7) for sx in (-1,1) for z in (102,158)]
+    # Cable strain relief slots, no imaginary unused RJ45/panel USB sockets.
+    holes += [box(x,x+4,69,74,125,151) for x in range(-36,37,9)]
+    holes += [box(x,x+4,69,74,86,99) for x in range(-45,46,9)]
+    return cut(panel,*holes,*cable_tools())
+
+
+def carrier():
+    plate = box(39,72,16,18.5,30,63)
+    # MEASURE: MAX98306 has no documented mounting pattern. Standoffs carry a
+    # clamping saddle; do not drill assumed holes through the amp PCB.
+    supports = [cyl_y(x,18.5,22.8,z,2.3) for x in (43,67) for z in (32,61)]
+    clips = [box(39,40.7,18.5,26,34,60),box(69.3,71.3,18.5,26,34,60),
+             box(40.7,69.3,22.8,26,34,35),box(40.7,69.3,22.8,26,59,60)]
+    return cut(fuse(plate,*supports,*clips),*cable_tools())
+
+
+def service_tray():
+    # Cut a purchased 40x60 perfboard to 24x40; insulated standoffs/cover protect
+    # fuse solder pins. The radio is retained by edge rails, not hidden screws.
+    tray = box(46,71,33,66,6.2,9)
+    tray = fuse(tray,*[cyl(x,y,9,12,2.8) for x in (48,68) for y in (36,62)])
+    return cut(tray,*cable_tools())
+
+
+def cable_clips():
+    # Dedicated split combs. Channel bores use actual swept envelopes plus
+    # 0.7 mm radial clearance, and mount into head/body floor rails.
+    combs = [box(-67,-49,45,49,82.5,119),box(43,65,58,62,82.5,147),
+             box(20,39,19,22,7,45)]
+    return cut(compound(combs),*cable_tools(),cyl(-69,50,82,150,4.2))
+
+
+def radio_cradle():
+    return compound([box(x0,x1,40,64,6.2,8) for x0,x1 in ((-45,-41),(41,45))]+
+                    [box(-45,-43,40,64,8,16),box(43,45,40,64,8,16)])
+
+
+def display():
+    reader = STEPControl_Reader()
+    if reader.ReadFile(str(SCREEN_REFERENCE)) != 1:
+        raise RuntimeError("manufacturer display STEP could not be read")
+    reader.TransferRoots()
+    trsf = gp_Trsf()
+    trsf.SetValues(0,1,0,0, 0,0,-1,-72, 1,0,0,SCREEN_Z)
+    return BRepBuilderAPI_Transform(reader.OneShape(),trsf,True).Shape()
+
+
+def bought_parts():
+    parts = [Part("lcd_module",display(),"glass",(0.10,0.12,0.15),"Waveshare 28919: source STEP, 720x1280 portrait, landscape mount")]
+    pcb = box(-BOARD_W/2,BOARD_W/2,BOARD_Y,BOARD_Y+BOARD_T,BOARD_Z,BOARD_Z+BOARD_H)
+    pcb = cut(pcb,*[cyl_y(x,BOARD_Y-1,BOARD_Y+3,z,1.4) for x,z in BOARD_HOLES])
+    parts.append(Part(BOARD,pcb,"bought",GREEN,"SBC PCB with measured mounting bores; connectors are conservative keepouts"))
+    # The envelope contains components and connector bodies, but stays clear
+    # of the separate fan. MEASURE: port offsets and full Orange Pi cooler.
+    ports = [box(BOARD_W/2-14,BOARD_W/2,BOARD_Y+1.7,BOARD_Y+17,94,111),
+             box(BOARD_W/2-21,BOARD_W/2,BOARD_Y+1.7,BOARD_Y+17,117,139)]
+    parts.append(Part("sbc_connectors",compound(ports),"bought",METAL))
+    if BOARD == "pi4b":
+        fan = box(-38,7,-22,-11,103.5,143.6)
+        parts.append(Part("fan_shim",fan,"bought",DARK,"43.6x40.1 drawing +11 deep; MEASURE header height"))
+    else:
+        parts.append(Part("opi5_cooler",box(-34,28,-16.8,6.2,99,144),"bought",METAL,"MEASURE selected 62x45x23 cooler"))
+    hub = box(-42.5+HUB_X,42.5+HUB_X,-16,40,89,98)
+    parts.append(Part("mega4",hub,"bought",GREEN,"85x56x9 manufacturer envelope"))
+    parts.append(Part("mega4_upstream_plug",box(42.5+HUB_X,49.5+HUB_X,3,17,90,97),"bought",METAL,"7 mm upstream projection"))
+    parts.append(Part("gpio_fan_terminal",box(-41,-39,BOARD_Y+1.6,BOARD_Y+4,141,143),"bought",DARK,"MEASURE GPIO lead terminal"))
+    parts.append(Part("respeaker_lite",box(-43,43,MIC_Y,MIC_Y+35,MIC_Z,MIC_Z+MIC_T),"bought",(0.25,0.31,0.45)))
+    parts.append(Part("xmos_usb_elbow",box(14,26,16,23,143,154),"bought",DARK,"MEASURE ReSpeaker XMOS elbow"))
+    # Full plug envelopes reserve insertion/moulding space, not just cable OD.
+    for index,x in enumerate((-28,0,28)):
+        parts.append(Part(f"hub_downstream_plug_{index}",box(x-6.8+HUB_X,x+6.8+HUB_X,40,55,91,97),"bought",DARK,"MEASURE USB-A moulding 15x13.6x6"))
+    parts.append(Part("hub_side_plug",box(-57.5+HUB_X,-42.5+HUB_X,3.2,16.8,91,97),"bought",DARK,"MEASURE side USB-A moulding"))
+    parts.append(Part("hub_upstream_elbow",box(49.5+HUB_X,61.5+HUB_X,3,17,90,105),"bought",DARK,"MEASURE right-angle USB3 female extension"))
+    parts.append(Part("hub_power_elbow",box(-37+HUB_X,-27+HUB_X,-16,-10,98,103),"bought",DARK,"MEASURE low-profile hub USB-C power elbow"))
+    parts += [
+        Part("lcd_hdmi_elbow",box(-67,-49.113,-68.5,-61.5,124,138),"bought",DARK,"MEASURE full-size HDMI 90-degree plug"),
+        Part("lcd_usb_elbow",box(-52,-40.41,-68,-61,101,109),"bought",DARK,"MEASURE screen USB-C elbow"),
+        Part("sbc_hdmi_elbow",box(-24,-16,BOARD_Y+1.6,BOARD_Y+14,83,88),"bought",DARK,"MEASURE HDMI0 elbow; Pi centre X=-20 from official drawing"),
+        Part("sbc_power_elbow",box(-39.8,-29.8,BOARD_Y+1.6,BOARD_Y+14,78.5,88),"bought",DARK,"MEASURE USB-C elbow; Pi centre X=-34.8 from official drawing"),
+        Part("sbc_usb3_plug",box(BOARD_W/2,BOARD_W/2+15,BOARD_Y+2.2,BOARD_Y+15.8,94,100),"bought",DARK,"MEASURE USB3 plug; Pi USB3 centre Z=97 from drawing"),
     ]
-    shell = cut(shell, *openings)
-
-    # M3 heat-set inserts for the head, a cable hole, and pockets for the feet
-    holes = []
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            holes.append(cyl(sx * 58, sy * 50, DECK_Z, DECK_Z + M3_INSERT_DEPTH + 0.1,
-                             M3_INSERT / 2))
-            # rubber feet, recessed so the device stands on Z = 0
-            holes.append(cyl(sx * 52, sy * 44, -1, 2.0, 11.0))
-    holes.append(cyl(0, 58, DECK_Z, H_BODY + 1, 7.0))   # cable to the head
-    shell = cut(shell, *holes)
-    return shell
-
-
-def make_speaker_box():
-    """The sealed box: DMA58-4 in the front wall, DMA58-PR in the back wall.
-    It opens downwards and is closed by the body floor with a foam gasket, so
-    it prints without internal support."""
-    outer = rbox(-BOX_X, BOX_X, BOX_Y0, BOX_Y1, BOX_Z0, BOX_Z1,
-                 plan=8.0, top=3.0, label="box")
-    inner = rbox(-BOX_X + WALL, BOX_X - WALL, BOX_Y0 + WALL, BOX_Y1 - WALL,
-                 BOX_Z0 - 2, BOX_Z1 - WALL,
-                 plan=8.0 - WALL, label="box inner")
-    box_shape = cut(outer, inner)
-
-    # 6.5 mm thick baffle rings around the two openings, so the four screws
-    # have real material to bite into
-    rings = []
-    for y0, y1 in ((BOX_Y0, BOX_Y0 + 4.0), (BOX_Y1 - 4.0, BOX_Y1)):
-        ring = box(-27.0, 27.0, y0, y1, 12.0, 68.0)
-        rings.append(cut(ring, cyl_y(0.0, y0 - 2, y1 + 2, SPK_Z, SPK_CUTOUT / 2)))
-    box_shape = fuse(box_shape, *rings)
-
-    driver_x = SPK_HOLE_PITCH / 2
-    driver_z = SPK_HOLE_PITCH / 2
-    tools = [cyl_y(0.0, BOX_Y0 - 5, BOX_Y0 + 6, SPK_Z, SPK_CUTOUT / 2)]
-    tools.append(cyl_y(0.0, BOX_Y1 - 6, BOX_Y1 + 5, SPK_Z, SPK_CUTOUT / 2))
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            # driver screws: M3 self tappers into 7 mm bosses
-            tools.append(cyl_y(sx * driver_x, BOX_Y0 - 5, BOX_Y0 + 4.5,
-                               SPK_Z + sz * driver_z, 1.4))
-            # passive radiator screws
-            tools.append(cyl_y(sx * driver_x, BOX_Y1 - 4.5, BOX_Y1 + 5,
-                               SPK_Z + sz * driver_z, 1.4))
-    # one hole for the driver leads, sealed with silicone after wiring
-    tools.append(cyl_y(BOX_X - 13, BOX_Y1 - 4, BOX_Y1 + 4, BOX_Z1 - 8, 2.5))
-    box_shape = cut(box_shape, *tools)
-
-    # pad on the outside of the back wall for the class-D amp
-    amp_pad = box(BOX_X - 30, BOX_X - 2, BOX_Y1 - 0.5, BOX_Y1 + 6.0,
-                  SPK_Z + 2, SPK_Z + 26)
-    box_shape = fuse(box_shape, amp_pad)
-    box_shape = cut(box_shape,
-                    cyl_y(BOX_X - 26, BOX_Y1 - 1, BOX_Y1 + 7, SPK_Z + 2, 1.4),
-                    cyl_y(BOX_X - 26, BOX_Y1 - 1, BOX_Y1 + 7, SPK_Z + 22, 1.4))
-    return box_shape
-
-
-def make_grille_cloth():
-    """The acoustically transparent cloth stretched over the grille frame. It
-    is a material, not a printed part: 0.8 mm thick, glued, cut off under the
-    metal shoulder."""
-    outer = rbox(-W / 2, W / 2, -D / 2, D / 2, 0.0, H_BODY - 0.5,
-                 plan=R_PLAN_BODY, top=R_PLAN_BODY - 10.0, bottom=4.0,
-                 label="cloth outer")
-    # 0.05 mm of air against the frame, so the two surfaces never z-fight
-    gap = FABRIC_T - 0.05
-    inner = rbox(-W / 2 + gap, W / 2 - gap, -D / 2 + gap,
-                 D / 2 - gap, -1.0, H_BODY,
-                 plan=R_PLAN_BODY - gap, label="cloth inner")
-    return cut(outer, inner)
-
-
-def make_screen_clamp():
-    """Printed ring that presses the display forwards against the aluminium
-    window. It is screwed to the head frame from behind, so the screen can come
-    out again without bending the metal."""
-    outer = rounded_rect(-63.0, 84.0, 63.0, 163.8, 6.0)
-    inner = rounded_rect(-50.0, 90.0, 50.0, 155.0, 4.0)
-    ring = cut(plate_xz(outer, -52.0, -48.5), plate_xz(inner, -54.0, -47.0))
-    holes = [cyl_y(sx * 54.0, -54.0, -47.0, z, M3_CLEAR / 2)
-             for sx in (-1, 1) for z in (92.0, 158.0)]
-    return cut(ring, *holes)
-
-# =============================================================================
-# the metal head
-# =============================================================================
-
-HEAD_HW = W / 2 - ALU_T      # 68.5, outer face of the printed head frame
-HEAD_HD = D / 2 - ALU_T      # 64.5 -> the frame ends at Y = 62.5
-HEAD_Y_BACK = D / 2 - 2.5    # 62.5
-HEAD_Z0 = H_BODY             # 80
-HEAD_Z1 = H - ALU_T          # 168.5, under the aluminium top plate
-
-SCREEN_WIN_W = SCREEN_W + 0.1    # window in the aluminium front plate
-SCREEN_WIN_H = SCREEN_H + 0.1
-FRAME_WIN_W = SCREEN_W + 1.6     # window in the printed frame, for clearance
-FRAME_WIN_H = SCREEN_H + 1.6
-
-MIC_CELL_X = 33.0
-MIC_CELL_Y = MIC_Y + 17.5        # centre of the ReSpeaker board
-
-
-def make_head_frame():
-    """The printed tub that carries the screen, the Orange Pi, the heatsink and
-    the microphone board. Open at the back and the top."""
-    # 0.2 mm smaller than the inside of the sheet metal, so nothing shares a
-    # face with it and the metal slides on without scraping
-    hw = HEAD_HW - 0.2
-    y_front = -D / 2 + ALU_T + 0.2
-    y_back = HEAD_Y_BACK - 0.2
-    outer = rbox(-hw, hw, y_front, y_back, HEAD_Z0, 164.3,
-                 plan=R_PLAN_HEAD - ALU_T, top=3.0, bottom=3.0, label="head outer")
-    cavity = rbox(-hw + WALL, hw - WALL, y_front + WALL, 200,
-                  HEAD_Z0 + WALL, HEAD_Z1 + 40,
-                  plan=R_PLAN_HEAD - ALU_T - WALL, label="head cavity")
-    frame = cut(outer, cavity)
-
-    # the window the screen looks through
-    win = rbox(-FRAME_WIN_W / 2, FRAME_WIN_W / 2, -80, -55,
-               SCREEN_Z - FRAME_WIN_H / 2, SCREEN_Z + FRAME_WIN_H / 2,
-               plan=3.0, label="screen window")
-    frame = cut(frame, win)
-
-    # bosses: front plate screws, screen clamp, back panel, top lid
-    add, holes = [], []
-    for sx in (-1, 1):
-        for z in (88.0, 161.0):        # aluminium front plate
-            add.append(cyl_y(sx * 64, -61.0, -53.0, z, 3.5))
-            holes.append(cyl_y(sx * 64, -64.0, -55.0, z, M3_INSERT / 2))
-        for z in (90.0, 158.0):     # back panel
-            add.append(cyl_y(sx * 52, 48.0, 58.4, z, 6.0))
-            holes.append(cyl_y(sx * 52, 51.0, 59.4, z, M3_INSERT / 2))
-        for z in (92.0, 158.0):     # screen clamp
-            add.append(cyl_y(sx * 54, -48.4, -40.0, z, 3.5))
-            holes.append(cyl_y(sx * 54, -47.6, -41.0, z, M3_INSERT / 2))
-        # side shell screws, one boss each at two heights
-        for z in (100.0, 152.0):    # aluminium side shell
-            add.append(cyl_x(sx * 58.0, sx * hw, 30.0, z, 4.5))
-            holes.append(cyl_x(sx * 57.0, sx * hw, 30.0, z, M3_INSERT / 2))
-    # columns the top lid screws into
-    for cx, cy, r in ((62.0, -43.0, 4.5), (64.0, 45.0, 4.0)):
-        for sx in (-1, 1):
-            add.append(cyl(sx * cx, cy, HEAD_Z0 + WALL, 164.5, r))
-            holes.append(cyl(sx * cx, cy, 164.5 - M3_INSERT_DEPTH, 164.7,
-                             M3_INSERT / 2))
-    frame = fuse(frame, *add)
-    frame = cut(frame, *holes)
-
-    # screws to the body, and the cable hole to the speaker box
-    floor_holes = [cyl(sx * 58, sy * 50, HEAD_Z0 - 1, HEAD_Z0 + WALL + 1, M3_CLEAR / 2)
-                   for sx in (-1, 1) for sy in (-1, 1)]
-    floor_holes.append(cyl(0, 58, HEAD_Z0 - 1, HEAD_Z0 + WALL + 1, 7.0))
-    frame = cut(frame, *floor_holes)
-
-    # two slots low on the back of each side wall, so the intake air can leave
-    # the rear cavity before it reaches the heatsink
-    side_slots = []
-    for sx in (-1, 1):
-        for i in range(3):
-            z0 = 86.0 + i * 11.0
-            side_slots.append(plate_xz(rounded_rect(-30.0, z0, 30.0, z0 + 6.0, 1.5),
-                                       sx * 63.0, sx * 70.0))
-    return frame
-
-
-def make_top_lid():
-    """Printed lid under the aluminium top plate: carries the control well, the
-    rotary encoder, the two buttons and the microphone holes."""
-    lid = rbox(-HEAD_HW + 0.2, HEAD_HW - 0.2, -D / 2 + ALU_T + 0.2,
-               HEAD_Y_BACK - 0.2, 164.5, HEAD_Z1, plan=R_PLAN_HEAD - ALU_T,
-               top=3.0, label="top lid")
-
-    r_well = WELL_D / 2
-    tools = [
-        cyl(0, WELL_CY, 165.5, HEAD_Z1 + 1, r_well),              # the well
-        cyl(0, WELL_CY, 163.9, 165.7, r_well + 2),                # plate pocket
-        box(43.5, 46.0, -40.0, -28.0, 164.0, HEAD_Z1 + 1),        # thermal bridge
-    ]
-    # microphone ports and their little chambers
-    for sx in (-1, 1):
-        tools.append(cyl(sx * MIC_CELL_X, MIC_CELL_Y, 164.0, HEAD_Z1 + 1,
-                         MIC_HOLE_D / 2))
-        tools.append(cyl(sx * MIC_CELL_X, MIC_CELL_Y, 163.0, 164.6, 3.0))
-    # screws: to the head frame, and up to the aluminium top plate
-    for cx, cy in ((62.0, -43.0), (64.0, 45.0)):
-        tools.append(cyl(cx, cy, 164.0, 169.0, M3_CLEAR / 2))
-        tools.append(cyl(-cx, cy, 164.0, 169.0, M3_CLEAR / 2))
-    # slots that let the head air reach the underside of the aluminium top,
-    # so the top plate works as a heat spreader
-    for i in range(6):
-        x = -30.0 + i * 12.0
-        tools.append(box(x - 2.5, x + 2.5, -46.0, -10.0, 164.4, HEAD_Z1 + 1))
-    lid = cut(lid, *tools)
-
-    # the encoder and the two switches hang under the lid in printed pockets
-    add = []
-    add.append(box(-9, 9, WELL_CY - 8, WELL_CY + 8, 147.0, 164.5))
-    add.append(box(-26 - 5.5, -26 + 5.5, WELL_CY - 5.5, WELL_CY + 5.5, 157.0, 164.5))
-    add.append(box(26 - 5.5, 26 + 5.5, WELL_CY - 5.5, WELL_CY + 5.5, 157.0, 164.5))
-    lid = fuse(lid, *add)
-    voids = [
-        box(-6.4, 6.4, WELL_CY - 6.4, WELL_CY + 6.4, 146.0, 164.2),   # encoder
-        box(-31.0, -21.0, WELL_CY - 3.2, WELL_CY + 3.2, 156.0, 164.2),  # switch
-        box(21.0, 31.0, WELL_CY - 3.2, WELL_CY + 3.2, 156.0, 164.2),
-        cyl_y(-26, WELL_CY - 12, WELL_CY + 12, 160.0, 1.6),           # switch pins
-        cyl_y(26, WELL_CY - 12, WELL_CY + 12, 160.0, 1.6),
-    ]
-    return cut(lid, *voids)
-
-
-def make_back_panel():
-    """Printed back panel: five panel mount services low on the back, a vent
-    behind the fan, and an intake grille along the bottom edge. It sits inside
-    the opening in the aluminium back, so the metal stays the finished face."""
-    panel = plate_xz(rounded_rect(-58.0, 82.8, 58.0, 163.8, 4.0), 59.8, 62.3)
-    usbc_w, usbc_h = USBC_CUT
-    usba_w, usba_h = USBA_CUT
-    rj_w, rj_h = RJ45_CUT
-    x_usbc, x_usba1, x_usba2, x_rj45, x_jack = PORT_X
-
-    tools = [plate_xz(rounded_rect(x_usbc - usbc_w / 2, PORT_Z - usbc_h / 2,
-                                   x_usbc + usbc_w / 2, PORT_Z + usbc_h / 2, 1.5),
-                      58.0, 64.0)]
-    for x in (x_usba1, x_usba2):
-        tools.append(plate_xz(rounded_rect(x - usba_w / 2, PORT_Z - usba_h / 2,
-                                           x + usba_w / 2, PORT_Z + usba_h / 2, 1.5),
-                              58.0, 64.0))
-    tools.append(plate_xz(rounded_rect(x_rj45 - rj_w / 2, PORT_Z - rj_h / 2,
-                                       x_rj45 + rj_w / 2, PORT_Z + rj_h / 2, 5.0),
-                          58.0, 64.0))
-    tools.append(cyl_y(x_jack, 58.0, 64.0, PORT_Z, 6.0))          # M8 bush
-    tools.extend(_slot_row(VENT_X[0], VENT_X[1], VENT_Z[0], VENT_Z[1], 9, 3.5))
-    tools.extend(_slot_row(-50.0, 50.0, INTAKE_Z[0], INTAKE_Z[1], INTAKE_N, 3.0))
-    panel = cut(panel, *tools)
-
-    holes = [cyl_y(sx * 52.0, 55.0, 63.4, z, M3_CLEAR / 2)
-             for sx in (-1, 1) for z in (90.0, 158.0)]
-    return cut(panel, *holes)
-
-def make_aluminium_front_plate():
-    """Flat brushed aluminium bezel: 140 x 88.5 with the screen window, four
-    M3 socket screws. Cut flat, no bend."""
-    plate = plate_xz(rounded_rect(-W / 2, HEAD_Z0, W / 2, HEAD_Z1, R_PLAN_HEAD),
-                     -D / 2, -D / 2 + ALU_T)
-    win = plate_xz(rounded_rect(-SCREEN_WIN_W / 2, SCREEN_Z - SCREEN_WIN_H / 2,
-                                SCREEN_WIN_W / 2, SCREEN_Z + SCREEN_WIN_H / 2, 3.0),
-                   -70.0, -60.0)
-    tools = [win]
-    for sx in (-1, 1):
-        for z in (88.0, 161.0):
-            tools.append(cyl_y(sx * 64.0, -70.0, -60.0, z, M3_CLEAR / 2))
-            tools.append(cyl_y(sx * 64.0, -66.2, -64.2, z, 3.0))    # spotface
-    return cut(plate, *tools)
-
-def make_aluminium_side_shell():
-    """One blank bent twice: left side, back, right side. A big opening in the
-    back leaves room for the printed back panel."""
-    outer = rbox(-W / 2, W / 2, -D / 2, D / 2, HEAD_Z0, HEAD_Z1,
-                 plan=R_PLAN_HEAD, top=1.0, bottom=1.0, label="side shell outer")
-    inner = rbox(-W / 2 + ALU_T, W / 2 - ALU_T, -D / 2, D / 2 - ALU_T,
-                 HEAD_Z0 - 1, HEAD_Z1 + 1, plan=R_PLAN_HEAD - ALU_T,
-                 label="side shell inner")
-    shell = cut(outer, inner)
-    shell = cut(shell,
-                box(-W / 2 + ALU_T - 1, W / 2 - ALU_T + 1, -80, -D / 2 + ALU_T + 1,
-                    HEAD_Z0 - 5, HEAD_Z1 + 5),                    # open front
-                plate_xz(rounded_rect(-56.0, 84.0, 56.0, 164.0, 3.0),
-                         62.0, 80.0))                             # back window
-    holes = [cyl_x(sx * (W / 2 - 0.5), sx * (W / 2 + 1), 30.0, z, M3_CLEAR / 2)
-             for sx in (-1, 1) for z in (100.0, 152.0)]
-    return cut(shell, *holes)
-
-
-def make_aluminium_top_plate():
-    """Flat brushed aluminium top: 140 x 130, the control well, two microphone
-    ports, four M3 socket screws."""
-    plate = plate_xy(rounded_rect(-W / 2, -D / 2, W / 2, D / 2, R_PLAN_HEAD),
-                     HEAD_Z1, H)
-    tools = [cyl(0, WELL_CY, HEAD_Z1 - 1, H + 1, WELL_D / 2)]
-    for sx in (-1, 1):
-        tools.append(cyl(sx * MIC_CELL_X, MIC_CELL_Y, HEAD_Z1 - 1, H + 1,
-                         MIC_HOLE_D / 2))
-    # one M3 x 16 per corner holds the top plate, the printed lid and the frame
-    # column together
-    for cx, cy in ((62.0, -43.0), (64.0, 45.0)):
-        for sx in (-1, 1):
-            tools.append(cyl(sx * cx, cy, HEAD_Z1 - 1, H + 1, M3_CLEAR / 2))
-            tools.append(cyl(sx * cx, cy, H - 1.6, H + 1, 3.2))        # spotface
-    return cut(plate, *tools)
-
-def make_control_plate():
-    """Brushed disc at the bottom of the control well. The knob and the two
-    caps sit on it."""
-    plate = plate_xy(circle(0.0, WELL_CY, WELL_D / 2 - 0.2), 164.0, 165.5)
-    # a square pocket, not a round one: the encoder carrier under the lid
-    # is square and must pass through the plate
-    tools = [plate_xy(rounded_rect(-8.9, WELL_CY - 8.9, 8.9, WELL_CY + 8.9, 2.0),
-                      162, 165)]
-    for sx in (-1, 1):
-        tools.append(cyl(sx * BTN_X, WELL_CY, 162, 165, 6.0))
-    for deg in (90, 210, 330):
-        a = math.radians(deg)
-        tools.append(cyl(37 * math.cos(a), WELL_CY + 37 * math.sin(a), 162, 165,
-                         M3_CLEAR / 2))
-    return cut(plate, *tools)
-
-def make_thermal_bridge():
-    """1.5 mm aluminium L from the heatsink to the left wing of the top plate.
-    It goes out sideways because the control well owns the middle of the top."""
-    flat = box(32.5, 46.0, -40.0, -28.0, 141.5, 143.0)
-    up = box(44.4, 46.0, -40.0, -28.0, 143.0, 167.0)
-    return fuse(flat, up)
-
-# =============================================================================
-# the bought parts
-# =============================================================================
-
-GREY_PRINT = (0.80, 0.80, 0.78)
-GREY_METAL = (0.86, 0.87, 0.89)
-DARK = (0.16, 0.16, 0.17)
-DARK_GLASS = (0.07, 0.08, 0.10)
-GREEN = (0.20, 0.45, 0.30)
-BROWN = (0.35, 0.22, 0.15)
-
-
-def make_bought_parts():
-    parts = []
-
-    # --- 5" LCD module: glass + panel, driver board on the back
-    panel = box(-SCREEN_W / 2, SCREEN_W / 2, -D / 2, -D / 2 + SCREEN_PANEL_T,
-                SCREEN_Z - SCREEN_H / 2, SCREEN_Z + SCREEN_H / 2)
-    parts.append(Part("lcd_module", panel, "glass", DARK_GLASS,
-                      "5\" 800x480 HDMI touch LCD, glass flush with the bezel"))
-    parts.append(Part("lcd_driver_board",
-                      box(-SCREEN_PCB_W / 2, SCREEN_PCB_W / 2,
-                          -D / 2 + SCREEN_PANEL_T, -D / 2 + SCREEN_PANEL_T + SCREEN_PCB_T,
-                          SCREEN_Z - SCREEN_PCB_H / 2, SCREEN_Z + SCREEN_PCB_H / 2),
-                      "bought", GREEN, "driver board on the back of the panel"))
-
-    # --- Orange Pi 5, upright behind the screen
-    y0 = OPI_Y_FRONT
-    parts.append(Part("orange_pi_5",
-                      box(-OPI_W / 2, OPI_W / 2, y0, y0 + OPI_T, OPI_Z, OPI_Z + OPI_H),
-                      "bought", GREEN, "Orange Pi 5 8 GB (RK3588S), 100 x 62 mm"))
-    parts.append(Part("heatsink_52pi",
-                      box(-HSINK_W / 2, HSINK_W / 2, y0 + OPI_T, y0 + OPI_T + HSINK_T,
-                          HSINK_Z, HSINK_Z + HSINK_H),
-                      "bought", GREY_METAL, "52Pi heatsink for the Orange Pi 5"))
-    parts.append(Part("fan_30mm",
-                      box(-FAN_W / 2, FAN_W / 2, y0 + OPI_T + HSINK_T,
-                          y0 + OPI_T + HSINK_T + FAN_T, 104.0, 134.0),
-                      "bought", DARK, "30 mm fan on the heatsink, blows to the rear vent"))
-    parts.append(Part("thermal_pad_hs",
-                      box(31.0, 32.5, -38, -30, 142.0, 143.5), "bought",
-                      (0.55, 0.6, 0.65), "1.5 mm pad, heatsink to the bracket"))
-    parts.append(Part("thermal_pad_top",
-                      box(44.4, 46.0, -38, -30, 167.0, 168.5), "bought",
-                      (0.55, 0.6, 0.65), "1.5 mm pad, bracket to the top plate"))
-
-    # --- microphones
-    parts.append(Part("respeaker_lite",
-                      box(-MIC_W / 2, MIC_W / 2, MIC_Y, MIC_Y + MIC_D, MIC_Z, MIC_Z + MIC_T),
-                      "bought", (0.25, 0.3, 0.45),
-                      "Seeed ReSpeaker Lite, two mics facing up"))
-
-    # --- speaker
-    parts.append(Part("driver_dma58_4",
-                      fuse(cyl_y(0, BOX_Y0, BOX_Y0 + SPK_DEPTH, SPK_Z, 24.0),
-                           box(-SPK_FRAME / 2, SPK_FRAME / 2, BOX_Y0 - 4.0, BOX_Y0,
-                               SPK_Z - SPK_FRAME / 2, SPK_Z + SPK_FRAME / 2)),
-                      "bought", DARK, "Dayton DMA58-4, 2\" full range, fires forward"))
-    parts.append(Part("passive_radiator_dma58_pr",
-                      fuse(cyl_y(0, BOX_Y1, BOX_Y1 + PR_DEPTH, SPK_Z, 24.0),
-                           box(-SPK_FRAME / 2, SPK_FRAME / 2, BOX_Y1, BOX_Y1 + 4.0,
-                               SPK_Z - SPK_FRAME / 2, SPK_Z + SPK_FRAME / 2)),
-                      "bought", (0.30, 0.30, 0.32),
-                      "Dayton DMA58-PR, in the back wall of the box"))
-    parts.append(Part("amp_max98357a",
-                      box(BOX_X - 28, BOX_X - 4, BOX_Y1 + 6.2, BOX_Y1 + 10.0,
-                          SPK_Z + 4.0, SPK_Z + 24.0),
-                      "bought", GREEN, "class-D amp, outside the sealed volume"))
-
-    # --- controls on the top
-    parts.append(Part("rotary_encoder",
-                      box(-ENC_BODY / 2, ENC_BODY / 2, WELL_CY - ENC_BODY / 2,
-                          WELL_CY + ENC_BODY / 2, 163.0 - ENC_LEN, 163.0),
-                      "bought", (0.55, 0.55, 0.58),
-                      "EC11 encoder, turn = volume, press = play/pause"))
-    parts.append(Part("knob",
-                      fuse(cyl(0, WELL_CY, 165.5, 165.5 + KNOB_H, KNOB_D / 2),
-                           cyl(0, WELL_CY, 165.5 + KNOB_H, H - 0.1,
-                               KNOB_D / 2 - 1.0)),
-                      "metal", GREY_METAL, "brushed aluminium knob, 38 mm"))
-    for i, sx in enumerate((-1, 1)):
-        name = "button_mic_mute" if sx < 0 else "button_talk"
-        parts.append(Part(name,
-                          fuse(cyl(sx * BTN_X, WELL_CY, 165.5, 169.5, BTN_D / 2),
-                               cyl(sx * BTN_X, WELL_CY, 169.5, 169.9, BTN_D / 2 - 0.8)),
-                          "metal", (0.32, 0.33, 0.35),
-                          "12/13 mm anodised cap on a 6x6 tactile switch"))
-    parts.append(Part("led_ring",
-                      cut(cyl(0, WELL_CY, 165.5, 165.9, 21.4),
-                          cyl(0, WELL_CY, 165.4, 166.0, 20.4)),
-                      "bought", (0.85, 0.30, 0.26),
-                      "light pipe ring around the knob (mute state)"))
-
-    # --- panel mount adapters, inside the back panel
-    y0, y1 = 49.0, 58.5
-    x_usbc, x_usba1, x_usba2, x_rj45, x_jack = PORT_X
-    parts.append(Part("panel_usb_c",
-                      box(x_usbc - 10.5, x_usbc + 10.5, y0, y1, PORT_Z - 8, PORT_Z + 8),
-                      "bought", (0.22, 0.22, 0.23), "panel mount USB-C, power in"))
-    parts.append(Part("panel_usb_a_1",
-                      box(x_usba1 - 10.5, x_usba1 + 10.5, y0, y1, PORT_Z - 8, PORT_Z + 8),
-                      "bought", (0.22, 0.22, 0.23), "panel mount USB-A"))
-    parts.append(Part("panel_usb_a_2",
-                      box(x_usba2 - 10.5, x_usba2 + 10.5, y0, y1, PORT_Z - 8, PORT_Z + 8),
-                      "bought", (0.22, 0.22, 0.23), "panel mount USB-A"))
-    parts.append(Part("panel_rj45",
-                      box(x_rj45 - 12.5, x_rj45 + 12.5, y0, y1, PORT_Z - 10, PORT_Z + 10),
-                      "bought", (0.22, 0.22, 0.23), "panel mount RJ45 (D-shape)"))
-    parts.append(Part("panel_audio_jack",
-                      box(x_jack - 5, x_jack + 5, y0, y1, PORT_Z - 5, PORT_Z + 5),
-                      "bought", DARK, "3.5 mm panel mount jack"))
-    parts.append(Part("lead_usb_c_power",
-                      box(x_usbc - 1.5, x_usbc + 1.5, 40.0, 48.0, PORT_Z - 1.5,
-                          PORT_Z + 1.5), "bought", DARK, "short USB-C lead to the board"))
-
-    # --- feet
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            parts.append(Part(f"foot_{'l' if sx < 0 else 'r'}{'b' if sy > 0 else 'f'}",
-                              cyl(sx * 52, sy * 44, 0.0, 2.0, 10.0),
-                              "bought", (0.12, 0.12, 0.12),
-                              "silicone foot, 20 mm, recessed"))
+    # Compress the BOM's 3 mm closed-cell gasket to a 2 mm design thickness.
+    for name,cx in zip(("l","r"),SPK_CENTRES):
+        gasket = cut(box(cx-33,cx+33,-61,-59,7,73),cyl_y(cx,-62,-58,SPK_Z,30.8))
+        parts.append(Part("speaker_gasket_"+name,gasket,"bought",(0.32,0.34,0.33)))
+        frame = cut(box(cx-33,cx+33,-63,-61,7,73),cyl_y(cx,-64,-60,SPK_Z,28))
+        basket = cyl_y(cx,-61,-36,SPK_Z,30.4)
+        basket = cut(basket,cyl_y(cx,-62,-40.8,SPK_Z,28))
+        magnet = cyl_y(cx,-40.8,-35,SPK_Z,20)
+        cone = cyl_y(cx,-62.6,-61.2,SPK_Z,28)
+        parts.append(Part("fr7_"+name,fuse(frame,basket,magnet,cone),"bought",DARK,"VISATON FR7 / 4 ohm: 66 square, 28 deep, 61 cutout"))
+    parts.extend([
+        Part("max98306",box(AMP_X-AMP_W/2,AMP_X+AMP_W/2,AMP_Y,AMP_Y+AMP_T,AMP_Z,AMP_Z+AMP_H),"bought",GREEN),
+        Part("alfa_awus036axml",box(-42.5,42.5,RF_Y,RF_Y+20,RF_Z,RF_Z+63),"bought",DARK),
+        Part("usb_dac",box(-50,-5,DAC_Y-9,DAC_Y+9,119,131),"bought",DARK,"MEASURE LogiLink UA0072: reserved 45x18x12 envelope"),
+        Part("amp_dc_jack",cyl_y(58,63,70,18,4),"bought",DARK,"MEASURE jack body/thread"),
+        Part("amp_rocker",box(45,59,61,70,23,42),"bought",DARK,"MEASURE DC-rated switch cutout and body"),
+        Part("fuse_perfboard",cut(box(44,71,34,66,12,13.6),box(43,45.7,39.3,64.7,11,15)),"bought",GREEN,"Notched BOM perfboard; copper wire, not pad chains, carries amp current"),
+        Part("fuse_2a_covered",box(62,72,39,64,14,23),"bought",(0.80,0.72,0.50),"MEASURE 5x20 covered holder envelope 25x10x9"),
+    ])
+    for sx in ANTENNA_X:
+        parts.append(Part("antenna_"+("l" if sx<0 else "r"),
+                          cyl(sx,ANTENNA_Y,ANTENNA_Z,ANTENNA_Z+ANTENNA_H,ANTENNA_R),
+                          "bought",DARK,"MEASURE supplied antenna/hinge; wholly outside aluminium"))
+    parts.extend([
+        Part("rotary_encoder",box(-6.25,6.25,WELL_CY-6.25,WELL_CY+6.25,148,163),"bought",METAL),
+        Part("knob",cyl(0,WELL_CY,165.5,169.9,KNOB_D/2),"metal",METAL),
+        Part("led_ring",cut(cyl(0,WELL_CY,165.5,165.9,21.4),cyl(0,WELL_CY,165.4,166,20.4)),"bought",(0.85,0.30,0.26)),
+    ])
+    for sx in (-1,1):
+        parts.append(Part("button_mic_mute" if sx<0 else "button_talk",cyl(sx*BTN_X,WELL_CY,165.5,169.9,6.5),"metal",DARK))
+    for x,y in itertools.product((-52,52),(-44,44)):
+        parts.append(Part(f"foot_{x}_{y}",cyl(x,y,-2.5,0,5),"bought",DARK))
     return parts
 
 
-# =============================================================================
-# assembly
-# =============================================================================
-
-
 def make_parts():
-    parts = [
-        Part("grille_frame", make_grille_frame(), "printed", GREY_PRINT,
-             "body shell, the cloth is stretched over it", stl=True),
-        Part("speaker_box", make_speaker_box(), "printed", GREY_PRINT,
-             "sealed box for the DMA58-4 and the passive radiator", stl=True),
-        Part("head_frame", make_head_frame(), "printed", GREY_PRINT,
-             "carries the screen, the board and the heatsink", stl=True),
-        Part("top_lid", make_top_lid(), "printed", GREY_PRINT,
-             "under the aluminium top: control well, mics, encoder", stl=True),
-        Part("back_panel", make_back_panel(), "printed", GREY_PRINT,
-             "five panel mount services, vent and intake", stl=True),
-        Part("screen_clamp", make_screen_clamp(), "printed", GREY_PRINT,
-             "presses the display against the aluminium window", stl=True),
-        Part("alu_front_plate", make_aluminium_front_plate(), "metal", GREY_METAL,
-             "1.5 mm brushed aluminium bezel"),
-        Part("alu_side_shell", make_aluminium_side_shell(), "metal", GREY_METAL,
-             "1.5 mm aluminium, one blank bent twice: sides and back"),
-        Part("alu_top_plate", make_aluminium_top_plate(), "metal", GREY_METAL,
-             "1.5 mm brushed aluminium top"),
-        Part("alu_control_plate", make_control_plate(), "metal", GREY_METAL,
-             "brushed disc at the bottom of the control well"),
-        Part("alu_thermal_bridge", make_thermal_bridge(), "metal", GREY_METAL,
-             "1.5 mm aluminium L, heatsink to the top plate"),
-        Part("grille_cloth", make_grille_cloth(), "fabric", (0.70, 0.69, 0.66),
-             "acoustically transparent cloth over the grille frame"),
-    ]
-    parts.extend(make_bought_parts())
+    front = cut(box(-W/2,W/2,-D/2,-D/2+ALU_T,80,168.5),
+                box(-63.5,63.5,-76,-72,89.6,160.4),
+                *[cyl_y(sx*70,-76,-72,z,1.7) for sx in (-1,1) for z in (88,161)])
+    side = cut(rbox(-W/2,W/2,-D/2,D/2,80,168.5,12),
+               rbox(-75.5,75.5,-76,73.5,79,170,10.5),
+               box(-76,76,-80,-72.8,79,170),box(-63.2,63.2,69,80,82.8,164))
+    top = cut(rbox(-W/2,W/2,-D/2,D/2,168.5,H,12),
+              cyl(0,WELL_CY,168,171,WELL_D/2),
+              *[cyl(sx*MIC_X,40.5,168,171,1.3) for sx in (-1,1)],
+              *[cyl(sx*69,sy*50,168,171,1.7) for sx,sy in itertools.product((-1,1),repeat=2)])
+    control = cut(cyl(0,WELL_CY,164,165.5,WELL_D/2-0.2),
+                  box(-6.5,6.5,WELL_CY-6.5,WELL_CY+6.5,163,166),
+                  *[cyl(sx*BTN_X,WELL_CY,163,166,6.6) for sx in (-1,1)])
+    cloth = cut(rbox(-W/2,W/2,-D/2,D/2,0,79.5,16),
+                rbox(-76.25,76.25,-74.25,74.25,-1,81,15.25),*cable_tools())
+    printed = [("grille_frame",grille_frame()),("speaker_box",speaker_box()),
+               ("speaker_lids",speaker_lids()),
+               ("head_frame",head_frame()),("top_lid",top_lid()),("back_panel",back_panel()),
+               ("control_carrier",control_carrier()),
+               ("screen_clamp",screen_clamp()),("amp_carrier",carrier()),
+               ("service_tray",service_tray()),("cable_clips",cable_clips()),("radio_cradle",radio_cradle())]
+    parts = [Part(n,s,"printed",PRINT,stl=True) for n,s in printed]
+    parts += [Part(n,s,"metal",METAL) for n,s in (("alu_front_plate",front),
+              ("alu_side_shell",side),("alu_top_plate",top),("alu_control_plate",control))]
+    parts += [Part("grille_cloth",cloth,"fabric",(0.70,0.69,0.66))]
+    parts += bought_parts()
+    parts += list(cables())
     return parts
 
 
 def explode(parts, factor=1.0):
-    """Lift the parts apart for the exploded picture. (dx, dy, dz) each."""
-    offsets = {
-        "grille_frame": (0, 0, 0),
-        "speaker_box": (0, 0, 48),
-        "driver_dma58_4": (0, 0, 48),
-        "passive_radiator_dma58_pr": (0, 0, 48),
-        "amp_max98357a": (0, 0, 48),
-        "foot_lf": (0, 0, 0), "foot_lb": (0, 0, 0),
-        "foot_rf": (0, 0, 0), "foot_rb": (0, 0, 0),
-        "head_frame": (0, 0, 185),
-        "back_panel": (0, 55, 185),
-        "panel_usb_c": (0, 55, 185),
-        "panel_usb_a_1": (0, 55, 185),
-        "panel_usb_a_2": (0, 55, 185),
-        "panel_rj45": (0, 55, 185),
-        "panel_audio_jack": (0, 55, 185),
-        "lead_usb_c_power": (0, 55, 185),
-        "orange_pi_5": (0, 0, 250),
-        "heatsink_52pi": (0, 0, 250),
-        "fan_30mm": (0, 0, 250),
-        "thermal_pad_hs": (0, 0, 250),
-        "thermal_pad_top": (0, 0, 250),
-        "lcd_module": (0, -70, 250),
-        "lcd_driver_board": (0, -70, 250),
-        "screen_clamp": (0, -120, 250),
-        "alu_front_plate": (0, -175, 250),
-        "alu_side_shell": (0, 55, 185),
-        "respeaker_lite": (0, 0, 300),
-        "top_lid": (0, 0, 335),
-        "alu_top_plate": (0, 0, 395),
-        "alu_control_plate": (0, 0, 395),
-        "knob": (0, 0, 445),
-        "button_mic_mute": (0, 0, 445),
-        "button_talk": (0, 0, 445),
-        "led_ring": (0, 0, 445),
-        "alu_thermal_bridge": (0, 0, 395),
-    }
-    out = []
+    result = []
     for p in parts:
-        dx, dy, dz = offsets.get(p.name, (0, 0, 0))
-        out.append(p.moved(dx * factor, dy * factor, dz * factor))
-    return out
+        if p.material == "cable":
+            continue
+        z = bbox(p.shape)[2]
+        dz = 0 if z<6 else (40 if z<80 else (180 if z<147 else 300))
+        if p.name == "speaker_lids":
+            dz = 100
+        dy = -100 if p.name in ("alu_front_plate","lcd_module","screen_clamp") else 0
+        result.append(p.moved(dy=dy*factor,dz=dz*factor))
+    return result
 
 
-# =============================================================================
-# exporters
-# =============================================================================
-
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)))
-
-
-def export_stl(part, path, linear=0.12, angular=0.35):
-    BRepMesh_IncrementalMesh(part.shape, linear, False, angular, True)
-    writer = StlAPI_Writer()
-    writer.ASCIIMode = False
-    writer.Write(part.shape, path)
+def report(parts):
+    """Fail closed on invalid solids, kernel errors and ANY positive overlap."""
+    bad, intersections = 0, []
+    boxes = [bbox(p.shape) for p in parts]
+    by_name = {p.name:p for p in parts}
+    for spec in cable_specs():
+        for point,terminal in zip((spec.points[0],spec.points[-1]),CABLE_TERMINALS[spec.name]):
+            if terminal is None:
+                continue  # External PSU leads end at the rear strain relief.
+            vertex = BRepBuilderAPI_MakeVertex(gp_Pnt(*point)).Vertex()
+            gap = distance(vertex,by_name[terminal].shape)
+            if gap > 1e-4:
+                print(f"DISCONNECTED {spec.name} to {terminal}: {gap:.4f} mm",flush=True)
+                bad += 1
+    for p in parts:
+        if not BRepCheck_Analyzer(p.shape).IsValid() or volume(p.shape)<1e-5:
+            print("INVALID",p.name,flush=True)
+            bad += 1
+    # The source STEP contains component detail; its internal mating faces are
+    # one purchased assembly. No pair of separate physical parts is exempt.
+    for i,j in itertools.combinations(range(len(parts)),2):
+        a,b = boxes[i],boxes[j]
+        if any(a[k]>b[k+3]+0.001 or b[k]>a[k+3]+0.001 for k in range(3)):
+            continue
+        v = volume(common(parts[i].shape,parts[j].shape))
+        if v>0.01:
+            bad += 1
+            intersections.append({"a":parts[i].name,"b":parts[j].name,"mm3":round(v,4)})
+            print(f"INTERSECTION {parts[i].name} x {parts[j].name}: {v:.4f} mm3",flush=True)
+    # Cable-to-obstacle and cable-to-cable distances: no blanket endpoint
+    # exemptions. Endpoints touch faces, never penetrate another part.
+    cable_indices = [i for i,p in enumerate(parts) if p.material=="cable"]
+    near = []
+    for i in cable_indices:
+        for j,p in enumerate(parts):
+            if j==i or (p.material=="cable" and j<i):
+                continue
+            a,b = boxes[i],boxes[j]
+            lower = math.sqrt(sum(max(a[k]-b[k+3],b[k]-a[k+3],0)**2 for k in range(3)))
+            if lower>CABLE_CLEARANCE:
+                continue
+            d = distance(parts[i].shape,p.shape)
+            terminals = CABLE_TERMINALS[parts[i].name.removeprefix("cable_")]
+            mating = p.name in terminals
+            if d<CABLE_CLEARANCE-1e-4 and not (d<1e-4 and mating):
+                near.append({"a":parts[i].name,"b":p.name,"mm":round(d,4)})
+                print(f"LOW CLEARANCE {parts[i].name} x {p.name}: {d:.4f} mm",flush=True)
+                bad += 1
+    envelope = [min(b[k] for b in boxes) for k in range(3)]+[max(b[k+3] for b in boxes) for k in range(3)]
+    selected = [("lcd_module",BOARD),("fr7_l","fr7_r"),("alfa_awus036axml","speaker_box"),
+                ("alfa_awus036axml","max98306"),("antenna_l","alu_side_shell"),
+                ("respeaker_lite","alu_top_plate"),("mega4","fan_shim" if BOARD=="pi4b" else "opi5_cooler")]
+    fit = {a+" / "+b:round(distance(by_name[a].shape,by_name[b].shape),4) for a,b in selected}
+    result = {"board":BOARD,"case_mm":[W,D,H],"assembly_bounds_mm":envelope,
+              "parts":len(parts),"intersections":intersections,"low_cable_clearances":near,"fit_clearances_mm":fit,
+              "radial_channel_clearance_mm":CABLE_CLEARANCE,"errors":bad,
+              "cables":[{"name":c.name,"diameter_mm":c.diameter,"bend_radius_mm":c.bend,
+                         "installed_length_mm":c.length(),"points_mm":c.points} for c in cable_specs()]}
+    print(json.dumps({k:v for k,v in result.items() if k!="cables"},indent=2),flush=True)
+    (OUT/f"clearances-{BOARD}.json").write_text(json.dumps(result,indent=2)+"\n")
+    return bad
 
 
 def export_step(parts, path):
-    """One STEP file with every part under its own name."""
-    try:
-        from OCP.Interface import Interface_Static
-        from OCP.STEPCAFControl import STEPCAFControl_Writer
-        from OCP.TCollection import TCollection_ExtendedString
-        from OCP.TDataStd import TDataStd_Name
-        from OCP.TDocStd import TDocStd_Document
-        from OCP.XCAFDoc import XCAFDoc_DocumentTool
-
-        doc = TDocStd_Document(TCollection_ExtendedString("device"))
-        shapes = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
-        for part in parts:
-            label = shapes.AddShape(part.shape, False)
-            try:
-                TDataStd_Name.Set_s(label, TCollection_ExtendedString(part.name))
-            except AttributeError:
-                TDataStd_Name.Set(label, TCollection_ExtendedString(part.name))
-        shapes.UpdateAssemblies()
-        writer = STEPCAFControl_Writer()
-        writer.SetNameMode(True)
-        writer.SetColorMode(False)
-        writer.Transfer(doc, STEPControl_AsIs)
-        return writer.Write(path)
-    except Exception as exc:                     # pragma: no cover
-        print("  xcaf step writer failed:", exc)
-        return False
+    from OCP.STEPCAFControl import STEPCAFControl_Writer
+    from OCP.TCollection import TCollection_ExtendedString
+    from OCP.TDataStd import TDataStd_Name
+    from OCP.TDocStd import TDocStd_Document
+    from OCP.XCAFDoc import XCAFDoc_DocumentTool
+    doc = TDocStd_Document(TCollection_ExtendedString("device"))
+    shapes = XCAFDoc_DocumentTool.ShapeTool_s(doc.Main())
+    for p in parts:
+        label = shapes.AddShape(p.shape,False)
+        TDataStd_Name.Set_s(label,TCollection_ExtendedString(p.name))
+    shapes.UpdateAssemblies()
+    writer = STEPCAFControl_Writer()
+    writer.SetNameMode(True)
+    writer.Transfer(doc,STEPControl_AsIs)
+    if writer.Write(str(path)) != 1:
+        raise RuntimeError("STEP assembly export failed")
 
 
 def export_step_single(shape, path):
     writer = STEPControl_Writer()
-    writer.Transfer(shape, STEPControl_AsIs)
-    return writer.Write(path)
+    writer.Transfer(shape,STEPControl_AsIs)
+    if writer.Write(str(path)) != 1:
+        raise RuntimeError("STEP export failed")
 
 
-def _dxf_header():
-    return ["0", "SECTION", "2", "HEADER", "0", "ENDSEC"]
+def export_stl(part,path):
+    BRepMesh_IncrementalMesh(part.shape,0.12,False,0.35,False)
+    writer = StlAPI_Writer()
+    writer.ASCIIMode = False
+    if not writer.Write(part.shape,str(path)):
+        raise RuntimeError("STL export failed")
 
 
-def _dxf_tables():
-    return [
-        "0", "SECTION", "2", "TABLES",
-        "0", "TABLE", "2", "LAYER", "70", "3",
-        "0", "LAYER", "2", "CUT", "70", "0", "62", "7", "6", "SOLID",
-        "0", "LAYER", "2", "BEND", "70", "0", "62", "1", "6", "DASHED",
-        "0", "LAYER", "2", "NOTE", "70", "0", "62", "3", "6", "CONTINUOUS",
-        "0", "ENDTAB", "0", "ENDSEC",
-    ]
+def poly(points):
+    return list(zip(points,points[1:]+points[:1]))
 
 
-def dxf_write(path, cut_lines, bend_lines, notes=()):
-    """Minimal DXF R12: plain LINE entities, which every laser shop reads."""
-    out = _dxf_header() + _dxf_tables() + ["0", "SECTION", "2", "ENTITIES"]
-    for layer, lines in (("CUT", cut_lines), ("BEND", bend_lines)):
-        for (x0, y0), (x1, y1) in lines:
-            out += ["0", "LINE", "8", layer,
-                    "10", f"{x0:.4f}", "20", f"{y0:.4f}", "30", "0.0",
-                    "11", f"{x1:.4f}", "21", f"{y1:.4f}", "31", "0.0"]
-    for x, y, text in notes:
-        out += ["0", "TEXT", "8", "NOTE", "10", f"{x:.4f}", "20", f"{y:.4f}",
-                "30", "0.0", "40", "5.0", "1", text]
-    out += ["0", "ENDSEC", "0", "EOF"]
-    with open(path, "w") as fh:
-        fh.write("\n".join(out) + "\n")
+def circle(x,y,r,seg=64):
+    return [(x+r*math.cos(2*math.pi*i/seg),y+r*math.sin(2*math.pi*i/seg)) for i in range(seg)]
 
 
-def poly(contour):
-    """Contour (list of points, closed) as a list of line segments."""
-    pts = list(contour) + [contour[0]]
-    return [(pts[i], pts[i + 1]) for i in range(len(pts) - 1)]
-
-
-def rounded_rect(x0, y0, x1, y1, r, seg=12):
-    pts = []
-    corners = [
-        (x1 - r, y1 - r, 0.0),
-        (x0 + r, y1 - r, 90.0),
-        (x0 + r, y0 + r, 180.0),
-        (x1 - r, y0 + r, 270.0),
-    ]
-    for cx, cy, start in corners:
-        for i in range(seg + 1):
-            a = math.radians(start + 90.0 * i / seg)
-            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    return pts
-
-
-def circle(cx, cy, r, seg=48):
-    return [(cx + r * math.cos(2 * math.pi * i / seg),
-             cy + r * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
+def dxf_write(path, contours, bends=()):
+    rows=["0","SECTION","2","HEADER","9","$INSUNITS","70","4","0","ENDSEC",
+          "0","SECTION","2","ENTITIES"]
+    for layer,lines in (("CUT",[line for pts in contours for line in poly(pts)]),("BEND",bends)):
+        for (x,y),(u,v) in lines:
+            rows += ["0","LINE","8",layer,"10",f"{x:.4f}","20",f"{y:.4f}","30","0",
+                     "11",f"{u:.4f}","21",f"{v:.4f}","31","0"]
+    path.write_text("\n".join(rows+["0","ENDSEC","0","EOF"])+"\n")
 
 
 def export_dxf_files(outdir):
-    """Flat patterns for the laser cutter.
-
-    Each blank is drawn in its own coordinates: X along the developed length,
-    Y up the part, so the shop can nest it directly.
-    """
-    os.makedirs(outdir, exist_ok=True)
-
-    setback = ALU_BEND_R_IN + ALU_T                 # 12
-    ba = math.pi / 2 * (ALU_BEND_R_IN + ALU_K * ALU_T)   # 17.53
-    height = HEAD_Z1 - HEAD_Z0                       # 88.5
-
-    # ---- front plate: a plain 140 x 88.5 rectangle with the window ----------
-    cut = poly(rounded_rect(0, 0, W, height, R_PLAN_HEAD - 1.0))
-    wx, wy = SCREEN_WIN_W / 2, SCREEN_WIN_H / 2
-    cut += poly(rounded_rect(W / 2 - wx, height / 2 - wy, W / 2 + wx,
-                             height / 2 + wy, 3.0))
-    for sx in (-1, 1):
-        for z in (88.0, 161.0):
-            cut += poly(circle(W / 2 + sx * 66, z - HEAD_Z0, M3_CLEAR / 2))
-    dxf_write(os.path.join(outdir, "alu_front_plate.dxf"), cut, [],
-              [(8, height + 8, "FRONT PLATE  1.5 mm alu  140 x 88.5  4x M3 CSK")])
-
-    # ---- side shell: sides + back, two bends -------------------------------
-    side_len = (D / 2 - (-D / 2 + ALU_T)) - setback   # 116.5
-    back_len = W - 2 * setback                        # 116
-    total = 2 * side_len + back_len + 2 * ba          # 384.06
-    cut = poly(rounded_rect(0, 0, total, height, 1.5))
-    for x in (side_len, side_len + ba):
-        cut += poly(circle(x, 30.0, M3_CLEAR / 2))       # left side screws
-        cut += poly(circle(total - x, 30.0, M3_CLEAR / 2))
-    # the back window: model x -56..56, z 84..164
-    bx0 = side_len + ba + (back_len / 2 - 56.0)
-    bx1 = side_len + ba + (back_len / 2 + 56.0)
-    cut += poly(rounded_rect(bx0, 84.0 - HEAD_Z0, bx1, 164.0 - HEAD_Z0, 3.0))
-    bend = []
-    for x in (side_len, side_len + ba, side_len + ba + back_len,
-              side_len + ba + back_len + ba):
-        bend.append(((x, -6.0), (x, height + 6.0)))
-    dxf_write(os.path.join(outdir, "alu_side_shell.dxf"), cut, bend,
-              [(8, height + 16,
-                f"SIDE SHELL  1.5 mm alu  {total:.1f} x {height}  "
-                f"2x BEND 90 UP R{ALU_BEND_R_IN}  (dashed = bend zone)")])
-
-    # ---- top plate: 140 x 130 with the control well and the mic holes ------
-    cut = poly(rounded_rect(0, 0, W, D, R_PLAN_HEAD))
-    cut += poly(circle(W / 2, D / 2 + WELL_CY, WELL_D / 2))
-    for sx in (-1, 1):
-        cut += poly(circle(W / 2 + sx * MIC_CELL_X, D / 2 + MIC_CELL_Y,
-                           MIC_HOLE_D / 2, 24))
-        for sy in (-1, 1):
-            cut += poly(circle(W / 2 + sx * 58, D / 2 + sy * 48, 1.8))
-            cut += poly(circle(W / 2 + sx * 58, D / 2 + sy * 48, 3.4))
-    dxf_write(os.path.join(outdir, "alu_top_plate.dxf"), cut, [],
-              [(8, D + 16, "TOP PLATE  1.5 mm alu  140 x 130  no bend")])
-
-    # ---- control plate: a disc ---------------------------------------------
-    cut = poly(circle(0, 0, WELL_D / 2 - 0.2))
-    cut += poly(circle(0, 0, 9.0))
-    for sx in (-1, 1):
-        cut += poly(circle(sx * BTN_X, 0, 6.0))
-    for deg in (90, 210, 330):
-        a = math.radians(deg)
-        cut += poly(circle(37 * math.cos(a), 37 * math.sin(a), M3_CLEAR / 2))
-    dxf_write(os.path.join(outdir, "alu_control_plate.dxf"), cut, [],
-              [(-38, 44, "CONTROL PLATE  1.5 mm alu  dia 79.6")])
-
-
-# =============================================================================
-# checks and main
-# =============================================================================
-
-
-def solids(shape):
-    out, exp = [], TopExp_Explorer(shape, TopAbs_SOLID)
-    while exp.More():
-        out.append(TopoDS.Solid(exp.Current()))
-        exp.Next()
-    return out
-
-
-def report(parts):
-    whole = fuse(*[p.shape for p in parts])
-    x0, y0, z0, x1, y1, z1 = bbox(whole)
-    print(f"\n  assembly bounding box: {x1 - x0:.1f} x {y1 - y0:.1f} x {z1 - z0:.1f} mm"
-          f"  (X {x0:.1f}..{x1:.1f}  Y {y0:.1f}..{y1:.1f}  Z {z0:.1f}..{z1:.1f})")
-
-    gross = ((BOX_X - WALL) * 2) * ((BOX_Y1 - WALL) - (BOX_Y0 + WALL)) * \
-            ((BOX_Z1 - WALL) - BOX_Z0)
-    print(f"  speaker box inner: {(BOX_X - WALL) * 2:.0f} x "
-          f"{(BOX_Y1 - WALL) - (BOX_Y0 + WALL):.0f} x "
-          f"{(BOX_Z1 - WALL) - BOX_Z0:.0f} mm = {gross / 1e6:.3f} L gross, "
-          f"about {(gross - 35000) / 1e6:.2f} L net")
-
-    print("\n  interference check (pairs that overlap by more than 2 mm3):")
-    bad = 0
-    boxes = [bbox(p.shape) for p in parts]
-    soft = {"grille_cloth"}
-    for i in range(len(parts)):
-        for j in range(i + 1, len(parts)):
-            a, b = boxes[i], boxes[j]
-            if parts[i].name in soft or parts[j].name in soft:
-                continue
-            if (a[0] > b[3] + 0.2 or b[0] > a[3] + 0.2 or
-                    a[1] > b[4] + 0.2 or b[1] > a[4] + 0.2 or
-                    a[2] > b[5] + 0.2 or b[2] > a[5] + 0.2):
-                continue
-            try:
-                vol = volume(common(parts[i].shape, parts[j].shape))
-            except Exception:
-                vol = 0.0
-            if vol > 20.0:
-                bad += 1
-                print(f"    ! {parts[i].name} x {parts[j].name}: {vol:.0f} mm3")
-                for blob in solids(common(parts[i].shape, parts[j].shape))[:4]:
-                    x0, y0, z0, x1, y1, z1 = bbox(blob)
-                    print(f"        {volume(blob):7.1f} mm3  X {x0:6.1f}..{x1:6.1f}"
-                          f"  Y {y0:6.1f}..{y1:6.1f}  Z {z0:6.1f}..{z1:6.1f}")
-    if not bad:
-        print("    none")
-    return bad
+    # Cut contours agree with the BREP. No overlapping pilot/counterbore rings
+    # in laser data; the control well uses its actual rectangular encoder hole.
+    dxf_write(outdir/"alu_front_plate.dxf",[
+        [(-W/2,80),(W/2,80),(W/2,168.5),(-W/2,168.5)],
+        [(-63.5,89.6),(63.5,89.6),(63.5,160.4),(-63.5,160.4)],
+        *[circle(sx*70,z,1.7) for sx in (-1,1) for z in (88,161)]])
+    dxf_write(outdir/"alu_top_plate.dxf",[
+        rounded_rect(-W/2,-D/2,W/2,D/2,12),circle(0,WELL_CY,WELL_D/2),
+        *[circle(sx*MIC_X,40.5,1.3) for sx in (-1,1)],
+        *[circle(sx*69,sy*50,1.7) for sx,sy in itertools.product((-1,1),repeat=2)]])
+    dxf_write(outdir/"alu_control_plate.dxf",[
+        circle(0,WELL_CY,WELL_D/2-0.2),
+        [(-6.5,WELL_CY-6.5),(6.5,WELL_CY-6.5),(6.5,WELL_CY+6.5),(-6.5,WELL_CY+6.5)],
+        *[circle(sx*BTN_X,WELL_CY,6.6) for sx in (-1,1)]])
+    # Two 90-degree bends; developed neutral radius 10.5 + K*1.5.
+    ba=math.pi/2*(10.5+0.44*1.5)
+    side_len=D-ALU_T-12
+    back_len=W-24
+    total=2*side_len+back_len+2*ba
+    mid=side_len+ba+back_len/2
+    dxf_write(outdir/"alu_side_shell.dxf",[
+        [(0,0),(total,0),(total,88.5),(0,88.5)],
+        [(mid-63.2,2.8),(mid+63.2,2.8),(mid+63.2,84),(mid-63.2,84)]],
+        [((x,0),(x,88.5)) for x in (side_len,side_len+ba,side_len+ba+back_len,side_len+2*ba+back_len)])
 
 
 def main(argv):
-    do_export = "--no-export" not in argv
-    parts = make_parts()
-    print(f"  built {len(parts)} parts")
-    bad = report(parts)
-    if do_export:
-        for sub in ("step", "stl", "dxf", "png"):
-            os.makedirs(os.path.join(OUT, sub), exist_ok=True)
-        print("\n  writing STEP ...")
-        export_step(parts, os.path.join(OUT, "step", "device-assembly.step"))
+    parts=make_parts()
+    print(f"Built {len(parts)} real BREP parts ({BOARD})",flush=True)
+    bad=report(parts)
+    if bad:
+        return 1  # Never refresh manufacturing files from a colliding model.
+    if "--no-export" not in argv:
+        for folder in ("step","stl","dxf","png"):
+            (OUT/folder).mkdir(exist_ok=True)
+        export_step(parts,OUT/"step/device-assembly.step")
         for p in parts:
-            if p.material in ("printed", "metal", "fabric"):
-                export_step_single(p.shape, os.path.join(OUT, "step", f"{p.name}.step"))
-        print("  writing STL ...")
-        for p in parts:
+            if p.material in ("printed","metal","fabric"):
+                export_step_single(p.shape,OUT/f"step/{p.name}.step")
             if p.stl:
-                export_stl(p, os.path.join(OUT, "stl", f"{p.name}.stl"))
-        print("  writing DXF ...")
-        export_dxf_files(os.path.join(OUT, "dxf"))
-        print("  done")
-    return bad
+                export_stl(p,OUT/f"stl/{p.name}.stl")
+        export_dxf_files(OUT/"dxf")
+        print("STEP/STL/DXF export complete",flush=True)
+    return 0
 
 
-if __name__ == "__main__":
-    sys.exit(0 if main(sys.argv[1:]) == 0 else 1)
+if __name__=="__main__":
+    sys.exit(main(sys.argv[1:]))
