@@ -29,6 +29,7 @@ pub struct FramePipeline {
     state: Mutex<State>,
     size: AtomicU64,
     pub ready: AtomicBool,
+    serial: AtomicU64,
 }
 impl Default for FramePipeline {
     fn default() -> Self {
@@ -36,6 +37,7 @@ impl Default for FramePipeline {
             state: Mutex::new(State { generation: 0, media: Arc::from(""), size: (0, 0), pool: VecDeque::with_capacity(3), latest: None }),
             size: AtomicU64::new((800u64 << 32) | 480),
             ready: AtomicBool::new(false),
+            serial: AtomicU64::new(0),
         }
     }
 }
@@ -50,6 +52,7 @@ impl FramePipeline {
     }
     pub fn reset(&self, media: &str) {
         self.ready.store(false, Ordering::Release);
+        self.serial.store(0, Ordering::Release);
         let mut s = self.state.lock().unwrap();
         s.generation += 1;
         s.media = Arc::from(media);
@@ -88,9 +91,12 @@ impl FramePipeline {
             if (frame.pixels.width(), frame.pixels.height()) == s.size { s.pool.push_back(frame.pixels); }
             return;
         }
+        self.serial.fetch_add(1, Ordering::Release);
         if let Some(old) = s.latest.replace(frame) { s.pool.push_back(old.pixels); }
     }
     pub fn take_latest(&self) -> Option<Frame> { self.state.lock().unwrap().latest.take() }
+    pub fn serial(&self) -> u64 { self.serial.load(Ordering::Acquire) }
+    pub fn has_frame(&self) -> bool { self.state.lock().unwrap().latest.is_some() }
     pub fn recycle(&self, frame: Frame) {
         let mut s = self.state.lock().unwrap();
         if (frame.pixels.width(), frame.pixels.height()) == s.size { s.pool.push_back(frame.pixels); }

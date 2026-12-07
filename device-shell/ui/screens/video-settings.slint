@@ -8,6 +8,7 @@ import { SettingsState } from "../widgets/settings/state.slint";
 import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
 import { VideoSwitch } from "../widgets/video/controls.slint";
 import { YoutubeDiagnostics } from "../widgets/video/diagnostics.slint";
+import { VideoProgressRing, VideoQualityToast } from "../widgets/video/loading.slint";
 
 // Screen 23, Video settings: design/device-ui/screens/dark-23-video-settings.webp.
 // Solid dark sheet over dimmed video playback; sub-pages cross-slide 180 ms.
@@ -70,6 +71,7 @@ export component VideoSettingsScreen inherits Rectangle {
             : VideoState.has-current-thumb ? VideoState.current-thumb : VideoAssets.thumb(VideoState.current-vid);
         image-fit: VideoState.has-video-frame ? contain : cover;
     }
+    VideoQualityToast { x: 76px; y: 328px; }
 
     Rectangle {
         x: 0;
@@ -202,7 +204,7 @@ export component VideoSettingsScreen inherits Rectangle {
             for row[i] in [
                 {
                     label: @tr("video-settings" => "Quality"),
-                    sub: VideoState.quality-label(),
+                    sub: VideoState.switching-quality ? VideoState.switching-label() : VideoState.quality-label(),
                     is-switch: false,
                     on: false,
                 },
@@ -267,6 +269,10 @@ export component VideoSettingsScreen inherits Rectangle {
                     overflow: elide;
                 }
 
+                if i == 0 && VideoState.switching-quality: Rectangle {
+                    x: 16px; y: 22px; width: 270px; height: 26px;
+                    border-radius: 13px; background: #ffffff0d;
+                }
                 Text {
                     x: 24px;
                     y: 24px;
@@ -278,8 +284,11 @@ export component VideoSettingsScreen inherits Rectangle {
                     color: #ffffffa8;
                     overflow: elide;
                 }
+                if i == 0 && VideoState.switching-quality: VideoProgressRing {
+                    x: 326px; y: 12px; width: 20px; height: 20px;
+                }
 
-                if !row.is-switch: VideoIcon {
+                if !row.is-switch && !(i == 0 && VideoState.switching-quality): VideoIcon {
                     x: 328px;
                     y: 8px;
                     kind: VideoIconKind.chevron;

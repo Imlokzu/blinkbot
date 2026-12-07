@@ -84,6 +84,7 @@ export global VideoState {
     in-out property <string> current-description: "";
     in-out property <image> current-thumb;
     in-out property <bool> has-current-thumb: false;
+    in-out property <image> loading-thumb;
     in-out property <image> current-avatar;
     in-out property <bool> has-current-avatar: false;
     // Live software-rendered video, shared by watch and fullscreen surfaces.
@@ -92,6 +93,15 @@ export global VideoState {
     in-out property <int> duration-secs: 1079;
     in-out property <float> progress: 0.0;
     in-out property <float> buffered: 0.0;
+    in-out property <bool> loading: false;
+    in-out property <bool> buffering: false;
+    in-out property <bool> switching-quality: false;
+    in-out property <bool> quality-unavailable: false;
+    public pure function switching-label() -> string {
+        if quality-idx == 3 { return @tr("video-settings" => "Switching to 360p…"); }
+        if quality-idx == 1 { return @tr("video-settings" => "Switching to 720p…"); }
+        return @tr("video-settings" => "Switching to 480p…");
+    }
 
     in-out property <string> likes-text: "—";
     in-out property <string> dislikes-text: "—";

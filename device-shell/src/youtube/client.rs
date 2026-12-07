@@ -159,6 +159,7 @@ fn map_comment(c: &Comment) -> CommentEntry {
 }
 
 /// InnerTube client wrapper holding `RustyPipe`, cookie status, and storage path.
+#[derive(Clone)]
 pub struct YoutubeClient {
     rp: RustyPipe,
     cookies_path: PathBuf,

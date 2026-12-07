@@ -6,6 +6,7 @@ import { VideoAssets } from "../widgets/video/assets.slint";
 import { VideoState } from "../widgets/video/state.slint";
 import { VideoIconKind } from "../widgets/video/icon.slint";
 import { VideoPlayerControl, VideoPlayerGlyph } from "../widgets/video/player-control.slint";
+import { VideoLoadingSurface, VideoProgressRing, VideoQualityToast } from "../widgets/video/loading.slint";
 
 // White, flat controls over media in both themes. Hitboxes share drawn geometry.
 export component VideoPlayerScreen inherits Rectangle {
@@ -71,11 +72,22 @@ export component VideoPlayerScreen inherits Rectangle {
         image-fit: VideoState.has-video-frame ? contain : cover;
         opacity: VideoState.audio-only ? 0.25 : 1;
     }
+    if VideoState.loading && !VideoState.has-video-frame && !VideoState.playback-failed: VideoLoadingSurface {
+        x: 0; y: 0;
+        width: root.player-width; height: 100%;
+    }
+    if VideoState.loading && !VideoState.playback-failed: VideoPlayerControl {
+        x: 24px; y: 24px; kind: VideoIconKind.back; held: root.held-control == 1;
+    }
+    if VideoState.buffering && VideoState.has-video-frame && !VideoState.audio-only: VideoProgressRing {
+        x: (root.player-width - self.width) / 2; y: (parent.height - self.height) / 2;
+    }
+    VideoQualityToast { x: (root.player-width - self.width) / 2; y: 330px; }
 
     Rectangle {
         x: 0; y: 0;
         width: root.player-width; height: 100%;
-        opacity: VideoState.hud-visible ? 1 : 0;
+        opacity: VideoState.hud-visible && (!VideoState.loading || VideoState.playback-failed) ? 1 : 0;
         visible: self.opacity > 0.01;
         animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
         Rectangle {
@@ -105,8 +117,10 @@ export component VideoPlayerScreen inherits Rectangle {
         settings-btn := VideoPlayerControl { x: 656px; y: 24px; kind: VideoIconKind.sliders; held: root.held-control == 3; }
 
         rewind-btn := VideoPlayerControl { x: 228px; y: 212px; kind: VideoIconKind.rewind; held: root.held-control == 4; }
+        // Loading and buffering own the center, never the transport glyphs.
         play-btn := VideoPlayerControl {
             x: 332px; y: 204px; size: 72px; held: root.held-control == 5;
+            visible: !VideoState.loading && !VideoState.buffering;
             kind: VideoState.playing ? VideoIconKind.pause : VideoIconKind.play;
         }
         forward-btn := VideoPlayerControl { x: 452px; y: 212px; kind: VideoIconKind.forward; held: root.held-control == 6; }

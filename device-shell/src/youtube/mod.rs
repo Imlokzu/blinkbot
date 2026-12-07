@@ -9,6 +9,7 @@ pub mod lyrics;
 pub mod mpv;
 mod mpv_native;
 mod frames;
+mod handover;
 pub mod ryd;
 pub mod sponsorblock;
 pub mod thumbs;
@@ -70,6 +71,9 @@ enum Cmd {
         audio_only: bool,
         start_secs: Option<f64>,
     },
+    SwitchQuality { vid: String, quality_idx: i32 },
+    SwitchResolved { generation: u64, result: Result<types::ResolvedStream, String> },
+    CancelSwitch,
     OpenChannel {
         cid: String,
     },
@@ -224,14 +228,21 @@ pub fn wire(ui: &AppWindow) -> YoutubeHandle {
 
     let (tx, rx) = mpsc::channel::<Cmd>();
     let ui_weak = ui.as_weak();
-    let frames = Arc::new(frames::FramePipeline::default());
+    let frames = Arc::new(Mutex::new(Arc::new(frames::FramePipeline::default())));
     let worker_frames = frames.clone();
     let frame_timer = Timer::default();
     {
         let ui_weak = ui.as_weak();
         let mut generation = 0;
+        let tx = tx.clone();
+        let mut was_playback = false;
         frame_timer.start(TimerMode::Repeated, frames::FRAME_INTERVAL, move || {
             let Some(ui) = ui_weak.upgrade() else { return };
+            let route = ui.global::<Shell<'_>>().get_route();
+            let playback = matches!(route, Route::VideoWatch | Route::VideoPlayer | Route::VideoSettings);
+            if was_playback && !playback { let _ = tx.send(Cmd::CancelSwitch); }
+            was_playback = playback;
+            let frames = frames.lock().unwrap().clone();
             let vs = ui.global::<VideoState<'_>>();
             let watch = ui.global::<Shell<'_>>().get_route() == Route::VideoWatch;
             frames.request_size(if watch { 400 } else { 800 }, if watch { 225 } else { 480 });
@@ -250,6 +261,7 @@ pub fn wire(ui: &AppWindow) -> YoutubeHandle {
                     }
                     vs.set_video_frame(Image::from_rgba8(frame.pixels.clone()));
                     vs.set_has_video_frame(true);
+                    vs.set_loading(false);
                 }
                 frames.recycle(frame);
             }
@@ -365,6 +377,9 @@ fn wire_video_callbacks(
                 let vs = ui.global::<VideoState<'_>>();
                 vs.set_current_vid(vid.clone());
                 vs.set_current_title(title.clone());
+                vs.set_loading(true);
+                vs.set_buffering(false);
+                vs.set_switching_quality(false);
                 vs.set_current_channel(channel.clone());
                 vs.set_duration_secs(secs.max(1));
                 vs.set_progress(0.0);
@@ -513,14 +528,11 @@ fn wire_video_callbacks(
         vs.on_player_set_quality(move |q_idx| {
             if let Some(ui) = ui_weak.upgrade() {
                 let vs = ui.global::<VideoState<'_>>();
-                let vid = vs.get_current_vid().to_string();
-                let audio_only = vs.get_audio_only();
-                let start = Some(f64::from(vs.get_progress()) * f64::from(vs.get_duration_secs()));
-                let _ = tx.send(Cmd::PlayCurrentVideo {
-                    vid,
-                    quality_idx: q_idx,
-                    audio_only,
-                    start_secs: start,
+                if vs.get_audio_only() { return; }
+                vs.set_switching_quality(true);
+                vs.set_quality_unavailable(false);
+                let _ = tx.send(Cmd::SwitchQuality {
+                    vid: vs.get_current_vid().to_string(), quality_idx: q_idx,
                 });
             }
         });
@@ -840,7 +852,7 @@ async fn worker_loop(
     _tx_self: mpsc::Sender<Cmd>,
     ui_weak: Weak<AppWindow>,
     shared: Arc<Mutex<SharedState>>,
-    frames: Arc<frames::FramePipeline>,
+    surface: Arc<Mutex<Arc<frames::FramePipeline>>>,
 ) {
     let cache_dir = thumbs::cache_root();
     let thumbs_dir = thumbs::default_thumbs_dir();
@@ -864,7 +876,13 @@ async fn worker_loop(
     let mut sb = SponsorBlockClient::new(http.clone());
     let mut ryd_client = RydClient::new(http.clone());
     let mut lyrics_cache = LyricsCache::new(http.clone());
-    let mpv = MpvController::new(frames);
+    let mut mpv = MpvController::new(surface.lock().unwrap().clone());
+    let mut pending: Option<handover::Handover<MpvController>> = None;
+    let mut resolving: Option<tokio::task::JoinHandle<()>> = None;
+    let mut switch_generation = 0u64;
+    let mut active_quality = 0;
+    let mut requested_quality = 0;
+    let mut active_has_video = false;
 
     // libmpv is a runtime dependency. Report the existing dependency category
     // rather than launching a window-producing external player.
@@ -909,6 +927,62 @@ async fn worker_loop(
         let started = Instant::now();
         let previous = diagnostics::sequence();
         match cmd {
+            Cmd::CancelSwitch => {
+                let was_switching = resolving.is_some() || pending.is_some();
+                switch_generation += 1;
+                if let Some(task) = resolving.take() { task.abort(); }
+                pending = None;
+                let _ = ui_weak.upgrade_in_event_loop(move |ui| {
+                    let state = ui.global::<VideoState<'_>>();
+                    state.set_switching_quality(false);
+                    if was_switching { state.set_quality_idx(active_quality); }
+                });
+            }
+            Cmd::SwitchQuality { vid, quality_idx } => {
+                if !media_ready {
+                    let _ = ui_weak.upgrade_in_event_loop(|ui| ui.global::<VideoState<'_>>().set_switching_quality(false));
+                    continue;
+                }
+                switch_generation += 1;
+                if let Some(task) = resolving.take() { task.abort(); }
+                pending = None;
+                requested_quality = quality_idx;
+                let generation = switch_generation;
+                let tx = _tx_self.clone();
+                let resolver = yt.clone();
+                resolving = Some(tokio::spawn(async move {
+                    let result = diagnostics::observe("video_switch_resolve", &vid,
+                        resolver.resolve_stream(&vid, if quality_idx == 3 { 360 } else { 480 }, false)).await;
+                    let _ = tx.send(Cmd::SwitchResolved { generation, result });
+                }));
+            }
+            Cmd::SwitchResolved { generation, result } => {
+                if generation != switch_generation { continue; }
+                resolving = None;
+                let result = result.and_then(|stream| {
+                    let candidate_frames = Arc::new(frames::FramePipeline::default());
+                    let size = mpv.frames().size();
+                    candidate_frames.request_size(size.0, size.1);
+                    let candidate = MpvController::new(candidate_frames);
+                    candidate.prepare_muted()?;
+                    let live = mpv.snapshot();
+                    let vid = shared.lock().unwrap().current_vid.clone();
+                    let url = stream.video_url.as_deref().ok_or_else(|| "No playable quality".to_owned())?;
+                    let subtitle = selected_subtitle(&stream.subtitle_tracks, subtitle_idx);
+                    candidate.load_media(&vid, url, stream.audio_url.as_deref(), subtitle.as_deref(), false,
+                        Some(live.position_secs + if live.paused { 0.0 } else { live.speed * 0.6 }))?;
+                    candidate.set_speed(live.speed)?;
+                    subtitle_tracks = stream.subtitle_tracks;
+                    Ok(handover::Handover::new(candidate))
+                });
+                match result {
+                    Ok(player) => pending = Some(player),
+                    Err(error) => {
+                        diagnostics::record("video_switch", "", started, Some(&error));
+                        switch_failed(&ui_weak, active_quality);
+                    }
+                }
+            }
             Cmd::Retry(_) => unreachable!(),
             Cmd::RefreshDiagnostics => {
                 refresh_diagnostics(&ui_weak);
@@ -1051,6 +1125,9 @@ async fn worker_loop(
                 secs,
                 thumb_url,
             } => {
+                switch_generation += 1;
+                if let Some(task) = resolving.take() { task.abort(); }
+                pending = None;
                 if media_ready { let _ = mpv.stop(); }
                 media_ready = false;
                 if let Ok(mut s) = shared.lock() {
@@ -1252,6 +1329,14 @@ async fn worker_loop(
                 audio_only,
                 start_secs,
             } => {
+                switch_generation += 1;
+                if let Some(task) = resolving.take() { task.abort(); }
+                pending = None;
+                active_quality = quality_idx;
+                let _ = ui_weak.upgrade_in_event_loop(|ui| {
+                    let vs = ui.global::<VideoState<'_>>();
+                    vs.set_loading(true); vs.set_switching_quality(false);
+                });
                 // Replace the previous source before resolving; an Err must not
                 // leave old audio playing or let its snapshot overwrite new UI.
                 if media_ready { let _ = mpv.stop(); }
@@ -1268,6 +1353,7 @@ async fn worker_loop(
                         vs.set_playing(false);
                         vs.set_playback_failed(true);
                         vs.set_playback_needs_mpv(true);
+                        vs.set_loading(false);
                     });
                     diagnostics::record("video_play", &vid, started, Some(mpv.unavailable_reason()));
                     publish_outcome(&ui_weak, ui_operation, previous);
@@ -1292,7 +1378,9 @@ async fn worker_loop(
                             match mpv.load_media(&vid, url, audio, subtitle.as_deref(), audio_only, start_secs) {
                                 Ok(()) => {
                                     media_ready = true;
+                                    active_has_video = !audio_only;
                                     let _ = mpv.set_speed(playback_speed);
+                                    let _ = mpv.set_muted(false);
                                     let _ = mpv.set_sub_visibility(subtitle_idx != 3);
                                     let dur = stream.duration_secs;
                                     let captions_available = subtitle.is_some();
@@ -1808,6 +1896,7 @@ async fn worker_loop(
             }
             Cmd::MpvSpeed(sp) => {
                 playback_speed = sp;
+                if let Some(p) = &pending { let _ = p.player.set_speed(sp); }
                 let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_speed(sp) };
                 let error = result.err().map(|e| format!("mpv IPC: {e}"));
                 let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
@@ -1815,6 +1904,16 @@ async fn worker_loop(
                 publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvAudioOnly(ao) => {
+                switch_generation += 1;
+                if let Some(task) = resolving.take() { task.abort(); }
+                pending = None;
+                let _ = ui_weak.upgrade_in_event_loop(|ui| ui.global::<VideoState<'_>>().set_switching_quality(false));
+                if !ao && !active_has_video {
+                    let vid = shared.lock().unwrap().current_vid.clone();
+                    let _ = _tx_self.send(Cmd::SwitchQuality { vid, quality_idx: active_quality });
+                    let _ = ui_weak.upgrade_in_event_loop(|ui| ui.global::<VideoState<'_>>().set_switching_quality(true));
+                    continue;
+                }
                 let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_video_enabled(!ao) };
                 let error = result.err().map(|e| format!("mpv IPC: {e}"));
                 let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
@@ -1824,6 +1923,7 @@ async fn worker_loop(
             Cmd::MpvSubtitles(idx) => {
                 subtitle_idx = idx;
                 let url = selected_subtitle(&subtitle_tracks, idx);
+                if let Some(p) = &pending { let _ = p.player.set_subtitle(url.as_deref()); }
                 let result = mpv.set_subtitle(url.as_deref());
                 if result.is_ok() {
                     let enabled = url.is_some();
@@ -1837,6 +1937,9 @@ async fn worker_loop(
                 publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvStop => {
+                switch_generation += 1;
+                if let Some(task) = resolving.take() { task.abort(); }
+                pending = None;
                 let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.stop() };
                 let error = result.err().map(|e| format!("mpv IPC: {e}"));
                 let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
@@ -1849,6 +1952,35 @@ async fn worker_loop(
                 }
                 last_mpv_poll = Instant::now();
                 if !media_ready { continue; }
+                if let Some(standby) = pending.take() {
+                    let size = mpv.frames().size();
+                    standby.player.frames().request_size(size.0, size.1);
+                    match standby.poll(&mpv.snapshot()) {
+                        handover::Progress::Waiting(p) => pending = Some(p),
+                        handover::Progress::Failed(error) => {
+                            diagnostics::record("video_switch", "", started, Some(&error));
+                            switch_failed(&ui_weak, active_quality);
+                        }
+                        handover::Progress::Ready(next) => {
+                            let live = mpv.snapshot();
+                            let _ = mpv.set_muted(true);
+                            if let Err(error) = next.set_muted(live.muted) {
+                                let _ = mpv.set_muted(live.muted);
+                                diagnostics::record("video_switch", "", started, Some(&error));
+                                switch_failed(&ui_weak, active_quality);
+                            } else {
+                                *surface.lock().unwrap() = next.frames();
+                                let old = std::mem::replace(&mut mpv, next);
+                                thread::spawn(move || { let _ = old.stop(); drop(old); });
+                                active_quality = requested_quality;
+                                active_has_video = true;
+                                eprintln!("player_switch position={:.3} new={:.3} quality={} elapsed_ms={}", live.position_secs, mpv.snapshot().position_secs, active_quality, started.elapsed().as_millis());
+                                diagnostics::record("video_switch", "", started, None);
+                                let _ = ui_weak.upgrade_in_event_loop(|ui| ui.global::<VideoState<'_>>().set_switching_quality(false));
+                            }
+                        }
+                    }
+                }
                 let snap = mpv.snapshot();
                 if let Some(error) = mpv.take_error() {
                     let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
@@ -1954,6 +2086,8 @@ async fn worker_loop(
                         ms.set_playing(snap.status == MpvStatus::Playing);
                     } else {
                         let vs = ui.global::<VideoState<'_>>();
+                        if vs.get_audio_only() || snap.error.is_some() { vs.set_loading(false); }
+                        vs.set_buffering(snap.buffering || snap.seeking);
                         vs.set_subtitle_text(SharedString::from(snap.subtitle_text.as_str()));
                         if snap.duration_secs > 1.0 {
                             vs.set_duration_secs(snap.duration_secs.round() as i32);
@@ -1974,6 +2108,15 @@ async fn worker_loop(
         }
         publish_outcome(&ui_weak, ui_operation, previous);
     }
+}
+
+fn switch_failed(ui: &Weak<AppWindow>, quality: i32) {
+    let _ = ui.upgrade_in_event_loop(move |ui| {
+        let vs = ui.global::<VideoState<'_>>();
+        vs.set_switching_quality(false);
+        vs.set_quality_idx(quality);
+        vs.set_quality_unavailable(true);
+    });
 }
 
 fn selected_subtitle(tracks: &[(String, String)], idx: i32) -> Option<String> {
@@ -2365,6 +2508,7 @@ fn spawn_single_image(
     tokio::spawn(async move {
         let buf = get_or_fetch_buf(&http, &thumbs_dir, &cache, &url, w, h).await;
         let Ok(buf) = buf else { return };
+        let blurred = if slot == ImageSlotKind::VideoThumb { Some(thumbs::loading_backdrop(&buf)) } else { None };
         let _ = ui_weak.upgrade_in_event_loop(move |ui| {
             let img = Image::from_rgba8(buf);
             let vs = ui.global::<VideoState<'_>>();
@@ -2372,6 +2516,7 @@ fn spawn_single_image(
                 ImageSlotKind::VideoThumb => {
                     if vs.get_current_vid().as_str() == id {
                         vs.set_current_thumb(img);
+                        if let Some(blurred) = blurred { vs.set_loading_thumb(Image::from_rgba8(blurred)); }
                         vs.set_has_current_thumb(true);
                     }
                 }

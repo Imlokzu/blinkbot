@@ -1,5 +1,43 @@
 # HANDOFF — Blink (сесія 2026-07-26, Claude Code / Fable 5)
 
+## 2026-12-07 — Seamless video quality handover
+
+Quality selection now resolves with a clone of the active YouTube client,
+preserving its shared RustyPipe authentication state. A muted, off-screen
+libmpv instance decodes and exact-seeks to the live clock before its frame
+mailbox and audio ownership replace the active player. A failed or cancelled
+switch retains the original stream and restores the active quality; failures
+show a translated, short-lived notice. Loading uses a pre-blurred monochrome
+thumbnail and thin progress ring; buffering keeps the decoded frame. The
+fullscreen loading layer is explicitly anchored to the 736 px player area,
+matching the live video rather than Slint's default centred placement.
+
+Fresh muted dark/light `--drive` runs captured 480p → 360p → 480p in
+`.context/player/switch/resumed-*`. Across 196 screenshots, frame-present and
+playing stayed true, positions were monotonic, and every adjacent video-region
+sample changed. Promotion clock offsets were 0–40 ms. Per-sample positions,
+pixel analysis, contact sheets, and limits are in `resumed-evidence-summary.json`
+and its referenced files. A seek in the longer video captured real libmpv
+buffering; the initial short-video seeks completed before a buffering sample.
+Screenshot bursts are sampled evidence, not proof of every rendered frame;
+audible continuity and Raspberry Pi performance remain unverified.
+
+All heavy verification uses the shared Mac lock. QA processes use isolated
+runtime directories, remove their private authentication caches, and never
+interact with the owner's running window. No commit or push is made.
+
+After the loading-alignment correction, the offline release build succeeded
+and all 133 release tests passed (zero failures). The two existing
+`launcher::Layout` visibility warnings remain. Final build/test logs are
+`.context/player/switch/aligned-build.log` and `aligned-tests.log`.
+
+Final dark/light loading and actual seek-buffering screenshots are in
+`aligned-dark/` and `aligned-light/`, with driver state and capture manifests
+alongside. Both runs exited zero and recovered to playing, frame-present,
+non-buffering playback at 993.517 seconds. Visual inspection confirmed the
+loading strip is gone and buffering retains the picture with only the ring
+replacing the central transport glyph.
+
 ## 2026-12-06 — Touch video player and cookie recovery
 
 The native fullscreen player now has working captions and a live settings

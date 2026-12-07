@@ -128,6 +128,27 @@ printf 'video jNQXAC9IVRw\nwait 5000\nstate\nshot watch\ntap 200 150\nwait 1000\
 Use `BLINK_LIBMPV=/nonexistent/libmpv` with the same drive command to verify
 the dependency error. Keep the Mac muted afterwards.
 
+Quality changes resolve independently of active playback, using a clone of the
+active YouTube client so the standby resolver shares its signed-in RustyPipe
+session rather than constructing a signed-out client. A second, muted
+libmpv client renders into its own three-buffer software mailbox. After its
+first frame, an exact seek synchronizes it to the live clock; a post-seek
+frame within 150 ms of that clock is required before changing the visible
+mailbox and audio ownership. Failure keeps the original player and shows a
+translated, short-lived quality notice. A newer selection or departure from
+watch/player/settings cancels and frees the standby client. Native subtitle
+replacement and video-track toggles avoid reloading the active stream.
+
+Driver replies include `timestamp_ms`, `video_position` (seconds),
+`video_switching`, `video_loading`, and `video_buffering`. Capture repeated
+`wait 80` / `shot switch-N` commands during resolution and synchronization;
+`video_frame` must remain true, positions must advance, and the captured
+video regions must continue changing. stderr `player_switch` lines record
+the old/new clocks at promotion. Loading uses a once-prepared monochrome,
+blurred thumbnail; buffering keeps the live picture and adds only a thin
+ring. Reduced motion holds that ring still; both player modes remain dark.
+
+
 
 ## Touch player verification
 

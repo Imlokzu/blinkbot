@@ -1,0 +1,77 @@
+import { Motion } from "../../motion.slint";
+import { VideoState } from "state.slint";
+import { VideoAssets } from "assets.slint";
+
+// One quiet, thin arc; reduced motion holds its geometry completely still.
+export component VideoProgressRing inherits Rectangle {
+    in property <bool> running: true;
+    width: 44px; height: 44px;
+    property <angle> turn: 0deg;
+    Timer {
+        interval: 1600ms;
+        running: root.visible && root.running && !Motion.reduced-motion;
+        triggered => { root.turn += 360deg; }
+    }
+    Rectangle {
+        width: 100%; height: 100%; transform-rotation: root.turn;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+        animate transform-rotation { duration: Motion.reduced-motion ? 0ms : 1600ms; easing: linear; }
+        Path {
+            width: 100%; height: 100%; viewbox-width: 48; viewbox-height: 48;
+            commands: "M24 3a21 21 0 1 1-.01 0";
+            fill: transparent; stroke: #ffffff24; stroke-width: 1.3px;
+        }
+        Path {
+            width: 100%; height: 100%; viewbox-width: 48; viewbox-height: 48;
+            commands: "M24 3a21 21 0 0 1 21 21";
+            fill: transparent; stroke: #ffffffe6; stroke-width: 1.6px; stroke-line-cap: round;
+        }
+    }
+}
+
+export component VideoLoadingSurface inherits Rectangle {
+    in property <bool> compact: false;
+    clip: true;
+    background: #080809;
+    Image {
+        width: 100%; height: 100%; image-fit: cover;
+        source: VideoState.has-current-thumb ? VideoState.loading-thumb : VideoAssets.thumb(VideoState.current-vid);
+        opacity: 0.32;
+    }
+    Rectangle {
+        width: 100%; height: 100%;
+        background: @linear-gradient(180deg, #08080940 0%, #08080966 45%, #080809ee 100%);
+    }
+    VideoProgressRing {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2 - (root.compact ? 12px : 0px);
+        width: root.compact ? 34px : 48px; height: self.width;
+    }
+    Text {
+        x: 28px; y: root.compact ? parent.height - 66px : parent.height - 106px;
+        width: parent.width - 56px; height: 28px;
+        text: VideoState.current-title; overflow: elide; horizontal-alignment: center;
+        font-family: "Inter"; font-size: root.compact ? 16px : 19px; font-weight: 500; color: #ffffffdc;
+    }
+    Text {
+        x: 28px; y: root.compact ? parent.height - 38px : parent.height - 74px;
+        width: parent.width - 56px; height: 24px;
+        text: VideoState.current-channel; overflow: elide; horizontal-alignment: center;
+        font-family: "Inter"; font-size: 15px; color: #ffffff80;
+    }
+}
+
+export component VideoQualityToast inherits Rectangle {
+    width: 240px; height: 42px; border-radius: 21px;
+    background: #141416e6; border-width: 1px; border-color: #ffffff20;
+    visible: VideoState.quality-unavailable;
+    Timer {
+        interval: 3500ms; running: VideoState.quality-unavailable;
+        triggered => { VideoState.quality-unavailable = false; }
+    }
+    Text {
+        width: 100%; height: 100%; horizontal-alignment: center; vertical-alignment: center;
+        text: @tr("video-player" => "Quality unavailable");
+        font-family: "Inter"; font-size: 15px; color: #ffffffdc;
+    }
+}

@@ -25,13 +25,15 @@ pub struct MpvSnapshot {
     pub buffered_secs: f64,
     pub eof_reached: bool,
     pub subtitle_text: String,
+    pub buffering: bool,
+    pub seeking: bool,
     pub error: Option<String>,
 }
 impl Default for MpvSnapshot {
     fn default() -> Self {
         Self { status: MpvStatus::Idle, position_secs: 0.0, duration_secs: 0.0,
             paused: false, volume: 60.0, muted: false, speed: 1.0,
-            buffered_secs: 0.0, eof_reached: false, error: None, subtitle_text: String::new() }
+            buffered_secs: 0.0, eof_reached: false, error: None, subtitle_text: String::new(), buffering: false, seeking: false }
     }
 }
 
@@ -181,6 +183,7 @@ impl Player {
             ("time-pos", 5), ("duration", 5), ("pause", 3), ("volume", 5),
             ("mute", 3), ("speed", 5), ("demuxer-cache-duration", 5), ("eof-reached", 3),
             ("sub-text", 1),
+            ("paused-for-cache", 3), ("seeking", 3),
         ].into_iter().enumerate() {
             let name = CString::new(name).unwrap();
             player.core.api.check(unsafe { (player.core.api.observe)(player.core.handle, idx as u64, name.as_ptr(), format) })
@@ -254,6 +257,8 @@ fn apply_property(s: &mut MpvSnapshot, name: &str, value: &Value) {
         "demuxer-cache-duration" => if let Some(v) = value.as_f64() { s.buffered_secs = v.max(0.0); },
         "sub-text" => if let Some(text) = value.as_str() { s.subtitle_text = text.to_owned(); },
         "eof-reached" => if let Some(v) = value.as_bool() { s.eof_reached = v; },
+        "paused-for-cache" => if let Some(v) = value.as_bool() { s.buffering = v; },
+        "seeking" => if let Some(v) = value.as_bool() { s.seeking = v; },
         _ => (),
     }
 }
@@ -296,6 +301,7 @@ impl MpvController {
         self.frames.reset(media_id);
         let mut options = serde_json::Map::new();
         if let Some(audio) = audio_url.filter(|_| !audio_only) { options.insert("audio-file".into(), json!(audio)); }
+        options.insert("hr-seek".into(), json!("yes"));
         if let Some(subtitle) = subtitle_url { options.insert("sub-file".into(), json!(subtitle)); }
         if let Some(start) = start_secs.filter(|v| *v > 0.5) { options.insert("start".into(), json!(format!("{start:.1}"))); }
         // Named options work on both distro mpv and current mpv; the positional
@@ -311,7 +317,7 @@ impl MpvController {
         Ok(())
     }
     pub fn seek_absolute(&self, secs: f64) -> Result<(), String> {
-        self.command(json!(["seek", secs.max(0.0), "absolute"]))
+        self.command(json!(["seek", secs.max(0.0), "absolute+exact"]))
     }
     pub fn seek_relative(&self, secs: f64) -> Result<(), String> { self.command(json!(["seek", secs, "relative"])) }
     pub fn set_volume(&self, value: f64) -> Result<(), String> { self.command(json!(["set_property", "volume", value.clamp(0.0, 100.0)])) }
@@ -331,6 +337,11 @@ impl MpvController {
         }
         self.set_sub_visibility(url.is_some())
     }
+    pub fn frames(&self) -> Arc<FramePipeline> { self.frames.clone() }
+    pub fn prepare_muted(&self) -> Result<(), String> {
+        self.ensure_started()?;
+        self.set_muted(true)
+    }
     pub fn stop(&self) -> Result<(), String> {
         self.command(json!(["stop"]))?;
         self.frames.reset("");
@@ -338,6 +349,17 @@ impl MpvController {
         s.status = MpvStatus::Idle;
         s.position_secs = 0.0;
         Ok(())
+    }
+}
+
+impl super::handover::StandbyPlayer for MpvController {
+    fn snapshot(&self) -> MpvSnapshot { self.snapshot() }
+    fn frame_serial(&self) -> u64 { if self.frames.has_frame() { self.frames.serial() } else { 0 } }
+    fn synchronize(&self, position: f64, live: &MpvSnapshot) -> Result<(), String> {
+        self.set_speed(live.speed)?;
+        self.set_volume(live.volume)?;
+        self.set_paused(live.paused)?;
+        self.seek_absolute(position)
     }
 }
 

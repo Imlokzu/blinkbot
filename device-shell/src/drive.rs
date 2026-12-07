@@ -396,7 +396,13 @@ fn state_fields(ui: &AppWindow) -> String {
         ui.global::<VideoState<'_>>().get_subtitle_idx(),
         ui.global::<VideoState<'_>>().get_seek_ripple(),
         esc(&ui.global::<VideoState<'_>>().get_subtitle_text()),
-    )
+        // Extra fields below retain full clock precision for switch evidence.
+    ) + &format!(",\"timestamp_ms\":{},\"video_position\":{:.3},\"video_switching\":{},\"video_loading\":{},\"video_buffering\":{}",
+        chrono::Utc::now().timestamp_millis(),
+        ui.global::<VideoState<'_>>().get_progress() * ui.global::<VideoState<'_>>().get_duration_secs() as f32,
+        ui.global::<VideoState<'_>>().get_switching_quality(),
+        ui.global::<VideoState<'_>>().get_loading(),
+        ui.global::<VideoState<'_>>().get_buffering())
 }
 
 /// Saves the screen at logical size (800x480), so a pixel in the PNG is the

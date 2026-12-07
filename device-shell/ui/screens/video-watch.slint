@@ -4,6 +4,7 @@ import { Shell, Navigator } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { VideoTheme, VideoState, VideoCardModel } from "../widgets/video/state.slint";
 import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
+import { VideoLoadingSurface, VideoProgressRing, VideoQualityToast } from "../widgets/video/loading.slint";
 import {
     VideoAvatar,
     VideoFlatButton,
@@ -78,6 +79,13 @@ export component VideoWatchScreen inherits Rectangle {
                 image-fit: contain;
             }
         }
+        if VideoState.loading && !VideoState.has-video-frame && !VideoState.playback-failed: VideoLoadingSurface {
+            width: 400px; height: 225px; border-radius: 24px; compact: true;
+        }
+        if VideoState.buffering && VideoState.has-video-frame && !VideoState.audio-only: VideoProgressRing {
+            x: 183px; y: 95px; width: 34px; height: 34px;
+        }
+        VideoQualityToast { x: 80px; y: 170px; }
 
         // SponsorBlock segment indicator badge if segments exist.
         if VideoState.sponsorblock-on && VideoState.sponsor-skipped-count > 0: Rectangle {
@@ -107,7 +115,7 @@ export component VideoWatchScreen inherits Rectangle {
             y: 76px;
             width: 72px;
             height: 72px;
-            visible: !VideoState.has-video-frame || !VideoState.playing;
+            visible: (!VideoState.has-video-frame || !VideoState.playing) && !VideoState.loading && !VideoState.buffering;
 
             Rectangle {
                 x: (parent.width - self.width) / 2;

@@ -3130,3 +3130,19 @@ msgstr "Авто (екран 480p)"
 msgctxt "video-settings"
 msgid "720p (480p screen cap)"
 msgstr "720p (екран обмежує до 480p)"
+
+msgctxt "video-player"
+msgid "Quality unavailable"
+msgstr "Якість недоступна"
+
+msgctxt "video-settings"
+msgid "Switching to 360p…"
+msgstr "Перемикання на 360p…"
+
+msgctxt "video-settings"
+msgid "Switching to 480p…"
+msgstr "Перемикання на 480p…"
+
+msgctxt "video-settings"
+msgid "Switching to 720p…"
+msgstr "Перемикання на 720p…"
