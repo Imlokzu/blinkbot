@@ -1,0 +1,95 @@
+import { Theme } from "theme.slint";
+import { Motion } from "motion.slint";
+import { Shell } from "shell.slint";
+import { Route } from "routes.slint";
+import { Chrome } from "chrome.slint";
+import { ClockArt } from "clock-art.slint";
+
+// Night and ambient have instant minute swaps, even when accessibility motion is on.
+export global ClockFaceState {
+    out property <bool> night: Shell.route == Route.night_clock;
+    out property <bool> dark: Theme.dark || self.night;
+    out property <bool> still: Motion.reduced-motion || self.night || Chrome.ambient;
+    out property <color> ink: self.dark ? #f2f3f5 : #141518;
+    out property <color> secondary: self.dark ? #ccd0d7 : #454a52;
+}
+
+// Cached independent glyphs: two layers only during a real minute change.
+// 0 Anton Monument, 1 Inter solid, 2 outline, 3 overlap, 4 metal, 5 Transit.
+export component FaceDigit inherits Rectangle {
+    in property <string> c: "0";
+    in property <int> kind: 0;
+    in property <color> ink: ClockFaceState.ink;
+    in property <bool> moving: true;
+    in property <length> rise: 0px;
+    in property <duration> duration: 140ms;
+    property <string> current: "0";
+    property <string> previous: "0";
+    property <bool> reveal: true;
+    init => { root.current = root.c; root.previous = root.c; }
+    changed c => {
+        root.previous = root.current;
+        root.current = root.c;
+        if root.moving && !ClockFaceState.still {
+            root.reveal = false;
+            kick.restart();
+        }
+    }
+    kick := Timer {
+        interval: 16ms;
+        triggered => { self.running = false; root.reveal = true; }
+    }
+    Image {
+        width: parent.width; height: parent.height;
+        source: ClockArt.glyph(root.kind, ClockFaceState.dark, root.previous);
+        image-fit: fill;
+        colorize: root.ink;
+        opacity: 1 - incoming.opacity;
+        visible: self.opacity > 0.001;
+    }
+    incoming := Image {
+        width: parent.width; height: parent.height;
+        source: ClockArt.glyph(root.kind, ClockFaceState.dark, root.current);
+        image-fit: fill;
+        colorize: root.ink;
+        y: root.reveal || ClockFaceState.still ? 0px : root.rise;
+        opacity: root.reveal || ClockFaceState.still ? 1 : 0;
+        animate y, opacity {
+            duration: root.reveal && !ClockFaceState.still ? root.duration : 0ms;
+            easing: Motion.ease-standard;
+        }
+    }
+}
+
+// All five bands use the same glyph silhouette. A finite 30ms timer reveals
+// top/bottom inward on a changed minute; it never runs between minute events.
+export component TransitDigit inherits Rectangle {
+    in property <string> c: "0";
+    in property <bool> moving: true;
+    in property <color> ink: ClockFaceState.ink;
+    width: 96px; height: 184px;
+    property <int> phase: 5;
+    changed c => {
+        if root.moving && !ClockFaceState.still { root.phase = 0; step.restart(); }
+    }
+    step := Timer {
+        interval: 30ms;
+        triggered => {
+            root.phase += 1;
+            if root.phase >= 5 || ClockFaceState.still { root.phase = 5; self.running = false; }
+        }
+    }
+    for band in 5: Rectangle {
+        property <int> order: band == 0 ? 0 : band == 4 ? 1 : band == 1 ? 2 : band == 3 ? 3 : 4;
+        x: 0px; y: 32px + band * 24.6px;
+        width: 96px; height: 21.6px; clip: true;
+        opacity: ClockFaceState.still || root.phase > self.order ? 1 : 0;
+        Image {
+            x: 0px; y: -(32px + band * 24.6px);
+            width: 96px; height: 184px;
+            image-fit: fill;
+            colorize: root.ink;
+            source: ClockArt.glyph(5, ClockFaceState.dark, root.c);
+        }
+    }
+}

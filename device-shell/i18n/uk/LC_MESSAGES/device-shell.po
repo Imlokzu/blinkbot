@@ -2295,28 +2295,20 @@ msgid "Done"
 msgstr "Готово"
 
 msgctxt "launcher"
-msgid "Metal"
-msgstr "Метал"
+msgid "Quiet AOD"
+msgstr "Тихий AOD"
 
 msgctxt "launcher"
-msgid "Thin"
-msgstr "Тонкий"
-
-msgctxt "launcher"
-msgid "Bold"
-msgstr "Жирний"
+msgid "Monument"
+msgstr "Монумент"
 
 msgctxt "launcher"
 msgid "Mono"
 msgstr "Моно"
 
 msgctxt "launcher"
-msgid "Analog"
-msgstr "Аналог"
-
-msgctxt "launcher"
-msgid "Stacked"
-msgstr "Яруси"
+msgid "Overlap"
+msgstr "Перекриття"
 
 msgctxt "launcher"
 msgid "Mountains"
@@ -2465,20 +2457,20 @@ msgid "Segment"
 msgstr "Сегменти"
 
 msgctxt "launcher"
-msgid "Italic"
-msgstr "Курсив"
+msgid "Transit"
+msgstr "Транзит"
 
 msgctxt "launcher"
 msgid "Station"
 msgstr "Станція"
 
 msgctxt "launcher"
-msgid "Duo"
-msgstr "Дует"
+msgid "Outline Duo"
+msgstr "Контурний дует"
 
 msgctxt "launcher"
-msgid "Dots"
-msgstr "Крапки"
+msgid "Dots Grid"
+msgstr "Сітка крапок"
 
 msgctxt "launcher"
 msgid "Flip"
@@ -3146,3 +3138,66 @@ msgstr "Перемикання на 480p…"
 msgctxt "video-settings"
 msgid "Switching to 720p…"
 msgstr "Перемикання на 720p…"
+msgctxt "launcher"
+msgid "Emblem"
+msgstr "Емблема"
+
+msgctxt "launcher"
+msgid "Italic Sweep"
+msgstr "Курсив зі стрілкою"
+
+msgctxt "clock-options"
+msgid "White"
+msgstr "Білий"
+
+msgctxt "clock-options"
+msgid "Warm white"
+msgstr "Теплий білий"
+
+msgctxt "clock-options"
+msgid "Metal"
+msgstr "Метал"
+
+msgctxt "clock-options"
+msgid "Ice blue"
+msgstr "Крижаний блакитний"
+
+msgctxt "clock-options"
+msgid "Amber"
+msgstr "Бурштиновий"
+
+msgctxt "clock-options"
+msgid "Mint"
+msgstr "Мʼятний"
+
+msgctxt "clock-options"
+msgid "Coral"
+msgstr "Кораловий"
+
+msgctxt "clock-options"
+msgid "From wallpaper"
+msgstr "Зі шпалер"
+
+msgctxt "clock-options"
+msgid "Ghost on"
+msgstr "Тінь сегментів: так"
+
+msgctxt "clock-options"
+msgid "Ghost off"
+msgstr "Тінь сегментів: ні"
+
+msgctxt "clock-options"
+msgid "Seconds hand"
+msgstr "Секундна стрілка"
+
+msgctxt "clock-options"
+msgid "Minutes hand"
+msgstr "Хвилинна стрілка"
+
+msgctxt "clock-options"
+msgid "Date above"
+msgstr "Дата вгорі"
+
+msgctxt "clock-options"
+msgid "Date below"
+msgstr "Дата внизу"

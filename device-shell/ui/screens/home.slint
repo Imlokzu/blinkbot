@@ -11,6 +11,9 @@ import { FaceWidget } from "../widgets/face-widget.slint";
 import { AlarmWidget, DayWidget, ShoppingWidget } from "../widgets/cards.slint";
 import { MusicState } from "../widgets/music/state.slint";
 import { Media } from "../media.slint";
+import { ClockOptions } from "../clock-options.slint";
+import { GlassPanel } from "../glass.slint";
+import { MusicIcon, MusicIconKind } from "../widgets/music/icon.slint";
 
 // Data only Home shows. Rust (src/app.rs, src/clock.rs) writes it.
 export global HomeData {
@@ -63,6 +66,9 @@ export component HomeScreen inherits Rectangle {
     property <length> card-gap: Theme.gap;
     // The row's width budget: the canvas minus the dock and 24 px a side.
     property <length> row-w: Theme.content-w - 48px;
+    property <bool> monument: Launcher.clock-style == 2;
+    property <bool> hero: Launcher.clock-style == 0 || Launcher.clock-style == 3 || Launcher.clock-style == 4;
+    property <length> widget-y: root.monument ? 382px : 336px;
 
     pure function card-w(i: int) -> length {
         Launcher.wide-of(i) ? 288px : (Launcher.kind-of(i) == 4 ? 80px : 144px)
@@ -138,24 +144,24 @@ export component HomeScreen inherits Rectangle {
         }
         Rectangle {
             x: Launcher.editing ? 100px : 40px;
-            y: Launcher.editing ? 4px : 54px;
+            y: Launcher.editing ? 4px : root.monument ? 26px : 44px;
             width: Theme.content-w - (Launcher.editing ? 200px : 80px);
-            height: Launcher.editing ? 160px : 256px;
+            height: Launcher.editing ? 160px : root.monument ? 350px : 282px;
             border-radius: 30px; background: #ffffffcc;
             opacity: !Theme.dark && Wallpapers.dark-scene(Launcher.scene) ? 1 : 0;
             visible: self.opacity > 0.001;
             animate x, y, width, height, opacity { duration: Motion.standard; easing: Motion.ease-standard; }
         }
         Text {
-            x: 0; y: Launcher.editing ? 12px : 70px;
+            x: 0; y: Launcher.editing ? 12px : root.monument ? (ClockOptions.variants[2] == 0 ? 34px : 354px) : 70px;
             width: Theme.content-w;
             text: HomeData.date-line;
             horizontal-alignment: center;
-            font-family: "Inter"; font-size: Launcher.editing ? 15px : 19px; font-weight: 500;
+            font-family: "Inter"; font-size: Launcher.editing ? 15px : root.monument ? 18px : 20px; font-weight: 500;
+            letter-spacing: Launcher.editing ? 0px : 1px;
             color: Theme.fg-muted;
-            // The segmented and dot faces print the date (and weather) under
-            // their digits, the BORK layout; the line above would repeat it.
-            opacity: !Launcher.editing && (Launcher.clock-style == 3 || Launcher.clock-style == 9) ? 0 : 1;
+            // Segmented and Dots own the date below; never print it twice.
+            opacity: Launcher.clock-style == 0 || Launcher.clock-style == 3 || Launcher.clock-style == 4 || Launcher.clock-style == 9 ? 0 : 1;
 
             animate y, font-size, opacity { duration: Motion.standard; easing: Motion.ease-standard; }
         }
@@ -174,13 +180,14 @@ export component HomeScreen inherits Rectangle {
         }
         clock := Rectangle {
             x: (Theme.content-w - self.width) / 2;
-            y: Launcher.editing ? 34px : 82px;
-            width: 520px; height: 212px;
-            transform-origin: { x: 260px, y: Launcher.editing ? 0px : 106px };
-            transform-scale: Launcher.editing ? 0.48 : 1;
+            y: Launcher.editing ? (root.hero || Launcher.clock-style == 9 ? 24px : 34px) : root.monument ? (ClockOptions.variants[2] == 0 ? 58px : 38px) : root.hero ? 72px : 104px;
+            width: root.monument ? 660px : 520px; height: root.monument ? 312px : 212px;
+            transform-origin: { x: self.width / 2, y: Launcher.editing ? 0px : 106px };
+            transform-scale: Launcher.editing ? (root.monument ? 0.20 : Launcher.clock-style == 6 || Launcher.clock-style == 11 ? 0.28 : 0.32) : root.hero ? 1.25 : 1;
             animate y, transform-scale { duration: Motion.reduced-motion ? 0ms : Motion.standard; easing: Motion.ease-standard; }
             for slot in 2: LauncherClock {
                 x: 0px; y: 0px;
+                width: clock.width; height: clock.height;
                 style: slot == 0 ? content.face-a : content.face-b;
                 h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
                 hour: HomeData.hour; minute: HomeData.minute; second: HomeData.second;
@@ -190,28 +197,6 @@ export component HomeScreen inherits Rectangle {
                 animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
             }
         }
-        Rectangle {
-            x: 112px; y: 34px; width: Theme.content-w - 224px; height: 124px;
-            border-radius: 28px; border-width: 1px; border-color: Theme.fg.with-alpha(0.12);
-            opacity: Launcher.editing && Launcher.tab == 0 ? 0.64 : 0;
-            animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
-            for i in floor((parent.width - 40px) / 18px): Rectangle {
-                x: 20px + i * 18px; y: 0px; width: 10px; height: 2px;
-                border-radius: 1px; background: Theme.solid;
-            }
-            for i in floor((parent.width - 40px) / 18px): Rectangle {
-                x: 20px + i * 18px; y: parent.height - 2px; width: 10px; height: 2px;
-                border-radius: 1px; background: Theme.solid;
-            }
-            for i in 5: Rectangle {
-                x: 0px; y: 20px + i * 18px; width: 2px; height: 10px;
-                border-radius: 1px; background: Theme.solid;
-            }
-            for i in 5: Rectangle {
-                x: parent.width - 2px; y: 20px + i * 18px; width: 2px; height: 10px;
-                border-radius: 1px; background: Theme.solid;
-            }
-        }
 
         // Normal Home keeps its real, full-sized widget surfaces.
         for w[i] in Launcher.widgets: Rectangle {
@@ -219,11 +204,11 @@ export component HomeScreen inherits Rectangle {
             visible: self.opacity > 0.001;
             animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
             x: root.card-x(i);
-            y: 336px;
+            y: root.widget-y;
             width: root.card-w(i);
-            height: 114px;
+            height: root.monument ? 72px : 114px;
 
-            if w.kind == 0: NowPlayingWidget {
+            if w.kind == 0 && !root.monument: NowPlayingWidget {
                 width: 100%;
                 height: 100%;
                 plate: root.plate;
@@ -234,7 +219,7 @@ export component HomeScreen inherits Rectangle {
                 artist: Media.artist;
                 progress: Media.progress;
             }
-            if w.kind == 1: WeatherWidget {
+            if w.kind == 1 && !root.monument: WeatherWidget {
                 width: 100%;
                 height: 100%;
                 plate: root.plate;
@@ -242,7 +227,7 @@ export component HomeScreen inherits Rectangle {
                 condition: @tr("home" => "Cloudy");
                 range: HomeData.weather-range;
             }
-            if w.kind == 2: TimerWidget {
+            if w.kind == 2 && !root.monument: TimerWidget {
                 width: 100%;
                 height: 100%;
                 plate: root.plate;
@@ -250,7 +235,7 @@ export component HomeScreen inherits Rectangle {
                 remaining: HomeData.timer-remaining;
                 progress: HomeData.timer-progress;
             }
-            if w.kind == 3: AlarmWidget {
+            if w.kind == 3 && !root.monument: AlarmWidget {
                 width: 100%;
                 height: 100%;
                 plate: root.plate;
@@ -266,7 +251,7 @@ export component HomeScreen inherits Rectangle {
                 eye-open: Shell.eye-open;
                 vel-x: Shell.page-vel;
             }
-            if w.kind == 5: DayWidget {
+            if w.kind == 5 && !root.monument: DayWidget {
                 width: 100%;
                 height: 100%;
                 plate: root.plate;
@@ -274,12 +259,35 @@ export component HomeScreen inherits Rectangle {
                 next: HomeData.day-next;
                 when: HomeData.day-when;
             }
-            if w.kind == 6: ShoppingWidget {
+            if w.kind == 6 && !root.monument: ShoppingWidget {
                 width: 100%;
                 height: 100%;
                 plate: root.plate;
                 next: HomeData.shop-next;
                 left: HomeData.shop-left;
+            }
+            // A compact information row, not scaled-down 9px widget labels.
+            if root.monument && w.kind != 4: GlassPanel {
+                width: 100%; height: 72px; plate: root.plate;
+                Text {
+                    x: 16px; y: 9px; width: parent.width - (w.kind == 0 ? 88px : 32px); height: 22px;
+                    text: w.kind == 0 ? Media.title : w.kind == 1 ? @tr("home" => "Cloudy")
+                        : w.kind == 2 ? HomeData.timer-label : w.kind == 3 ? HomeData.alarm-sub
+                        : w.kind == 5 ? HomeData.day-eyebrow : HomeData.shop-left;
+                    font-family: "Inter"; font-size: 15px; font-weight: 500; color: Theme.fg-muted; overflow: elide;
+                }
+                Text {
+                    x: 16px; y: 31px; width: parent.width - (w.kind == 0 ? 88px : 32px); height: 34px;
+                    text: w.kind == 0 ? Media.artist : w.kind == 1 ? HomeData.weather-temp
+                        : w.kind == 2 ? HomeData.timer-remaining : w.kind == 3 ? HomeData.alarm-time
+                        : w.kind == 5 ? HomeData.day-next : HomeData.shop-next;
+                    font-family: "Inter"; font-size: w.kind == 0 || w.kind == 6 ? 17px : 28px;
+                    font-weight: 400; color: Theme.fg; overflow: elide;
+                }
+                if w.kind == 0: Rectangle {
+                    x: parent.width - 64px; y: 8px; width: 56px; height: 56px; border-radius: 28px; background: Theme.solid;
+                    MusicIcon { x: 18px; y: 18px; width: 20px; height: 20px; kind: Media.playing ? MusicIconKind.pause : MusicIconKind.play; color: Theme.on-solid; }
+                }
             }
         }
         if HomeData.next-alarm != "" && !Launcher.editing: Text {
@@ -402,16 +410,16 @@ export component HomeScreen inherits Rectangle {
     // Hit regions are this screen's own business: keep them next to the
     // widgets they belong to.
     function hit(w: length, x: length, y: length, el-x: length, el-w: length) -> bool {
-        x >= el-x && x < el-x + el-w && y >= 336px && y < 336px + w
+        x >= el-x && x < el-x + el-w && y >= root.widget-y && y < root.widget-y + (root.monument ? 72px : w)
     }
     // The play/pause disc of the music card at index `i`: 48 px at the
     // card's x + 224, y 56 (336 + 56 on the page).
     pure function on-disc(i: int, x: length, y: length) -> bool {
         return Launcher.kind-of(i) == 0
-            && x >= root.card-x(i) + root.card-w(i) - (root.card-w(i) < 240px ? 58px : 64px)
-            && x < root.card-x(i) + root.card-w(i) - 14px
-            && y >= (root.card-w(i) < 240px ? 354px : 400px)
-            && y < (root.card-w(i) < 240px ? 398px : 448px);
+            && x >= root.card-x(i) + root.card-w(i) - (root.monument ? 64px : root.card-w(i) < 240px ? 58px : 64px)
+            && x < root.card-x(i) + root.card-w(i) - (root.monument ? 8px : 14px)
+            && y >= root.widget-y + (root.monument ? 8px : root.card-w(i) < 240px ? 18px : 64px)
+            && y < root.widget-y + (root.monument ? 64px : root.card-w(i) < 240px ? 62px : 112px);
     }
     function open-widget(i: int) {
         let kind = Launcher.kind-of(i);

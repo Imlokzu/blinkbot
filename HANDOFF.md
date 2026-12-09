@@ -87,6 +87,45 @@ QA processes were stopped; owner PID 19562 was preserved and the Mac remains
 muted. Two existing `launcher::Layout` visibility warnings remain. No Cargo
 profile edits, commits, pushes, or additional worktrees.
 
+## 2026-12-06 — Clock face style options
+
+The twelve launcher slots remain stable. Emblem replaces Glass Edge Metal,
+Italic Sweep replaces Big Numeral Analog, Segment fills the available width,
+and Monument uses 300px-tall inline Anton numerals. Monument has a real compact
+widget row with readable labels, rather than scaled-down widget text. Overlap
+and Dots retain their reserved date/widget spacing.
+
+`launcher.json` version 4 adds independent `clock_colors` and `clock_variants`
+arrays, with migration from versions 1–3 and full Cancel rollback. The Clock
+editor has eight named colour choices and appropriate face-specific variants.
+See `device-shell/docs/CLOCK-FACES.md` for the slot table, font provenance,
+geometry, motion and persistence contract. Local runtime captures belong in
+`.context/clocks/v2/`. No Cargo profile changes, commits or pushes were made.
+
+Resumed verification (2026-12-07): all 119 release tests pass with offline
+dependencies, six build jobs and LTO disabled through the environment only.
+Build/test and runtime drive sessions use the shared Mac build lock. The two
+existing `launcher::Layout` private-interface warnings remain. `msgfmt --check`
+accepts the Ukrainian catalog, with existing incomplete-header warnings.
+
+The visual pass separated external dates from editor clock silhouettes,
+reduced the full-height Overlap/Swiss previews, and shortened Italic Sweep's
+tip/contrast edge so its six-o'clock position cannot enter the date line.
+The final release rebuild and all 119 tests pass after these corrections.
+
+The final binary produced 204 labelled 800×480 captures: every face on Home
+with widgets and in the Clock editor, in dark/light, neutral plus Ice blue,
+Amber and Mint, and both states of the three variant controls. Inspected
+contact sheets show readable light-mode ink and separate date/widget areas;
+the clock artwork contains no Yandex/BORK branding. Artifact index:
+`.context/clocks/v2/capture-manifest.json`; main sheet: `contact.png`; colour
+sheets: `home-colors-{dark,light}.png` and `editor-colors-{dark,light}.png`;
+variants: `variants.png`. `clearance-{dark,light}/sweep-date-clearance.png`
+records the hand near six o'clock. The supplementary light wait initially
+exceeded the driver's 30s command deadline; splitting it into short waits
+completed the capture. Restart, Ukrainian, reduced-motion and per-face disk
+persistence checks also pass. Physical-panel legibility/performance remains
+unmeasured. The owner's running window was not driven.
 
 ## 2026-12-06 — Native Home customization editor
 

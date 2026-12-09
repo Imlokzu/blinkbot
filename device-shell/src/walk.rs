@@ -1362,6 +1362,21 @@ mod tests {
             advance_ms(400, false);
             assert!(launcher.get_editing());
 
+            // Each face remembers its own hue. Cancel must restore all slots,
+            // not only the face visible when Cancel was pressed.
+            let options = ui.global::<crate::ClockOptions<'_>>();
+            real_tap(&ui, 228.0, 184.0);
+            assert_eq!(options.get_colors().row_data(0), Some(3));
+            real_drag(&ui, 580.0, 400.0, 396.0, 400.0);
+            real_tap(&ui, 340.0, 184.0);
+            assert_eq!(options.get_colors().row_data(1), Some(5));
+            assert_eq!(options.get_colors().row_data(0), Some(3));
+            real_tap(&ui, 90.0, 40.0);
+            assert_eq!(options.get_colors().row_data(0), Some(0));
+            assert_eq!(options.get_colors().row_data(1), Some(0));
+            ui.invoke_long_pressed(400.0, 240.0);
+            advance_ms(400, false);
+
             // A swipe must select the real face without paging to the bot.
             // Walking to the last face also catches an unreachable tail.
             for face in 1..12 {
@@ -1406,6 +1421,26 @@ mod tests {
             real_tap(&ui, 556.0, 400.0);
             real_tap(&ui, 90.0, 40.0);
             assert_eq!(launcher.get_clock_style(), 1);
+
+            // The tall face keeps a 56px music control and real widget routes.
+            ui.invoke_long_pressed(400.0, 180.0);
+            real_drag(&ui, 580.0, 400.0, 396.0, 400.0);
+            real_tap(&ui, 284.0, 184.0);
+            real_tap(&ui, 580.0, 194.0);
+            assert_eq!(options.get_variants().row_data(2), Some(1));
+            real_tap(&ui, 660.0, 40.0);
+            assert_eq!(launcher.get_clock_style(), 2);
+            real_tap(&ui, 476.0, 410.0);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Weather);
+            edge_back(&ui);
+            ui.invoke_long_pressed(400.0, 180.0);
+            real_drag(&ui, 580.0, 400.0, 396.0, 400.0);
+            real_tap(&ui, 580.0, 194.0);
+            assert_eq!(options.get_variants().row_data(3), Some(1));
+            real_tap(&ui, 90.0, 40.0);
+            assert_eq!(options.get_variants().row_data(3), Some(0));
+            assert_eq!(options.get_variants().row_data(2), Some(1));
+            assert_eq!(options.get_colors().row_data(2), Some(4));
         });
     }
 

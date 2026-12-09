@@ -17,14 +17,10 @@ import { Motion } from "motion.slint";
 import { LauncherClock } from "clock.slint";
 import { MusicArt } from "widgets/music/art.slint";
 import { MusicState } from "widgets/music/state.slint";
+import { ClockOptions } from "clock-options.slint";
 
-// The clock style is an int (0 liquid metal, 1 thin, 2 bold, 3 segmented,
-// 4 analog, 5 italic, 6 stacked, 7 station, 8 duo, 9 dots, 10 flip, 11
-// swiss): the edit sheet compares it with its twelve previews, and Slint has
-// no cast between an enum and the int of a `for` index. 0-6 follow the
-// BORK's own OS on this same 5" screen; 7-11 come from the lock-screen
-// research (review/CLOCK-STYLES-RESEARCH.md): a metal colon, weight
-// contrast, a dot matrix, flip cards and a railway dial, all in ink.
+// Twelve stable slots; version 4 adds per-face options without picker reordering.
+// src/launcher.rs migrates saved layouts and restores options on Cancel.
 
 // One widget on the Home row: 0 music, 1 weather, 2 timer, 3 next alarm,
 // 4 the bot face, 5 the day, 6 the shopping list. `wide` is the
@@ -41,8 +37,8 @@ export global Launcher {
     in-out property <int> tab: 0;
     // The widget whose handles the sheet shows (-1 = none).
     in-out property <int> selected: -1;
-    // 0 liquid metal, 1 thin, 2 bold, 3 segmented, 4 analog, 5 italic,
-    // 6 stacked, 7 station, 8 duo, 9 dots, 10 flip, 11 swiss.
+    // 0 emblem, 1 quiet, 2 monument, 3 segment, 4 italic sweep,
+    // 5 transit, 6 overlap, 7 station, 8 outline duo, 9 dots, 10 flip, 11 swiss.
     in-out property <int> clock-style: 0;
     out property <int> clock-styles: 12;
     // Shared press feedback without competing with the window gesture layer.
@@ -55,16 +51,16 @@ export global Launcher {
     }
 
     public pure function clock-name(i: int) -> string {
-        i == 0 ? @tr("launcher" => "Metal")
-            : i == 1 ? @tr("launcher" => "Thin")
-            : i == 2 ? @tr("launcher" => "Bold")
+        i == 0 ? @tr("launcher" => "Emblem")
+            : i == 1 ? @tr("launcher" => "Quiet AOD")
+            : i == 2 ? @tr("launcher" => "Monument")
             : i == 3 ? @tr("launcher" => "Segment")
-            : i == 4 ? @tr("launcher" => "Analog")
-            : i == 5 ? @tr("launcher" => "Italic")
-            : i == 6 ? @tr("launcher" => "Stacked")
+            : i == 4 ? @tr("launcher" => "Italic Sweep")
+            : i == 5 ? @tr("launcher" => "Transit")
+            : i == 6 ? @tr("launcher" => "Overlap")
             : i == 7 ? @tr("launcher" => "Station")
-            : i == 8 ? @tr("launcher" => "Duo")
-            : i == 9 ? @tr("launcher" => "Dots")
+            : i == 8 ? @tr("launcher" => "Outline Duo")
+            : i == 9 ? @tr("launcher" => "Dots Grid")
             : i == 10 ? @tr("launcher" => "Flip")
             : @tr("launcher" => "Swiss")
     }
@@ -80,6 +76,7 @@ export global Launcher {
     in-out property <int> background: 9;
     in-out property <int> background-light: 12;
     out property <int> scene: Theme.dark ? self.background : self.background-light;
+    changed scene => { ClockOptions.scene = self.scene; }
 
     // The background tab's tiles for the mode on screen: its photos first,
     // then the scenes that work in both modes.
@@ -381,7 +378,7 @@ component PreviewClock inherits Rectangle {
     LauncherClock {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
-        transform-scale: 0.28;
+        transform-scale: root.style == 2 ? 0.22 : 0.28;
         style: root.style;
         h0: root.h0; h1: root.h1; m0: root.m0; m1: root.m1;
         hour: root.hour; minute: root.minute; second: 0; under: "";
@@ -521,6 +518,37 @@ export component LauncherPanel inherits Rectangle {
         }
     }
 
+    // Eight 56px touch targets. The selected colour is named, not colour-only.
+    if Launcher.tab == 0: Rectangle {
+        x: 32px; y: 160px; width: root.width - 64px; height: 56px;
+        for i in 8: Rectangle {
+            x: i * 56px; width: 56px; height: 56px;
+            Rectangle {
+                x: 8px; y: 4px; width: 40px; height: 40px; border-radius: 20px;
+                border-width: ClockOptions.colors[Launcher.clock-style] == i ? 2px : 1px;
+                border-color: ClockOptions.colors[Launcher.clock-style] == i ? Theme.fg : Theme.glass-rim;
+                Rectangle {
+                    x: 5px; y: 5px; width: 30px; height: 30px; border-radius: 15px;
+                    background: i == 2 ? @linear-gradient(180deg, #e8eaed, #7e8895, #dce2e8) : ClockOptions.ink(i, true);
+                    if i == 7: EditorIcon { x: 5px; y: 5px; width: 20px; height: 20px; icon: "M4 16l5-6 4 4 3-4 4 6 M16 6h.01"; ink: #243542; }
+                }
+            }
+        }
+        Text {
+            x: 456px; y: 0px; width: parent.width - 456px; height: 22px;
+            text: ClockOptions.color-name(ClockOptions.colors[Launcher.clock-style]);
+            font-family: "Inter"; font-size: 15px; font-weight: 600; color: Theme.fg; overflow: elide;
+        }
+        if Launcher.clock-style == 2 || Launcher.clock-style == 3 || Launcher.clock-style == 4: Rectangle {
+            x: 456px; y: 24px; width: parent.width - 456px; height: 32px; border-radius: 16px;
+            background: Theme.dark ? #ffffff18 : #10131b12;
+            Text {
+                text: ClockOptions.variant-name(Launcher.clock-style, ClockOptions.variants[Launcher.clock-style]);
+                font-family: "Inter"; font-size: 15px; color: Theme.fg-muted;
+                horizontal-alignment: center; vertical-alignment: center;
+            }
+        }
+    }
     // At the beginning of a carousel the empty leading space carries a
     // short instruction. It fades before the preceding cards enter it.
     Rectangle {
@@ -599,6 +627,12 @@ export component LauncherPanel inherits Rectangle {
             else if x >= root.width - 140px && x < root.width - 28px { root.done(); }
         } else if y >= segments.y && y < segments.y + 48px && x >= segments.x && x < segments.x + segments.width {
             Launcher.tab = clamp(floor((x - segments.x) / 156px), 0, 2);
+        } else if Launcher.tab == 0 && y >= 160px && y < 216px {
+            if x >= 32px && x < 480px {
+                ClockOptions.colors[Launcher.clock-style] = floor((x - 32px) / 56px);
+            } else if x >= 488px && x < root.width - 32px && (Launcher.clock-style == 2 || Launcher.clock-style == 3 || Launcher.clock-style == 4) {
+                ClockOptions.variants[Launcher.clock-style] = 1 - ClockOptions.variants[Launcher.clock-style];
+            }
         } else if y >= viewport.y && y < viewport.y + viewport.height && x >= viewport.x && x < viewport.x + viewport.width {
             let i = round((x - root.width / 2 - root.offset) / root.pitch);
             let count = Launcher.tab == 0 ? 12 : Launcher.tab == 1 ? Launcher.scene-tiles.length : 7;

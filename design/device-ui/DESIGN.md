@@ -32,10 +32,11 @@ described in the root `DESIGN.md`.
      top edge, a hairline rim and a soft drop shadow.
   3. *Solid*: the one primary action or active state on a screen (white in
      dark mode, near-black in light mode).
-- **No colour by default.** Two colour passes were tried and rejected.
-  Colour may only be added to mark a state that needs it, and the reason
-  must be written here first. Candidates: microphone live, alarm ringing,
-  error. None are approved yet.
+- **Monochrome chrome.** Two broad UI colour passes were tried and rejected.
+  Owner-approved exception (2026-12-06): launcher clock faces may use one chosen
+  hue (including a wallpaper-derived hue), with contrast-mapped light-mode ink.
+  This personalizes the large clock without recolouring navigation or widgets.
+  Metal stays neutral; no rainbow or blue-to-purple gradients on clock faces.
 - **Urgency comes from scale and contrast.** The alarm uses a huge clock,
   a solid knob and a full-width control instead of a red screen.
 - **Type: Inter** (OFL, bundled with the app). ExtraLight for large
