@@ -1,3 +1,4 @@
+import { ScreenHeader } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
 import { Shell, Navigator } from "../shell.slint";
@@ -51,26 +52,7 @@ export component VideoSummaryScreen inherits Rectangle {
         shown: Shell.on-screen(Route.video_summary);
         order: 0;
 
-        Rectangle {
-            x: 0;
-            y: 0;
-            width: 104px;
-            height: 60px;
-            border-radius: 30px;
-            background: VideoTheme.surface;
-
-            Face {
-                x: 0;
-                y: 0;
-                width: 104px;
-                height: 60px;
-                state: FaceState.speaking;
-                scale: 0.62;
-                level: 0.35;
-                eye-open: Shell.eye-open;
-                halo: true;
-            }
-        }
+        ScreenHeader { width: 104px; title: ""; }
 
         Text {
             x: 120px;
@@ -311,6 +293,7 @@ export component VideoSummaryScreen inherits Rectangle {
     }
 
     public function tapped(x: length, y: length) {
+        if x >= 40px && x < 96px && y >= 40px && y < 96px { root.back(); return; }
         if x >= 40px && x < 226px && y >= 392px && y < 444px {
             watch-btn.pulse();
             if VideoState.chapters.length > 0 && root.active-idx < VideoState.chapters.length && VideoState.duration-secs > 0 {

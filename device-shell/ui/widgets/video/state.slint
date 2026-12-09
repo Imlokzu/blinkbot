@@ -3,10 +3,10 @@ import { Theme } from "../../theme.slint";
 // Flat palette for the video client (DESIGN.md & build_prototypes.py FLAT).
 // Video screens use solid surfaces instead of glass/blur so busy thumbnails stay legible.
 export global VideoTheme {
-    out property <color> bg: Theme.dark ? #0a0a0b : #ffffff;
-    out property <color> surface: Theme.dark ? #1c1c1f : #f0f0f2;
-    out property <color> surface2: Theme.dark ? #2c2c30 : #e2e2e5;
-    out property <color> hairline: Theme.fg.with-alpha(0.12);
+    out property <color> bg: Theme.canvas;
+    out property <color> surface: Theme.surface;
+    out property <color> surface2: Theme.surface-raised;
+    out property <color> hairline: Theme.keyline;
     out property <color> player-red: #ff2d3d;
 }
 

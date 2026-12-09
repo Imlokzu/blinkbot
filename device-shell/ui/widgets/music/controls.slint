@@ -7,27 +7,10 @@ import { MusicIcon, MusicIconKind } from "icon.slint";
 // Pre-blurred backdrop + dimmed scrim used behind all music screens (Tier A/B).
 // Keeps the blur anchored to the window during edge-back swipes.
 export component MusicBackdropScrim inherits Rectangle {
-    // Kept for the screens that still pass their old plate; the scrim now
-    // takes the wallpaper's own frosted plate.
     in property <image> plate;
-    in property <float> scrim-alpha: 0.55;
-
-    width: Theme.design-w;
-    height: Theme.design-h;
-
-    // The owner's wallpaper, frosted for the listening-style scrim (never the
-    // old mountains' plate: WALLPAPERS-FOR-AGENTS).
-    FrostPlate {
-        width: Theme.design-w;
-        height: Theme.design-h;
-        plate: Wallpapers.frost(Launcher.scene);
-    }
-
-    Rectangle {
-        width: 100%;
-        height: 100%;
-        background: (Theme.dark ? #000000 : #f2f2f0).with-alpha(root.scrim-alpha);
-    }
+    in property <float> scrim-alpha: 0.5;
+    width: parent.width; height: parent.height;
+    background: Theme.canvas;
 }
 
 // Pill-shaped glass button for header navigation and mode/filter pills.

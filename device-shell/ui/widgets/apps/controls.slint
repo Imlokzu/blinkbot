@@ -8,21 +8,8 @@ import { AppsIcon, AppsIconKind } from "icon.slint";
 export component AppsBackdropScrim inherits Rectangle {
     in property <image> plate;
     in property <float> scrim-alpha: 0.5;
-
-    width: Theme.design-w;
-    height: Theme.design-h;
-
-    FrostPlate {
-        width: Theme.design-w;
-        height: Theme.design-h;
-        plate: root.plate;
-    }
-
-    Rectangle {
-        width: 100%;
-        height: 100%;
-        background: (Theme.dark ? #000000 : #f2f2f0).with-alpha(root.scrim-alpha);
-    }
+    width: parent.width; height: parent.height;
+    background: Theme.canvas;
 }
 
 // Clipped circular app icon from exported 192x192 PNG assets.

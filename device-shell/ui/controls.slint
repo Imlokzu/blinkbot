@@ -3,6 +3,7 @@ import { Motion } from "motion.slint";
 import { Device } from "device.slint";
 import { Media } from "media.slint";
 import { GlassPanel } from "glass.slint";
+import { SecondaryButton } from "widgets/common.slint";
 import { SettingsState } from "widgets/settings/state.slint";
 import { MediaCover } from "widgets/music/media-cover.slint";
 import { AppMark } from "widgets/music/app-logo.slint";
@@ -91,16 +92,10 @@ component ControlGlyph inherits Path {
         : "M11 5L6 9H2v6h4l5 4V5z M16 8a6 6 0 0 1 0 8 M19 5a10 10 0 0 1 0 14";
 }
 
-component CenterButton inherits Rectangle {
-    in property <string> label;
+component CenterButton inherits SecondaryButton {
     in property <bool> solid: false;
-    border-radius: self.height / 2;
-    background: root.solid ? Theme.solid : Theme.fg.with-alpha(0.08);
-    Text {
-        text: root.label; horizontal-alignment: center; vertical-alignment: center;
-        font-family: "Inter"; font-size: 15px; font-weight: 600;
-        color: root.solid ? Theme.on-solid : Theme.fg;
-    }
+    active: root.solid;
+    font-size: 15px;
 }
 
 // This component is instantiated once by QuickMenu, including on Route.controls.
@@ -137,7 +132,7 @@ export component ControlCenter inherits Rectangle {
     }
 
     GlassPanel { width: 100%; height: 100%; radius: 34px; plate: root.plate; depth: false; }
-    Rectangle { border-radius: 34px; background: Theme.dark ? #101216aa : #f0f1f4a6; }
+    Rectangle { border-radius: 34px; background: Theme.surface; }
     Rectangle { x: 280px; y: 10px; width: 48px; height: 4px; border-radius: 2px; background: Theme.fg.with-alpha(0.18); }
 
     if !Controls.editing: Text {
@@ -167,16 +162,15 @@ export component ControlCenter inherits Rectangle {
         z: Controls.editing && root.press-index == i ? 2 : 0;
         property <bool> active: Controls.active(tile.kind);
         property <color> ink: self.active ? Theme.on-solid : Theme.fg;
-        border-radius: 26px;
-        background: Theme.dark ? @linear-gradient(145deg, #ffffff19, #ffffff09) : @linear-gradient(145deg, #ffffffeb, #ffffff73);
-        border-width: 1px; border-color: Theme.dark ? #ffffff19 : #ffffffd9;
+        border-radius: Theme.r-card;
+        background: Theme.surface-raised;
+        border-width: 1px; border-color: Theme.keyline;
         transform-rotation: Controls.editing && !Motion.reduced-motion ? (root.jiggle == (mod(i, 2) == 0) ? 0.7deg : -0.7deg) : 0deg;
         animate transform-rotation { duration: Motion.snappy; easing: Motion.ease-snappy; }
 
         Rectangle {
-            border-radius: 26px;
-            background: Theme.dark ? @linear-gradient(135deg, #fafbff 0%, #bfc4ce 47%, #e6e9ee 100%)
-                : @linear-gradient(135deg, #51555e 0%, #1c2028 65%, #3b404a 100%);
+            border-radius: Theme.r-card;
+            background: Theme.solid;
             opacity: parent.active ? 1 : 0;
             animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
         }
@@ -188,13 +182,18 @@ export component ControlCenter inherits Rectangle {
             wrap: word-wrap; overflow: elide;
         }
         if tile.kind == 1 || tile.kind == 2: Rectangle {
-            border-radius: 26px; clip: true;
+            border-radius: Theme.r-card; clip: true;
             property <float> level: tile.kind == 1 ? Device.brightness : SettingsState.volume;
             Rectangle {
                 y: parent.height * (1 - parent.level); height: parent.height * parent.level; width: 100%;
-                background: Theme.dark ? @linear-gradient(115deg, #f8faff 0%, #b1b8c5 40%, #e1e6ef 72%, #a6aeba 100%)
-                    : @linear-gradient(115deg, #525965 0%, #292e38 45%, #454c58 72%, #20252e 100%);
+                background: Theme.solid;
                 Rectangle { x: 7px; y: 5px; width: parent.width - 14px; height: 1px; background: #ffffff73; }
+            }
+            // Tick marks remain legible on both the opaque track and fill.
+            for tick in 9: Rectangle {
+                x: parent.width - 17px; y: 20px + tick * 20px;
+                width: mod(tick, 2) == 0 ? 9px : 5px; height: 1px;
+                background: parent.level > (1 - (20 + tick * 20) / 212) ? Theme.on-solid : Theme.fg-faint;
             }
             Text {
                 y: 18px; width: 100%; height: 24px; horizontal-alignment: center;
@@ -259,6 +258,14 @@ export component ControlCenter inherits Rectangle {
         text: @tr("control-center" => "Make room for what matters.\nAdd controls with +.");
         horizontal-alignment: center; vertical-alignment: center;
         font-family: "Inter"; font-size: 20px; color: Theme.fg-muted;
+    }
+
+    if !Controls.editing: Text {
+        x: 30px; y: 422px; width: parent.width - 60px; height: 20px;
+        text: Controls.label(3) + " · " + SettingsState.output-name(SettingsState.output-idx)
+            + " · " + round(Device.brightness * 100) + "%";
+        font-family: "Inter"; font-size: 15px; color: Theme.fg-muted;
+        overflow: elide;
     }
 
     // The tray covers the grid, not the toolbar. Only missing tiles can be added.

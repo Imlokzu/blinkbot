@@ -1,3 +1,4 @@
+import { ScreenHeader } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
 import { Shell } from "../shell.slint";
@@ -325,15 +326,9 @@ export component ConverterScreen inherits Rectangle {
         shown: Shell.on-screen(Route.converter);
         order: 0;
 
-        Text {
-            x: 0px;
-            y: 0px;
-            text: @tr("converter" => "Converter");
-            font-family: "Inter";
-            font-size: 28px;
-            font-weight: 600;
-            letter-spacing: -0.8px;
-            color: Theme.fg;
+        ScreenHeader {
+            x: 0px; y: -8px; width: parent.width; height: 56px;
+            title: @tr("converter" => "Converter");
         }
 
         chips-row := HorizontalLayout {
@@ -518,6 +513,7 @@ export component ConverterScreen inherits Rectangle {
     }
 
     public function tapped(x: length, y: length) {
+        if x >= 40px && x < 96px && y >= 26px && y < 82px { root.back(); return; }
         if x >= cards-band.x + swap-btn.x && x < cards-band.x + swap-btn.x + swap-btn.width
             && y >= cards-band.y + swap-btn.y && y < cards-band.y + swap-btn.y + swap-btn.height {
             if !Motion.reduced-motion {
