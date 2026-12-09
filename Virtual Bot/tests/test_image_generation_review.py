@@ -195,7 +195,31 @@ def pid_alive(pid):
         os.kill(pid, 0)
     except ProcessLookupError:
         return False
+    if sys.platform == 'linux':
+        # Container PID 1 may not reap orphans promptly. A killed zombie still
+        # answers kill(pid, 0), but cannot execute or keep the request alive.
+        try:
+            state = Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0]
+        except FileNotFoundError:
+            return False
+        if state == 'Z':
+            return False
     return True
+
+
+@pytest.mark.parametrize('state, expected', [('S', True), ('Z', False), (None, False)])
+def test_pid_alive_distinguishes_running_dead_and_reaped_children(monkeypatch, state, expected):
+    monkeypatch.setattr(sys, 'platform', 'linux')
+    monkeypatch.setattr(os, 'kill', lambda pid, sig: None)
+
+    def stat(path):
+        assert path == Path('/proc/123/stat')
+        if state is None:
+            raise FileNotFoundError
+        return f'123 (child (worker)) {state} 1 123'
+
+    monkeypatch.setattr(Path, 'read_text', stat)
+    assert pid_alive(123) is expected
 
 
 async def wait_until(predicate):
