@@ -182,3 +182,23 @@ Driver state includes `video_hud`, `video_captions`, `video_quality`,
 events. Use `press 180 410`, `move 220 410`, `move 320 410`, then
 `shot scrub-preview` to inspect the thicker timeline and time bubble while
 the finger remains down; `release 320 410` commits the seek.
+## Unified Control Center
+
+The top-edge pull and the rail's Controls shortcut show the same component,
+layout, and device state. The centered grid uses 100 px cells with 12 px gaps:
+six square toggles, two 1x2 vertical sliders, and a 2x2 media tile. Drag sliders
+vertically. Mute silences the output volume and restores the previous level;
+Microphone controls input separately. Night mode shares the Night clock setting.
+
+Long-press a tile for 600 ms (or tap Edit) to arrange controls. Drag a tile onto
+another to reorder, tap its minus badge to remove, and use + to open the tray
+of available controls. Done atomically writes `blink/controls.json` under
+`XDG_CONFIG_HOME` (default `~/.config`); Cancel or dismissing the sheet restores
+the pre-edit layout. Failed saves keep the editor open. Empty layouts are valid.
+
+For the default layout on the Controls screen, tile centers are: media
+`(204,212)`, brightness `(372,212)`, volume `(484,212)`, Wi-Fi `(596,156)`,
+Mute `(596,268)`, Quiet `(148,380)`, Night `(260,380)`, Mic `(372,380)`,
+Output `(484,380)`. Sheet coordinates are 28 px farther right with the dock on.
+Use isolated `XDG_CONFIG_HOME` directories for both themes when collecting
+screenshots or testing persistence; never write the owner's saved layout.

@@ -132,7 +132,6 @@ export component Router inherits Rectangle {
     public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
         if Shell.route == Route.timers { timers.dragged(phase, x0, y0, x, y); }
         if Shell.route == Route.alarm { alarm.dragged(phase, x0, y0, x, y); }
-        if Shell.route == Route.controls { controls.dragged(phase, x0, y0, x, y); }
         if Shell.route == Route.night_clock { night-clock.dragged(phase, x0, y0, x, y); }
         if Shell.route == Route.message { message.dragged(phase, x0, y0, x, y); }
         if Shell.route == Route.apps { apps.dragged(phase, x0, y0, x, y); }
@@ -158,7 +157,6 @@ export component Router inherits Rectangle {
         if root.tap-route == Route.timers { timers.tapped(x, y); }
         if root.tap-route == Route.weather { weather.tapped(x, y); }
         if root.tap-route == Route.alarm { alarm.tapped(x, y); }
-        if root.tap-route == Route.controls { controls.tapped(x, y); }
         if root.tap-route == Route.day { day.tapped(x, y); }
         if root.tap-route == Route.night_clock { night-clock.tapped(x, y); }
         if root.tap-route == Route.now_playing { now-playing.tapped(x, y); }

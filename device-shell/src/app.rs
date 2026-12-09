@@ -654,6 +654,8 @@ fn sync_level_timer(ui_weak: &Weak<AppWindow>, state: &Rc<RefCell<AppState>>, ti
 /// every pointer event (30 s of real inactivity, never mid-drag).
 fn idle_hold(st: &AppState, ui: &AppWindow) -> bool {
     if st.pressed || ui.global::<crate::Launcher<'_>>().get_editing()
+        || ui.global::<crate::Controls<'_>>().get_editing()
+        || ui.global::<crate::Controls<'_>>().get_interacting()
         || ui.global::<Chrome<'_>>().get_quick_open()
         || ui.global::<Chrome<'_>>().get_rail_open() {
         return true;
@@ -1092,6 +1094,15 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
     // 4b. The launcher: load ~/.config/blink/launcher.json, the owner's
     // wallpaper, and wire Done / Cancel and the widget row's edits.
     crate::launcher::wire(ui);
+    crate::controls::wire(ui);
+    {
+        let weak = ui_weak.clone();
+        let state = Rc::clone(&state);
+        let timers = Rc::clone(&timers);
+        ui.global::<crate::Controls<'_>>().on_activity(move || {
+            refresh_idle_timer(&weak, &state, &timers);
+        });
+    }
 
     // 5. 100 ms synthetic mic level: runs only while the face listens or
     // speaks (started by `sync_level_timer`), so idle Home wakes nobody.

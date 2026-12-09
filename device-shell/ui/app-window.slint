@@ -37,6 +37,7 @@ export { VideoState } from "widgets/video/state.slint";
 export { YoutubeDiagnostics, YoutubeIssueModel } from "widgets/video/diagnostics.slint";
 export { FaceState } from "face.slint";
 export { Device, Hud, HudKind }
+export { Controls, ControlCell } from "controls.slint";
 export { TimerItem, AlarmItem } from "device.slint";
 export { VideoCardModel, ChannelItemModel, PlaylistItemModel, CommentItemModel, ChapterItemModel } from "widgets/video/state.slint";
 
@@ -125,7 +126,7 @@ export component AppWindow inherits Window {
     // and never under the quick menu (that sheet's card lands in its place,
     // the shared-element feel), the ambient takeover or the face page.
     property <bool> on-face: root.progress > 0.5;
-    property <bool> player-screen: Shell.route == Route.now_playing
+    property <bool> player-screen: Shell.route == Route.controls || Shell.route == Route.now_playing
         || Shell.route == Route.lyrics || Shell.route == Route.queue
         || Shell.route == Route.album || Shell.route == Route.music
         || Shell.route == Route.music_search || Shell.route == Route.video_player
@@ -308,6 +309,7 @@ export component AppWindow inherits Window {
         // The side rail sits above the gesture surface: closed, it only
         // takes the right edge strip; open, it takes everything until closed.
         rail := Rail {
+            z: 2;
             on-face: root.progress > 0.5;
             navigate(r) => { root.navigate(r); }
             back => { root.back(); }
@@ -316,19 +318,21 @@ export component AppWindow inherits Window {
         }
 
         QuickMenu { plate: root.plate; }
-        AmbientScreen { dismissed => { root.ambient-dismissed(); } }
+        AmbientScreen { z: 4; dismissed => { root.ambient-dismissed(); } }
 
         // Ringing always wins over the ambient takeover and quick menu.
-        if Device.timer-ringing && !Device.alarm-ringing: TimerRing { }
-        if Device.alarm-ringing: AlarmRing { }
-        HudLayer { }
-        if Device.screen-off: ScreenOff { }
+        if Device.timer-ringing && !Device.alarm-ringing: TimerRing { z: 5; }
+        if Device.alarm-ringing: AlarmRing { z: 5; }
+        HudLayer { z: 6; }
+        if Device.screen-off: ScreenOff { z: 7; }
         if Device.brightness < 0.99: Rectangle {
+            z: 8;
             background: #000000;
             opacity: (1 - clamp(Device.brightness, 0.05, 1)) * 0.8;
         }
 
         if root.bench-full-repaint: Rectangle {
+            z: 9;
             background: mod(animation-tick() / 1ms, 2) < 1 ? #00000000 : #00000001;
         }
     }

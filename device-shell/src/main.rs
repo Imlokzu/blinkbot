@@ -5,6 +5,9 @@ mod app;
 mod bench;
 mod clock;
 mod clock_jobs;
+mod controls;
+#[cfg(test)]
+mod controls_tests;
 mod drive;
 mod gesture;
 mod launcher;
