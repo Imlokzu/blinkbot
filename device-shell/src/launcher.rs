@@ -523,6 +523,38 @@ mod tests {
     }
 
     #[test]
+    fn appended_slots_survive_save_load_and_reach_the_ui() {
+        // Match the walkthrough tests: the generated scene needs more stack
+        // than the test harness's default two megabytes.
+        std::thread::Builder::new()
+            .stack_size(16 * 1024 * 1024)
+            .spawn(check_appended_slots)
+            .expect("spawn UI test")
+            .join()
+            .expect("appended slot UI test failed");
+    }
+
+    fn check_appended_slots() {
+        i_slint_backend_testing::init_no_event_loop();
+        let ui = AppWindow::new().expect("AppWindow::new failed");
+        let path = std::env::temp_dir().join(format!("blink-clock-slots-{}.json", std::process::id()));
+        assert_eq!(ui.global::<Launcher<'_>>().get_clock_styles(), CLOCK_STYLES);
+        for slot in 12..20 {
+            // Select through the same global as the picker, then exercise the
+            // actual persistence boundary rather than only render/parse.
+            ui.global::<Launcher<'_>>().set_clock_style(slot);
+            let selected = current(&ui);
+            save(&path, &selected).expect("save appended clock slot");
+            let loaded = parse(&std::fs::read_to_string(&path).expect("read saved layout"));
+            ui.global::<Launcher<'_>>().set_clock_style(0);
+            apply(&ui, &loaded);
+            assert_eq!(loaded, selected);
+            assert_eq!(ui.global::<Launcher<'_>>().get_clock_style(), slot);
+        }
+        std::fs::remove_file(path).expect("remove test layout");
+    }
+
+    #[test]
     fn defaults_match_the_slint_global() {
         let layout = Layout::default();
         assert_eq!(layout.clock, 0);

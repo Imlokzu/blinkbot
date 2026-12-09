@@ -131,7 +131,12 @@ emblem. Reference screenshots are not shipped as product assets.
 
 Release tests cover v1–v4 migration, non-default per-face round trips, malformed
 and partial option arrays, and real pointer interactions for independent colour
-choices and Cancel rollback. Runtime drive captures belong under
+choices and Cancel rollback. The carousel walkthrough visits all twenty slots
+and taps both appended tail tiles; slots 12–19 also pass a file save/read/apply
+round trip checked against the UI's face index. When capturing, rebuild the
+release executable first: Cargo test refreshes the test harness, not the
+`target/release/device-shell` executable. An older binary can silently clamp
+appended slots to its last supported face (Swiss). Runtime drive captures belong under
 `.context/clocks/v2/`: dark/light Home with widgets, editor with the colour row,
 three colour choices per face, variant states, and contact sheets. Screenshots
 cannot verify Raspberry Pi frame times, physical backlight, or panel legibility

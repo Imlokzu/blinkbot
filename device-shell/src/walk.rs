@@ -1379,11 +1379,17 @@ mod tests {
 
             // A swipe must select the real face without paging to the bot.
             // Walking to the last face also catches an unreachable tail.
-            for face in 1..12 {
+            assert_eq!(launcher.get_clock_styles(), 20);
+            for face in 1..launcher.get_clock_styles() {
                 real_drag(&ui, 580.0, 400.0, 396.0, 400.0);
                 assert_eq!(launcher.get_clock_style(), face);
                 assert!(ui.get_page_x().abs() < 1.0);
             }
+            // Both tap hit-testing and drag bounds must include appended slots.
+            real_tap(&ui, 188.0, 400.0);
+            assert_eq!(launcher.get_clock_style(), 18);
+            real_tap(&ui, 556.0, 400.0);
+            assert_eq!(launcher.get_clock_style(), 19);
             real_tap(&ui, 372.0, 328.0);
             real_drag(&ui, 580.0, 400.0, 396.0, 400.0);
             assert_eq!(launcher.get_background(), 10);

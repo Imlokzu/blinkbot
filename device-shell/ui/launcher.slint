@@ -643,7 +643,7 @@ export component LauncherPanel inherits Rectangle {
             }
         } else if y >= viewport.y && y < viewport.y + viewport.height && x >= viewport.x && x < viewport.x + viewport.width {
             let i = round((x - root.width / 2 - root.offset) / root.pitch);
-            let count = Launcher.tab == 0 ? 12 : Launcher.tab == 1 ? Launcher.scene-tiles.length : 7;
+            let count = Launcher.tab == 0 ? Launcher.clock-styles : Launcher.tab == 1 ? Launcher.scene-tiles.length : 7;
             if i >= 0 && i < count {
                 root.offset = -i * root.pitch;
                 if Launcher.tab == 0 { Launcher.clock-style = i; }
@@ -661,7 +661,7 @@ export component LauncherPanel inherits Rectangle {
         } else if kind == 1 && root.tracking {
             if abs(x - root.down-x) > 8px { root.dragged = true; }
             if root.dragged {
-                let count = Launcher.tab == 0 ? 12 : Launcher.tab == 1 ? Launcher.scene-tiles.length : 7;
+                let count = Launcher.tab == 0 ? Launcher.clock-styles : Launcher.tab == 1 ? Launcher.scene-tiles.length : 7;
                 root.offset = clamp(root.origin + x - root.down-x, -(count - 1) * root.pitch, 0px);
                 if Launcher.tab == 0 { Launcher.clock-style = round(-root.offset / root.pitch); }
             }
