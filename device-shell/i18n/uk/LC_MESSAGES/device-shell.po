@@ -3277,3 +3277,73 @@ msgstr "Ваша музика тут"
 msgctxt "control-center"
 msgid "Make room for what matters.\nAdd controls with +."
 msgstr "Залиште лише потрібне.\nДодайте плитки кнопкою +."
+
+# --- custom clock faces (stable slots 12–19) ---
+
+msgctxt "launcher"
+msgid "BigNum Analog"
+msgstr "Великі цифри"
+
+msgctxt "launcher"
+msgid "Split Dial + Telemetry"
+msgstr "Циферблат і дані"
+
+msgctxt "launcher"
+msgid "Contour Edge"
+msgstr "Контур краю"
+
+msgctxt "launcher"
+msgid "Mono Giant Hour"
+msgstr "Велика година"
+
+msgctxt "launcher"
+msgid "Flux Block"
+msgstr "Блок потоку"
+
+msgctxt "launcher"
+msgid "Solar Horizon"
+msgstr "Сонячний горизонт"
+
+msgctxt "launcher"
+msgid "Agenda Ledger"
+msgstr "План дня"
+
+msgctxt "launcher"
+msgid "Perspective Beam"
+msgstr "Промені перспективи"
+
+msgctxt "custom-clocks"
+msgid "Today at a glance"
+msgstr "Сьогодні"
+
+msgctxt "custom-clocks"
+msgid "Active timer"
+msgstr "Активний таймер"
+
+msgctxt "custom-clocks"
+msgid "Next alarm"
+msgstr "Наступний будильник"
+
+msgctxt "custom-clocks"
+msgid "All clear"
+msgstr "Усе спокійно"
+
+msgctxt "custom-clocks"
+msgid "No scheduled alerts"
+msgstr "Немає запланованих сигналів"
+
+msgctxt "custom-clocks"
+msgid "Timer"
+msgstr "Таймер"
+
+msgctxt "custom-clocks"
+msgid "Local day · solar times unavailable"
+msgstr "Місцевий день · немає даних про сонце"
+
+msgctxt "custom-clocks"
+msgid "Your time is clear"
+msgstr "Час для себе"
+
+msgctxt "custom-clocks"
+msgid "Alarms and timers appear here"
+msgstr "Тут з’являться будильники й таймери"

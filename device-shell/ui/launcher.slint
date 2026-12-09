@@ -19,7 +19,7 @@ import { MusicArt } from "widgets/music/art.slint";
 import { MusicState } from "widgets/music/state.slint";
 import { ClockOptions } from "clock-options.slint";
 
-// Twelve stable slots; version 4 adds per-face options without picker reordering.
+// Twenty stable slots; version 5 pads the appended faces without picker reordering.
 // src/launcher.rs migrates saved layouts and restores options on Cancel.
 
 // One widget on the Home row: 0 music, 1 weather, 2 timer, 3 next alarm,
@@ -40,7 +40,7 @@ export global Launcher {
     // 0 emblem, 1 quiet, 2 monument, 3 segment, 4 italic sweep,
     // 5 transit, 6 overlap, 7 station, 8 outline duo, 9 dots, 10 flip, 11 swiss.
     in-out property <int> clock-style: 0;
-    out property <int> clock-styles: 12;
+    out property <int> clock-styles: 20;
     // Shared press feedback without competing with the window gesture layer.
     in-out property <bool> pressed: false;
     in-out property <length> press-x: -1px;
@@ -62,7 +62,15 @@ export global Launcher {
             : i == 8 ? @tr("launcher" => "Outline Duo")
             : i == 9 ? @tr("launcher" => "Dots Grid")
             : i == 10 ? @tr("launcher" => "Flip")
-            : @tr("launcher" => "Swiss")
+            : i == 11 ? @tr("launcher" => "Swiss")
+            : i == 12 ? @tr("launcher" => "BigNum Analog")
+            : i == 13 ? @tr("launcher" => "Split Dial + Telemetry")
+            : i == 14 ? @tr("launcher" => "Contour Edge")
+            : i == 15 ? @tr("launcher" => "Mono Giant Hour")
+            : i == 16 ? @tr("launcher" => "Flux Block")
+            : i == 17 ? @tr("launcher" => "Solar Horizon")
+            : i == 18 ? @tr("launcher" => "Agenda Ledger")
+            : @tr("launcher" => "Perspective Beam")
     }
     // 0 the mountains, 1 dusk, 2 dawn, 3 aurora, 4 fog, 5 plain black for
     // night, 6 deep blue, 7 soft abstract, 8 the owner's own image, and the

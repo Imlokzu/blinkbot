@@ -1,0 +1,39 @@
+import { ClockFaceState } from "clock-face-components.slint";
+import { Device } from "device.slint";
+import { CustomClockHands, CustomClockPalette, ClockLabel } from "clock-custom-shared.slint";
+
+// Uses the actual shared timer/alarm model, not the Home demo agenda fields.
+export component SplitDialTelemetry inherits Rectangle {
+    in property <int> hour;
+    in property <int> minute;
+    in property <int> second;
+    in property <string> metadata;
+    in property <color> ink: ClockFaceState.ink;
+    background: CustomClockPalette.canvas;
+    Rectangle {
+        x: 16px; y: (parent.height - 200px) / 2; width: 200px; height: 200px;
+        for i in 60: Rectangle {
+            x: 99px; y: 99px; width: 2px; height: 2px; transform-rotation: i * 6deg;
+            Rectangle { x: mod(i, 5) == 0 ? -1px : 0px; y: -96px; width: mod(i, 5) == 0 ? 4px : 2px; height: mod(i, 5) == 0 ? 14px : 6px; background: mod(i, 5) == 0 ? root.ink : CustomClockPalette.secondary; }
+        }
+        CustomClockHands { width: 200px; height: 200px; hour: root.hour; minute: root.minute; second: root.second; ink: root.ink; }
+    }
+    Rectangle { x: 236px; y: 22px; width: 1px; height: parent.height - 44px; background: CustomClockPalette.rule; }
+    Rectangle {
+        x: 256px; y: 12px; width: parent.width - 272px; height: parent.height - 24px;
+        border-radius: 24px; background: CustomClockPalette.card;
+        border-width: 1px; border-color: CustomClockPalette.rule;
+        ClockLabel { x: 20px; y: 14px; width: parent.width - 40px; height: 32px; text: root.metadata != "" ? root.metadata : @tr("custom-clocks" => "Today at a glance"); }
+        ClockLabel { x: 20px; y: 56px; width: parent.width - 40px; height: 23px; text: Device.soonest >= 0 ? @tr("custom-clocks" => "Active timer") : @tr("custom-clocks" => "Next alarm"); }
+        Text {
+            x: 20px; y: 82px; width: parent.width - 40px; height: 58px;
+            text: Device.soonest >= 0 ? Device.timers[Device.soonest].left : Device.next-alarm != "" ? Device.next-alarm : @tr("custom-clocks" => "All clear");
+            font-family: "Inter"; font-size: Device.soonest >= 0 || Device.next-alarm != "" ? 44px : 30px; font-weight: 300; color: root.ink; overflow: elide;
+        }
+        ClockLabel { x: 20px; y: 145px; width: parent.width - 40px; height: 26px; text: Device.soonest >= 0 ? (Device.timers[Device.soonest].label != "" ? Device.timers[Device.soonest].label : @tr("custom-clocks" => "Timer")) : Device.next-alarm != "" ? Device.next-alarm-when : @tr("custom-clocks" => "No scheduled alerts"); }
+        if Device.soonest >= 0: Rectangle {
+            x: 20px; y: parent.height - 12px; width: (parent.width - 40px) * Device.timers[Device.soonest].progress; height: 3px;
+            background: ClockFaceState.night ? root.ink : #ffb340;
+        }
+    }
+}

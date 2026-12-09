@@ -1,0 +1,17 @@
+import { ClockFaceState } from "clock-face-components.slint";
+import { CustomClockPalette, CustomDigitalTime, ClockLabel } from "clock-custom-shared.slint";
+
+export component PerspectiveBeam inherits Rectangle {
+    in property <string> digits;
+    in property <string> metadata;
+    in property <color> ink: ClockFaceState.ink;
+    background: CustomClockPalette.canvas;
+    if !ClockFaceState.night: Path {
+        width: parent.width; height: parent.height;
+        viewbox-width: 520; viewbox-height: 212;
+        fill: ClockFaceState.dark ? #161920 : #dcdad4;
+        commands: "M 0 0 L 100 0 L 260 106 Z M 520 0 L 420 0 L 260 106 Z M 0 212 L 100 212 L 260 106 Z M 520 212 L 420 212 L 260 106 Z";
+    }
+    CustomDigitalTime { x: 20px; y: 22px; width: parent.width - 40px; height: 132px; digits: root.digits; ink: root.ink; size: 112px; weight: 500; }
+    if !ClockFaceState.night: ClockLabel { x: 20px; y: 174px; width: parent.width - 40px; height: 28px; text: root.metadata; horizontal-alignment: center; font-size: 17px; }
+}

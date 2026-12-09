@@ -1,6 +1,6 @@
 # Clock faces
 
-Twelve stable persisted slots share `ui/clock.slint` across Home, editor previews,
+Twenty stable persisted slots share `ui/clock.slint` across Home, editor previews,
 ambient and the night clock. No picker index is reordered.
 
 | Slot | Face | Design | Variant |
@@ -17,6 +17,14 @@ ambient and the night clock. No picker index is reordered.
 | 9 | Dots Grid | 5×7 matrix with its own date/weather underline | — |
 | 10 | Flip | Four glass cards with a central seam | — |
 | 11 | Swiss | Railway dial | — |
+| 12 | BigNum Analog | Open cardinal Anton numerals and opaque knockout hands | — |
+| 13 | Split Dial + Telemetry | Baton dial beside a live timer/next-alarm card | — |
+| 14 | Contour Edge | Perimeter Anton hours, active hour emphasis, open analog court | — |
+| 15 | Mono Giant Hour | Oversized graphite Anton hour behind knockout hands | — |
+| 16 | Flux Block | Two clipped, inverted Anton layers with elapsed-second fill | — |
+| 17 | Solar Horizon | Light digital time over an explicitly labeled local-day fallback rail | — |
+| 18 | Agenda Ledger | Time/date header and up to three actual timers/next alarm | — |
+| 19 | Perspective Beam | Wide Inter time over opaque static architectural wedges | — |
 
 ## Per-face options
 
@@ -36,11 +44,36 @@ Segment defaults to ghost segments on; Italic Sweep to a seconds hand; Monument
 to the date above. Variant controls are only shown on those three faces. Done
 saves every slot; Cancel restores colours, variants, face, wallpapers and widgets.
 
-`launcher.json` version **4** adds `clock_colors` and `clock_variants`, each a
-12-entry integer array in stable slot order. Versions 1–3 retain the same face
-slot and receive neutral colours/default variants. Version 4 preserves valid
-partial arrays and clamps individual invalid entries, without discarding the
-other faces' settings. No change to wallpaper migration or widget layout keys.
+`launcher.json` version **5** extends `clock_colors` and `clock_variants` to
+20-entry integer arrays in stable slot order. Versions 1–3 retain the same face
+slot and receive neutral colours/default variants. Version 4's twelve settings
+are preserved and the eight appended slots are padded with neutral defaults.
+Partial arrays and invalid entries are handled individually; no existing choice
+is shifted or discarded. Wallpaper migration and widget layout keys are unchanged.
+
+## Custom faces (12–19)
+
+Each custom face lives in its own `ui/clock-*.slint` file. Shared opaque palette,
+hand geometry and embedded-Inter type live in `clock-custom-shared.slint`.
+The 520×212 frame is shared by Home, editor, ambient and night; all new exterior
+widths use their containing stage, never a fixed screen width. The dark field is
+true black, light is warm paper, telemetry cards are opaque. Anton is embedded
+from `ui/fonts/Anton-Regular.ttf`; only bundled Inter 300–600 is used otherwise.
+
+Data honesty: no calendar provider or astronomical weather global is wired in
+this shell yet (Weather is a route stub). Split Dial and Agenda read `Device`'s
+actual timer and next-alarm models, not the demo `HomeData.day-*` fields. No alerts
+produces a useful, localized quiet-day message rather than fictional appointments.
+Solar Horizon explicitly labels its fallback as **Local day · solar times
+unavailable** and plots elapsed local day, not fabricated sunrise/sunset or solar
+elevation. Real sunrise/sunset integration and pageable telemetry remain future
+work; no decorative graph is presented as a measurement.
+
+`ClockFaceState.still` suppresses seconds hands and fill interpolation. Flux uses
+minute fill when still, and zero fill at night. All new faces use monochrome ink
+at night; Agenda hides its rows and Perspective hides its beams. The enclosing
+night screen owns dimming. Hands tick without angular interpolation, so the
+59→0 wrap never sweeps backwards.
 
 ## Geometry and motion
 
