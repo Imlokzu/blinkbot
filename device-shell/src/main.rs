@@ -16,6 +16,7 @@ mod media;
 mod nav;
 mod spring;
 mod walk;
+mod viewport;
 mod youtube;
 
 slint::include_modules!();
@@ -23,6 +24,7 @@ slint::include_modules!();
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut walk_dir: Option<std::path::PathBuf> = None;
     let mut bench = false;
+    let mut window_size = None;
     let mut drive_dir: Option<std::path::PathBuf> = None;
     let mut remaining_args = Vec::new();
     let mut args = std::env::args().skip(1);
@@ -43,6 +45,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 )
             })?;
             drive_dir = Some(std::path::PathBuf::from(dir));
+        } else if arg == "--size" {
+            let value = args.next().ok_or("missing WIDTHxHEIGHT after --size")?;
+            window_size = Some(viewport::parse_size(&value).map_err(std::io::Error::other)?);
         } else if arg == "--bench" {
             bench = true;
         } else {
@@ -55,6 +60,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The bundled translations are registered when the first component is
     // created, so the language can only be selected after AppWindow::new().
     let ui = AppWindow::new()?;
+    if let Some((width, height)) = window_size {
+        use slint::ComponentHandle;
+        ui.window().set_size(slint::LogicalSize::new(width as f32, height as f32));
+    }
     if let Err(err) = slint::select_bundled_translation(opt.lang.translation_code()) {
         eprintln!("device-shell: translation not selected: {err}");
     }

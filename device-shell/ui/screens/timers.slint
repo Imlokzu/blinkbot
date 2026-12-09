@@ -625,6 +625,9 @@ export component TimersScreen inherits Rectangle {
         }
     }
 
+    public pure function has-overlay() -> bool { return root.new-open; }
+    public function dismiss-overlay() { root.new-open = false; }
+
     public function tapped(x: length, y: length) {
         if root.new-open {
             new-sheet.tapped(x, y);

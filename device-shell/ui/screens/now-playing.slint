@@ -166,7 +166,7 @@ export component NowPlayingScreen inherits Rectangle {
             border-radius: 3px;
             background: Theme.fg;
             animate width {
-                duration: Motion.reduced-motion ? 0ms : 220ms;
+                duration: Motion.reduced-motion || root.scrub-active ? 0ms : 220ms;
                 easing: linear;
             }
         }
@@ -184,7 +184,7 @@ export component NowPlayingScreen inherits Rectangle {
         drop-shadow-offset-y: 2px;
 
         animate x {
-            duration: Motion.reduced-motion ? 0ms : 220ms;
+            duration: Motion.reduced-motion || root.scrub-active ? 0ms : 220ms;
             easing: linear;
         }
         animate y, width, height, border-radius {
@@ -286,7 +286,7 @@ export component NowPlayingScreen inherits Rectangle {
             border-radius: 2.5px;
             background: Theme.fg;
             animate width {
-                duration: Motion.snappy;
+                duration: root.volume-dragging ? 0ms : Motion.snappy;
                 easing: Motion.ease-snappy;
             }
         }
@@ -573,6 +573,23 @@ export component NowPlayingScreen inherits Rectangle {
             font-size: 16px;
         }
     }
+
+    property <bool> volume-dragging: false;
+
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if root.queue-sheet-open || phase == 3 { root.scrub-active = false; root.volume-dragging = false; return; }
+        if x0 >= 372px && x0 < 768px && y0 >= 208px && y0 < 262px {
+            root.scrub-active = phase != 2;
+            MusicState.set-progress(clamp((x - 380px) / 380px, 0, 1));
+        } else if x0 >= 412px && x0 < 768px && y0 >= 398px && y0 < 448px {
+            root.volume-dragging = phase != 2;
+            MusicState.set-volume(clamp((x - 416px) / 344px, 0, 1));
+            if phase == 2 { Hud.show(HudKind.volume, MusicState.volume, ""); }
+        }
+    }
+
+    public pure function has-overlay() -> bool { return root.queue-sheet-open; }
+    public function dismiss-overlay() { root.queue-sheet-open = false; }
 
     public function tapped(x: length, y: length) {
         if root.empty {

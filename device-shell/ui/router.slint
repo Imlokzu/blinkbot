@@ -1,4 +1,5 @@
 import { Theme } from "theme.slint";
+import { SettingsState } from "widgets/settings/state.slint";
 import { YoutubeDiagnostics, YoutubeFailureNotice } from "widgets/video/diagnostics.slint";
 import { Motion } from "motion.slint";
 import { Shell } from "shell.slint";
@@ -127,6 +128,40 @@ export component Router inherits Rectangle {
             }
         }
     }
+    pure function settings-route() -> bool {
+        return Shell.route == Route.settings_wifi || Shell.route == Route.settings_sound
+            || Shell.route == Route.settings_display || Shell.route == Route.settings_voice
+            || Shell.route == Route.settings_privacy || Shell.route == Route.settings_accounts
+            || Shell.route == Route.settings_video || Shell.route == Route.settings_about;
+    }
+    public pure function has-overlay() -> bool {
+        if root.settings-route() {
+            return SettingsState.qr-open || SettingsState.memory-open || SettingsState.pair-account >= 0
+                || SettingsState.net-open || SettingsState.forget-confirm || SettingsState.reset-confirm;
+        }
+        return Shell.route == Route.timers ? timers.has-overlay()
+            : Shell.route == Route.now_playing ? now-playing.has-overlay()
+            : Shell.route == Route.music_search ? music-search.has-overlay()
+            : Shell.route == Route.video_search ? video-search.has-overlay()
+            : Shell.route == Route.video_home ? video-home.has-overlay()
+            : Shell.route == Route.video_settings ? video-settings.has-overlay() : false;
+    }
+    public function dismiss-overlay() {
+        if root.settings-route() {
+            if SettingsState.reset-confirm { SettingsState.reset-confirm = false; }
+            else if SettingsState.forget-confirm { SettingsState.forget-confirm = false; }
+            else if SettingsState.memory-open { SettingsState.memory-open = false; }
+            else if SettingsState.qr-open { SettingsState.qr-open = false; }
+            else if SettingsState.pair-account >= 0 { SettingsState.pair-account = -1; }
+            else { SettingsState.net-open = false; }
+        } else if Shell.route == Route.timers { timers.dismiss-overlay(); }
+        else if Shell.route == Route.now_playing { now-playing.dismiss-overlay(); }
+        else if Shell.route == Route.music_search { music-search.dismiss-overlay(); }
+        else if Shell.route == Route.video_search { video-search.dismiss-overlay(); }
+        else if Shell.route == Route.video_home { video-home.dismiss-overlay(); }
+        else if Shell.route == Route.video_settings { video-settings.dismiss-overlay(); }
+    }
+
     // Forwarded from the window's gesture layer (page coordinates).
     // Content drags (sliders, knobs, scrolling) go to the visible screen.
     public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
@@ -138,6 +173,18 @@ export component Router inherits Rectangle {
         if Shell.route == Route.settings_sound { settings-sound.dragged(phase, x0, y0, x, y); }
         if Shell.route == Route.settings_display { settings-display.dragged(phase, x0, y0, x, y); }
         if Shell.route == Route.video_player { video-player.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.video_channel { video-channel.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.shopping_list { shopping-list.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.settings_about { settings-about.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.settings_video { settings-video.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.settings_accounts { settings-accounts.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.settings_privacy { settings-privacy.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.settings_voice { settings-voice.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.settings_wifi { settings-wifi.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.now_playing { now-playing.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.lyrics { lyrics.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.video_comments { video-comments.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.video_settings { video-settings.dragged(phase, x0, y0, x, y); }
     }
 
     public function player-pointer(kind: int, x: length, y: length) {

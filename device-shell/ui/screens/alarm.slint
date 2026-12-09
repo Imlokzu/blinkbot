@@ -677,16 +677,16 @@ export component AlarmScreen inherits Rectangle {
         if hit(x, y, editor.x, editor.y, editor.width, editor.height) {
             let lx = x - editor.x;
             let ly = y - editor.y;
-            if hit(lx, ly, 24px, 18px, 124px, 44px) {
+            if hit(lx, ly, 24px, 12px, 124px, 56px) {
                 root.flash-btn = 10;
                 root.edit-hour = mod(root.edit-hour + 1, 24);
-            } else if hit(lx, ly, 24px, 190px, 124px, 44px) {
+            } else if hit(lx, ly, 24px, 184px, 124px, 56px) {
                 root.flash-btn = 11;
                 root.edit-hour = mod(root.edit-hour + 23, 24);
-            } else if hit(lx, ly, 200px, 18px, 124px, 44px) {
+            } else if hit(lx, ly, 200px, 12px, 124px, 56px) {
                 root.flash-btn = 12;
                 root.edit-minute = mod(root.edit-minute + 1, 60);
-            } else if hit(lx, ly, 200px, 190px, 124px, 44px) {
+            } else if hit(lx, ly, 200px, 184px, 124px, 56px) {
                 root.flash-btn = 13;
                 root.edit-minute = mod(root.edit-minute + 59, 60);
             } else if hit(lx, ly, 16px, 286px, 152px, 52px) {

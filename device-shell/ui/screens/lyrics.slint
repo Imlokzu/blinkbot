@@ -23,6 +23,7 @@ export component LyricsScreen inherits Rectangle {
     property <int> eff-duration-secs: root.ytm-mode ? max(1, MusicState.duration-secs) : (MusicState.lyrics-id > 0 ? MusicState.duration-secs : 228);
     property <string> eff-duration-text: root.ytm-mode ? MusicState.duration-text : (MusicState.lyrics-id > 0 ? MusicState.duration-text : "3:48");
 
+    property <bool> scrubbing: false;
     property <float> local-secs: 102.0;
     property <float> cur-secs: root.ytm-mode ? MusicState.elapsed-secs : (MusicState.lyrics-id > 0 ? MusicState.elapsed-secs : root.local-secs);
     property <float> cur-progress: root.ytm-mode ? MusicState.progress : clamp(root.eff-duration-secs > 0 ? root.cur-secs / root.eff-duration-secs : 0.0, 0.0, 1.0);
@@ -259,7 +260,7 @@ export component LyricsScreen inherits Rectangle {
             border-radius: 2px;
             background: Theme.fg;
             animate width {
-                duration: Motion.reduced-motion ? 0ms : 220ms;
+                duration: Motion.reduced-motion || root.scrubbing ? 0ms : 220ms;
                 easing: linear;
             }
         }
@@ -273,6 +274,14 @@ export component LyricsScreen inherits Rectangle {
         font-size: 15px;
         font-weight: 500;
         color: Theme.fg-muted;
+    }
+
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if phase == 3 { root.scrubbing = false; return; }
+        if x0 >= 152px && x0 < 648px && y0 >= 400px && y0 < 446px {
+            root.scrubbing = phase != 2;
+            scrub-lyrics(clamp((x - 160px) / 480px, 0, 1));
+        }
     }
 
     public function tapped(x: length, y: length) {

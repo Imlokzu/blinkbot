@@ -1189,6 +1189,8 @@ mod tests {
     fn make_app() -> (AppWindow, crate::app::AppHandle) {
         i_slint_backend_testing::init_no_event_loop();
         let ui = AppWindow::new().expect("AppWindow::new failed");
+        // Preferred, not fixed, window size: pin the 800x480 design canvas.
+        ui.window().set_size(slint::LogicalSize::new(800., 480.));
         let _ = slint::select_bundled_translation("uk");
         let handle = crate::app::wire(&ui, &crate::app::Options::default());
         (ui, handle)
@@ -1570,6 +1572,12 @@ mod tests {
                     assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Store);
                 }
 
+                // A tap may have opened a screen-owned modal; the first edge
+                // swipe closes it (modal-first back), the next one goes Home.
+                if ui.invoke_has_overlay() {
+                    edge_back(&ui);
+                    assert!(!ui.invoke_has_overlay(), "modal stayed open on {:?}", route);
+                }
                 edge_back(&ui);
                 assert_eq!(
                     ui.global::<Shell<'_>>().get_route(),

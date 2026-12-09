@@ -300,6 +300,9 @@ export component VideoHomeScreen inherits Rectangle {
         }
     }
 
+    public pure function has-overlay() -> bool { return root.menu-open; }
+    public function dismiss-overlay() { root.menu-open = false; }
+
     public function tapped(x: length, y: length) {
         if root.menu-open {
             if x >= 456px && x < 776px && y >= 56px && y < 360px {

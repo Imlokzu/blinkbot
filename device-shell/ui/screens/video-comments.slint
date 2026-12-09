@@ -332,6 +332,16 @@ export component VideoCommentsScreen inherits Rectangle {
         }
     }
 
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if phase != 2 || x0 < 380px || x0 >= 744px || y0 < 90px || y0 >= 384px { return; }
+        let dx = x - x0;
+        let dy = y - y0;
+        if max(abs(dx), abs(dy)) < 48px { return; }
+        let delta = abs(dx) > abs(dy) ? dx : dy;
+        let count = root.sort-idx == 0 ? VideoState.comments-top.length : VideoState.comments-newest.length;
+        root.page = clamp(root.page + (delta < 0px ? 1 : -1), 0, max(0, ceil(count / 3) - 1));
+    }
+
     public function tapped(x: length, y: length) {
         let sort-x = 364px + sort-row.x;
         if y >= 32px && y < 78px && x >= sort-x && x < sort-x + sort-row.width {

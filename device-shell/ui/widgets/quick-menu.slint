@@ -9,7 +9,7 @@ import { ControlCenter, Controls } from "../controls.slint";
 // the top-edge sheet dims the whole canvas and owns outside taps.
 export component QuickMenu inherits Rectangle {
     in property <image> plate;
-    width: 800px; height: 480px;
+    width: Theme.design-w; height: Theme.design-h;
     property <float> pos: 0;
     property <bool> dragging: false;
     property <bool> screen: Shell.route == Route.controls;
@@ -21,7 +21,11 @@ export component QuickMenu inherits Rectangle {
         root.pos = 0; Chrome.quick-open = false;
     }
     animate pos { duration: root.dragging ? 0ms : Motion.standard; easing: Motion.ease-standard; }
-    function close() {
+    public pure function has-overlay() -> bool { return Chrome.quick-open || Controls.editing; }
+    public function dismiss-overlay() {
+        if Controls.editing { Controls.cancel(); } else { root.close(); }
+    }
+    public function close() {
         if Controls.editing { Controls.cancel(); }
         root.pos = 0; Chrome.quick-open = false;
     }
@@ -30,7 +34,7 @@ export component QuickMenu inherits Rectangle {
         TouchArea { clicked => { root.close(); } }
     }
     center := ControlCenter {
-        x: ((root.screen ? Theme.content-w : 800px) - self.width) / 2;
+        x: ((root.screen ? Theme.content-w : Theme.design-w) - self.width) / 2;
         y: root.screen || Motion.reduced-motion ? 16px : -448px + 464px * root.pos;
         opacity: root.screen || !Motion.reduced-motion ? 1 : root.pos;
         visible: root.screen || root.shown;
@@ -38,7 +42,7 @@ export component QuickMenu inherits Rectangle {
         dismiss => { if !root.screen { root.close(); } }
     }
     edge := TouchArea {
-        x: 0px; y: 0px; width: 800px; height: 30px;
+        x: 28px; y: 0px; width: Theme.design-w - 28px; height: 30px;
         enabled: !root.screen && !Chrome.ambient && !Chrome.rail-open && (root.dragging || root.pos < 0.5);
         pointer-event(e) => {
             if e.kind == PointerEventKind.down { root.dragging = true; }

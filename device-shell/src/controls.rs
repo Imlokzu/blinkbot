@@ -70,6 +70,17 @@ fn place(tiles: &[i32], index: usize, occupied: u16, cells: &mut Vec<ControlCell
     false
 }
 
+fn presentation(tiles: &[i32], show_media: bool) -> Vec<ControlCell> {
+    let kinds: Vec<_> = tiles
+        .iter()
+        .copied()
+        .filter(|kind| show_media || *kind != 0)
+        .collect();
+    let mut cells = Vec::with_capacity(kinds.len());
+    place(&kinds, 0, 0, &mut cells);
+    cells
+}
+
 fn parse(text: &str) -> Layout {
     let Ok(mut layout) = serde_json::from_str::<Layout>(text) else {
         return Layout::default();
@@ -141,6 +152,10 @@ pub fn wire(ui: &AppWindow) {
     apply(ui, &saved);
     let snapshot = Rc::new(RefCell::new(saved));
     let controls = ui.global::<Controls<'_>>();
+    controls.on_presentation(|tiles, show_media| {
+        let kinds: Vec<_> = tiles.iter().map(|tile| tile.kind).collect();
+        ModelRc::new(VecModel::from(presentation(&kinds, show_media)))
+    });
     controls.on_hit_test(|tiles, x, y| {
         tiles
             .iter()
@@ -256,6 +271,21 @@ pub fn wire(ui: &AppWindow) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn idle_presentation_hides_media_without_changing_saved_order() {
+        let layout = Layout::default();
+        let idle = presentation(&layout.tiles, false);
+        assert_eq!(idle.len(), 8);
+        assert!(idle.iter().all(|cell| cell.kind != 0));
+        assert_eq!((idle[0].column, idle[0].row), (0, 0));
+        let active = presentation(&layout.tiles, true);
+        assert_eq!(active.len(), 9);
+        assert_eq!(active[0].kind, 0);
+        assert_eq!(layout.tiles, (0..KINDS).collect::<Vec<_>>());
+        assert!(presentation(&[], false).is_empty());
+        assert!(presentation(&[0], false).is_empty());
+    }
 
     #[test]
     fn persistence_roundtrip_and_invalid_files() {

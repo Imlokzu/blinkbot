@@ -4,6 +4,15 @@ use slint::platform::{PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, Model};
 use std::time::Duration;
 
+/// Navigation springs integrate wall-clock time (`Instant`), so settling a
+/// slide needs real time as well as mocked Slint time.
+fn settle(ms: u64) {
+    for _ in 0..(ms / 16).max(1) {
+        std::thread::sleep(Duration::from_millis(8));
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(16));
+        slint::platform::update_timers_and_animations();
+    }
+}
 fn advance(ms: u64) {
     for _ in 0..(ms / 16).max(1) {
         i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(16));
@@ -45,6 +54,9 @@ fn run(test: impl FnOnce(AppWindow) + Send + 'static) {
         .spawn(move || {
             i_slint_backend_testing::init_no_event_loop();
             let ui = AppWindow::new().unwrap();
+            // The window size is only preferred now; pin the design size so
+            // the test coordinates below are canvas pixels.
+            ui.window().set_size(slint::LogicalSize::new(800., 480.));
             let _app = crate::app::wire(&ui, &crate::app::Options::default());
             ui.show().unwrap();
             ui.global::<Shell<'_>>().set_route(Route::Controls);
@@ -67,6 +79,8 @@ fn order(ui: &AppWindow) -> Vec<i32> {
 #[test]
 fn headless_controls_shared_toggles_vertical_drag_and_media() {
     run(|ui| {
+        ui.global::<Media<'_>>()
+            .invoke_demo_play("Control test".into(), "Artist".into());
         let settings = ui.global::<SettingsState<'_>>();
         tap(&ui, 596.0, 156.0);
         assert!(!settings.get_wifi_on());
@@ -95,7 +109,7 @@ fn headless_controls_shared_toggles_vertical_drag_and_media() {
         assert!(media.get_playing());
         tap(&ui, 204.0, 254.0);
         assert!(!media.get_playing());
-        tap(&ui, 204.0, 254.0);
+        media.invoke_play_pause();
         assert!(media.get_playing());
         tap(&ui, 280.0, 296.0);
         assert!(media.get_progress() > 0.8);
@@ -117,6 +131,8 @@ fn headless_controls_shared_toggles_vertical_drag_and_media() {
 #[test]
 fn headless_controls_long_press_remove_add_reorder_cancel_done() {
     run(|ui| {
+        ui.global::<Media<'_>>()
+            .invoke_demo_play("Control test".into(), "Artist".into());
         let original = order(&ui);
         down(&ui, 148.0, 380.0);
         advance(720);
@@ -161,5 +177,51 @@ fn headless_controls_long_press_remove_add_reorder_cancel_done() {
         controls.invoke_remove(2);
         controls.invoke_cancel();
         assert_eq!(order(&ui), committed);
+    });
+}
+
+#[test]
+fn headless_wide_controls_drag_continuously_and_leave_edge_back_available() {
+    run(|ui| {
+        ui.window().set_size(slint::LogicalSize::new(1280., 720.));
+        advance(400);
+        ui.global::<Shell<'_>>().set_route(Route::Controls);
+        ui.set_push_x(0.0);
+        let width = ui.global::<crate::Theme<'_>>().get_design_w();
+        assert!((width - 853.3333).abs() < 0.01);
+        // Idle media is absent; brightness is the first tall tile after repacking.
+        let x = ((width - 56. - 608.) / 2. + 30. + 50.) * 1.5;
+        down(&ui, x, 280. * 1.5);
+        ui.window().dispatch_event(WindowEvent::PointerMoved {
+            position: LogicalPosition::new(x, 150. * 1.5),
+        });
+        advance(32);
+        let level = ui.global::<Device<'_>>().get_brightness();
+        assert!(level > 0.7, "continuous brightness: {level}");
+        up(&ui, x, 150. * 1.5);
+        // The strip at the top must not steal a left-edge swipe.
+        ui.invoke_navigate(Route::Music);
+        advance(600);
+        drag(&ui, 4. * 1.5, 12. * 1.5, 600. * 1.5, 12. * 1.5);
+        settle(800);
+        assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
+    });
+}
+
+#[test]
+fn headless_back_closes_settings_modal_before_popping_history() {
+    run(|ui| {
+        ui.invoke_navigate(Route::SettingsPrivacy);
+        advance(600);
+        let settings = ui.global::<SettingsState<'_>>();
+        settings.set_memory_open(true);
+        assert!(ui.invoke_has_overlay());
+        ui.invoke_back();
+        assert!(!settings.get_memory_open());
+        assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::SettingsPrivacy);
+        assert!(!ui.invoke_has_overlay());
+        ui.invoke_back();
+        settle(800);
+        assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
     });
 }

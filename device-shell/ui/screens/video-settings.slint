@@ -563,7 +563,30 @@ export component VideoSettingsScreen inherits Rectangle {
         }
     }
 
+    public pure function has-overlay() -> bool { return root.sub-page > 0; }
+    public function dismiss-overlay() { root.sub-page = 0; }
+
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if root.sub-page != 4 && phase != 3 && x0 >= 16px && x0 < 784px && y0 >= 416px && y0 < 460px {
+            VideoState.set-progress(clamp((x - 24px) / 752px, 0, 1));
+            return;
+        }
+        if phase != 2 { return; }
+        if root.sub-page == 4 && y0 >= 178px && y0 < 358px {
+            let delta = abs(x - x0) > abs(y - y0) ? x - x0 : y - y0;
+            if abs(delta) >= 48px {
+                root.event-page = clamp(root.event-page + (delta < 0px ? 1 : -1), 0,
+                    max(0, ceil(YoutubeDiagnostics.events.length / 5) - 1));
+            }
+        } else if root.sub-page > 0 && x - x0 >= 60px && abs(y - y0) < 60px {
+            root.sub-page = 0;
+        }
+    }
+
     public function tapped(x: length, y: length) {
+        if root.sub-page != 4 && x >= 16px && x < 784px && y >= 416px && y < 460px {
+            VideoState.set-progress(clamp((x - 24px) / 752px, 0, 1)); return;
+        }
         if root.sub-page == 4 {
             if y >= 390px && y < 438px {
                 if x < 268px { root.sub-page = 0; }

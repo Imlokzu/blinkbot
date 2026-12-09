@@ -365,6 +365,9 @@ export component VideoSearchScreen inherits Rectangle {
         }
     }
 
+    public pure function has-overlay() -> bool { return root.keyboard-open; }
+    public function dismiss-overlay() { root.keyboard-open = false; }
+
     public function tapped(x: length, y: length) {
         if root.keyboard-open {
             kbd.tapped(x, y);

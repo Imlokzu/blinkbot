@@ -10,7 +10,7 @@
 //! {"n":3,"cmd":"tap 120 400","ok":true,"shot":"/out/003-tap.png","route":"music","page":"home",...}
 //! ```
 //!
-//! Coordinates are logical pixels of the 800x480 screen, origin top-left.
+//! Coordinates are window pixels at the selected --size, origin top-left.
 //! Type `help` for the command list. stdin EOF or `quit` closes the app.
 
 use std::collections::VecDeque;
@@ -29,7 +29,7 @@ use crate::walk::{face_slug, route_slug};
 use crate::{AppWindow, Chrome, Device, Media, MusicState, Route, SettingsState, Shell, Theme, VideoState};
 
 const HELP: &str = "\
-commands (x y in logical px of the 800x480 screen, ms optional):
+commands (x y in window pixels at the selected --size, ms optional):
   tap X Y                 press and release (a normal finger tap)
   double X Y              two taps for the player's seek ripple
   press|move|release X Y   individual pointer event (capture a held scrub)
@@ -405,7 +405,7 @@ fn state_fields(ui: &AppWindow) -> String {
         ui.global::<VideoState<'_>>().get_buffering())
 }
 
-/// Saves the screen at logical size (800x480), so a pixel in the PNG is the
+/// Saves the screen at the current window size, so a pixel in the PNG is the
 /// coordinate to tap. HiDPI snapshots are box-filtered down.
 fn save_logical_png(ui: &AppWindow, path: &std::path::Path) -> Result<(), String> {
     let buf = ui
@@ -414,19 +414,21 @@ fn save_logical_png(ui: &AppWindow, path: &std::path::Path) -> Result<(), String
         .map_err(|e| format!("take_snapshot failed: {e}"))?;
     let (w, h) = (buf.width() as usize, buf.height() as usize);
     let src = buf.as_bytes();
-    let k = (w / 800).max(1);
-    let (ow, oh) = (w / k, h / k);
+    let scale = ui.window().scale_factor();
+    let (ow, oh) = ((w as f32 / scale).round() as usize, (h as f32 / scale).round() as usize);
     let mut out = vec![0u8; ow * oh * 4];
     for y in 0..oh {
         for x in 0..ow {
+            let (x0, x1) = (x * w / ow, ((x + 1) * w / ow).max(x * w / ow + 1));
+            let (y0, y1) = (y * h / oh, ((y + 1) * h / oh).max(y * h / oh + 1));
             for c in 0..4 {
                 let mut sum = 0u32;
-                for dy in 0..k {
-                    for dx in 0..k {
-                        sum += u32::from(src[((y * k + dy) * w + (x * k + dx)) * 4 + c]);
+                for sy in y0..y1 {
+                    for sx in x0..x1 {
+                        sum += u32::from(src[(sy * w + sx) * 4 + c]);
                     }
                 }
-                out[(y * ow + x) * 4 + c] = (sum / (k * k) as u32) as u8;
+                out[(y * ow + x) * 4 + c] = (sum / ((x1 - x0) * (y1 - y0)) as u32) as u8;
             }
         }
     }
@@ -496,12 +498,16 @@ pub fn start(ui: &AppWindow, out_dir: PathBuf) -> Result<(), String> {
     std::fs::create_dir_all(&out_dir)
         .map_err(|e| format!("failed to create {}: {e}", out_dir.display()))?;
     let ui_weak = ui.as_weak();
+    let size = ui.window().size().to_logical(ui.window().scale_factor());
+    let (window_width, window_height) = (size.width, size.height);
+    let (canvas_width, _) = crate::viewport::canvas_point(window_width, window_height, window_height);
+    let scale = window_height / crate::viewport::DESIGN_HEIGHT;
     std::thread::spawn(move || {
         let stdin = std::io::stdin();
         let mut out = std::io::stdout();
         let _ = writeln!(
             out,
-            "{{\"ready\":true,\"screen\":[800,480],\"out\":\"{}\",\"hint\":\"type help\"}}",
+            "{{\"ready\":true,\"screen\":[{window_width},{window_height}],\"out\":\"{}\",\"hint\":\"type help\"}}",
             esc(&out_dir.display().to_string())
         );
         let _ = out.flush();
@@ -513,7 +519,12 @@ pub fn start(ui: &AppWindow, out_dir: PathBuf) -> Result<(), String> {
                 continue;
             }
             n += 1;
-            let reply = match parse(&line) {
+            let command = match line.as_str() {
+                "back" => format!("swipe {} {} {} {}", 4.0 * scale, 240.0 * scale, canvas_width * 0.6 * scale, 240.0 * scale),
+                "rail" => format!("swipe {} {} {} {}", (canvas_width - 3.0) * scale, 240.0 * scale, (canvas_width - 240.0) * scale, 240.0 * scale),
+                _ => line.clone(),
+            };
+            let reply = match parse(&command) {
                 Err(e) => format!(
                     "{{\"n\":{n},\"cmd\":\"{}\",\"ok\":false,\"error\":\"{}\"}}",
                     esc(&line),

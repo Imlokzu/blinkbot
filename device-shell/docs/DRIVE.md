@@ -1,10 +1,16 @@
 # Driving the real app with a finger (`--drive`)
 
 `--drive <out-dir>` runs the normal app window and takes commands on stdin,
-one per line. Every action goes through real window pointer events, the same
+one per line. Add `--size 1280x720` to exercise the physical panel aspect ratio
+(the default remains `800x480`). The canvas keeps a 480 px logical height and
+scales with the window; its width expands to fit without letterboxing. Pointer
+commands and screenshots use **window pixels**, not internal canvas coordinates,
+so multiply a logical control's coordinates by 1.5 at `1280x720`. `back` and
+`rail` adapt automatically to the window size.
+Every action goes through real window pointer events, the same
 path as the touch panel, so taps hit the same TouchAreas a person would. After
 each command the app settles, a screenshot is saved as
-`<out-dir>/NNN-<command>.png` at **800×480**, and one JSON line is printed.
+`<out-dir>/NNN-<command>.png` at the selected window size, and one JSON line is printed.
 Screenshot pixels are tap coordinates: what you see at (x, y) is what
 `tap x y` presses.
 

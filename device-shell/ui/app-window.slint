@@ -41,7 +41,7 @@ export { Controls, ControlCell } from "controls.slint";
 export { TimerItem, AlarmItem } from "device.slint";
 export { VideoCardModel, ChannelItemModel, PlaylistItemModel, CommentItemModel, ChapterItemModel } from "widgets/video/state.slint";
 
-// The window: a fixed 800x480 design canvas, the static backdrop, the
+// The window: a height-normalized logical design canvas, the static backdrop, the
 // Home <-> Face pager and the pushed-screen layer.
 //
 // page-x and push-x are written ONLY by Rust (src/nav.rs): the finger
@@ -75,14 +75,26 @@ export component AppWindow inherits Window {
     // restarts the idle timers, so the user is back where they were.
     callback ambient-dismissed();
 
+    // TouchArea mouse positions are inverse-transformed by Slint here, once.
+    // Navigator and every screen continue to receive logical canvas pixels.
+    out property <float> canvas-scale: root.height / Theme.design-h;
+    out property <length> canvas-width: root.width / max(0.01, root.canvas-scale);
+    callback viewport-changed(length);
+    changed canvas-width => {
+        Theme.design-w = root.canvas-width;
+        root.viewport-changed(root.canvas-width);
+    }
+
     title: "device-shell";
-    width: 800px;
-    height: 480px;
+    // Preferred, not fixed: a fixed width/height pins the window at 800x480
+    // and the canvas could never scale to the 1280x720 panel.
+    preferred-width: 800px;
+    preferred-height: 480px;
     background: black;
 
     // Rust sets reduced-motion on the window; the Motion global (not
     // exported to Rust, it holds easings) follows it.
-    init => { Motion.reduced-motion = root.reduced-motion; }
+    init => { Motion.reduced-motion = root.reduced-motion; Theme.design-w = root.canvas-width; }
     changed reduced-motion => { Motion.reduced-motion = self.reduced-motion; }
 
     // 0..1: how far the pager is towards the face page.
@@ -148,6 +160,11 @@ export component AppWindow inherits Window {
             face-page.tapped(x - root.page-x - Theme.design-w, y);
         }
     }
+    public pure function has-overlay() -> bool { return quick-menu.has-overlay() || router.has-overlay(); }
+    public function dismiss-overlay() {
+        if quick-menu.has-overlay() { quick-menu.dismiss-overlay(); }
+        else { router.dismiss-overlay(); }
+    }
     public function edit-pointer(kind: int, x: length, y: length) {
         home.edit-pointer(kind, x, y);
     }
@@ -171,8 +188,10 @@ export component AppWindow inherits Window {
     canvas := Rectangle {
         width: Theme.design-w;
         height: Theme.design-h;
-        x: (root.width - self.width) / 2;
-        y: (root.height - self.height) / 2;
+        x: 0px;
+        y: 0px;
+        transform-scale: root.canvas-scale;
+        transform-origin: { x: 0px, y: 0px };
         clip: true;
 
         // One backdrop for the whole canvas: the scene the launcher picks
@@ -317,7 +336,7 @@ export component AppWindow inherits Window {
             cancel => { root.cancel(); }
         }
 
-        QuickMenu { plate: root.plate; }
+        quick-menu := QuickMenu { plate: root.plate; }
         AmbientScreen { z: 4; dismissed => { root.ambient-dismissed(); } }
 
         // Ringing always wins over the ambient takeover and quick menu.

@@ -482,7 +482,7 @@ impl AppState {
             }
             Effect::SwapDone { popped: false } => self.under = Route::None,
             Effect::None | Effect::Tap { .. } | Effect::Page(_) | Effect::LongPress { .. }
-            | Effect::HomeSwipe | Effect::Drag { .. } => {}
+            | Effect::HomeSwipe | Effect::DismissOverlay | Effect::Drag { .. } => {}
         }
         self.sync_history();
     }
@@ -776,6 +776,17 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
     ui.set_reduced_motion(opt.reduced_motion);
 
     let state = Rc::new(RefCell::new(AppState::new(opt.lang)));
+    state.borrow_mut().nav.set_width(ui.get_canvas_width());
+    {
+        let state = Rc::clone(&state);
+        let weak = ui.as_weak();
+        ui.on_viewport_changed(move |width| {
+            let Some(ui) = weak.upgrade() else { return };
+            let mut st = state.borrow_mut();
+            st.nav.set_width(width);
+            sync_ui(&ui, &st);
+        });
+    }
     let timers = Rc::new(Timers::new());
     let youtube = crate::youtube::wire(ui);
     let ui_weak = ui.as_weak();
@@ -845,6 +856,7 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
                     2 | 3 => st.pressed = false,
                     _ => {}
                 }
+                if kind == 0 { st.nav.overlay_open = ui.invoke_has_overlay(); }
                 let effect = st.nav.pointer(ev);
                 st.apply(effect);
                 if let Effect::Page(page) = effect {
@@ -884,6 +896,7 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
 
             // Borrow must be dropped before invoke_tapped because Slint routes
             // taps synchronously back into open-face / navigate / cancel / back.
+            if effect == Effect::DismissOverlay { ui.invoke_dismiss_overlay(); }
             if let Effect::Tap { x, y } = effect {
                 ui.invoke_tapped(x, y);
             }
@@ -962,6 +975,7 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
         let timers_rc = Rc::clone(&timers);
         let back = move || {
             let Some(ui) = ui_weak.upgrade() else { return };
+            if ui.invoke_has_overlay() { ui.invoke_dismiss_overlay(); return; }
             {
                 let mut st = state_rc.borrow_mut();
                 st.back();
