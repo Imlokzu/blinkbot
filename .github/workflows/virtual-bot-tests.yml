@@ -1,0 +1,45 @@
+name: Virtual Bot tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Virtual Bot/**'
+      - '.github/workflows/virtual-bot-tests.yml'
+  pull_request:
+    paths:
+      - 'Virtual Bot/**'
+      - '.github/workflows/virtual-bot-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Virtual Bot
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: 'Virtual Bot/requirements.txt'
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pytest
+
+      - name: Run pytest
+        env:
+          PYTHONPATH: .
+        run: python -m pytest tests/ -q

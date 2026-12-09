@@ -1,5 +1,18 @@
 # HANDOFF — Blink (сесія 2026-07-26, Claude Code / Fable 5)
 
+## 2026-12-09 — Virtual Bot pytest CI
+
+`.github/workflows/virtual-bot-tests.yml` runs the host suite on Python 3.12
+for pull requests and pushes to main that touch `Virtual Bot/**` or the workflow.
+It installs `requirements.txt` plus pytest and runs
+`PYTHONPATH=. python -m pytest tests/ -q` from `Virtual Bot`.
+No service credentials or audio devices are required.
+
+The malformed-token screen test now sets its own dummy Clerk issuer instead
+of depending on local auth configuration. Process-cleanup tests distinguish
+dead Linux zombies from running children, including in containers whose PID 1
+does not promptly reap orphans. Application behavior is unchanged.
+
 ## 2026-12-06 — Native Home customization editor
 
 `device-shell/ui/launcher.slint` and `ui/screens/home.slint` now separate
