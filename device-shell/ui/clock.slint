@@ -18,18 +18,19 @@ export component SegDigit inherits Rectangle {
     in property <length> t: 13px;
     property <int> mask: ClockGlyphs.mask(root.c);
     property <length> bar: (root.height - 3 * root.t) / 2;
+    property <color> ghost-ink: ClockFaceState.night ? #101012 : (ClockFaceState.dark ? #1c1d22 : #dedfe3);
 
     width: 86px;
     height: 150px;
 
     // a b c d e f g, clockwise from the top bar.
-    Rectangle { background: root.ink; x: root.t; y: 0; width: parent.width - 2 * root.t; height: root.t; opacity: mod(root.mask, 2) == 1 ? 1 : (root.ghost ? 0.08 : 0); }
-    Rectangle { background: root.ink; x: parent.width - root.t; y: root.t; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 2), 2) == 1 ? 1 : (root.ghost ? 0.08 : 0); }
-    Rectangle { background: root.ink; x: parent.width - root.t; y: 2 * root.t + root.bar; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 4), 2) == 1 ? 1 : (root.ghost ? 0.08 : 0); }
-    Rectangle { background: root.ink; x: root.t; y: parent.height - root.t; width: parent.width - 2 * root.t; height: root.t; opacity: mod(floor(root.mask / 8), 2) == 1 ? 1 : (root.ghost ? 0.08 : 0); }
-    Rectangle { background: root.ink; x: 0; y: 2 * root.t + root.bar; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 16), 2) == 1 ? 1 : (root.ghost ? 0.08 : 0); }
-    Rectangle { background: root.ink; x: 0; y: root.t; width: root.t; height: root.bar; opacity: mod(floor(root.mask / 32), 2) == 1 ? 1 : (root.ghost ? 0.08 : 0); }
-    Rectangle { background: root.ink; x: root.t; y: root.t + root.bar; width: parent.width - 2 * root.t; height: root.t; opacity: mod(floor(root.mask / 64), 2) == 1 ? 1 : (root.ghost ? 0.08 : 0); }
+    Rectangle { visible: mod(root.mask, 2) == 1 || root.ghost; background: mod(root.mask, 2) == 1 ? root.ink : root.ghost-ink; x: root.t; y: 0; width: parent.width - 2 * root.t; height: root.t; }
+    Rectangle { visible: mod(floor(root.mask / 2), 2) == 1 || root.ghost; background: mod(floor(root.mask / 2), 2) == 1 ? root.ink : root.ghost-ink; x: parent.width - root.t; y: root.t; width: root.t; height: root.bar; }
+    Rectangle { visible: mod(floor(root.mask / 4), 2) == 1 || root.ghost; background: mod(floor(root.mask / 4), 2) == 1 ? root.ink : root.ghost-ink; x: parent.width - root.t; y: 2 * root.t + root.bar; width: root.t; height: root.bar; }
+    Rectangle { visible: mod(floor(root.mask / 8), 2) == 1 || root.ghost; background: mod(floor(root.mask / 8), 2) == 1 ? root.ink : root.ghost-ink; x: root.t; y: parent.height - root.t; width: parent.width - 2 * root.t; height: root.t; }
+    Rectangle { visible: mod(floor(root.mask / 16), 2) == 1 || root.ghost; background: mod(floor(root.mask / 16), 2) == 1 ? root.ink : root.ghost-ink; x: 0; y: 2 * root.t + root.bar; width: root.t; height: root.bar; }
+    Rectangle { visible: mod(floor(root.mask / 32), 2) == 1 || root.ghost; background: mod(floor(root.mask / 32), 2) == 1 ? root.ink : root.ghost-ink; x: 0; y: root.t; width: root.t; height: root.bar; }
+    Rectangle { visible: mod(floor(root.mask / 64), 2) == 1 || root.ghost; background: mod(floor(root.mask / 64), 2) == 1 ? root.ink : root.ghost-ink; x: root.t; y: root.t + root.bar; width: parent.width - 2 * root.t; height: root.t; }
 }
 
 // One fixed-width, centred digit that slides in when its character changes.
@@ -104,10 +105,11 @@ global DotFont {
 }
 
 // One dot-matrix digit: 35 round dots on an 18 px pitch. Unlit dots stay as
-// a faint grid so the digit reads as a display, not as loose dots.
+// an opaque dim grid so the digit reads as a display without alpha layers.
 component DotDigit inherits Rectangle {
     in property <string> c: "0";
     in property <color> ink: ClockFaceState.ink;
+    property <color> dim-ink: ClockFaceState.night ? #0d0d10 : (ClockFaceState.dark ? #18191e : #e0e1e6);
     width: 84px;
     height: 120px;
     for i in 35: Rectangle {
@@ -116,24 +118,23 @@ component DotDigit inherits Rectangle {
         width: 12px;
         height: 12px;
         border-radius: 6px;
-        background: root.ink;
-        opacity: DotFont.lit(root.c, mod(i, 5), floor(i / 5)) ? 1 : (ClockFaceState.dark ? 0.04 : 0.05);
-        animate opacity { duration: ClockFaceState.still ? 0ms : 100ms; easing: Motion.ease-snappy; }
+        background: DotFont.lit(root.c, mod(i, 5), floor(i / 5)) ? root.ink : root.dim-ink;
+        animate background { duration: ClockFaceState.still ? 0ms : 100ms; easing: Motion.ease-snappy; }
     }
 }
 
-// One flip card: a glass tile with a seam at mid-height. The digit drops in
-// from -10 px on a change; the seam is drawn over it so the card still reads
-// as two halves.
+// One flip card: an opaque AMOLED tile with a seam at mid-height. The digit
+// drops in from -10 px on a change; the seam is drawn over it so the card
+// reads as two halves.
 component FlipCard inherits Rectangle {
     in property <string> c: "0";
     in property <color> ink: ClockFaceState.ink;
     width: 104px;
     height: 160px;
     border-radius: 14px;
-    background: ClockFaceState.dark ? #ffffff14 : #0b0b0c0f;
+    background: ClockFaceState.night ? #0b0b0d : (ClockFaceState.dark ? #141418 : #ebebee);
     border-width: 1px;
-    border-color: ClockFaceState.dark ? #ffffff1f : #0b0b0c1a;
+    border-color: ClockFaceState.night ? #18181c : (ClockFaceState.dark ? #26262d : #d2d2d8);
     clip: true;
 
     TickText {
@@ -150,15 +151,17 @@ component FlipCard inherits Rectangle {
         y: parent.height / 2 - 1px;
         width: 100%;
         height: 2px;
-        background: ClockFaceState.dark ? #000000aa : #ffffffcc;
+        background: ClockFaceState.night ? #000000 : (ClockFaceState.dark ? #060608 : #ffffff);
     }
 }
 
 // The liquid-metal brush for vector shapes (the sprites cover glyphs only).
 global MetalBrush {
-    out property <brush> fill: ClockFaceState.dark
-        ? @linear-gradient(180deg, #f6f6f8 0%, #a2a2a8 55%, #e8e8ec 100%)
-        : @linear-gradient(180deg, #4a4a50 0%, #0b0b0c 55%, #3a3a40 100%);
+    out property <brush> fill: ClockFaceState.night
+        ? @linear-gradient(180deg, #59595c 0%, #3a3a3d 55%, #535356 100%)
+        : (ClockFaceState.dark
+            ? @linear-gradient(180deg, #f6f6f8 0%, #a2a2a8 55%, #e8e8ec 100%)
+            : @linear-gradient(180deg, #4a4a50 0%, #0b0b0c 55%, #3a3a40 100%));
 }
 
 // Twelve stable persisted slots; Monument alone owns a taller 660x312 frame.
@@ -176,7 +179,10 @@ export component LauncherClock inherits Rectangle {
     in property <int> second: 0;
     property <int> color-index: ClockOptions.colors[root.style];
     property <int> variant: ClockOptions.variants[root.style];
-    property <color> ink: ClockOptions.ink(root.color-index, ClockFaceState.dark);
+    property <color> base-ink: ClockOptions.ink(root.color-index, ClockFaceState.dark);
+    property <color> ink: ClockFaceState.night
+        ? Colors.rgb(round(base-ink.red * ClockFaceState.night-gain), round(base-ink.green * ClockFaceState.night-gain), round(base-ink.blue * ClockFaceState.night-gain))
+        : base-ink;
     property <brush> material: root.color-index == 2 ? MetalBrush.fill : root.ink;
     // Date and weather, printed under the segmented face.
     in property <string> under: "";
@@ -188,13 +194,8 @@ export component LauncherClock inherits Rectangle {
     if root.style == 0: Rectangle {
         Image {
             x: 0px; y: -24px; width: 520px; height: 260px;
-            source: ClockFaceState.dark ? @image-url("assets/clock-faces/emblem-glow-dark.png") : @image-url("assets/clock-faces/emblem-glow-light.png");
-            colorize: root.ink; image-fit: fill;
-        }
-        Image {
-            x: 0px; y: -24px; width: 520px; height: 260px;
             source: ClockFaceState.dark ? @image-url("assets/clock-faces/emblem-dark.png") : @image-url("assets/clock-faces/emblem-light.png");
-            opacity: ClockFaceState.dark ? 0.65 : 0.30;
+            opacity: ClockFaceState.night ? 0.24 : (ClockFaceState.dark ? 0.65 : 0.30);
             image-fit: fill;
         }
         for digit[i] in [root.h0, root.h1, root.m0, root.m1]: FaceDigit {
@@ -287,13 +288,13 @@ export component LauncherClock inherits Rectangle {
             x: 259px; y: 105px; width: 2px; height: 2px;
             transform-rotation: parent.phase * 1deg;
             // The contrast edge stays above the date even at six o'clock.
-            Rectangle { x: -1px; y: -95px; width: 4px; height: 122px; border-radius: 2px; background: ClockFaceState.dark ? #07111de0 : #ffffffe0; }
+            Rectangle { x: -1px; y: -95px; width: 4px; height: 122px; border-radius: 2px; background: ClockFaceState.night ? #000000 : (ClockFaceState.dark ? #080a0e : #f4f4f6); }
             Rectangle { x: 0px; y: -94px; width: 2px; height: 120px; border-radius: 1px; background: root.ink; }
             animate transform-rotation { duration: Motion.reduced-motion || parent.sleeping || parent.reset-phase ? 0ms : 1000ms; easing: linear; }
         }
         Rectangle {
             x: 254px; y: 100px; width: 12px; height: 12px; border-radius: 6px;
-            background: ClockFaceState.dark ? #07111de0 : #ffffffe0;
+            background: ClockFaceState.night ? #000000 : (ClockFaceState.dark ? #080a0e : #f4f4f6);
             Rectangle { x: 2px; y: 2px; width: 8px; height: 8px; border-radius: 4px; background: root.material; }
         }
     }
@@ -393,7 +394,7 @@ export component LauncherClock inherits Rectangle {
         height: 200px;
         border-radius: 100px;
         border-width: 1px;
-        border-color: root.ink.with-alpha(0.3);
+        border-color: ClockFaceState.night ? #242528 : (ClockFaceState.dark ? #4a4c52 : #b4b6bc);
 
         property <angle> hour-angle: (mod(root.hour, 12) * 30 + root.minute * 0.5) * 1deg;
         property <angle> minute-angle: (root.minute * 6) * 1deg;

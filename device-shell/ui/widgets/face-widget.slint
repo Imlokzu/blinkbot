@@ -1,10 +1,10 @@
 import { Theme } from "../theme.slint";
-import { GlassPanel } from "../glass.slint";
+import { WidgetCard } from "cards.slint";
 import { Face, FaceState } from "../face.slint";
 
 // Home widget: the bot's face (panel 84x114 at x 676). Mini eyes are 14x32
 // with a 16 px gap and the halo on, i.e. the idle face at scale 14/22.
-export component FaceWidget inherits GlassPanel {
+export component FaceWidget inherits WidgetCard {
     in property <FaceState> state: FaceState.idle;
     in property <float> level;
     in property <float> eye-open: 1.0;

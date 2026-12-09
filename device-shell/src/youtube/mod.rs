@@ -879,6 +879,8 @@ async fn worker_loop(
     let mut mpv = MpvController::new(surface.lock().unwrap().clone());
     let mut pending: Option<handover::Handover<MpvController>> = None;
     let mut resolving: Option<tokio::task::JoinHandle<()>> = None;
+    let active_feed_gen = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let mut feed_task: Option<tokio::task::JoinHandle<()>> = None;
     let mut switch_generation = 0u64;
     let mut active_quality = 0;
     let mut requested_quality = 0;
@@ -1038,36 +1040,24 @@ async fn worker_loop(
                 });
             }
             Cmd::FetchHomeFeed(cat) => {
+                let generation = active_feed_gen.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+                if let Some(prev_task) = feed_task.take() {
+                    prev_task.abort();
+                }
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
                     ui.global::<VideoState<'_>>().set_feed_loading(true);
                 });
-                match diagnostics::observe("video_home", "", yt.fetch_home_feed(cat)).await {
-                    Ok(mut items) => {
-                        attach_watch_progress(&shared, &mut items);
-                        let items_for_ui = items.clone();
-                        let _ = ui_weak.upgrade_in_event_loop(move |ui| {
-                            let vs = ui.global::<VideoState<'_>>();
-                            vs.set_feed_loading(false);
-                            vs.set_feed_status(SharedString::from(""));
-                            vs.set_feed_items(build_video_card_model(&items_for_ui));
-                        });
-                        spawn_video_list_images(
-                            &http,
-                            &thumbs_dir,
-                            &img_cache,
-                            &ui_weak,
-                            &items,
-                            ImageTargetList::Feed,
-                        );
-                    }
-                    Err(err) => {
-                        let _ = ui_weak.upgrade_in_event_loop(move |ui| {
-                            let vs = ui.global::<VideoState<'_>>();
-                            vs.set_feed_loading(false);
-                            vs.set_feed_status(SharedString::from(diagnostics::redact(&err, 180)));
-                        });
-                    }
-                }
+                feed_task = Some(spawn_home_feed_task(
+                    cat,
+                    yt.clone(),
+                    http.clone(),
+                    thumbs_dir.clone(),
+                    Arc::clone(&img_cache),
+                    ui_weak.clone(),
+                    Arc::clone(&shared),
+                    Arc::clone(&active_feed_gen),
+                    generation,
+                ));
             }
             Cmd::SearchVideo { query, filter } => {
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
@@ -2110,6 +2100,54 @@ async fn worker_loop(
     }
 }
 
+fn spawn_home_feed_task(
+    cat: FeedCategory,
+    yt: YoutubeClient,
+    http: reqwest::Client,
+    thumbs_dir: std::path::PathBuf,
+    img_cache: Arc<std::sync::Mutex<HashMap<String, SharedPixelBuffer<Rgba8Pixel>>>>,
+    ui_weak: Weak<AppWindow>,
+    shared: Arc<Mutex<SharedState>>,
+    active_gen: Arc<std::sync::atomic::AtomicU64>,
+    generation: u64,
+) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
+        let previous = diagnostics::sequence();
+        let res = diagnostics::observe("video_home", "", yt.fetch_home_feed(cat)).await;
+        if active_gen.load(std::sync::atomic::Ordering::SeqCst) != generation {
+            return;
+        }
+        match res {
+            Ok(mut items) => {
+                attach_watch_progress(&shared, &mut items);
+                let items_for_ui = items.clone();
+                let _ = ui_weak.upgrade_in_event_loop(move |ui| {
+                    let vs = ui.global::<VideoState<'_>>();
+                    vs.set_feed_loading(false);
+                    vs.set_feed_status(SharedString::from(""));
+                    vs.set_feed_items(build_video_card_model(&items_for_ui));
+                });
+                spawn_video_list_images(
+                    &http,
+                    &thumbs_dir,
+                    &img_cache,
+                    &ui_weak,
+                    &items,
+                    ImageTargetList::Feed,
+                );
+            }
+            Err(err) => {
+                let _ = ui_weak.upgrade_in_event_loop(move |ui| {
+                    let vs = ui.global::<VideoState<'_>>();
+                    vs.set_feed_loading(false);
+                    vs.set_feed_status(SharedString::from(diagnostics::redact(&err, 180)));
+                });
+            }
+        }
+        publish_outcome(&ui_weak, Some((0, "video_home")), previous);
+    })
+}
+
 fn switch_failed(ui: &Weak<AppWindow>, quality: i32) {
     let _ = ui.upgrade_in_event_loop(move |ui| {
         let vs = ui.global::<VideoState<'_>>();
@@ -2939,5 +2977,42 @@ mod diagnostics_ui_tests {
             .unwrap()
             .join()
             .unwrap();
+    }
+
+    #[test]
+    fn home_feed_task_is_non_blocking_and_cancels_stale_generation() {
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()
+            .unwrap();
+        let dir = std::env::temp_dir().join(format!("blink-yt-feed-gen-{}", std::process::id()));
+        let yt = YoutubeClient::new(&dir).unwrap();
+        let http = reqwest::Client::new();
+        let cache = Arc::new(Mutex::new(HashMap::new()));
+        let shared = Arc::new(Mutex::new(SharedState::new(VideoPrefs::default())));
+        let active_gen = Arc::new(std::sync::atomic::AtomicU64::new(1));
+
+        rt.block_on(async {
+            // Spawning returns immediately without waiting for network resolution.
+            let start = Instant::now();
+            let handle = spawn_home_feed_task(
+                FeedCategory::All,
+                yt,
+                http,
+                dir.clone(),
+                cache,
+                Weak::default(),
+                shared,
+                Arc::clone(&active_gen),
+                1,
+            );
+            assert!(start.elapsed() < Duration::from_millis(50));
+            // Supersede generation 1 before it finishes and abort cleanly.
+            active_gen.store(2, std::sync::atomic::Ordering::SeqCst);
+            handle.abort();
+            let _ = handle.await;
+        });
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
