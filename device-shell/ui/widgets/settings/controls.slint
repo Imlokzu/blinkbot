@@ -1,3 +1,4 @@
+import { ToggleSwitch } from "../common.slint";
 import { Theme } from "../../theme.slint";
 import { Motion } from "../../motion.slint";
 import { GlassPanel } from "../../glass.slint";
@@ -5,43 +6,7 @@ import { SettingsIcon, SettingsIconKind } from "icon.slint";
 
 // 60x34 solid toggle switch matching build_prototypes.py switch().
 // Works in both dark and light modes; thumb slides in 160 ms snappy.
-export component SettingsSwitch inherits Rectangle {
-    in property <bool> on: true;
-
-    width: 60px;
-    height: 34px;
-    border-radius: 17px;
-    clip: true;
-    background: Theme.fg.with-alpha(0.15);
-
-    Rectangle {
-        width: 100%;
-        height: 100%;
-        border-radius: 17px;
-        background: Theme.solid;
-        opacity: root.on ? 1.0 : 0.0;
-        animate opacity {
-            duration: Motion.snappy;
-            easing: Motion.ease-snappy;
-        }
-    }
-
-    Rectangle {
-        x: root.on ? 29px : 3px;
-        y: 3px;
-        width: 28px;
-        height: 28px;
-        border-radius: 14px;
-        background: root.on ? Theme.on-solid : #ffffff;
-        drop-shadow-color: root.on ? transparent : (Theme.dark ? #00000040 : #00000024);
-        drop-shadow-blur: root.on ? 0px : 6px;
-        drop-shadow-offset-y: root.on ? 0px : 2px;
-
-        animate x {
-            duration: Motion.snappy;
-            easing: Motion.ease-snappy;
-        }
-    }
+export component SettingsSwitch inherits ToggleSwitch {
 }
 
 // Section sub-heading matching build_prototypes.py eyebrow().

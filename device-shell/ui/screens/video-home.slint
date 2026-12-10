@@ -29,8 +29,11 @@ export component VideoHomeScreen inherits Rectangle {
     property <int> max-row-offset: max(0, root.total-rows - 2);
 
     changed visible => {
-        if self.visible && VideoState.feed-items.length == 0 && !VideoState.feed-loading {
-            VideoState.request-feed(root.active-chip);
+        if self.visible {
+            if VideoState.feed-items.length == 0 && !VideoState.feed-loading {
+                VideoState.request-feed(root.active-chip);
+            }
+            if VideoState.library-continue.length == 0 { VideoState.load-library(); }
         }
     }
 
@@ -63,12 +66,42 @@ export component VideoHomeScreen inherits Rectangle {
 
     background: VideoTheme.bg;
 
+    // A numbered, real watch-history row appears when the library provides it.
+    if VideoState.library-continue.length > 0: Rectangle {
+        x: 40px; y: 144px; width: parent.width - 80px; height: 52px;
+        clip: true;
+        Text {
+            x: 0px; y: 0px; width: 80px; height: 52px;
+            text: @tr("video-home" => "RECENT");
+            font-family: "Inter"; font-size: 15px; font-weight: 600;
+            color: Theme.fg-muted; vertical-alignment: center;
+        }
+        for recent[i] in VideoState.library-continue: Rectangle {
+            visible: i < 5; x: 80px + i * root.recent-item-width; y: 0px; width: root.recent-item-width - 8px; height: 52px;
+            border-radius: Theme.r-control; background: Theme.surface;
+            border-width: 1px; border-color: Theme.keyline;
+            Text {
+                x: 8px; y: 0px; width: 24px; height: parent.height;
+                text: (i + 1) + ""; font-family: "Inter"; font-size: 15px;
+                font-weight: 600; color: Theme.fg-muted; vertical-alignment: center;
+            }
+            Text {
+                x: 34px; width: parent.width - 40px; height: parent.height;
+                text: recent.title; font-family: "Inter"; font-size: 15px;
+                font-weight: 500; color: Theme.fg; vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+
+    property <length> feed-top: VideoState.library-continue.length > 0 ? 204px : 144px;
+    property <length> recent-item-width: (root.width - 160px) / 5;
     // Feed area behind the fixed header bar.
     Reveal {
         x: 0;
-        y: 144px;
-        width: Theme.design-w;
-        height: Theme.design-h - 144px;
+        y: root.feed-top;
+        width: parent.width;
+        height: parent.height - root.feed-top;
         shown: Shell.on-screen(Route.video_home);
         order: 2;
 
@@ -82,7 +115,7 @@ export component VideoHomeScreen inherits Rectangle {
             if root.item-count == 0: Rectangle {
                 x: 40px;
                 y: 28px;
-                width: 720px;
+                width: parent.width - 80px;
                 height: 200px;
                 border-radius: 24px;
                 background: VideoTheme.surface;
@@ -90,7 +123,7 @@ export component VideoHomeScreen inherits Rectangle {
                 Text {
                     x: 24px;
                     y: 44px;
-                    width: 672px;
+                    width: parent.width - 48px;
                     text: VideoState.feed-loading
                         ? @tr("video-home" => "Loading videos...")
                         : (VideoState.feed-status != "" ? VideoState.feed-status : @tr("video-home" => "No videos loaded yet."));
@@ -103,7 +136,7 @@ export component VideoHomeScreen inherits Rectangle {
                 }
 
                 if !VideoState.feed-loading: VideoFlatButton {
-                    x: 280px;
+                    x: (parent.width - self.width) / 2;
                     y: 120px;
                     width: 160px;
                     height: 44px;
@@ -116,15 +149,15 @@ export component VideoHomeScreen inherits Rectangle {
             if root.item-count > 0: Rectangle {
                 x: 0;
                 y: -root.row-offset * 292px;
-                width: Theme.design-w;
+                width: parent.width;
                 height: max(336px, root.total-rows * 292px + 48px);
 
                 animate y { duration: Motion.standard; easing: Motion.ease-standard; }
 
                 for item[i] in root.items: VideoCard {
-                    x: mod(i, 2) == 0 ? 40px : 408px;
+                    x: mod(i, 2) == 0 ? 40px : 56px + (parent.width - 96px) / 2;
                     y: 8px + floor(i / 2) * 292px;
-                    card-width: 352px;
+                    card-width: (parent.width - 96px) / 2;
                     vid: item.vid;
                     cid: item.cid;
                     thumb: item.thumb;
@@ -146,14 +179,14 @@ export component VideoHomeScreen inherits Rectangle {
     Rectangle {
         x: 0;
         y: 0;
-        width: Theme.design-w;
+        width: parent.width;
         height: 144px;
         background: VideoTheme.bg;
 
         Reveal {
             x: 40px;
             y: 26px;
-            width: 720px;
+            width: parent.width - 80px;
             height: 52px;
             shown: Shell.on-screen(Route.video_home);
             order: 0;
@@ -180,9 +213,9 @@ export component VideoHomeScreen inherits Rectangle {
             }
 
             search-pill := VideoSearchPill {
-                x: 360px;
+                x: parent.width - 396px;
                 y: 0;
-                width: 340px;
+                width: 328px;
                 height: 52px;
                 text: @tr("video-home" => "Search or speak");
                 placeholder: true;
@@ -191,7 +224,7 @@ export component VideoHomeScreen inherits Rectangle {
             // Library, history and the video settings live behind the avatar:
             // the header keeps the room for the search pill (design 16).
             avatar-btn := VideoInitialAvatar {
-                x: 712px;
+                x: parent.width - 56px;
                 y: 2px;
                 size: 48px;
                 letter: @tr("video-home" => "Y");
@@ -201,7 +234,7 @@ export component VideoHomeScreen inherits Rectangle {
         chips-band := Reveal {
             x: 40px;
             y: 90px;
-            width: 720px;
+            width: parent.width - 80px;
             height: 44px;
             shown: Shell.on-screen(Route.video_home);
             order: 1;
@@ -251,7 +284,7 @@ export component VideoHomeScreen inherits Rectangle {
     if root.menu-open: Rectangle {
         x: 0;
         y: 0;
-        width: Theme.design-w;
+        width: parent.width;
         height: Theme.design-h;
         background: #00000080;
 
@@ -321,14 +354,14 @@ export component VideoHomeScreen inherits Rectangle {
             }
             return;
         }
-        if x >= 360px && x < 700px && y >= 26px && y < 78px {
-            if x >= 654px {
+        if x >= root.width - 436px && x < root.width - 108px && y >= 26px && y < 78px {
+            if x >= root.width - 154px {
                 search-pill.pulse-mic();
             } else {
                 search-pill.pulse-pill();
             }
             Navigator.go(Route.video_search);
-        } else if x >= 704px && x < 768px && y >= 20px && y < 84px {
+        } else if x >= root.width - 104px && x < root.width - 40px && y >= 20px && y < 84px {
             root.menu-open = true;
         } else if y >= 90px && y < 134px {
             let cx = chips-band.x + chips-row.x;
@@ -352,15 +385,25 @@ export component VideoHomeScreen inherits Rectangle {
                 chip5.pulse();
                 select-chip(5);
             }
+        } else if VideoState.library-continue.length > 0 && y >= 144px && y < 196px && x >= 120px {
+            let idx = floor((x - 120px) / root.recent-item-width);
+            if idx >= 0 && idx < VideoState.library-continue.length && idx < 5 {
+                let item = VideoState.library-continue[idx];
+                VideoState.open-video(item.vid, item.cid, item.title, item.channel, item.duration-secs, item.thumb-url);
+                Navigator.go(Route.video_watch);
+            }
         } else if y >= 26px && y < 80px && x >= 40px && x < 140px {
             root.row-offset = 0;
-        } else if root.item-count == 0 && !VideoState.feed-loading && x >= 320px && x < 480px && y >= 260px && y < 320px {
+        } else if root.item-count == 0 && !VideoState.feed-loading
+            && x >= (root.width - 160px) / 2 && x < (root.width + 160px) / 2
+            && y >= root.feed-top + 148px && y < root.feed-top + 192px {
             VideoState.request-feed(root.active-chip);
-        } else if y >= 152px && y < 430px {
+        } else if y >= root.feed-top + 8px && y < 430px {
             let row = root.row-offset;
-            if x >= 40px && x < 392px {
+            let card-width = (root.width - 96px) / 2;
+            if x >= 40px && x < 40px + card-width {
                 open-card(row * 2);
-            } else if x >= 408px && x < 760px {
+            } else if x >= 56px + card-width && x < 56px + card-width * 2 {
                 open-card(row * 2 + 1);
             }
         } else if y >= 436px && x >= 40px && x < 760px {

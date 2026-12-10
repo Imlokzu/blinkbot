@@ -1,3 +1,4 @@
+import { BackButton } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
 import { Shell, Navigator } from "../shell.slint";
@@ -45,6 +46,8 @@ export component VideoWatchScreen inherits Rectangle {
     }
 
     background: VideoTheme.bg;
+
+    BackButton { x: 0px; y: 0px; }
 
     Reveal {
         x: 40px;
@@ -103,7 +106,7 @@ export component VideoWatchScreen inherits Rectangle {
                 text: VideoState.sponsor-chip-text;
                 vertical-alignment: center;
                 font-family: "Inter";
-                font-size: 13px;
+                font-size: 15px;
                 font-weight: 500;
                 color: #ffffff;
             }
@@ -430,6 +433,7 @@ export component VideoWatchScreen inherits Rectangle {
     }
 
     public function tapped(x: length, y: length) {
+        if x < 56px && y < 56px { root.back(); return; }
         if VideoState.playback-failed && x >= 140px && x < 340px && y >= 164px && y < 216px {
             // "Try again" over the plate: ask mpv once more.
             VideoState.play-current(VideoState.audio-only);

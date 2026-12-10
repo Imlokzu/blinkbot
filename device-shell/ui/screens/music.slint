@@ -238,6 +238,17 @@ export component MusicScreen inherits Rectangle {
             }
 
             Rectangle {
+                x: 8px; y: 8px; width: 32px; height: 32px;
+                border-radius: 16px; background: Theme.surface;
+                border-width: 1px; border-color: Theme.keyline;
+                Text {
+                    text: (i + 1) + ""; color: Theme.fg; font-family: "Inter";
+                    font-size: 15px; font-weight: 600;
+                    horizontal-alignment: center; vertical-alignment: center;
+                }
+            }
+
+            Rectangle {
                 x: 0;
                 y: 0;
                 width: 128px;
@@ -293,6 +304,17 @@ export component MusicScreen inherits Rectangle {
                 radius: 22px;
                 cover-id: item.cover;
                 depth: true;
+            }
+
+            Rectangle {
+                x: 8px; y: 8px; width: 32px; height: 32px;
+                border-radius: 16px; background: Theme.surface;
+                border-width: 1px; border-color: Theme.keyline;
+                Text {
+                    text: (i + 1) + ""; color: Theme.fg; font-family: "Inter";
+                    font-size: 15px; font-weight: 600;
+                    horizontal-alignment: center; vertical-alignment: center;
+                }
             }
 
             Rectangle {

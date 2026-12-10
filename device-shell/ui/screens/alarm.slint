@@ -1,3 +1,4 @@
+import { ToggleSwitch } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
 import { Shell } from "../shell.slint";
@@ -29,32 +30,7 @@ component AlarmGlyph inherits Path {
         : "M15 18l-6-6 6-6";
 }
 
-component AlarmSwitch inherits Rectangle {
-    in property <bool> on: true;
-    width: 60px;
-    height: 34px;
-    border-radius: 17px;
-    clip: true;
-    background: Theme.fg.with-alpha(0.15);
-
-    Rectangle {
-        width: 100%;
-        height: 100%;
-        border-radius: 17px;
-        background: Theme.solid;
-        opacity: root.on ? 1.0 : 0.0;
-        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
-    }
-
-    Rectangle {
-        x: root.on ? 29px : 3px;
-        y: 3px;
-        width: 28px;
-        height: 28px;
-        border-radius: 14px;
-        background: root.on ? Theme.on-solid : #ffffff;
-        animate x { duration: Motion.snappy; easing: Motion.ease-snappy; }
-    }
+component AlarmSwitch inherits ToggleSwitch {
 }
 
 // Screen 6, Alarm list & time editor (pushed route).
