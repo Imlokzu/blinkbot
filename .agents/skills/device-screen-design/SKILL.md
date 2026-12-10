@@ -56,6 +56,17 @@ If your screen looks closer to a `bad-*` than to a `good-*`, start it over.
    screen edges. A cloud too small to overflow the frame looks cheap.
 4. **Colour comes from the content** (album cover, sky photo), never decoration.
    Gradients stay within one hue family; blue->purple "AI glow" is banned.
+   **The base is black.** Apps (catalogues, lists, sheets, video, podcasts) sit on
+   near-black `#000`-`#0B0B0D`, like Apple TV / Apple Music / Apple Podcasts in
+   dark mode. Content colour appears only as a low glow behind its own artwork
+   (<= 25% brightness, fading to black), never as a brown/maroon wash over the
+   whole screen. Secondary text is neutral grey (white 55-60%), not tinted.
+   Owner on a full set washed in one brown: "make the colour kinda black, our
+   Apple stylish stuff". Only the ambient Now-playing/weather screens may let the
+   cover/sky colour fill the screen, and still dark.
+4a. **Apple-like polish**: large bold page titles (40-48 px, weight 700, tight
+   tracking), generous whitespace, artwork with real corner radius and a soft
+   shadow, list rows without dividers or with hairlines at 8%, one accent at most.
 5. **Big numbers dissolve into the picture**: vertical gradient fill - top = the
    colour that is actually behind the number (e.g. `#FF9C00` over a sunset), middle
    white at ~70% alpha, bottom fades to transparent. **Only tint when that colour
