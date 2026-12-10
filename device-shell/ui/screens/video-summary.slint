@@ -1,3 +1,4 @@
+import { ScreenHeader } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
 import { Shell, Navigator } from "../shell.slint";
@@ -51,26 +52,9 @@ export component VideoSummaryScreen inherits Rectangle {
         shown: Shell.on-screen(Route.video_summary);
         order: 0;
 
-        Rectangle {
-            x: 0;
-            y: 0;
-            width: 104px;
-            height: 60px;
-            border-radius: 30px;
-            background: VideoTheme.surface;
-
-            Face {
-                x: 0;
-                y: 0;
-                width: 104px;
-                height: 60px;
-                state: FaceState.speaking;
-                scale: 0.62;
-                level: 0.35;
-                eye-open: Shell.eye-open;
-                halo: true;
-            }
-        }
+        // Pinned at the Reveal origin: unpositioned, Slint centred it in the
+        // 360 px row, over the duration/channel line (tap zone is x 40..96).
+        ScreenHeader { x: 0px; y: 0px; width: 56px; title: ""; }
 
         Text {
             x: 120px;
@@ -178,7 +162,7 @@ export component VideoSummaryScreen inherits Rectangle {
             y: 0;
             width: 344px;
             height: 404px;
-            border-radius: 34px;
+            border-radius: Theme.r-card;
             background: VideoTheme.surface;
 
             Text {
@@ -198,8 +182,8 @@ export component VideoSummaryScreen inherits Rectangle {
                 y: 52px + root.active-idx * 82px;
                 width: 320px;
                 height: 76px;
-                border-radius: 18px;
-                background: Theme.fg.with-alpha(0.08);
+                border-radius: Theme.r-control;
+                background: VideoTheme.surface2;
 
                 animate y { duration: Motion.snappy; easing: Motion.ease-snappy; }
             }
@@ -311,6 +295,7 @@ export component VideoSummaryScreen inherits Rectangle {
     }
 
     public function tapped(x: length, y: length) {
+        if x >= 40px && x < 96px && y >= 40px && y < 96px { root.back(); return; }
         if x >= 40px && x < 226px && y >= 392px && y < 444px {
             watch-btn.pulse();
             if VideoState.chapters.length > 0 && root.active-idx < VideoState.chapters.length && VideoState.duration-secs > 0 {

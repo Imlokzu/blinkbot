@@ -17,6 +17,18 @@ msgctxt "home"
 msgid "Pasta"
 msgstr "Паста"
 
+msgctxt "home"
+msgid "No track"
+msgstr "Немає треку"
+
+msgctxt "home"
+msgid "Tap to play"
+msgstr "Слухати"
+
+msgctxt "home"
+msgid "Music"
+msgstr "Музика"
+
 # --- face ---
 msgctxt "face"
 msgid "LISTENING"
@@ -1806,7 +1818,7 @@ msgstr "Підписано"
 
 msgctxt "video-watch"
 msgid "Summarize"
-msgstr "Переказати"
+msgstr "Стисло"
 
 msgctxt "video-watch"
 msgid "UP NEXT"
@@ -2222,7 +2234,7 @@ msgstr "та сьогодні поле належить нам."
 # --- rail (shortcuts, motion pass) ---
 msgctxt "rail"
 msgid "Settings"
-msgstr "Налаштування"
+msgstr "Параметри"
 
 msgctxt "rail"
 msgid "Controls"
@@ -2295,28 +2307,20 @@ msgid "Done"
 msgstr "Готово"
 
 msgctxt "launcher"
-msgid "Metal"
-msgstr "Метал"
+msgid "Quiet AOD"
+msgstr "Тихий AOD"
 
 msgctxt "launcher"
-msgid "Thin"
-msgstr "Тонкий"
-
-msgctxt "launcher"
-msgid "Bold"
-msgstr "Жирний"
+msgid "Monument"
+msgstr "Монумент"
 
 msgctxt "launcher"
 msgid "Mono"
 msgstr "Моно"
 
 msgctxt "launcher"
-msgid "Analog"
-msgstr "Аналог"
-
-msgctxt "launcher"
-msgid "Stacked"
-msgstr "Яруси"
+msgid "Overlap"
+msgstr "Перекриття"
 
 msgctxt "launcher"
 msgid "Mountains"
@@ -2465,20 +2469,20 @@ msgid "Segment"
 msgstr "Сегменти"
 
 msgctxt "launcher"
-msgid "Italic"
-msgstr "Курсив"
+msgid "Transit"
+msgstr "Транзит"
 
 msgctxt "launcher"
 msgid "Station"
 msgstr "Станція"
 
 msgctxt "launcher"
-msgid "Duo"
-msgstr "Дует"
+msgid "Outline Duo"
+msgstr "Контурний дует"
 
 msgctxt "launcher"
-msgid "Dots"
-msgstr "Крапки"
+msgid "Dots Grid"
+msgstr "Сітка крапок"
 
 msgctxt "launcher"
 msgid "Flip"
@@ -2970,3 +2974,626 @@ msgstr "Відкрийте Музику, щоб обрати мікс."
 msgctxt "now-playing"
 msgid "Open Music"
 msgstr "Відкрити Музику"
+
+msgctxt "youtube-errors"
+msgid "No network connection or DNS failed"
+msgstr "Немає мережі або збій DNS"
+
+msgctxt "youtube-errors"
+msgid "YouTube request timed out"
+msgstr "Час очікування YouTube вичерпано"
+
+msgctxt "youtube-errors"
+msgid "YouTube requires sign-in or a bot check"
+msgstr "YouTube вимагає вхід або перевірку на бота"
+
+msgctxt "youtube-errors"
+msgid "YouTube cookies are missing"
+msgstr "Немає cookies YouTube"
+
+msgctxt "youtube-errors"
+msgid "YouTube cookies are invalid"
+msgstr "Недійсні cookies YouTube"
+
+msgctxt "youtube-errors"
+msgid "YouTube cookies have expired"
+msgstr "Термін дії cookies YouTube минув"
+
+msgctxt "youtube-errors"
+msgid "Video is restricted or unavailable"
+msgstr "Відео обмежене або недоступне"
+
+msgctxt "youtube-errors"
+msgid "yt-dlp is not installed"
+msgstr "yt-dlp не встановлено"
+
+msgctxt "youtube-errors"
+msgid "yt-dlp failed to extract media"
+msgstr "yt-dlp не вдалося отримати медіа"
+
+msgctxt "youtube-errors"
+msgid "mpv is not installed"
+msgstr "mpv не встановлено"
+
+msgctxt "youtube-errors"
+msgid "Cannot communicate with mpv"
+msgstr "Немає зв’язку з mpv"
+
+msgctxt "youtube-errors"
+msgid "Dislike counts could not load"
+msgstr "Не вдалося завантажити дизлайки"
+
+msgctxt "youtube-errors"
+msgid "SponsorBlock could not load"
+msgstr "Не вдалося завантажити SponsorBlock"
+
+msgctxt "youtube-errors"
+msgid "Lyrics were not found"
+msgstr "Текст пісні не знайдено"
+
+msgctxt "youtube-errors"
+msgid "YouTube / InnerTube request failed"
+msgstr "Помилка запиту YouTube / InnerTube"
+
+msgctxt "youtube-errors"
+msgid "Retry"
+msgstr "Повторити"
+
+msgctxt "youtube-diagnostics"
+msgid "Diagnostics"
+msgstr "Діагностика"
+
+msgctxt "youtube-diagnostics"
+msgid "Last 20 YouTube events"
+msgstr "Останні 20 подій YouTube"
+
+msgctxt "youtube-diagnostics"
+msgid "Refresh"
+msgstr "Оновити"
+
+msgctxt "youtube-diagnostics"
+msgid "Cookies present"
+msgstr "Наявність cookies"
+
+msgctxt "youtube-diagnostics"
+msgid "Yes"
+msgstr "Так"
+
+msgctxt "youtube-diagnostics"
+msgid "No"
+msgstr "Ні"
+
+msgctxt "youtube-diagnostics"
+msgid "No events yet"
+msgstr "Подій ще немає"
+
+msgctxt "youtube-diagnostics"
+msgid "Back"
+msgstr "Назад"
+
+msgctxt "youtube-diagnostics"
+msgid "Newer"
+msgstr "Новіші"
+
+msgctxt "youtube-diagnostics"
+msgid "Older"
+msgstr "Старіші"
+
+msgctxt "video-settings"
+msgid "Auto (screen)"
+msgstr "Авто (екран)"
+
+msgctxt "video-settings"
+msgid "720p"
+msgstr "720p"
+
+msgctxt "video-settings"
+msgid "480p"
+msgstr "480p"
+
+msgctxt "video-settings"
+msgid "360p"
+msgstr "360p"
+
+msgctxt "video-settings"
+msgid "Cookie browser"
+msgstr "Браузер для cookies"
+
+msgctxt "video-settings"
+msgid "Safari"
+msgstr "Safari"
+
+msgctxt "video-settings"
+msgid "Firefox"
+msgstr "Firefox"
+
+msgctxt "video-settings"
+msgid "Zen"
+msgstr "Zen"
+
+msgctxt "video-settings"
+msgid "None"
+msgstr "Не використовувати"
+
+msgctxt "video-settings"
+msgid "Auto: Ukrainian, then English"
+msgstr "Авто: українська, далі англійська"
+
+msgctxt "video-player"
+msgid "−10 s"
+msgstr "−10 с"
+
+msgctxt "video-player"
+msgid "+10 s"
+msgstr "+10 с"
+
+msgctxt "video-settings"
+msgid "Auto (480p screen)"
+msgstr "Авто (екран 480p)"
+
+msgctxt "video-settings"
+msgid "720p (480p screen cap)"
+msgstr "720p (екран обмежує до 480p)"
+
+msgctxt "video-player"
+msgid "Quality unavailable"
+msgstr "Якість недоступна"
+
+msgctxt "video-settings"
+msgid "Switching to 360p…"
+msgstr "Перемикання на 360p…"
+
+msgctxt "video-settings"
+msgid "Switching to 480p…"
+msgstr "Перемикання на 480p…"
+
+msgctxt "video-settings"
+msgid "Switching to 720p…"
+msgstr "Перемикання на 720p…"
+msgctxt "launcher"
+msgid "Emblem"
+msgstr "Емблема"
+
+msgctxt "launcher"
+msgid "Italic Sweep"
+msgstr "Курсив зі стрілкою"
+
+msgctxt "clock-options"
+msgid "White"
+msgstr "Білий"
+
+msgctxt "clock-options"
+msgid "Warm white"
+msgstr "Теплий білий"
+
+msgctxt "clock-options"
+msgid "Metal"
+msgstr "Метал"
+
+msgctxt "clock-options"
+msgid "Ice blue"
+msgstr "Крижаний блакитний"
+
+msgctxt "clock-options"
+msgid "Amber"
+msgstr "Бурштиновий"
+
+msgctxt "clock-options"
+msgid "Mint"
+msgstr "Мʼятний"
+
+msgctxt "clock-options"
+msgid "Coral"
+msgstr "Кораловий"
+
+msgctxt "clock-options"
+msgid "From wallpaper"
+msgstr "Зі шпалер"
+
+msgctxt "clock-options"
+msgid "Ghost on"
+msgstr "Тінь сегментів: так"
+
+msgctxt "clock-options"
+msgid "Ghost off"
+msgstr "Тінь сегментів: ні"
+
+msgctxt "clock-options"
+msgid "Seconds hand"
+msgstr "Секундна стрілка"
+
+msgctxt "clock-options"
+msgid "Minutes hand"
+msgstr "Хвилинна стрілка"
+
+msgctxt "clock-options"
+msgid "Date above"
+msgstr "Дата вгорі"
+
+msgctxt "clock-options"
+msgid "Date below"
+msgstr "Дата внизу"
+# --- unified customizable Control Center ---
+msgctxt "control-center"
+msgid "Control Center"
+msgstr "Центр керування"
+
+msgctxt "control-center"
+msgid "Now playing"
+msgstr "Зараз грає"
+
+msgctxt "control-center"
+msgid "Brightness"
+msgstr "Яскравість"
+
+msgctxt "control-center"
+msgid "Volume"
+msgstr "Гучність"
+
+msgctxt "control-center"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgctxt "control-center"
+msgid "Mute"
+msgstr "Без звуку"
+
+msgctxt "control-center"
+msgid "Quiet"
+msgstr "Не турбувати"
+
+msgctxt "control-center"
+msgid "Night mode"
+msgstr "Нічний режим"
+
+msgctxt "control-center"
+msgid "Microphone"
+msgstr "Мікрофон"
+
+msgctxt "control-center"
+msgid "Output"
+msgstr "Вивід звуку"
+
+msgctxt "control-center"
+msgid "Edit"
+msgstr "Зміни"
+
+msgctxt "control-center"
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgctxt "control-center"
+msgid "Done"
+msgstr "Готово"
+
+msgctxt "control-center"
+msgid "+"
+msgstr "+"
+
+msgctxt "control-center"
+msgid "Drag to arrange"
+msgstr "Перетягніть плитки"
+
+msgctxt "control-center"
+msgid "Could not save"
+msgstr "Не вдалося зберегти"
+
+msgctxt "control-center"
+msgid "Nothing playing"
+msgstr "Нічого не грає"
+
+msgctxt "control-center"
+msgid "Your music, here"
+msgstr "Ваша музика тут"
+
+msgctxt "control-center"
+msgid "Make room for what matters.\nAdd controls with +."
+msgstr "Залиште лише потрібне.\nДодайте плитки кнопкою +."
+
+# --- home (date-line fallback) ---
+msgctxt "home"
+msgid "Thursday, 4 December"
+msgstr "Четвер, 4 грудня"
+# --- custom clock faces (stable slots 12–19) ---
+
+msgctxt "launcher"
+msgid "BigNum Analog"
+msgstr "Великі цифри"
+
+msgctxt "launcher"
+msgid "Split Dial + Telemetry"
+msgstr "Циферблат і дані"
+
+msgctxt "launcher"
+msgid "Contour Edge"
+msgstr "Контур краю"
+
+msgctxt "launcher"
+msgid "Mono Giant Hour"
+msgstr "Велика година"
+
+msgctxt "launcher"
+msgid "Flux Block"
+msgstr "Блок потоку"
+
+msgctxt "launcher"
+msgid "Solar Horizon"
+msgstr "Сонячний горизонт"
+
+msgctxt "launcher"
+msgid "Agenda Ledger"
+msgstr "План дня"
+
+msgctxt "launcher"
+msgid "Perspective Beam"
+msgstr "Промені перспективи"
+
+msgctxt "custom-clocks"
+msgid "Today at a glance"
+msgstr "Сьогодні"
+
+msgctxt "custom-clocks"
+msgid "Active timer"
+msgstr "Активний таймер"
+
+msgctxt "custom-clocks"
+msgid "Next alarm"
+msgstr "Наступний будильник"
+
+msgctxt "custom-clocks"
+msgid "All clear"
+msgstr "Усе спокійно"
+
+msgctxt "custom-clocks"
+msgid "No scheduled alerts"
+msgstr "Немає запланованих сигналів"
+
+msgctxt "custom-clocks"
+msgid "Timer"
+msgstr "Таймер"
+
+msgctxt "custom-clocks"
+msgid "Local day · solar times unavailable"
+msgstr "Місцевий день · немає даних про сонце"
+
+msgctxt "custom-clocks"
+msgid "Your time is clear"
+msgstr "Час для себе"
+
+msgctxt "custom-clocks"
+msgid "Alarms and timers appear here"
+msgstr "Тут з’являться будильники й таймери"
+
+
+# --- video ---
+msgctxt "video"
+msgid "views"
+msgstr "переглядів"
+
+msgctxt "face"
+msgid "Listening"
+msgstr "Слухаю"
+
+msgctxt "face"
+msgid "Thinking"
+msgstr "Думаю"
+
+msgctxt "face"
+msgid "Speaking"
+msgstr "Говорю"
+
+msgctxt "face"
+msgid "Muted"
+msgstr "Без звуку"
+
+msgctxt "face"
+msgid "Asleep"
+msgstr "Сплю"
+
+msgctxt "face"
+msgid "Bot"
+msgstr "Бот"
+
+# --- rail ---
+msgctxt "rail"
+msgid "  ·  Wi-Fi"
+msgstr "  ·  Wi-Fi"
+
+# --- music sample catalog ---
+msgctxt "music"
+msgid "Paper Wing"
+msgstr "Паперове крило"
+
+msgctxt "music"
+msgid "Lighter Than Air"
+msgstr "Легше за повітря"
+
+msgctxt "music"
+msgid "Soft Pedals"
+msgstr "М’які педалі"
+
+msgctxt "music"
+msgid "Amber & Felt"
+msgstr "Бурштин і фетр"
+
+msgctxt "music"
+msgid "Harbour Fog"
+msgstr "Гаванський туман"
+
+msgctxt "music"
+msgid "Cold Fjord"
+msgstr "Холодний фіорд"
+
+msgctxt "music"
+msgid "Offset Print"
+msgstr "Офсетний відбиток"
+
+msgctxt "music"
+msgid "Two Circles"
+msgstr "Два кола"
+
+msgctxt "music"
+msgid "Concrete Echoes"
+msgstr "Бетонна луна"
+
+msgctxt "music"
+msgid "North Stairwell"
+msgstr "Північні сходи"
+
+msgctxt "music"
+msgid "Still Clearing"
+msgstr "Тиха галявина"
+
+msgctxt "music"
+msgid "Moss & Cedar"
+msgstr "Мох і кедр"
+
+msgctxt "music"
+msgid "Before the Bell"
+msgstr "До дзвінка"
+
+msgctxt "music"
+msgid "October Study"
+msgstr "Жовтневий етюд"
+
+msgctxt "music"
+msgid "Wood & Wire"
+msgstr "Дерево і струна"
+
+msgctxt "music"
+msgid "Tea at Four"
+msgstr "Чай о четвертій"
+
+msgctxt "music"
+msgid "Low Resonance"
+msgstr "Низький резонанс"
+
+msgctxt "music"
+msgid "Last Chord"
+msgstr "Останній акорд"
+
+msgctxt "music"
+msgid "North Light"
+msgstr "Північне світло"
+
+msgctxt "music"
+msgid "Quiet Stairs"
+msgstr "Тихі сходи"
+
+msgctxt "music"
+msgid "Forest Study"
+msgstr "Лісовий етюд"
+
+msgctxt "keyboard"
+msgid "ABC"
+msgstr "АБВ"
+
+msgctxt "video-watch"
+msgid "Beautiful mountain systems of the Carpathians. 4k Video."
+msgstr "Мальовничі гірські системи Карпат. Відео 4k."
+
+msgctxt "video-watch"
+msgid "space to live"
+msgstr "простір для життя"
+
+msgctxt "video-channel"
+msgid "Improbable Matter"
+msgstr "Неймовірна матерія"
+
+
+msgctxt "settings-sound"
+msgid "Music when idle"
+msgstr "Музика у спокої"
+
+msgctxt "settings-sound"
+msgid "Always clock"
+msgstr "Завжди годинник"
+
+msgctxt "settings-sound"
+msgid "Cover first"
+msgstr "Спершу обкладинка"
+
+msgctxt "settings-sound"
+msgid "Last view"
+msgstr "Останній вигляд"
+
+# --- rail-recents ---
+msgctxt "rail-recents"
+msgid "Recent apps"
+msgstr "Нещодавні застосунки"
+
+msgctxt "rail-recents"
+msgid "Clear"
+msgstr "Очистити"
+
+msgctxt "rail-recents"
+msgid "Open an app to switch back here."
+msgstr "Відкрийте застосунок, щоб повернутися до нього звідси."
+
+msgctxt "weather"
+msgid "Weather"
+msgstr "Погода"
+
+msgctxt "weather"
+msgid "Cloudy"
+msgstr "Хмарно"
+
+msgctxt "weather"
+msgid "Wind 4 m/s"
+msgstr "Вітер 4 м/с"
+
+msgctxt "weather"
+msgid "Humidity 86%"
+msgstr "Вологість 86%"
+
+msgctxt "weather"
+msgid "Now"
+msgstr "Зараз"
+
+msgctxt "weather"
+msgid "Tomorrow"
+msgstr "Завтра"
+
+msgctxt "weather"
+msgid "Saturday"
+msgstr "Субота"
+
+msgctxt "weather"
+msgid "Sunday"
+msgstr "Неділя"
+
+msgctxt "weather"
+msgid "Monday"
+msgstr "Понеділок"
+
+msgctxt "weather"
+msgid "Feels like {}"
+msgstr "Відчувається як {}"
+
+msgctxt "custom-clocks"
+msgid "Weather"
+msgstr "Погода"
+
+msgctxt "custom-clocks"
+msgid "Next up"
+msgstr "Далі"
+
+msgctxt "music-search"
+msgid "Try another name or say it aloud."
+msgstr "Спробуйте іншу назву або скажіть уголос."
+
+msgctxt "video-search"
+msgid "Nothing found"
+msgstr "Нічого не знайдено"
+
+msgctxt "video-search"
+msgid "Try other words, or check the connection."
+msgstr "Спробуйте інші слова або перевірте зʼєднання."
+
+msgctxt "video-subs"
+msgid "No subscriptions loaded yet. Check the connection, or subscribe to a channel from any video."
+msgstr "Підписки ще не завантажено. Перевірте зʼєднання або підпишіться на канал з будь-якого відео."
+
+msgctxt "video-subs"
+msgid "Nothing new today from your channels."
+msgstr "Сьогодні нових відео з ваших каналів немає."

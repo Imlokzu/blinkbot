@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
-import { GlassPanel, FrostPlate } from "../glass.slint";
+import { GlassPanel } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
 import { HomeData } from "home.slint";
 
@@ -43,7 +43,7 @@ component AgendaRow inherits Rectangle {
         x: 39px; y: 9px + root.dy;
         width: 10px; height: 10px;
         border-radius: 5px;
-        background: Theme.dark ? #141518 : #dcdcd9;
+        background: Theme.surface-raised;
         border-width: 2px;
         border-color: Theme.fg-muted;
     }
@@ -88,16 +88,11 @@ export component DayScreen inherits Rectangle {
         }
     }
 
-    // Pre-blurred backdrop + scrim matching build_prototypes.py day(): (0.3, 16).
-    FrostPlate {
-        width: 100%;
-        height: 100%;
-        plate: root.plate;
-    }
+    // Solid AMOLED backdrop.
     Rectangle {
         width: 100%;
         height: 100%;
-        background: Theme.dark ? #0000004d : #f2f2f04d;
+        background: Theme.canvas;
     }
 
     // Top-left happy face capsule (40, 40, 104x60, r=30).
@@ -234,11 +229,11 @@ export component DayScreen inherits Rectangle {
         }
     }
 
-    // Right agenda card (416, 40, 344x404, r=34).
+    // Right agenda card (416, 40, 344x404).
     GlassPanel {
         x: 416px; y: 40px;
         width: 344px; height: 404px;
-        radius: 34px;
+        radius: Theme.r-card;
         plate: root.plate;
 
         Text {
@@ -297,7 +292,7 @@ export component DayScreen inherits Rectangle {
                 ? @linear-gradient(135deg, #ffffff 0%, #dcdde1 28%, #777980 62%, #c9cbd0 100%)
                 : @linear-gradient(135deg, #56585d 0%, #37383c 40%, #17181a 76%, #45474c 100%);
             border-width: 1px;
-            border-color: Theme.dark ? #ffffff88 : #ffffff30;
+            border-color: Theme.keyline;
 
             Text {
                 x: 0; y: 5px;

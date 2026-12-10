@@ -71,6 +71,67 @@ pub fn default_cookies_path() -> PathBuf {
     home.join(".config/blink/youtube/cookies.txt")
 }
 
+fn youtube_domain(domain: &str) -> bool {
+    let domain = domain.trim_start_matches('.').to_ascii_lowercase();
+    ["youtube.com", "google.com"].iter().any(|base|
+        domain == *base || domain.strip_suffix(base).is_some_and(|p| p.ends_with('.')))
+}
+
+/// Keep only valid YouTube/Google rows, never arbitrary comments or other sites.
+pub fn filter_netscape_cookies(contents: &str) -> String {
+    let mut filtered = String::from("# Netscape HTTP Cookie File\n");
+    for line in contents.lines() {
+        let effective = line.strip_prefix("#HttpOnly_").unwrap_or(line);
+        let cols: Vec<_> = effective.split('\t').collect();
+        if cols.len() == 7 && youtube_domain(cols[0]) && !cols[5].is_empty() && !cols[6].is_empty() {
+            filtered.push_str(line);
+            filtered.push('\n');
+        }
+    }
+    filtered
+}
+
+/// Export into a private, unique directory; discard every extractor diagnostic.
+pub fn refresh_from_browser(path: &Path, browser: i32, video_id: &str) -> Result<(), String> {
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let zen = home.join(if cfg!(target_os = "macos") { "Library/Application Support/zen" } else { ".zen" });
+    let mut browsers = match browser {
+        0 => vec!["safari".to_owned(), "firefox".to_owned()],
+        1 => vec!["firefox".to_owned()],
+        2 => Vec::new(),
+        _ => return Err("browser cookie refresh disabled".into()),
+    };
+    if let Ok(profiles) = fs::read_dir(&zen) {
+        for profile in profiles.flatten() {
+            if profile.path().join("cookies.sqlite").is_file() {
+                browsers.push(format!("firefox:{}", profile.path().display()));
+            }
+        }
+    }
+    let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
+    let dir = std::env::temp_dir().join(format!("blink-cookie-export-{}-{nonce}", std::process::id()));
+    let mut builder = fs::DirBuilder::new();
+    #[cfg(unix)] {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder.create(&dir).map_err(|_| "private cookie export directory unavailable".to_owned())?;
+    let export = dir.join("cookies.txt");
+    let result = (|| {
+        for source in browsers {
+            let _ = fs::remove_file(&export);
+            if super::ytdlp::export_browser_cookies(&source, &export, video_id).is_err() { continue; }
+            let Ok(raw) = fs::read_to_string(&export) else { continue };
+            let filtered = filter_netscape_cookies(&raw);
+            if !inspect_netscape_cookies(&filtered).1 { continue; }
+            return write_cookies_0600(path, &filtered).map_err(|_| "private cookie file could not be saved".into());
+        }
+        Err("no browser supplied an active YouTube session".to_owned())
+    })();
+    let _ = fs::remove_dir_all(&dir);
+    result
+}
+
 /// Parses and validates Netscape cookie file contents without exposing values.
 /// Returns `(total_youtube_cookies, has_session_auth_cookie)`.
 pub fn inspect_netscape_cookies(contents: &str) -> (usize, bool) {
@@ -101,7 +162,7 @@ pub fn inspect_netscape_cookies(contents: &str) -> (usize, bool) {
         let Some(value) = cols.next() else { continue };
 
         let domain_lc = domain.to_ascii_lowercase();
-        if (domain_lc.contains("youtube.com") || domain_lc.contains("google.com"))
+        if youtube_domain(&domain_lc)
             && !name.is_empty()
             && !value.is_empty()
         {
@@ -149,6 +210,7 @@ pub fn ensure_private_permissions(_path: &Path) -> Result<bool, std::io::Error> 
 /// Writes a Netscape cookie file safely with `0600` permissions on Unix.
 #[allow(dead_code)]
 pub fn write_cookies_0600(path: &Path, contents: &str) -> Result<(), std::io::Error> {
+    let contents = filter_netscape_cookies(contents);
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
         #[cfg(unix)]
@@ -161,10 +223,10 @@ pub fn write_cookies_0600(path: &Path, contents: &str) -> Result<(), std::io::Er
     {
         use std::io::Write;
         use std::os::unix::fs::OpenOptionsExt;
-        let tmp = path.with_extension("txt.tmp");
+        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
+        let tmp = path.with_extension(format!("cookies-{}-{nonce}.tmp", std::process::id()));
         let mut file = fs::OpenOptions::new()
-            .create(true)
-            .truncate(true)
+            .create_new(true)
             .write(true)
             .mode(0o600)
             .open(&tmp)?;
@@ -246,6 +308,14 @@ pub fn load_cookies_from(path: &Path) -> (CookieStatus, Option<LoadedCookies>) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn filter_rejects_lookalike_domains_and_unrelated_secrets() {
+        let body = ".youtube.com\tTRUE\t/\tTRUE\t0\tSID\tallowed\n#HttpOnly_accounts.google.com\tTRUE\t/\tTRUE\t0\tSID\tallowed2\nnotyoutube.com\tTRUE\t/\tTRUE\t0\tSID\tsecret1\nyoutube.com.evil.test\tTRUE\t/\tTRUE\t0\tSID\tsecret2\n# secret3\n.example.com\tTRUE\t/\tTRUE\t0\tSID\tsecret4\n";
+        let filtered = filter_netscape_cookies(body);
+        assert_eq!(inspect_netscape_cookies(&filtered), (2, true));
+        assert!(!filtered.contains("secret"));
+        assert!(filtered.contains("#HttpOnly_accounts.google.com"));
+    }
     use super::*;
     #[cfg(unix)]
     use std::os::unix::fs::PermissionsExt;

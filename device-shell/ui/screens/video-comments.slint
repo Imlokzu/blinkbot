@@ -1,3 +1,4 @@
+import { BackButton } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
 import { Shell } from "../shell.slint";
@@ -101,7 +102,8 @@ export component VideoCommentsScreen inherits Rectangle {
             x: 0;
             y: 230px;
             width: 300px;
-            text: VideoState.current-channel + (VideoState.current-views-text != "" ? " · " + VideoState.current-views-text : "");
+            text: VideoState.current-channel + (VideoState.current-views-text != ""
+                ? " · " + VideoState.current-views-text + " " + @tr("video" => "views") : "");
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
@@ -124,12 +126,12 @@ export component VideoCommentsScreen inherits Rectangle {
             y: 0;
             width: 300px;
             height: 148px;
-            border-radius: 24px;
+            border-radius: Theme.r-card;
             background: VideoTheme.surface;
 
             Rectangle {
                 x: 20px;
-                y: 16px;
+                y: 8px;
                 width: 260px;
                 height: 116px;
                 clip: true;
@@ -162,7 +164,7 @@ export component VideoCommentsScreen inherits Rectangle {
         y: 24px;
         width: 396px;
         height: 432px;
-        border-radius: 32px;
+        border-radius: Theme.r-card;
         background: VideoTheme.surface;
         opacity: root.on-screen ? 1.0 : 0.0;
         visible: self.opacity > 0.01;
@@ -176,6 +178,7 @@ export component VideoCommentsScreen inherits Rectangle {
             easing: Motion.ease-snappy;
         }
 
+        BackButton { x: 320px; y: 8px; }
         Text {
             x: 24px;
             y: 20px;
@@ -187,9 +190,9 @@ export component VideoCommentsScreen inherits Rectangle {
         }
 
         Rectangle {
-            x: sort-row.x + (root.sort-idx == 0 ? chip-top.x : chip-new.x);
+            x: sort-row.x + chip-top.x;
             y: sort-row.y;
-            width: root.sort-idx == 0 ? chip-top.width : chip-new.width;
+            width: chip-top.width;
             height: sort-row.height;
             border-radius: self.height / 2;
             background: Theme.solid;
@@ -202,13 +205,15 @@ export component VideoCommentsScreen inherits Rectangle {
 
         sort-row := HorizontalLayout {
             width: self.preferred-width;
-            x: min(196px, 396px - 20px - self.preferred-width);
+            // Ends 12 px left of the back button (x 320), so the two never overlap.
+            x: 396px - 20px - 56px - 12px - self.preferred-width;
             y: 16px;
-            height: 34px;
-            spacing: 8px;
+            height: 56px;
+            spacing: Theme.gap;
 
-            chip-top := VideoChip { chip-height: 34px; sliding-pill: true; label: @tr("video-comments" => "Top"); active: root.sort-idx == 0; }
-            chip-new := VideoChip { chip-height: 34px; sliding-pill: true; label: @tr("video-comments" => "Newest"); active: root.sort-idx == 1; }
+            // One chip that toggles the order: two chips plus the title and the
+            // back button did not fit the 396 px panel in Ukrainian.
+            chip-top := VideoChip { chip-height: 56px; sliding-pill: true; label: root.sort-idx == 0 ? @tr("video-comments" => "Top") : @tr("video-comments" => "Newest"); active: true; }
         }
 
         if VideoState.comments-loading && (root.sort-idx == 0 ? VideoState.comments-top.length : VideoState.comments-newest.length) == 0: Text {
@@ -242,8 +247,8 @@ export component VideoCommentsScreen inherits Rectangle {
             y: 66px + slot * 98px;
             width: 364px;
             height: 92px;
-            border-radius: 16px;
-            background: root.pressed-row == slot ? Theme.fg.with-alpha(0.08) : transparent;
+            border-radius: Theme.r-control;
+            background: root.pressed-row == slot ? VideoTheme.surface2 : transparent;
 
             animate y { duration: Motion.standard; easing: Motion.ease-standard; }
             animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
@@ -319,9 +324,9 @@ export component VideoCommentsScreen inherits Rectangle {
 
         voice-btn := VideoSolidButton {
             x: 24px;
-            y: 368px;
+            y: 360px;
             width: 348px;
-            height: 48px;
+            height: 56px;
             has-icon: true;
             icon: VideoIconKind.mic;
             flat-toggled: root.voice-listening;
@@ -332,19 +337,26 @@ export component VideoCommentsScreen inherits Rectangle {
         }
     }
 
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if phase != 2 || x0 < 380px || x0 >= 744px || y0 < 90px || y0 >= 384px { return; }
+        let dx = x - x0;
+        let dy = y - y0;
+        if max(abs(dx), abs(dy)) < 48px { return; }
+        let delta = abs(dx) > abs(dy) ? dx : dy;
+        let count = root.sort-idx == 0 ? VideoState.comments-top.length : VideoState.comments-newest.length;
+        root.page = clamp(root.page + (delta < 0px ? 1 : -1), 0, max(0, ceil(count / 3) - 1));
+    }
+
     public function tapped(x: length, y: length) {
         let sort-x = 364px + sort-row.x;
-        if y >= 32px && y < 78px && x >= sort-x && x < sort-x + sort-row.width {
-            if x < sort-x + chip-top.x + chip-top.width {
-                chip-top.pulse();
-                root.sort-idx = 0;
-            } else {
-                chip-new.pulse();
-                root.sort-idx = 1;
-            }
+        if x >= 684px && x < 740px && y >= 32px && y < 88px {
+            root.back();
+        } else if y >= 24px && y < 80px && x >= sort-x && x < sort-x + sort-row.width {
+            chip-top.pulse();
+            root.sort-idx = root.sort-idx == 0 ? 1 : 0;
             root.page = 0;
             VideoState.load-comments(root.sort-idx);
-        } else if x >= 388px && x < 736px && y >= 392px && y < 440px {
+        } else if x >= 388px && x < 736px && y >= 360px && y < 448px {
             voice-btn.pulse();
             root.voice-listening = !root.voice-listening;
             if !root.voice-listening {
@@ -354,8 +366,9 @@ export component VideoCommentsScreen inherits Rectangle {
             let slot = floor((y - 90px) / 98px);
             let local-y = (y - 90px) - slot * 98px;
             let count = root.sort-idx == 0 ? VideoState.comments-top.length : VideoState.comments-newest.length;
-            if local-y < 92px && root.page * 3 + slot < count {
-                if local-y >= 64px && x >= 508px && x < 620px {
+            if local-y < 98px && root.page * 3 + slot < count {
+                // Reply hit band spans the lower 54 px of the row (was 40 px).
+                if local-y >= 44px && x >= 492px && x < 640px {
                     if !Motion.reduced-motion {
                         root.pressed-row = slot;
                         press-timer.running = true;

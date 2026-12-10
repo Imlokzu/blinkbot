@@ -33,6 +33,7 @@ import { HomeData } from "../../screens/home.slint";
 import { Icon, IconKind } from "../../icon.slint";
 import { Reveal } from "../../motion.slint";
 import { SettingsState } from "../settings/state.slint";
+import { RecentAppsPanel } from "recents.slint";
 
 export global RailData {
     in property <int> battery: 87;
@@ -43,22 +44,22 @@ export global RailData {
 // because the sheet stayed dark while the ink followed the theme.
 export global RailTheme {
     // Nearly opaque: the status bar and the dock must not show through.
-    out property <color> panel: Theme.dark ? #121215fd : #f4f4f6fd;
+    out property <color> panel: Theme.surface;
     // The dock is lighter than the panel: screens no longer run under it
     // (the window fits them beside it), so it can let the backdrop through
     // and read as part of the scene instead of a black slab.
-    out property <color> dock: Theme.dark ? #0e0e11b3 : #f6f6f8c2;
-    out property <color> rim: Theme.dark ? #ffffff1f : #0b0b0c1f;
-    out property <color> ink-muted: Theme.dark ? #ffffffa6 : #0b0b0c99;
-    out property <color> ink-soft: Theme.dark ? #ffffffd9 : #0b0b0cd9;
+    out property <color> dock: Theme.surface;
+    out property <color> rim: Theme.keyline;
+    out property <color> ink-muted: Theme.fg-muted;
+    out property <color> ink-soft: Theme.fg;
     // Ink on an active button's solid fill (white disc in dark, near-black
     // in light): DESIGN.md keeps liquid metal for the clock, the eyes and one
     // hero action, and the rail is none of those.
     out property <color> chrome-ink: Theme.on-solid;
     // The resting fill of every button, and the quieter fill that marks
     // where you are in the always-visible dock.
-    out property <color> button: Theme.dark ? #ffffff14 : #0b0b0c0d;
-    out property <color> here: Theme.dark ? #ffffff2e : #0b0b0c1f;
+    out property <color> button: Theme.surface-raised;
+    out property <color> here: Theme.keyline;
 }
 
 // One rail button: press feedback (MOTION micro scale), optional chrome fill
@@ -69,7 +70,7 @@ component RailButton inherits Rectangle {
     // the time and must not carry a bright disc.
     in property <bool> here: false;
     in property <bool> enabled: true;
-    in property <length> radius: 16px;
+    in property <length> radius: Theme.r-control;
     callback clicked();
 
     border-radius: root.radius;
@@ -102,9 +103,9 @@ component RailRow inherits RailButton {
     in property <string> label;
     in property <string> icon;   // 24-grid SVG path
     in property <bool> on: false;
-    width: 128px;
-    height: 54px;
-    radius: 18px;
+    width: 224px;
+    height: 56px;
+    radius: Theme.r-control;
     active: root.on;
 
     Path {
@@ -128,7 +129,7 @@ component RailRow inherits RailButton {
         height: parent.height;
         vertical-alignment: center;
         text: root.label;
-        font-size: 13px;
+        font-size: 15px;
         font-weight: 500;
         overflow: elide;
         color: root.on ? RailTheme.chrome-ink : RailTheme.ink-soft;
@@ -138,45 +139,26 @@ component RailRow inherits RailButton {
 
 // A shortcut: round button with a stroke icon and a short caption under it.
 // `on` lights it with chrome (a toggle that is on, or the current screen).
-component RailShortcut inherits Rectangle {
+component RailShortcut inherits RailButton {
     in property <string> label;
-    in property <string> icon;   // 24-grid SVG path
+    in property <string> icon;
     in property <bool> on: false;
-    callback clicked();
-    width: 70px;
-    height: 60px;
-
-    RailButton {
-        x: (parent.width - self.width) / 2;
-        y: 0;
-        width: 44px;
-        height: 44px;
-        radius: 22px;
-        active: root.on;
-        clicked => { root.clicked(); }
-        Path {
-            width: 20px;
-            height: 20px;
-            viewbox-width: 24;
-            viewbox-height: 24;
-            commands: root.icon;
-            fill: transparent;
-            stroke: root.on ? RailTheme.chrome-ink : Theme.fg;
-            stroke-width: 2px;
-            stroke-line-cap: round;
-            stroke-line-join: round;
-            animate stroke { duration: Motion.snappy; easing: Motion.ease-snappy; }
-        }
+    width: 108px; height: 56px;
+    active: root.on;
+    // Icon above the caption: side by side left only 68 px for the word, so
+    // long Ukrainian labels ("Налаштування", "Керування") split mid-word.
+    Path {
+        x: 10px; y: 7px; width: 20px; height: 20px;
+        viewbox-width: 24; viewbox-height: 24; commands: root.icon;
+        fill: transparent; stroke: root.on ? Theme.on-solid : Theme.fg;
+        stroke-width: 2px; stroke-line-cap: round; stroke-line-join: round;
     }
     Text {
-        y: 47px;
-        width: parent.width;
-        horizontal-alignment: center;
-        text: root.label;
-        font-size: 10px;
-        font-weight: 500;
-        overflow: elide;
-        color: root.on ? Theme.fg : RailTheme.ink-muted;
+        x: 10px; y: 29px; width: parent.width - 14px; height: 20px;
+        text: root.label; font-size: 15px; font-weight: 500;
+        letter-spacing: -0.2px;
+        color: root.on ? Theme.on-solid : Theme.fg;
+        vertical-alignment: center; wrap: no-wrap; overflow: elide;
     }
 }
 
@@ -187,12 +169,12 @@ component DockButton inherits Rectangle {
     in property <bool> on: false;
     in property <bool> enabled: true;
     callback clicked();
-    width: 44px;
-    height: 44px;
+    width: 56px;
+    height: 56px;
 
     RailButton {
-        width: 44px;
-        height: 44px;
+        width: 56px;
+        height: 56px;
         radius: 22px;
         here: root.on;
         enabled: root.enabled;
@@ -232,7 +214,7 @@ export component Rail inherits Rectangle {
     // would open it behind this scrim, out of sight).
     changed pos => { Chrome.rail-open = root.pos > 0.5; }
 
-    property <length> rail-w: 148px;
+    property <length> rail-w: 240px;
     // 30 px: the live test missed a swipe started 25 px from the edge when
     // the strip was 18 px, and MOTION §3 asks for 28-30 px edge zones.
     property <length> edge-w: 30px;
@@ -340,8 +322,8 @@ export component Rail inherits Rectangle {
         }
 
         DockButton {
-            x: 6px;
-            y: 46px;
+            x: 0px;
+            y: 40px;
             icon: "M15 18l-6-6 6-6";
             enabled: Shell.route != Route.none || root.on-face;
             clicked => {
@@ -350,8 +332,8 @@ export component Rail inherits Rectangle {
             }
         }
         DockButton {
-            x: 6px;
-            y: 94px;
+            x: 0px;
+            y: 100px;
             icon: "M3 10l9-7 9 7v11H3z M9 21v-7h6v7";
             on: Shell.route == Route.none && !root.on-face;
             clicked => {
@@ -363,64 +345,42 @@ export component Rail inherits Rectangle {
 
         Rectangle {
             x: 12px;
-            y: 146px;
+            y: 160px;
             width: 32px;
             height: 1px;
             background: RailTheme.rim;
         }
 
         DockButton {
-            x: 6px;
-            y: 156px;
+            x: 0px;
+            y: 168px;
             icon: "M12 15a3 3 0 1 0 0-6a3 3 0 1 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z";
             on: root.in-settings;
             clicked => { root.go(Route.settings-wifi); }
         }
         DockButton {
-            x: 6px;
-            y: 200px;
+            x: 0px;
+            y: 228px;
             icon: "M21 4h-7 M10 4H3 M21 12h-9 M8 12H3 M21 20h-5 M12 20H3 M14 2v4 M8 10v4 M16 18v4";
             on: Shell.route == Route.controls;
             clicked => { root.go(Route.controls); }
         }
+
+
+
         DockButton {
-            x: 6px;
-            y: 244px;
-            icon: SettingsState.wifi-on
-                ? "M5 12.55a11 11 0 0 1 14.08 0 M1.42 9a16 16 0 0 1 21.16 0 M8.53 16.11a6 6 0 0 1 6.95 0 M12 20h.01"
-                : "M2 2l20 20 M8.5 16.5a5 5 0 0 1 7 0 M2 8.82a15 15 0 0 1 4.17-2.65 M10.66 5c4.01-.36 8.14.9 11.34 3.76 M16.85 11.25a10 10 0 0 1 2.22 1.68 M5 13a10 10 0 0 1 5.24-2.76 M12 20h.01";
-            // Wi-Fi on is the normal state, so the dock does not mark it;
-            // the slashed icon is what says it is off.
-            on: false;
-            clicked => { SettingsState.wifi-on = !SettingsState.wifi-on; }
-        }
-        DockButton {
-            x: 6px;
+            x: 0px;
             y: 288px;
-            icon: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z";
-            on: Shell.route == Route.night-clock;
-            clicked => { root.go(Route.night-clock); }
-        }
-        DockButton {
-            x: 6px;
-            y: 332px;
-            icon: "M10 2h4 M12 14l3-3 M12 22a8 8 0 1 0 0-16a8 8 0 1 0 0 16z";
-            on: Shell.route == Route.timers;
-            clicked => { root.go(Route.timers); }
-        }
-        DockButton {
-            x: 6px;
-            y: 376px;
             icon: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z";
             on: Shell.route == Route.apps;
             clicked => { root.go(Route.apps); }
         }
 
         RailButton {
-            x: 6px;
-            y: 426px;
-            width: 44px;
-            height: 44px;
+            x: 0px;
+            y: 352px;
+            width: 56px;
+            height: 56px;
             radius: 22px;
             active: root.talking;
             border-width: root.talking ? 0 : 1px;
@@ -445,7 +405,7 @@ export component Rail inherits Rectangle {
     // The dock's left 14 px is the way into the full rail: above the dock
     // buttons, so a drag here is not swallowed by one of them.
     if root.dock-on: Rectangle {
-        x: root.width - Theme.dock-w;
+        x: root.width - Theme.dock-w - 14px;
         width: 14px;
         height: root.height;
         dock-edge := TouchArea {
@@ -469,8 +429,7 @@ export component Rail inherits Rectangle {
     if root.pos > 0.001 || root.dragging: Rectangle {
         width: root.width;
         height: root.height;
-        background: #000000;
-        opacity: 0.3 * root.pos;
+        background: Theme.canvas;
 
         TouchArea {
             enabled: root.pos > 0.05;
@@ -496,6 +455,15 @@ export component Rail inherits Rectangle {
         }
     }
 
+    // A solid companion column preserves all existing rail shortcut positions.
+    RecentAppsPanel {
+        x: panel.x - self.width - Theme.gap;
+        y: 8px; width: min(280px, root.width - root.rail-w - Theme.gap * 2);
+        height: root.height - 16px;
+        visible: root.shown;
+        navigate(r) => { root.go(r); }
+    }
+
     // ---- the panel ----------------------------------------------------
     // Not conditional (unlike the scrim): the groups inside must exist
     // before it opens so their stagger can animate; hidden, it costs
@@ -506,11 +474,11 @@ export component Rail inherits Rectangle {
         width: root.rail-w;
         height: root.height;
         background: RailTheme.panel;
-        border-top-left-radius: 28px;
-        border-bottom-left-radius: 28px;
+        border-top-left-radius: Theme.r-card;
+        border-bottom-left-radius: Theme.r-card;
         // Fixed size, so Slint blurs this shadow once and reuses it while
         // the panel slides.
-        drop-shadow-color: #00000099;
+        drop-shadow-color: transparent;
         drop-shadow-blur: 28px;
         drop-shadow-offset-x: -8px;
 
@@ -548,12 +516,12 @@ export component Rail inherits Rectangle {
                 color: Theme.fg;
             }
             Text {
-                y: 34px;
+                y: 32px;
                 x: 6px;
                 width: parent.width - 12px;
                 horizontal-alignment: center;
-                text: RailData.battery + "%" + (SettingsState.wifi-on ? "  ·  Wi-Fi" : "");
-                font-size: 11px;
+                text: RailData.battery + "%" + (SettingsState.wifi-on ? @tr("rail" => "  ·  Wi-Fi") : "");
+                font-size: 15px;
                 font-weight: 500;
                 color: RailTheme.ink-muted;
                 overflow: elide;
@@ -565,10 +533,10 @@ export component Rail inherits Rectangle {
             y: 52px; width: parent.width; height: 54px;
             shown: root.shown; order: 1; rise: 0px; slide-x: 10px;
             RailButton {
-                x: 20px;
+                x: 56px;
                 y: 2px;
-                width: 50px;
-                height: 50px;
+                width: 56px;
+                height: 56px;
                 enabled: Shell.route != Route.none || root.on-face;
                 clicked => {
                     root.close();
@@ -588,10 +556,10 @@ export component Rail inherits Rectangle {
                 }
             }
             RailButton {
-                x: 78px;
+                x: 128px;
                 y: 2px;
-                width: 50px;
-                height: 50px;
+                width: 56px;
+                height: 56px;
                 active: Shell.route == Route.none && !root.on-face;
                 clicked => {
                     root.close();
@@ -618,14 +586,14 @@ export component Rail inherits Rectangle {
             y: 114px; width: parent.width; height: 60px;
             shown: root.shown; order: 2; rise: 0px; slide-x: 10px;
             RailShortcut {
-                x: 4px;
+                x: 8px;
                 label: @tr("rail" => "Settings");
                 icon: "M12 15a3 3 0 1 0 0-6a3 3 0 1 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z";
                 on: root.in-settings;
                 clicked => { root.go(Route.settings-wifi); }
             }
             RailShortcut {
-                x: 74px;
+                x: 124px;
                 label: @tr("rail" => "Controls");
                 icon: "M21 4h-7 M10 4H3 M21 12h-9 M8 12H3 M21 20h-5 M12 20H3 M14 2v4 M8 10v4 M16 18v4";
                 on: Shell.route == Route.controls;
@@ -633,10 +601,10 @@ export component Rail inherits Rectangle {
             }
         }
         Reveal {
-            y: 176px; width: parent.width; height: 60px;
+            y: 174px; width: parent.width; height: 60px;
             shown: root.shown; order: 3; rise: 0px; slide-x: 10px;
             RailShortcut {
-                x: 4px;
+                x: 8px;
                 label: @tr("rail" => "Wi-Fi");
                 icon: SettingsState.wifi-on
                     ? "M5 12.55a11 11 0 0 1 14.08 0 M1.42 9a16 16 0 0 1 21.16 0 M8.53 16.11a6 6 0 0 1 6.95 0 M12 20h.01"
@@ -645,7 +613,7 @@ export component Rail inherits Rectangle {
                 clicked => { SettingsState.wifi-on = !SettingsState.wifi-on; }
             }
             RailShortcut {
-                x: 74px;
+                x: 124px;
                 label: @tr("rail" => "Night clock");
                 icon: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z";
                 on: Shell.route == Route.night-clock;
@@ -653,17 +621,17 @@ export component Rail inherits Rectangle {
             }
         }
         Reveal {
-            y: 238px; width: parent.width; height: 60px;
+            y: 234px; width: parent.width; height: 60px;
             shown: root.shown; order: 4; rise: 0px; slide-x: 10px;
             RailShortcut {
-                x: 4px;
+                x: 8px;
                 label: @tr("rail" => "Timers");
                 icon: "M10 2h4 M12 14l3-3 M12 22a8 8 0 1 0 0-16a8 8 0 1 0 0 16z";
                 on: Shell.route == Route.timers;
                 clicked => { root.go(Route.timers); }
             }
             RailShortcut {
-                x: 74px;
+                x: 124px;
                 label: @tr("rail" => "Apps");
                 icon: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z";
                 on: Shell.route == Route.apps;
@@ -673,8 +641,8 @@ export component Rail inherits Rectangle {
 
         Rectangle {
             x: 20px;
-            y: 302px;
-            width: 108px;
+            y: 294px;
+            width: parent.width - 40px;
             height: 1px;
             background: RailTheme.rim;
             opacity: root.shown ? 1 : 0;
@@ -682,12 +650,12 @@ export component Rail inherits Rectangle {
 
         // Two wide buttons: the current app's actions, else quick toggles.
         Reveal {
-            y: 310px; width: parent.width; height: 92px;
+            y: 300px; width: parent.width; height: 116px;
             shown: root.shown; order: 5; rise: 0px; slide-x: 10px;
             if root.music-ctx: RailRow {
                 x: 10px;
                 y: 0;
-                height: 44px;
+                height: 56px;
                 label: @tr("rail" => "Queue");
                 icon: "M8 6h13 M8 12h13 M8 18h8 M3 6h.01 M3 12h.01 M3 18h.01";
                 on: Shell.route == Route.queue;
@@ -695,8 +663,8 @@ export component Rail inherits Rectangle {
             }
             if root.music-ctx: RailRow {
                 x: 10px;
-                y: 48px;
-                height: 44px;
+                y: 60px;
+                height: 56px;
                 label: @tr("rail" => "Lyrics");
                 icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z";
                 on: Shell.route == Route.lyrics;
@@ -705,7 +673,7 @@ export component Rail inherits Rectangle {
             if !root.music-ctx: RailRow {
                 x: 10px;
                 y: 0;
-                height: 44px;
+                height: 56px;
                 label: @tr("rail" => "Quiet");
                 icon: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M8 12h8";
                 on: SettingsState.dnd-on;
@@ -713,8 +681,8 @@ export component Rail inherits Rectangle {
             }
             if !root.music-ctx: RailRow {
                 x: 10px;
-                y: 48px;
-                height: 44px;
+                y: 60px;
+                height: 56px;
                 label: SettingsState.mic-on ? @tr("rail" => "Mic") : @tr("rail" => "Mic off");
                 icon: !SettingsState.mic-on
                     ? "M2 2l20 20 M9 9v3a3 3 0 0 0 5.12 2.12 M15 9.34V5a3 3 0 0 0-5.94-.6 M17 16.95A7 7 0 0 1 5 12v-2 M19 10v2a7 7 0 0 1-.11 1.23 M12 19v3"
@@ -726,14 +694,14 @@ export component Rail inherits Rectangle {
 
         // The bot: tap to talk; lit while a conversation is on.
         Reveal {
-            y: 408px; width: parent.width; height: 64px;
+            y: 422px; width: parent.width; height: 56px;
             shown: root.shown; order: 5; rise: 0px; slide-x: 10px;
             RailButton {
                 x: 10px;
                 y: 0;
-                width: 128px;
-                height: 62px;
-                radius: 31px;
+                width: 220px;
+                height: 56px;
+                radius: Theme.r-card;
                 active: root.talking;
                 border-width: root.talking ? 0 : 1px;
                 border-color: RailTheme.rim;
@@ -742,7 +710,7 @@ export component Rail inherits Rectangle {
                     if Shell.face-state != FaceState.idle { root.cancel(); } else { root.open-face(); }
                 }
                 for i in 2: Rectangle {
-                    x: i == 0 ? 48px : 65px;
+                    x: i == 0 ? 94px : 111px;
                     y: 18px;
                     width: 11px;
                     height: 26px;

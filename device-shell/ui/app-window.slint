@@ -6,13 +6,14 @@ import "assets/fonts/Inter-Medium.ttf";
 import "assets/fonts/Inter-SemiBold.ttf";
 import { Theme } from "theme.slint";
 import { Motion } from "motion.slint";
+import { RecentApps } from "widgets/rail/recents.slint";
+export { RecentApps }
 import { Shell, Navigator } from "shell.slint";
 import { Route } from "routes.slint";
 import { Launcher, LauncherBackdrop, Wallpapers } from "launcher.slint";
 import { Chrome } from "chrome.slint";
 import { Media } from "media.slint";
 import { BackdropLayer } from "backdrop.slint";
-import { FrostPlate } from "glass.slint";
 import { StatusBar } from "status-bar.slint";
 import { Router } from "router.slint";
 import { HomeScreen, HomeData } from "screens/home.slint";
@@ -29,16 +30,19 @@ import { AmbientScreen } from "screens/ambient.slint";
 
 // Globals Rust writes. One re-export per screen data global.
 export { Theme, Shell, Navigator, HomeData, Route, Launcher, Media, Chrome }
+export { ClockOptions } from "clock-options.slint";
 // Exposed to Rust for `--drive` state reports.
 export { SettingsState } from "widgets/settings/state.slint";
 export { MusicState, MusicTrackModel, MusicAlbumModel, LyricLineModel } from "widgets/music/state.slint";
 export { VideoState } from "widgets/video/state.slint";
+export { YoutubeDiagnostics, YoutubeIssueModel } from "widgets/video/diagnostics.slint";
 export { FaceState } from "face.slint";
 export { Device, Hud, HudKind }
+export { Controls, ControlCell } from "controls.slint";
 export { TimerItem, AlarmItem } from "device.slint";
 export { VideoCardModel, ChannelItemModel, PlaylistItemModel, CommentItemModel, ChapterItemModel } from "widgets/video/state.slint";
 
-// The window: a fixed 800x480 design canvas, the static backdrop, the
+// The window: a height-normalized logical design canvas, the static backdrop, the
 // Home <-> Face pager and the pushed-screen layer.
 //
 // page-x and push-x are written ONLY by Rust (src/nav.rs): the finger
@@ -72,14 +76,26 @@ export component AppWindow inherits Window {
     // restarts the idle timers, so the user is back where they were.
     callback ambient-dismissed();
 
+    // TouchArea mouse positions are inverse-transformed by Slint here, once.
+    // Navigator and every screen continue to receive logical canvas pixels.
+    out property <float> canvas-scale: root.height / Theme.design-h;
+    out property <length> canvas-width: root.width / max(0.01, root.canvas-scale);
+    callback viewport-changed(length);
+    changed canvas-width => {
+        Theme.design-w = root.canvas-width;
+        root.viewport-changed(root.canvas-width);
+    }
+
     title: "device-shell";
-    width: 800px;
-    height: 480px;
+    // Preferred, not fixed: a fixed width/height pins the window at 800x480
+    // and the canvas could never scale to the 1280x720 panel.
+    preferred-width: 800px;
+    preferred-height: 480px;
     background: black;
 
     // Rust sets reduced-motion on the window; the Motion global (not
     // exported to Rust, it holds easings) follows it.
-    init => { Motion.reduced-motion = root.reduced-motion; }
+    init => { Motion.reduced-motion = root.reduced-motion; Theme.design-w = root.canvas-width; }
     changed reduced-motion => { Motion.reduced-motion = self.reduced-motion; }
 
     // 0..1: how far the pager is towards the face page.
@@ -123,7 +139,7 @@ export component AppWindow inherits Window {
     // and never under the quick menu (that sheet's card lands in its place,
     // the shared-element feel), the ambient takeover or the face page.
     property <bool> on-face: root.progress > 0.5;
-    property <bool> player-screen: Shell.route == Route.now_playing
+    property <bool> player-screen: Shell.route == Route.controls || Shell.route == Route.now_playing
         || Shell.route == Route.lyrics || Shell.route == Route.queue
         || Shell.route == Route.album || Shell.route == Route.music
         || Shell.route == Route.music_search || Shell.route == Route.video_player
@@ -145,6 +161,11 @@ export component AppWindow inherits Window {
             face-page.tapped(x - root.page-x - Theme.design-w, y);
         }
     }
+    public pure function has-overlay() -> bool { return quick-menu.has-overlay() || router.has-overlay(); }
+    public function dismiss-overlay() {
+        if quick-menu.has-overlay() { quick-menu.dismiss-overlay(); }
+        else { router.dismiss-overlay(); }
+    }
     public function edit-pointer(kind: int, x: length, y: length) {
         home.edit-pointer(kind, x, y);
     }
@@ -156,11 +177,23 @@ export component AppWindow inherits Window {
         }
     }
 
+    public pure function home-clock-hit(x: length, y: length) -> bool {
+        Shell.route == Route.none && abs(root.page-x) < 1px && !Chrome.quick-open
+            && home.clock-hit(x - root.page-x, y)
+    }
+
+    public pure function home-widget-row-hit(x: length, y: length) -> bool {
+        Shell.route == Route.none && abs(root.page-x) < 1px && !Chrome.quick-open
+            && home.widget-row-hit(x - root.page-x, y)
+    }
+
     dragged(phase, x0, y0, x, y) => {
         if Shell.route != Route.none {
             router.dragged(phase, (x0 - root.push-x) / root.fit, (y0 - Theme.design-h / 2) / root.fit + Theme.design-h / 2, (x - root.push-x) / root.fit, (y - Theme.design-h / 2) / root.fit + Theme.design-h / 2);
         } else if root.progress >= 0.5 {
             face-page.dragged(phase, x0 - root.page-x - Theme.design-w, y0, x - root.page-x - Theme.design-w, y);
+        } else {
+            home.dragged(phase, x0 - root.page-x, y0, x - root.page-x, y);
         }
     }
 
@@ -168,8 +201,10 @@ export component AppWindow inherits Window {
     canvas := Rectangle {
         width: Theme.design-w;
         height: Theme.design-h;
-        x: (root.width - self.width) / 2;
-        y: (root.height - self.height) / 2;
+        x: 0px;
+        y: 0px;
+        transform-scale: root.canvas-scale;
+        transform-origin: { x: 0px, y: 0px };
         clip: true;
 
         // One backdrop for the whole canvas: the scene the launcher picks
@@ -194,13 +229,12 @@ export component AppWindow inherits Window {
 
         // The listening scrim fades in with the swipe progress instead of
         // sliding in with a hard edge (MOTION: scrim 0 -> 1 with the
-        // transition). It is window-anchored, like every plate.
-        if root.progress > 0.001 && !root.covered: FrostPlate {
+        // transition).
+        if root.progress > 0.001 && !root.covered: Rectangle {
             width: Theme.design-w;
             height: Theme.design-h;
             opacity: root.progress;
-            // The listening frost over the wallpaper actually on screen.
-            plate: Wallpapers.frost(Launcher.scene);
+            background: Theme.canvas;
         }
 
         face-page := FaceScreen {
@@ -220,13 +254,12 @@ export component AppWindow inherits Window {
             opacity: 0.35 * (1 - root.push-t);
         }
 
-        // The sheet's soft left edge: a 32 px gradient instead of a live
-        // 30 px blur of an 800x480 shadow (MOTION-PASS §3).
+        // Crisp 1 px keyline edge on the sliding sheet (AMOLED: no alpha haze).
         if root.sheet-on && !root.covered && !Motion.reduced-motion: Rectangle {
-            x: root.sheet-x - 32px;
-            width: 32px;
+            x: root.sheet-x - 1px;
+            width: 1px;
             height: Theme.design-h;
-            background: @linear-gradient(90deg, #00000000 0%, #0000004d 100%);
+            background: Theme.keyline;
         }
 
         // Pushed screens: an opaque sheet of backdrop + content sliding in
@@ -247,6 +280,16 @@ export component AppWindow inherits Window {
                 style: Launcher.scene;
                 own: Launcher.own-wallpaper;
                 has-own: Launcher.own-name != "";
+            }
+            // With the dock on, `router` is scaled down around its vertical
+            // centre, which left strips of the Home wallpaper above and below
+            // every pushed screen. AMOLED: fill the whole sheet opaque instead.
+            Rectangle {
+                visible: !root.message-route && root.fit < 1;
+                x: -parent.x;
+                width: Theme.design-w;
+                height: Theme.design-h;
+                background: Theme.canvas;
             }
             router := Router {
                 width: Theme.design-w;
@@ -285,6 +328,9 @@ export component AppWindow inherits Window {
             width: 100%;
             height: 100%;
             pointer-event(e) => {
+                let kind = e.kind == PointerEventKind.down ? 0 : e.kind == PointerEventKind.up ? 2 : 3;
+                router.player-pointer(kind, (self.mouse-x - root.push-x) / root.fit,
+                    (self.mouse-y - Theme.design-h / 2) / root.fit + Theme.design-h / 2);
                 if e.kind == PointerEventKind.down {
                     root.pointer(0, self.mouse-x, self.mouse-y);
                 } else if e.kind == PointerEventKind.up {
@@ -293,12 +339,17 @@ export component AppWindow inherits Window {
                     root.pointer(3, self.mouse-x, self.mouse-y);
                 }
             }
-            moved => { root.pointer(1, self.mouse-x, self.mouse-y); }
+            moved => {
+                router.player-pointer(1, (self.mouse-x - root.push-x) / root.fit,
+                    (self.mouse-y - Theme.design-h / 2) / root.fit + Theme.design-h / 2);
+                root.pointer(1, self.mouse-x, self.mouse-y);
+            }
         }
 
         // The side rail sits above the gesture surface: closed, it only
         // takes the right edge strip; open, it takes everything until closed.
         rail := Rail {
+            z: 2;
             on-face: root.progress > 0.5;
             navigate(r) => { root.navigate(r); }
             back => { root.back(); }
@@ -306,20 +357,22 @@ export component AppWindow inherits Window {
             cancel => { root.cancel(); }
         }
 
-        QuickMenu { plate: root.plate; }
-        AmbientScreen { dismissed => { root.ambient-dismissed(); } }
+        quick-menu := QuickMenu { plate: root.plate; }
+        AmbientScreen { z: 4; dismissed => { root.ambient-dismissed(); } }
 
         // Ringing always wins over the ambient takeover and quick menu.
-        if Device.timer-ringing && !Device.alarm-ringing: TimerRing { }
-        if Device.alarm-ringing: AlarmRing { }
-        HudLayer { }
-        if Device.screen-off: ScreenOff { }
+        if Device.timer-ringing && !Device.alarm-ringing: TimerRing { z: 5; }
+        if Device.alarm-ringing: AlarmRing { z: 5; }
+        HudLayer { z: 6; }
+        if Device.screen-off: ScreenOff { z: 7; }
         if Device.brightness < 0.99: Rectangle {
+            z: 8;
             background: #000000;
             opacity: (1 - clamp(Device.brightness, 0.05, 1)) * 0.8;
         }
 
         if root.bench-full-repaint: Rectangle {
+            z: 9;
             background: mod(animation-tick() / 1ms, 2) < 1 ? #00000000 : #00000001;
         }
     }

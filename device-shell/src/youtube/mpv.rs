@@ -1,25 +1,18 @@
-//! `mpv` playback controller over its Unix-socket JSON IPC protocol.
-//!
-//! Spawns `mpv --idle --no-terminal --input-ipc-server=<sock> ...` without
-//! linking `libmpv`. When `mpv` is missing from the system (e.g. on a Mac dev
-//! machine without `mpv` installed), it degrades cleanly into `MpvStatus::Missing`
-//! while keeping the IPC framing and state logic unit-testable via a fake socket.
-
-use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Write};
-use std::os::unix::net::UnixStream;
+//! In-process libmpv playback with a portable software render surface.
+//! Never spawns mpv, and never permits a window-creating video output.
+use std::ffi::{CStr, CString, c_void};
 use std::path::PathBuf;
-use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
-use std::thread;
+use std::ptr;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, mpsc};
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-
+use super::frames::{FRAME_INTERVAL, FramePipeline};
+use super::mpv_native::{Api, Arguments, EndFile, Property, RenderParam, library_candidates};
 use super::types::MpvStatus;
 
-/// Live snapshot of `mpv` playback observed over IPC.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MpvSnapshot {
     pub status: MpvStatus,
@@ -31,618 +24,412 @@ pub struct MpvSnapshot {
     pub speed: f64,
     pub buffered_secs: f64,
     pub eof_reached: bool,
+    pub subtitle_text: String,
+    pub buffering: bool,
+    pub seeking: bool,
+    pub error: Option<String>,
 }
-
 impl Default for MpvSnapshot {
     fn default() -> Self {
-        Self {
-            status: MpvStatus::Idle,
-            position_secs: 0.0,
-            duration_secs: 0.0,
-            paused: false,
-            volume: 60.0,
-            muted: false,
-            speed: 1.0,
-            buffered_secs: 0.0,
-            eof_reached: false,
+        Self { status: MpvStatus::Idle, position_secs: 0.0, duration_secs: 0.0,
+            paused: false, volume: 60.0, muted: false, speed: 1.0,
+            buffered_secs: 0.0, eof_reached: false, error: None, subtitle_text: String::new(), buffering: false, seeking: false }
+    }
+}
+
+pub fn find_mpv_library() -> Option<PathBuf> {
+    Api::load(&library_candidates()).ok().map(|(_, path)| path)
+}
+
+struct Core { api: Arc<Api>, handle: *mut c_void }
+// SAFETY: libmpv client functions are thread-safe. Only the event thread calls
+// wait_event; only the render thread owns/calls the render context. Core's Arc
+// keeps the handle/library alive until both threads have stopped.
+unsafe impl Send for Core {}
+unsafe impl Sync for Core {}
+impl Drop for Core {
+    fn drop(&mut self) { unsafe { (self.api.terminate)(self.handle) }; }
+}
+impl Core {
+    fn new(api: Arc<Api>) -> Result<Arc<Self>, String> {
+        let handle = unsafe { (api.create)() };
+        if handle.is_null() { return Err("mpv playback: libmpv initialization failed".into()); }
+        let core = Arc::new(Self { api, handle });
+        for (name, value) in [
+            ("vo", "libmpv"), ("force-window", "no"), ("terminal", "no"),
+            ("config", "no"), ("idle", "yes"), ("keep-open", "yes"),
+            ("ytdl", "no"), ("hwdec", "no"),
+            ("sub-pos", "80"), ("sub-margin-y", "20"),
+            ("osd-level", "0"), ("volume", "60"),
+        ] {
+            let name = CString::new(name).unwrap();
+            let value = CString::new(value).unwrap();
+            core.api.check(unsafe { (core.api.option)(handle, name.as_ptr(), value.as_ptr()) })
+                .map_err(|e| format!("{e} (option {})", name.to_string_lossy()))?;
         }
+        core.api.check(unsafe { (core.api.initialize)(handle) })?;
+        Ok(core)
+    }
+    fn command(&self, value: Value) -> Result<(), String> {
+        let mut args = Arguments::default();
+        // set_property is an IPC operation, not an mpv input command. Pass a
+        // typed node through the native setter so flags/numbers stay typed.
+        if value.get(0).and_then(Value::as_str) == Some("set_property") {
+            let name = CString::new(value[1].as_str().unwrap_or_default()).map_err(|_| "mpv playback: invalid property name".to_owned())?;
+            let mut node = args.node(&value[2])?;
+            return self.api.check(unsafe { (self.api.set_property)(self.handle, name.as_ptr(), 6, (&mut node as *mut super::mpv_native::Node).cast()) })
+                .map_err(|e| format!("{e} (set {})", name.to_string_lossy()));
+        }
+        let mut node = args.node(&value)?;
+        self.api.check(unsafe { (self.api.command)(self.handle, &mut node, ptr::null_mut()) })
+            .map_err(|e| format!("{e} (client command {})", value.get(0).or_else(|| value.get("_name")).and_then(Value::as_str).unwrap_or("unknown")))
     }
 }
 
-/// Outbound command framed for mpv's JSON IPC (`\n`-terminated).
-pub fn frame_command(request_id: u64, args: &[Value]) -> Vec<u8> {
-    let payload = json!({
-        "command": args,
-        "request_id": request_id,
-    });
-    let mut line = serde_json::to_vec(&payload).unwrap_or_else(|_| b"{}".to_vec());
-    line.push(b'\n');
-    line
+struct RenderWake { thread: thread::Thread, dirty: AtomicBool }
+unsafe extern "C" fn render_wakeup(data: *mut c_void) {
+    // SAFETY: the boxed callback state lives until after render_context_free.
+    let wake = unsafe { &*data.cast::<RenderWake>() };
+    wake.dirty.store(true, Ordering::Release);
+    wake.thread.unpark();
 }
 
-/// Applies one JSON line from mpv IPC to `snap`. Returns `Some(request_id)` if
-/// the line was a command reply.
-pub fn apply_ipc_line(line: &str, snap: &mut MpvSnapshot) -> Option<u64> {
-    let v: Value = serde_json::from_str(line.trim()).ok()?;
-    if let Some(req_id) = v.get("request_id").and_then(Value::as_u64) {
-        return Some(req_id);
-    }
-    if v.get("event").and_then(Value::as_str) == Some("property-change") {
-        let name = v.get("name").and_then(Value::as_str).unwrap_or("");
-        let data = &v["data"];
-        match name {
-            "time-pos" => {
-                if let Some(pos) = data.as_f64() {
-                    snap.position_secs = pos.max(0.0);
-                }
-            }
-            "duration" => {
-                if let Some(dur) = data.as_f64() {
-                    snap.duration_secs = dur.max(0.0);
-                }
-            }
-            "pause" => {
-                if let Some(p) = data.as_bool() {
-                    snap.paused = p;
-                    if snap.status != MpvStatus::Missing && snap.status != MpvStatus::Idle {
-                        snap.status = if p {
-                            MpvStatus::Paused
-                        } else {
-                            MpvStatus::Playing
-                        };
+struct Player {
+    core: Arc<Core>,
+    stop: Arc<AtomicBool>,
+    video_enabled: Arc<AtomicBool>,
+    render_thread: Option<JoinHandle<()>>,
+    event_thread: Option<JoinHandle<()>>,
+}
+impl Player {
+    fn start(api: Arc<Api>, frames: Arc<FramePipeline>, snapshot: Arc<Mutex<MpvSnapshot>>) -> Result<Self, String> {
+        let core = Core::new(api)?;
+        let stop = Arc::new(AtomicBool::new(false));
+        let video_enabled = Arc::new(AtomicBool::new(true));
+        let (tx, rx) = mpsc::sync_channel(1);
+        let render_thread = {
+            let core = core.clone();
+            let stop = stop.clone();
+            let frames = frames.clone();
+            let snapshot = snapshot.clone();
+            thread::Builder::new().name("mpv-software-render".into()).spawn(move || {
+                // No client API calls on this thread after context creation.
+                let mut context = ptr::null_mut();
+                let mut params = [RenderParam { kind: 1, data: c"sw".as_ptr().cast_mut().cast() }, RenderParam { kind: 0, data: ptr::null_mut() }];
+                let result = core.api.check(unsafe { (core.api.render_create)(&mut context, core.handle, params.as_mut_ptr()) })
+                    .map_err(|e| format!("{e} (software render context)"));
+                if let Err(e) = result { let _ = tx.send(Err(e)); return; }
+                let mut wake = Box::new(RenderWake { thread: thread::current(), dirty: AtomicBool::new(true) });
+                unsafe { (core.api.render_callback)(context, Some(render_wakeup), (&mut *wake as *mut RenderWake).cast()) };
+                let _ = tx.send(Ok(()));
+                let mut scratch: Vec<u32> = Vec::new();
+                let mut last = Instant::now() - FRAME_INTERVAL;
+                let mut last_size = (0, 0);
+                while !stop.load(Ordering::Acquire) {
+                    let resized = frames.size() != last_size && frames.ready.load(Ordering::Acquire);
+                    if !wake.dirty.swap(false, Ordering::AcqRel) && !resized {
+                        thread::park_timeout(Duration::from_millis(100));
+                        continue;
+                    }
+                    let elapsed = last.elapsed();
+                    if elapsed < FRAME_INTERVAL { thread::sleep(FRAME_INTERVAL - elapsed); }
+                    let flags = unsafe { (core.api.render_update)(context) };
+                    if flags & 1 == 0 && !resized { continue; }
+                    let Some(mut frame) = frames.acquire() else { continue };
+                    let (w, h) = (frame.pixels.width(), frame.pixels.height());
+                    last_size = (w, h);
+                    scratch.resize((w * h) as usize, 0);
+                    let mut size = [w as i32, h as i32];
+                    let mut stride = w as usize * 4;
+                    let mut params = [
+                        RenderParam { kind: 17, data: size.as_mut_ptr().cast() },
+                        RenderParam { kind: 18, data: c"rgb0".as_ptr().cast_mut().cast() },
+                        RenderParam { kind: 19, data: (&mut stride as *mut usize).cast() },
+                        RenderParam { kind: 20, data: scratch.as_mut_ptr().cast() },
+                        RenderParam { kind: 0, data: ptr::null_mut() },
+                    ];
+                    let result = core.api.check(unsafe { (core.api.render)(context, params.as_mut_ptr()) });
+                    last = Instant::now();
+                    match result {
+                        Ok(()) => { FramePipeline::copy_rgb0(&mut frame, &scratch); frames.submit(frame); }
+                        Err(e) => {
+                            frames.recycle(frame);
+                            snapshot.lock().unwrap().error = Some(e);
+                            break;
+                        }
                     }
                 }
-            }
-            "volume" => {
-                if let Some(vol) = data.as_f64() {
-                    snap.volume = vol.clamp(0.0, 100.0);
+                unsafe {
+                    (core.api.render_callback)(context, None, ptr::null_mut());
+                    (core.api.render_free)(context);
                 }
-            }
-            "mute" => {
-                if let Some(m) = data.as_bool() {
-                    snap.muted = m;
-                }
-            }
-            "speed" => {
-                if let Some(sp) = data.as_f64() {
-                    snap.speed = sp.clamp(0.25, 4.0);
-                }
-            }
-            "demuxer-cache-duration" => {
-                if let Some(b) = data.as_f64() {
-                    snap.buffered_secs = b.max(0.0);
-                }
-            }
-            "eof-reached" => {
-                if let Some(eof) = data.as_bool() {
-                    snap.eof_reached = eof;
-                }
-            }
-            _ => {}
-        }
-    } else if v.get("event").and_then(Value::as_str) == Some("start-file") {
-        snap.eof_reached = false;
-        snap.status = if snap.paused {
-            MpvStatus::Paused
-        } else {
-            MpvStatus::Playing
+                // Callback memory remains valid through context destruction.
+                drop(wake);
+            }).map_err(|e| format!("mpv playback: render thread: {e}"))?
         };
-    } else if v.get("event").and_then(Value::as_str) == Some("end-file") {
-        let reason = v.get("reason").and_then(Value::as_str).unwrap_or("");
-        if reason == "eof" {
-            snap.eof_reached = true;
-            snap.status = MpvStatus::Paused;
+        match rx.recv() {
+            Ok(Ok(())) => (),
+            result => {
+                let _ = render_thread.join();
+                return Err(match result {
+                    Ok(Err(e)) => e,
+                    Err(e) => format!("mpv playback: render startup: {e}"),
+                    _ => unreachable!(),
+                });
+            }
         }
+        let mut player = Self { core, stop, video_enabled, render_thread: Some(render_thread), event_thread: None };
+        for (idx, (name, format)) in [
+            ("time-pos", 5), ("duration", 5), ("pause", 3), ("volume", 5),
+            ("mute", 3), ("speed", 5), ("demuxer-cache-duration", 5), ("eof-reached", 3),
+            ("sub-text", 1),
+            ("paused-for-cache", 3), ("seeking", 3),
+        ].into_iter().enumerate() {
+            let name = CString::new(name).unwrap();
+            player.core.api.check(unsafe { (player.core.api.observe)(player.core.handle, idx as u64, name.as_ptr(), format) })
+                .map_err(|e| format!("{e} (observe {})", name.to_string_lossy()))?;
+        }
+        let core = player.core.clone();
+        let stop = player.stop.clone();
+        let video = player.video_enabled.clone();
+        player.event_thread = Some(thread::Builder::new().name("mpv-client-events".into()).spawn(move || {
+            while !stop.load(Ordering::Acquire) {
+                let event = unsafe { &*(core.api.wait)(core.handle, 0.1) };
+                let mut snap = snapshot.lock().unwrap();
+                match event.id {
+                    6 => { snap.eof_reached = false; snap.error = None; snap.status = MpvStatus::Playing; }
+                    8 => { frames.ready.store(video.load(Ordering::Acquire), Ordering::Release); }
+                    7 if !event.data.is_null() => {
+                        let end = unsafe { &*event.data.cast::<EndFile>() };
+                        if end.reason == 4 {
+                            snap.status = MpvStatus::Idle;
+                            snap.error = core.api.check(end.error).err();
+                            frames.ready.store(false, Ordering::Release);
+                        } else if end.reason == 0 {
+                            snap.eof_reached = true;
+                            snap.status = MpvStatus::Paused;
+                        }
+                    }
+                    22 if !event.data.is_null() => {
+                        let prop = unsafe { &*event.data.cast::<Property>() };
+                        if prop.data.is_null() { continue; }
+                        let name = unsafe { CStr::from_ptr(prop.name) }.to_str().unwrap_or("");
+                        let value = unsafe { match prop.format {
+                            1 => {
+                                let text = *prop.data.cast::<*const std::ffi::c_char>();
+                                if text.is_null() { json!("") } else { json!(CStr::from_ptr(text).to_string_lossy()) }
+                            },
+                            3 => json!(*prop.data.cast::<i32>() != 0),
+                            5 => json!(*prop.data.cast::<f64>()),
+                            _ => continue,
+                        }};
+                        apply_property(&mut snap, name, &value);
+                    }
+                    _ => (),
+                }
+            }
+        }).map_err(|e| format!("mpv playback: event thread: {e}"))?);
+        Ok(player)
     }
-    None
+}
+impl Drop for Player {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+        if let Some(thread) = self.render_thread.take() { thread.thread().unpark(); let _ = thread.join(); }
+        if let Some(thread) = self.event_thread.take() { let _ = thread.join(); }
+        // Core is destroyed only after the render context has been freed.
+    }
 }
 
-/// Locates `mpv` on PATH or standard Homebrew/Linux locations.
-pub fn find_mpv_binary() -> Option<PathBuf> {
-    let candidates = [
-        "/opt/homebrew/bin/mpv",
-        "/usr/local/bin/mpv",
-        "/usr/bin/mpv",
-    ];
-    if let Ok(path_var) = std::env::var("PATH") {
-        for dir in std::env::split_paths(&path_var) {
-            let candidate = dir.join("mpv");
-            if candidate.is_file() {
-                return Some(candidate);
+fn apply_property(s: &mut MpvSnapshot, name: &str, value: &Value) {
+    match name {
+        "time-pos" => if let Some(v) = value.as_f64() { s.position_secs = v.max(0.0); },
+        "duration" => if let Some(v) = value.as_f64() { s.duration_secs = v.max(0.0); },
+        "pause" => if let Some(v) = value.as_bool() {
+            s.paused = v;
+            if matches!(s.status, MpvStatus::Playing | MpvStatus::Paused) {
+                s.status = if v { MpvStatus::Paused } else { MpvStatus::Playing };
             }
-        }
+        },
+        "volume" => if let Some(v) = value.as_f64() { s.volume = v.clamp(0.0, 100.0); },
+        "mute" => if let Some(v) = value.as_bool() { s.muted = v; },
+        "speed" => if let Some(v) = value.as_f64() { s.speed = v.clamp(0.25, 4.0); },
+        "demuxer-cache-duration" => if let Some(v) = value.as_f64() { s.buffered_secs = v.max(0.0); },
+        "sub-text" => if let Some(text) = value.as_str() { s.subtitle_text = text.to_owned(); },
+        "eof-reached" => if let Some(v) = value.as_bool() { s.eof_reached = v; },
+        "paused-for-cache" => if let Some(v) = value.as_bool() { s.buffering = v; },
+        "seeking" => if let Some(v) = value.as_bool() { s.seeking = v; },
+        _ => (),
     }
-    for c in candidates {
-        let p = PathBuf::from(c);
-        if p.is_file() {
-            return Some(p);
-        }
-    }
-    None
 }
 
 pub struct MpvController {
-    socket_path: PathBuf,
-    writer: Mutex<Option<UnixStream>>,
-    child: Mutex<Option<Child>>,
+    api: Result<Arc<Api>, String>,
+    player: Mutex<Option<Player>>,
     snapshot: Arc<Mutex<MpvSnapshot>>,
-    next_req_id: AtomicU64,
-    shutdown: Arc<AtomicBool>,
-    binary: Option<PathBuf>,
+    frames: Arc<FramePipeline>,
 }
-
 impl MpvController {
-    pub fn new(socket_path: PathBuf) -> Self {
-        let binary = find_mpv_binary();
-        let mut snap = MpvSnapshot::default();
-        if binary.is_none() {
-            snap.status = MpvStatus::Missing;
-        }
-        Self {
-            socket_path,
-            writer: Mutex::new(None),
-            child: Mutex::new(None),
-            snapshot: Arc::new(Mutex::new(snap)),
-            next_req_id: AtomicU64::new(1),
-            shutdown: Arc::new(AtomicBool::new(false)),
-            binary,
-        }
+    pub fn new(frames: Arc<FramePipeline>) -> Self { Self::with_candidates(frames, &library_candidates()) }
+    fn with_candidates(frames: Arc<FramePipeline>, paths: &[PathBuf]) -> Self {
+        let api = Api::load(paths).map(|(api, _)| Arc::new(api));
+        let mut snapshot = MpvSnapshot::default();
+        if api.is_err() { snapshot.status = MpvStatus::Missing; }
+        Self { api, player: Mutex::new(None), snapshot: Arc::new(Mutex::new(snapshot)), frames }
     }
-
-    /// Connects directly to an already-listening IPC socket (used in unit tests).
-    #[cfg(test)]
-    pub fn connect_existing_socket(socket_path: PathBuf) -> Result<Self, String> {
-        let stream = UnixStream::connect(&socket_path)
-            .map_err(|e| format!("connect {}: {e}", socket_path.display()))?;
-        let reader_stream = stream
-            .try_clone()
-            .map_err(|e| format!("clone stream: {e}"))?;
-        let snapshot = Arc::new(Mutex::new(MpvSnapshot::default()));
-        let shutdown = Arc::new(AtomicBool::new(false));
-        spawn_reader_thread(reader_stream, Arc::clone(&snapshot), Arc::clone(&shutdown));
-
-        Ok(Self {
-            socket_path,
-            writer: Mutex::new(Some(stream)),
-            child: Mutex::new(None),
-            snapshot,
-            next_req_id: AtomicU64::new(1),
-            shutdown,
-            binary: Some(PathBuf::from("fake-mpv")),
-        })
-    }
-
-    pub fn is_missing(&self) -> bool {
-        self.binary.is_none()
-    }
-
-    pub fn snapshot(&self) -> MpvSnapshot {
-        self.snapshot.lock().map(|s| s.clone()).unwrap_or_default()
-    }
-
-    /// Ensures the `mpv` process is running and IPC socket is connected.
-    pub fn ensure_started(&self, audio_only: bool) -> Result<(), String> {
-        if self.writer.lock().map(|g| g.is_some()).unwrap_or(false) {
-            return Ok(());
-        }
-        let Some(ref bin) = self.binary else {
-            if let Ok(mut s) = self.snapshot.lock() {
-                s.status = MpvStatus::Missing;
-            }
-            return Err("mpv missing".to_owned());
-        };
-
-        if let Some(parent) = self.socket_path.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        let _ = std::fs::remove_file(&self.socket_path);
-
-        let ytdl_fmt = if audio_only {
-            "bestaudio/best"
-        } else {
-            "bestvideo[height<=720]+bestaudio/best[height<=720]/best"
-        };
-
-        let mut cmd = Command::new(bin);
-        cmd.arg("--idle")
-            .arg("--no-terminal")
-            .arg("--force-window=no")
-            .arg("--keep-open=yes")
-            .arg(format!("--input-ipc-server={}", self.socket_path.display()))
-            .arg(format!("--ytdl-format={ytdl_fmt}"))
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
-        if audio_only {
-            cmd.arg("--vid=no");
-        }
-
-        let child = cmd
-            .spawn()
-            .map_err(|e| format!("failed to spawn mpv: {e}"))?;
-        if let Ok(mut guard) = self.child.lock() {
-            *guard = Some(child);
-        }
-
-        let deadline = Instant::now() + Duration::from_secs(3);
-        let stream = loop {
-            if let Ok(s) = UnixStream::connect(&self.socket_path) {
-                break s;
-            }
-            if Instant::now() >= deadline {
-                return Err("timed out waiting for mpv IPC socket".to_owned());
-            }
-            thread::sleep(Duration::from_millis(25));
-        };
-
-        let reader_stream = stream
-            .try_clone()
-            .map_err(|e| format!("clone mpv socket: {e}"))?;
-        if let Ok(mut guard) = self.writer.lock() {
-            *guard = Some(stream);
-        }
-        spawn_reader_thread(
-            reader_stream,
-            Arc::clone(&self.snapshot),
-            Arc::clone(&self.shutdown),
-        );
-
-        // Observe playback properties so the UI updates reactively.
-        for (idx, prop) in [
-            "time-pos",
-            "duration",
-            "pause",
-            "volume",
-            "mute",
-            "speed",
-            "demuxer-cache-duration",
-            "eof-reached",
-        ]
-        .iter()
-        .enumerate()
-        {
-            let _ = self.send_command(&[
-                json!("observe_property"),
-                json!(idx + 1),
-                json!(prop),
-            ]);
+    pub fn is_missing(&self) -> bool { self.api.is_err() }
+    pub fn unavailable_reason(&self) -> &str { self.api.as_ref().err().map(String::as_str).unwrap_or("") }
+    pub fn snapshot(&self) -> MpvSnapshot { self.snapshot.lock().unwrap().clone() }
+    pub fn take_error(&self) -> Option<String> { self.snapshot.lock().unwrap().error.take() }
+    fn ensure_started(&self) -> Result<(), String> {
+        let mut guard = self.player.lock().unwrap();
+        if guard.is_none() {
+            let api = self.api.as_ref().map_err(Clone::clone)?.clone();
+            *guard = Some(Player::start(api, self.frames.clone(), self.snapshot.clone())?);
+            super::diagnostics::record("mpv_embed", "", Instant::now(), None);
         }
         Ok(())
     }
-
-    pub fn send_command(&self, args: &[Value]) -> Result<u64, String> {
-        let req_id = self.next_req_id.fetch_add(1, Ordering::Relaxed);
-        let framed = frame_command(req_id, args);
-        let mut guard = self
-            .writer
-            .lock()
-            .map_err(|_| "mpv writer lock poisoned".to_owned())?;
-        let write_res = {
-            let Some(stream) = guard.as_mut() else {
-                return Err("mpv not connected".to_owned());
-            };
-            stream.write_all(&framed).and_then(|_| stream.flush())
-        };
-        if let Err(e) = write_res {
-            let _ = guard.take();
-            return Err(format!("mpv IPC write failed: {e}"));
-        }
-        Ok(req_id)
+    fn command(&self, value: Value) -> Result<(), String> {
+        let guard = self.player.lock().unwrap();
+        guard.as_ref().ok_or_else(|| "mpv playback: client not initialized".to_owned())?.core.command(value)
     }
-
-    pub fn load_media(
-        &self,
-        url: &str,
-        audio_url: Option<&str>,
-        audio_only: bool,
-        start_secs: Option<f64>,
-    ) -> Result<(), String> {
-        self.ensure_started(audio_only)?;
+    pub fn load_media(&self, media_id: &str, url: &str, audio_url: Option<&str>, subtitle_url: Option<&str>, audio_only: bool, start_secs: Option<f64>) -> Result<(), String> {
+        self.ensure_started()?;
+        self.snapshot.lock().unwrap().error = None;
         self.set_video_enabled(!audio_only)?;
-        if let Some(a_url) = audio_url
-            && !audio_only
-        {
-            let mut opts: HashMap<&str, Value> = HashMap::new();
-            opts.insert("audio-file", json!(a_url));
-            if let Some(s) = start_secs
-                && s > 0.5
-            {
-                opts.insert("start", json!(format!("{s:.1}")));
-            }
-            self.send_command(&[json!("loadfile"), json!(url), json!("replace"), json!(opts)])?;
-        } else {
-            if let Some(s) = start_secs
-                && s > 0.5
-            {
-                let mut opts: HashMap<&str, Value> = HashMap::new();
-                opts.insert("start", json!(format!("{s:.1}")));
-                self.send_command(&[json!("loadfile"), json!(url), json!("replace"), json!(opts)])?;
-            } else {
-                self.send_command(&[json!("loadfile"), json!(url), json!("replace")])?;
-            }
-        }
-        self.set_paused(false)?;
-        Ok(())
+        self.frames.reset(media_id);
+        let mut options = serde_json::Map::new();
+        if let Some(audio) = audio_url.filter(|_| !audio_only) { options.insert("audio-file".into(), json!(audio)); }
+        options.insert("hr-seek".into(), json!("yes"));
+        if let Some(subtitle) = subtitle_url { options.insert("sub-file".into(), json!(subtitle)); }
+        if let Some(start) = start_secs.filter(|v| *v > 0.5) { options.insert("start".into(), json!(format!("{start:.1}"))); }
+        // Named options work on both distro mpv and current mpv; the positional
+        // loadfile argument layout changed in mpv 0.38. URLs stay structured.
+        self.command(json!({"_name":"loadfile", "url":url, "flags":"replace", "options":options}))?;
+        self.set_paused(false)
     }
-
     pub fn set_paused(&self, paused: bool) -> Result<(), String> {
-        self.send_command(&[json!("set_property"), json!("pause"), json!(paused)])?;
-        if let Ok(mut s) = self.snapshot.lock() {
-            s.paused = paused;
-            if s.status != MpvStatus::Missing {
-                s.status = if paused {
-                    MpvStatus::Paused
-                } else {
-                    MpvStatus::Playing
-                };
-            }
-        }
+        self.command(json!(["set_property", "pause", paused]))?;
+        let mut s = self.snapshot.lock().unwrap();
+        s.paused = paused;
+        s.status = if paused { MpvStatus::Paused } else { MpvStatus::Playing };
         Ok(())
     }
-
     pub fn seek_absolute(&self, secs: f64) -> Result<(), String> {
-        let clamped = secs.max(0.0);
-        self.send_command(&[json!("seek"), json!(clamped), json!("absolute")])?;
-        if let Ok(mut s) = self.snapshot.lock() {
-            s.position_secs = clamped;
+        self.command(json!(["seek", secs.max(0.0), "absolute+exact"]))
+    }
+    pub fn seek_relative(&self, secs: f64) -> Result<(), String> { self.command(json!(["seek", secs, "relative"])) }
+    pub fn set_volume(&self, value: f64) -> Result<(), String> { self.command(json!(["set_property", "volume", value.clamp(0.0, 100.0)])) }
+    pub fn set_muted(&self, value: bool) -> Result<(), String> { self.command(json!(["set_property", "mute", value])) }
+    pub fn set_speed(&self, value: f64) -> Result<(), String> { self.command(json!(["set_property", "speed", value.clamp(0.25, 4.0)])) }
+    pub fn set_video_enabled(&self, value: bool) -> Result<(), String> {
+        self.command(json!(["set_property", "vid", if value { "auto" } else { "no" }]))?;
+        if let Some(player) = self.player.lock().unwrap().as_ref() { player.video_enabled.store(value, Ordering::Release); }
+        self.frames.ready.store(value, Ordering::Release);
+        Ok(())
+    }
+    pub fn set_sub_visibility(&self, value: bool) -> Result<(), String> { self.command(json!(["set_property", "sub-visibility", value])) }
+    pub fn set_subtitle(&self, url: Option<&str>) -> Result<(), String> {
+        if let Some(url) = url {
+            let _ = self.command(json!(["sub-remove"]));
+            self.command(json!(["sub-add", url, "select"]))?;
         }
-        Ok(())
+        self.set_sub_visibility(url.is_some())
     }
-
-    pub fn seek_relative(&self, delta_secs: f64) -> Result<(), String> {
-        self.send_command(&[json!("seek"), json!(delta_secs), json!("relative")])?;
-        Ok(())
+    pub fn frames(&self) -> Arc<FramePipeline> { self.frames.clone() }
+    pub fn prepare_muted(&self) -> Result<(), String> {
+        self.ensure_started()?;
+        self.set_muted(true)
     }
-
-    pub fn set_volume(&self, volume_0_100: f64) -> Result<(), String> {
-        let v = volume_0_100.clamp(0.0, 100.0);
-        self.send_command(&[json!("set_property"), json!("volume"), json!(v)])?;
-        if let Ok(mut s) = self.snapshot.lock() {
-            s.volume = v;
-        }
-        Ok(())
-    }
-
-    pub fn set_muted(&self, muted: bool) -> Result<(), String> {
-        self.send_command(&[json!("set_property"), json!("mute"), json!(muted)])?;
-        if let Ok(mut s) = self.snapshot.lock() {
-            s.muted = muted;
-        }
-        Ok(())
-    }
-
-    pub fn set_speed(&self, speed: f64) -> Result<(), String> {
-        let sp = speed.clamp(0.25, 4.0);
-        self.send_command(&[json!("set_property"), json!("speed"), json!(sp)])?;
-        if let Ok(mut s) = self.snapshot.lock() {
-            s.speed = sp;
-        }
-        Ok(())
-    }
-
-    pub fn set_video_enabled(&self, enabled: bool) -> Result<(), String> {
-        let val = if enabled { json!("auto") } else { json!("no") };
-        self.send_command(&[json!("set_property"), json!("vid"), val])?;
-        Ok(())
-    }
-
-    pub fn set_sub_visibility(&self, visible: bool) -> Result<(), String> {
-        self.send_command(&[json!("set_property"), json!("sub-visibility"), json!(visible)])?;
-        Ok(())
-    }
-
     pub fn stop(&self) -> Result<(), String> {
-        self.send_command(&[json!("stop")])?;
-        if let Ok(mut s) = self.snapshot.lock()
-            && s.status != MpvStatus::Missing
-        {
-            s.status = MpvStatus::Idle;
-            s.position_secs = 0.0;
-        }
+        self.command(json!(["stop"]))?;
+        self.frames.reset("");
+        let mut s = self.snapshot.lock().unwrap();
+        s.status = MpvStatus::Idle;
+        s.position_secs = 0.0;
         Ok(())
     }
 }
 
-impl Drop for MpvController {
-    fn drop(&mut self) {
-        self.shutdown.store(true, Ordering::Relaxed);
-        let _ = self.send_command(&[json!("quit")]);
-        if let Ok(mut guard) = self.child.lock()
-            && let Some(mut child) = guard.take()
-        {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-        let _ = std::fs::remove_file(&self.socket_path);
+impl super::handover::StandbyPlayer for MpvController {
+    fn snapshot(&self) -> MpvSnapshot { self.snapshot() }
+    fn frame_serial(&self) -> u64 { if self.frames.has_frame() { self.frames.serial() } else { 0 } }
+    fn synchronize(&self, position: f64, live: &MpvSnapshot) -> Result<(), String> {
+        self.set_speed(live.speed)?;
+        self.set_volume(live.volume)?;
+        self.set_paused(live.paused)?;
+        self.seek_absolute(position)
     }
-}
-
-fn spawn_reader_thread(
-    stream: UnixStream,
-    snapshot: Arc<Mutex<MpvSnapshot>>,
-    shutdown: Arc<AtomicBool>,
-) {
-    thread::Builder::new()
-        .name("mpv-ipc-reader".into())
-        .spawn(move || {
-            let reader = BufReader::new(stream);
-            for line in reader.lines() {
-                if shutdown.load(Ordering::Relaxed) {
-                    break;
-                }
-                let Ok(line) = line else { break };
-                if let Ok(mut snap) = snapshot.lock() {
-                    apply_ipc_line(&line, &mut snap);
-                }
-            }
-        })
-        .ok();
-}
-
-/// Ensures our IPC socket path lives in a user-owned runtime or cache directory.
-pub fn default_socket_path() -> PathBuf {
-    let base = std::env::var_os("XDG_RUNTIME_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir);
-    base.join(format!("blink-mpv-{}.sock", std::process::id()))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::os::unix::net::UnixListener;
-
     #[test]
-    fn frames_and_parses_mpv_ipc_messages() {
-        let framed = frame_command(7, &[json!("seek"), json!(42.5), json!("absolute")]);
-        let s = std::str::from_utf8(&framed).unwrap();
-        assert!(s.ends_with('\n'));
-        let parsed: Value = serde_json::from_str(s.trim()).unwrap();
-        assert_eq!(parsed["request_id"], 7);
-        assert_eq!(parsed["command"][0], "seek");
-        assert_eq!(parsed["command"][1], 42.5);
-
-        let mut snap = MpvSnapshot::default();
-        assert_eq!(
-            apply_ipc_line(r#"{"event":"start-file"}"#, &mut snap),
-            None
-        );
-        assert_eq!(snap.status, MpvStatus::Playing);
-        assert_eq!(
-            apply_ipc_line(r#"{"event":"property-change","name":"time-pos","data":123.4}"#, &mut snap),
-            None
-        );
-        assert!((snap.position_secs - 123.4).abs() < 1e-6);
-        assert_eq!(
-            apply_ipc_line(r#"{"event":"property-change","name":"pause","data":true}"#, &mut snap),
-            None
-        );
-        assert_eq!(snap.status, MpvStatus::Paused);
-        assert_eq!(
-            apply_ipc_line(r#"{"request_id":7,"error":"success"}"#, &mut snap),
-            Some(7)
-        );
+    fn absent_library_reports_diagnostics_without_external_fallback() {
+        let p = Arc::new(FramePipeline::default());
+        let c = MpvController::with_candidates(p.clone(), &[PathBuf::from("/nonexistent/blink-libmpv-test")]);
+        assert!(c.is_missing());
+        assert_eq!(c.snapshot().status, MpvStatus::Missing);
+        let error = c.load_media("clip", "https://example.invalid/video", None, None, false, None).unwrap_err();
+        assert!(error.contains("libmpv software renderer could not be loaded"));
+        assert!(error.contains("No external player will be opened"));
+        assert_eq!(super::super::error::YoutubeError::new("video_play", &error).category, super::super::error::Category::MpvMissing);
+        assert!(c.player.lock().unwrap().is_none());
+        assert!(p.take_latest().is_none());
     }
-
     #[test]
-    fn roundtrips_commands_against_fake_unix_socket() {
-        let sock = std::env::temp_dir().join(format!("blink_fake_mpv_{}.sock", std::process::id()));
-        let _ = std::fs::remove_file(&sock);
-        let listener = UnixListener::bind(&sock).unwrap();
-
-        let server_handle = thread::spawn(move || {
-            let (mut conn, _) = listener.accept().unwrap();
-            let mut reader = BufReader::new(conn.try_clone().unwrap());
-            let mut received = Vec::new();
-            for _ in 0..3 {
-                let mut line = String::new();
-                reader.read_line(&mut line).unwrap();
-                let val: Value = serde_json::from_str(line.trim()).unwrap();
-                received.push(val);
-                let reply = format!(
-                    "{{\"request_id\":{},\"error\":\"success\"}}\n",
-                    received.last().unwrap()["request_id"]
-                );
-                conn.write_all(reply.as_bytes()).unwrap();
-            }
-            conn.write_all(b"{\"event\":\"property-change\",\"name\":\"duration\",\"data\":321.0}\n")
-                .unwrap();
-            conn.write_all(b"{\"event\":\"property-change\",\"name\":\"time-pos\",\"data\":45.5}\n")
-                .unwrap();
-            conn.flush().unwrap();
-            thread::sleep(Duration::from_millis(80));
-            received
-        });
-
-        let ctrl = MpvController::connect_existing_socket(sock.clone()).unwrap();
-        ctrl.set_paused(true).unwrap();
-        ctrl.seek_absolute(45.5).unwrap();
-        ctrl.set_volume(72.0).unwrap();
-
-        let received = server_handle.join().unwrap();
-        assert_eq!(received[0]["command"], json!(["set_property", "pause", true]));
-        assert_eq!(received[1]["command"], json!(["seek", 45.5, "absolute"]));
-        assert_eq!(received[2]["command"], json!(["set_property", "volume", 72.0]));
-
-        // Allow reader thread a moment to apply the pushed property-change events.
-        thread::sleep(Duration::from_millis(40));
-        let snap = ctrl.snapshot();
-        assert!((snap.duration_secs - 321.0).abs() < 1e-6);
-        assert!((snap.position_secs - 45.5).abs() < 1e-6);
-
-        let _ = std::fs::remove_file(&sock);
+    fn client_properties_keep_controls_and_progress_consistent() {
+        let mut s = MpvSnapshot::default();
+        s.status = MpvStatus::Playing;
+        apply_property(&mut s, "time-pos", &json!(42.5));
+        apply_property(&mut s, "duration", &json!(100.0));
+        apply_property(&mut s, "pause", &json!(true));
+        apply_property(&mut s, "volume", &json!(72.0));
+        apply_property(&mut s, "mute", &json!(true));
+        apply_property(&mut s, "speed", &json!(1.5));
+        assert_eq!(s.status, MpvStatus::Paused);
+        assert_eq!((s.position_secs, s.duration_secs, s.volume, s.speed), (42.5, 100.0, 72.0, 1.5));
+        assert!(s.muted);
     }
-
     #[test]
-    fn missing_binary_degrades_gracefully() {
-        let mut ctrl = MpvController::new(PathBuf::from("/tmp/nonexistent-mpv.sock"));
-        ctrl.binary = None;
-        ctrl.snapshot.lock().unwrap().status = MpvStatus::Missing;
-        assert!(ctrl.is_missing());
-        assert_eq!(ctrl.snapshot().status, MpvStatus::Missing);
-        let err = ctrl.load_media("https://example.com/v.mp4", None, false, None).unwrap_err();
-        assert!(err.contains("mpv missing"));
-    }
-
-    /// The real `mpv` over its JSON IPC socket: load a short local clip, play
-    /// it and see the position move. Skipped where mpv is not installed.
-    #[test]
-    fn plays_local_media_with_real_mpv() {
-        if find_mpv_binary().is_none() {
-            eprintln!("mpv not installed: skipping the real playback test");
-            return;
-        }
-        let dir = std::env::temp_dir();
-        let clip = dir.join(format!("blink-mpv-test-{}.wav", std::process::id()));
-        let sock = dir.join(format!("blink-mpv-test-{}.sock", std::process::id()));
-        write_test_tone(&clip, 6);
-
-        let ctrl = MpvController::new(sock.clone());
-        ctrl.load_media(&clip.display().to_string(), None, false, None)
-            .expect("mpv should load the local clip");
-        thread::sleep(Duration::from_millis(900));
-        ctrl.set_paused(false).expect("mpv should play");
+    fn real_client_plays_audio_without_any_video_window() {
+        if find_mpv_library().is_none() { return; }
+        let path = std::env::temp_dir().join(format!("blink-libmpv-{}.wav", std::process::id()));
+        let rate = 8000u32;
+        let samples = rate * 4;
+        let mut wav = Vec::new();
+        wav.extend_from_slice(b"RIFF"); wav.extend_from_slice(&(36 + samples * 2).to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt "); wav.extend_from_slice(&16u32.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes()); wav.extend_from_slice(&1u16.to_le_bytes());
+        wav.extend_from_slice(&rate.to_le_bytes()); wav.extend_from_slice(&(rate * 2).to_le_bytes());
+        wav.extend_from_slice(&2u16.to_le_bytes()); wav.extend_from_slice(&16u16.to_le_bytes());
+        wav.extend_from_slice(b"data"); wav.extend_from_slice(&(samples * 2).to_le_bytes());
+        wav.resize(44 + samples as usize * 2, 0);
+        std::fs::write(&path, wav).unwrap();
+        let sub = path.with_extension("srt");
+        std::fs::write(&sub, "1\n00:00:00,000 --> 00:00:04,000\nSubtitle smoke\n").unwrap();
+        let p = Arc::new(FramePipeline::default());
+        let c = MpvController::new(p.clone());
+        c.load_media("local", path.to_str().unwrap(), None, Some(sub.to_str().unwrap()), true, None).unwrap();
         let deadline = Instant::now() + Duration::from_secs(5);
-        let mut moved = 0.0;
-        while Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(250));
-            let snap = ctrl.snapshot();
-            moved = snap.position_secs;
-            if moved > 0.2 {
-                break;
-            }
-        }
-        ctrl.stop().ok();
-        let _ = std::fs::remove_file(&clip);
-        let _ = std::fs::remove_file(&sock);
-        assert!(
-            moved > 0.2,
-            "mpv position stayed at {moved}: IPC or playback is broken"
-        );
-    }
-
-    fn write_test_tone(path: &std::path::Path, secs: u32) {
-        // A canonical 8 kHz mono 16-bit PCM WAV, so no encoder is needed.
-        let rate = 8_000u32;
-        let samples = rate * secs;
-        let mut out = Vec::with_capacity(44 + (samples * 2) as usize);
-        out.extend_from_slice(b"RIFF");
-        out.extend_from_slice(&(36 + samples * 2).to_le_bytes());
-        out.extend_from_slice(b"WAVEfmt ");
-        out.extend_from_slice(&16u32.to_le_bytes());
-        out.extend_from_slice(&1u16.to_le_bytes());
-        out.extend_from_slice(&1u16.to_le_bytes());
-        out.extend_from_slice(&rate.to_le_bytes());
-        out.extend_from_slice(&(rate * 2).to_le_bytes());
-        out.extend_from_slice(&2u16.to_le_bytes());
-        out.extend_from_slice(&16u16.to_le_bytes());
-        out.extend_from_slice(b"data");
-        out.extend_from_slice(&(samples * 2).to_le_bytes());
-        for i in 0..samples {
-            let t = i as f32 / rate as f32;
-            let v = (t * 440.0 * std::f32::consts::TAU).sin();
-            out.extend_from_slice(&((v * 0.1 * f32::from(i16::MAX)) as i16).to_le_bytes());
-        }
-        std::fs::write(path, out).unwrap();
+        while c.snapshot().position_secs < 0.2 && Instant::now() < deadline { thread::sleep(Duration::from_millis(50)); }
+        assert!(c.snapshot().position_secs > 0.2, "{:?}", c.snapshot());
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while c.snapshot().subtitle_text.is_empty() && Instant::now() < deadline { thread::sleep(Duration::from_millis(20)); }
+        assert_eq!(c.snapshot().subtitle_text.trim(), "Subtitle smoke");
+        c.set_subtitle(None).unwrap();
+        c.set_subtitle(Some(sub.to_str().unwrap())).unwrap();
+        c.set_paused(true).unwrap();
+        c.set_volume(72.0).unwrap();
+        c.set_muted(true).unwrap();
+        c.set_speed(1.25).unwrap();
+        c.seek_absolute(1.0).unwrap();
+        assert!(p.take_latest().is_none());
+        c.stop().unwrap();
+        drop(c);
+        std::fs::remove_file(path).unwrap();
+        std::fs::remove_file(sub).unwrap();
     }
 }

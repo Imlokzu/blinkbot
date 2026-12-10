@@ -3,10 +3,10 @@ import { Theme } from "../../theme.slint";
 // Flat palette for the video client (DESIGN.md & build_prototypes.py FLAT).
 // Video screens use solid surfaces instead of glass/blur so busy thumbnails stay legible.
 export global VideoTheme {
-    out property <color> bg: Theme.dark ? #0a0a0b : #ffffff;
-    out property <color> surface: Theme.dark ? #1c1c1f : #f0f0f2;
-    out property <color> surface2: Theme.dark ? #2c2c30 : #e2e2e5;
-    out property <color> hairline: Theme.fg.with-alpha(0.12);
+    out property <color> bg: Theme.canvas;
+    out property <color> surface: Theme.surface;
+    out property <color> surface2: Theme.surface-raised;
+    out property <color> hairline: Theme.keyline;
     out property <color> player-red: #ff2d3d;
 }
 
@@ -16,6 +16,7 @@ export struct VideoCardModel {
     title: string,
     channel: string,
     meta: string,
+    views: string,
     duration: string,
     duration-secs: int,
     thumb: image,
@@ -77,18 +78,31 @@ export global VideoState {
     in-out property <bool> playing: false;
     in-out property <string> current-vid: "t5-NlTpmOhw";
     in-out property <string> current-cid: "UCXrBsphhnDzaUnVr4Nt4DpA";
-    in-out property <string> current-title: "Beautiful mountain systems of the Carpathians. 4k Video.";
-    in-out property <string> current-channel: "space to live";
+    in-out property <string> current-title: @tr("video-watch" => "Beautiful mountain systems of the Carpathians. 4k Video.");
+    in-out property <string> current-channel: @tr("video-watch" => "space to live");
     in-out property <string> current-views-text: "";
     in-out property <string> current-subs-text: "";
     in-out property <string> current-description: "";
     in-out property <image> current-thumb;
     in-out property <bool> has-current-thumb: false;
+    in-out property <image> loading-thumb;
     in-out property <image> current-avatar;
     in-out property <bool> has-current-avatar: false;
+    // Live software-rendered video, shared by watch and fullscreen surfaces.
+    in-out property <image> video-frame;
+    in-out property <bool> has-video-frame: false;
     in-out property <int> duration-secs: 1079;
     in-out property <float> progress: 0.0;
     in-out property <float> buffered: 0.0;
+    in-out property <bool> loading: false;
+    in-out property <bool> buffering: false;
+    in-out property <bool> switching-quality: false;
+    in-out property <bool> quality-unavailable: false;
+    public pure function switching-label() -> string {
+        if quality-idx == 3 { return @tr("video-settings" => "Switching to 360p…"); }
+        if quality-idx == 1 { return @tr("video-settings" => "Switching to 720p…"); }
+        return @tr("video-settings" => "Switching to 480p…");
+    }
 
     in-out property <string> likes-text: "—";
     in-out property <string> dislikes-text: "—";
@@ -103,16 +117,21 @@ export global VideoState {
     in-out property <bool> muted: false;
     in-out property <bool> sponsorblock-on: true;
     in-out property <bool> audio-only: false;
-    in-out property <int> quality-idx: 1;       // 0=1080p, 1=720p, 2=480p, 3=360p
+    in-out property <int> quality-idx: 0;       // 0=auto (screen capped), 1=720p, 2=480p, 3=360p
     in-out property <int> speed-idx: 1;         // 0=0.75x, 1=1.0x, 2=1.25x, 3=1.5x, 4=2.0x
     in-out property <int> subtitle-idx: 0;      // 0=Ukrainian auto, 1=Ukrainian, 2=English, 3=Off
     in-out property <int> last-subtitle-idx: 0;
+    in-out property <int> cookie-browser: 0; // Safari, Firefox, Zen, none
+    in-out property <string> subtitle-text: "";
+    in-out property <bool> hud-visible: true;
+    in-out property <int> seek-ripple: 0;
+    in-out property <bool> scrubbing: false;
 
     in-out property <bool> mpv-missing: false;
     in-out property <string> mpv-status-text: "";
 
     // A play was asked for and could not start. `playback-needs-mpv` tells the
-    // screen to say mpv is required; the detail (which binary, which socket)
+    // screen to say mpv is required; the detail (library and renderer)
     // stays in the log.
     in-out property <bool> playback-failed: false;
     in-out property <bool> playback-needs-mpv: false;
@@ -130,7 +149,7 @@ export global VideoState {
     in-out property <[VideoCardModel]> feed-items;
 
     // Search
-    in-out property <string> search-query: "lviv walking tour";
+    in-out property <string> search-query: @tr("video-search" => "lviv walking tour");
     in-out property <bool> search-loading: false;
     in-out property <[VideoCardModel]> search-videos;
     in-out property <[ChannelItemModel]> search-channels;
@@ -198,10 +217,10 @@ export global VideoState {
     callback pop-search-char();
 
     public pure function quality-label() -> string {
-        if (quality-idx == 0) { return "1080p"; }
-        if (quality-idx == 1) { return "720p"; }
-        if (quality-idx == 2) { return "480p"; }
-        return "360p";
+        if (quality-idx == 0) { return @tr("video-settings" => "Auto (480p screen)"); }
+        if (quality-idx == 1) { return @tr("video-settings" => "720p (480p screen cap)"); }
+        if (quality-idx == 2) { return @tr("video-settings" => "480p"); }
+        return @tr("video-settings" => "360p");
     }
 
     public pure function speed-label() -> string {
@@ -214,6 +233,17 @@ export global VideoState {
 
     public pure function format-time(total-secs: int) -> string {
         floor(total-secs / 60) + ":" + ((total-secs - floor(total-secs / 60) * 60) < 10 ? "0" : "") + (total-secs - floor(total-secs / 60) * 60)
+    }
+    // Shared by rendering, hit testing, and the touch contract tests.
+    public pure function tap-zone(x: length) -> int {
+        x < 736px / 3 ? -1 : x >= 1472px / 3 ? 1 : 0
+    }
+
+    public function select-subtitles(idx: int) {
+        subtitle-idx = clamp(idx, 0, 3);
+        captions-on = subtitle-idx != 3;
+        if captions-on { last-subtitle-idx = subtitle-idx; }
+        player-set-subtitles(subtitle-idx);
     }
 
     public function set-progress(p: float) {

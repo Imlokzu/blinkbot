@@ -1,0 +1,21 @@
+import "fonts/Anton-Regular.ttf";
+import { ClockFaceState } from "clock-face-components.slint";
+import { CustomClockHands, CustomClockPalette, ClockLabel } from "clock-custom-shared.slint";
+
+export component MonoGiantHour inherits Rectangle {
+    in property <int> hour;
+    in property <int> minute;
+    in property <int> second;
+    in property <string> minutes;
+    in property <color> ink: ClockFaceState.ink;
+    // Transparent root: the face sits on the Home wallpaper like the legacy faces.
+    Text {
+        x: (parent.width - 280px) / 2; y: -24px; width: 280px; height: 240px;
+        text: mod(root.hour, 12) == 0 ? 12 : mod(root.hour, 12);
+        font-family: "Anton"; font-size: 216px; letter-spacing: -8px;
+        horizontal-alignment: center; vertical-alignment: center;
+        color: root.ink.mix(CustomClockPalette.canvas, 0.72);
+    }
+    CustomClockHands { x: (parent.width - 200px) / 2; y: (parent.height - 200px) / 2; hour: root.hour; minute: root.minute; second: root.second; seconds: false; ink: root.ink; }
+    if !ClockFaceState.night: ClockLabel { x: parent.width - 108px; y: parent.height - 46px; width: 88px; height: 32px; text: ":" + root.minutes; font-size: 22px; font-weight: 600; color: root.ink; }
+}

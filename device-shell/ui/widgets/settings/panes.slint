@@ -1,11 +1,13 @@
 import { Theme } from "../../theme.slint";
 import { Motion } from "../../motion.slint";
 import { GlassPanel } from "../../glass.slint";
-import { Shell } from "../../shell.slint";
+import { Shell, Navigator } from "../../shell.slint";
+import { Route } from "../../routes.slint";
 import { Launcher } from "../../launcher.slint";
 import { Face, FaceState } from "../../face.slint";
 import { HomeData } from "../../screens/home.slint";
 import { VideoState } from "../video/state.slint";
+import { YoutubeDiagnostics } from "../video/diagnostics.slint";
 import { SettingsIcon, SettingsIconKind } from "icon.slint";
 import { SettingsState } from "state.slint";
 import { Device } from "../../device.slint";
@@ -150,7 +152,7 @@ export component SettingsSoundPane inherits Rectangle {
 
     SettingsSlider {
         x: 0;
-        y: 86px;
+        y: 80px;
         plate: root.plate;
         label: @tr("settings-sound" => "Volume");
         icon: SettingsIconKind.volume;
@@ -160,7 +162,7 @@ export component SettingsSoundPane inherits Rectangle {
 
     SettingsSlider {
         x: 0;
-        y: 164px;
+        y: 154px;
         plate: root.plate;
         label: @tr("settings-sound" => "Alarm");
         icon: SettingsIconKind.alarm;
@@ -170,7 +172,7 @@ export component SettingsSoundPane inherits Rectangle {
 
     row-quiet := SettingsRow {
         x: 0;
-        y: 242px;
+        y: 228px;
         plate: root.plate;
         label: @tr("settings-sound" => "Quiet hours");
         sub: @tr("settings-sound" => "23:00 to 07:00 — alarm only");
@@ -180,7 +182,7 @@ export component SettingsSoundPane inherits Rectangle {
 
     row-touch := SettingsRow {
         x: 0;
-        y: 308px;
+        y: 290px;
         plate: root.plate;
         label: @tr("settings-sound" => "Touch sounds");
         kind: SettingsRowKind.toggle;
@@ -189,13 +191,26 @@ export component SettingsSoundPane inherits Rectangle {
 
     row-output := SettingsRow {
         x: 0;
-        y: 374px;
+        y: 352px;
         plate: root.plate;
         label: @tr("settings-sound" => "Output");
         kind: SettingsRowKind.chevron;
         value: SettingsState.output-idx == 0 ? @tr("settings-sound" => "Bot speaker")
             : SettingsState.output-idx == 1 ? @tr("settings-sound" => "Bluetooth")
             : @tr("settings-sound" => "USB-C DAC");
+    }
+
+    // What the idle (ambient) screen does while music plays (YaOS/BORK
+    // "music player" policy). Gaps above are 4 px so this fourth row fits.
+    row-music := SettingsRow {
+        x: 0;
+        y: 414px;
+        plate: root.plate;
+        label: @tr("settings-sound" => "Music when idle");
+        kind: SettingsRowKind.chevron;
+        value: SettingsState.music-display == 0 ? @tr("settings-sound" => "Always clock")
+            : SettingsState.music-display == 1 ? @tr("settings-sound" => "Cover first")
+            : @tr("settings-sound" => "Last view");
     }
 
     // -1 none, 0 volume, 1 alarm volume.
@@ -205,9 +220,9 @@ export component SettingsSoundPane inherits Rectangle {
         let lx0 = x0;
         let lx = x;
         if phase == 0 {
-            if y0 >= 86px && y0 < 156px && lx0 >= 58px && lx0 <= 422px {
+            if y0 >= 80px && y0 < 150px && lx0 >= 58px && lx0 <= 422px {
                 root.drag-slider = 0;
-            } else if y0 >= 164px && y0 < 234px && lx0 >= 58px && lx0 <= 422px {
+            } else if y0 >= 154px && y0 < 224px && lx0 >= 58px && lx0 <= 422px {
                 root.drag-slider = 1;
             } else {
                 root.drag-slider = -1;
@@ -234,20 +249,23 @@ export component SettingsSoundPane inherits Rectangle {
     }
 
     public function tapped(lx: length, ly: length) {
-        if ly >= 86px && ly < 156px {
+        if ly >= 80px && ly < 150px {
             SettingsState.volume = clamp((lx - 58px) / 364px, 0.0, 1.0);
-        } else if ly >= 164px && ly < 234px {
+        } else if ly >= 154px && ly < 224px {
             SettingsState.alarm-volume = clamp((lx - 58px) / 364px, 0.0, 1.0);
-        } else if ly >= 242px && ly < 300px {
+        } else if ly >= 228px && ly < 286px {
             row-quiet.pulse();
             SettingsState.quiet-hours = !SettingsState.quiet-hours;
             Hud.show(SettingsState.quiet-hours ? HudKind.quiet-on : HudKind.quiet-off, 0, "");
-        } else if ly >= 308px && ly < 366px {
+        } else if ly >= 290px && ly < 348px {
             row-touch.pulse();
             SettingsState.touch-sounds = !SettingsState.touch-sounds;
-        } else if ly >= 374px && ly < 432px {
+        } else if ly >= 352px && ly < 410px {
             row-output.pulse();
             SettingsState.output-idx = mod(SettingsState.output-idx + 1, 3);
+        } else if ly >= 414px && ly < 472px {
+            row-music.pulse();
+            SettingsState.music-display = mod(SettingsState.music-display + 1, 3);
         }
     }
 }
@@ -515,7 +533,7 @@ export component SettingsPrivacyPane inherits Rectangle {
             GlassPanel {
                 width: 444px;
                 height: 92px;
-                radius: 24px;
+                radius: Theme.r-card;
                 depth: false;
                 plate: root.plate;
                 opacity: SettingsState.mic-on ? 0.0 : 1.0;
@@ -529,7 +547,7 @@ export component SettingsPrivacyPane inherits Rectangle {
             Rectangle {
                 width: 444px;
                 height: 92px;
-                border-radius: 24px;
+                border-radius: Theme.r-card;
                 clip: true;
                 background: Theme.solid;
                 opacity: SettingsState.mic-on ? 1.0 : 0.0;
@@ -570,7 +588,7 @@ export component SettingsPrivacyPane inherits Rectangle {
                 font-family: "Inter";
                 font-size: 15px;
                 font-weight: 500;
-                color: SettingsState.mic-on ? Theme.on-solid.with-alpha(0.7) : Theme.fg-muted;
+                color: SettingsState.mic-on ? (Theme.dark ? #555b67 : #b0b3bd) : Theme.fg-muted;
                 overflow: elide;
             }
         }
@@ -658,9 +676,9 @@ export component SettingsPrivacyPane inherits Rectangle {
             width: 388px;
             text: @tr("settings-privacy" => "What I remember");
             font-family: "Inter";
-            font-size: 26px;
+            font-size: 28px;
             font-weight: 600;
-            letter-spacing: -0.6px;
+            letter-spacing: -0.8px;
             color: Theme.fg;
             overflow: elide;
         }
@@ -691,7 +709,7 @@ export component SettingsPrivacyPane inherits Rectangle {
             y: 118px + i * 68px;
             width: 444px;
             height: 58px;
-            radius: 20px;
+            radius: Theme.r-control;
             depth: false;
             plate: root.plate;
             opacity: (!fact.deleted && SettingsState.memory-facts > 0) ? 1.0 : 0.0;
@@ -986,8 +1004,20 @@ export component SettingsVideoPane inherits Rectangle {
         switch-on: SettingsState.proxy-thumbs;
     }
 
+    row-diagnostics := SettingsRow {
+        x: 0; y: 416px;
+        plate: root.plate;
+        label: @tr("youtube-diagnostics" => "Diagnostics");
+        sub: @tr("youtube-diagnostics" => "Last 20 YouTube events");
+        kind: SettingsRowKind.chevron;
+    }
+
     public function tapped(lx: length, ly: length) {
-        if ly >= 86px && ly < 144px {
+        if ly >= 416px && ly < 474px {
+            YoutubeDiagnostics.open-details = true;
+            YoutubeDiagnostics.refresh();
+            Navigator.go(Route.video_settings);
+        } else if ly >= 86px && ly < 144px {
             row-skip.pulse();
             VideoState.sponsorblock-on = !VideoState.sponsorblock-on;
             SettingsState.skip-segments = VideoState.sponsorblock-on;
@@ -1094,7 +1124,7 @@ export component SettingsAboutPane inherits Rectangle {
         y: 86px;
         width: 444px;
         height: 96px;
-        radius: 24px;
+        radius: Theme.r-card;
         depth: false;
         plate: root.plate;
 
@@ -1124,7 +1154,7 @@ export component SettingsAboutPane inherits Rectangle {
             x: 116px;
             y: 50px;
             width: 192px;
-            text: @tr("settings-about" => "Raspberry Pi 4B · 4 GB");
+            text: @tr("settings-about" => "Orange Pi 5 · 8 GB");
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
@@ -1150,7 +1180,7 @@ export component SettingsAboutPane inherits Rectangle {
             width: 108px;
             height: 6px;
             border-radius: 3px;
-            background: Theme.fg.with-alpha(0.15);
+            background: Theme.keyline;
 
             Rectangle {
                 x: 0;

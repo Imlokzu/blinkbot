@@ -4,6 +4,7 @@ import { Shell, Navigator } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { VideoTheme, VideoState, VideoCardModel } from "../widgets/video/state.slint";
 import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
+import { VideoLoadingSurface, VideoProgressRing, VideoQualityToast } from "../widgets/video/loading.slint";
 import {
     VideoAvatar,
     VideoFlatButton,
@@ -45,6 +46,7 @@ export component VideoWatchScreen inherits Rectangle {
 
     background: VideoTheme.bg;
 
+
     Reveal {
         x: 40px;
         y: 32px;
@@ -58,12 +60,33 @@ export component VideoWatchScreen inherits Rectangle {
             y: 0;
             width: 400px;
             height: 225px;
-            radius: 24px;
+            radius: Theme.r-card;
             vid: VideoState.current-vid;
             img: VideoState.current-thumb;
             has-img: VideoState.has-current-thumb;
             duration-text: VideoState.format-time(VideoState.duration-secs);
         }
+
+        if VideoState.has-video-frame && !VideoState.audio-only: Rectangle {
+            width: 400px;
+            height: 225px;
+            border-radius: Theme.r-card;
+            clip: true;
+            background: #000000;
+            Image {
+                width: 100%;
+                height: 100%;
+                source: VideoState.video-frame;
+                image-fit: contain;
+            }
+        }
+        if VideoState.loading && !VideoState.has-video-frame && !VideoState.playback-failed: VideoLoadingSurface {
+            width: 400px; height: 225px; border-radius: Theme.r-card; compact: true;
+        }
+        if VideoState.buffering && VideoState.has-video-frame && !VideoState.audio-only: VideoProgressRing {
+            x: 183px; y: 95px; width: 34px; height: 34px;
+        }
+        VideoQualityToast { x: 80px; y: 170px; }
 
         // SponsorBlock segment indicator badge if segments exist.
         if VideoState.sponsorblock-on && VideoState.sponsor-skipped-count > 0: Rectangle {
@@ -81,7 +104,7 @@ export component VideoWatchScreen inherits Rectangle {
                 text: VideoState.sponsor-chip-text;
                 vertical-alignment: center;
                 font-family: "Inter";
-                font-size: 13px;
+                font-size: 15px;
                 font-weight: 500;
                 color: #ffffff;
             }
@@ -93,6 +116,7 @@ export component VideoWatchScreen inherits Rectangle {
             y: 76px;
             width: 72px;
             height: 72px;
+            visible: (!VideoState.has-video-frame || !VideoState.playing) && !VideoState.loading && !VideoState.buffering;
 
             Rectangle {
                 x: (parent.width - self.width) / 2;
@@ -136,7 +160,7 @@ export component VideoWatchScreen inherits Rectangle {
             y: 0;
             width: 400px;
             height: 225px;
-            border-radius: 24px;
+            border-radius: Theme.r-card;
             background: #000000a6;
 
             Text {
@@ -220,7 +244,9 @@ export component VideoWatchScreen inherits Rectangle {
             x: 52px;
             y: 80px;
             width: 200px;
-            text: VideoState.current-views-text != "" ? VideoState.current-views-text : VideoState.current-subs-text;
+            text: VideoState.current-views-text != ""
+                ? VideoState.current-views-text + " " + @tr("video" => "views")
+                : VideoState.current-subs-text;
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
@@ -245,7 +271,7 @@ export component VideoWatchScreen inherits Rectangle {
         like-btn := VideoFlatButton {
             x: 0;
             y: 112px;
-            width: 92px;
+            width: 84px;
             height: 56px;
             icon: VideoIconKind.thumbsup;
             // A count shows only when it is known: the icon alone otherwise.
@@ -255,9 +281,9 @@ export component VideoWatchScreen inherits Rectangle {
         }
 
         dislike-btn := VideoFlatButton {
-            x: 100px;
+            x: 92px;
             y: 112px;
-            width: 92px;
+            width: 84px;
             height: 56px;
             icon: VideoIconKind.thumbsdown;
             label: VideoState.has-dislikes && VideoState.show-dislikes
@@ -268,9 +294,9 @@ export component VideoWatchScreen inherits Rectangle {
         }
 
         sum-btn := VideoFlatButton {
-            x: 200px;
+            x: 184px;
             y: 112px;
-            width: 124px;
+            width: 140px;
             height: 56px;
             icon: VideoIconKind.sparkle;
             label: @tr("video-watch" => "Summarize");
@@ -287,11 +313,21 @@ export component VideoWatchScreen inherits Rectangle {
         }
     }
 
+    // Back sits over the picture's top-left corner as an overlay disc,
+    // mirroring the comments disc at the top-right (same 12 px inset); at x 0 it hung half off the screen edge.
+    back-disc := VideoOverlayIcon {
+        x: 52px;
+        y: 44px;
+        size: 44px;
+        weight: 2.0px;
+        kind: VideoIconKind.back;
+    }
+
     // Comments live over the picture's top right, so the action row below
     // keeps the four 56 px pills of the design.
     comments-disc := VideoOverlayIcon {
-        x: 340px;
-        y: 68px;
+        x: 384px;
+        y: 44px;
         size: 44px;
         weight: 2.0px;
         kind: VideoIconKind.comment;
@@ -357,7 +393,7 @@ export component VideoWatchScreen inherits Rectangle {
             width: 304px;
             height: 85px;
             visible: r < 4;
-            border-radius: 14px;
+            border-radius: Theme.r-control;
             background: root.pressed-next == r ? VideoTheme.surface : transparent;
             transform-scale: root.pressed-next == r && !Motion.reduced-motion ? 0.97 : 1.0;
 
@@ -405,12 +441,13 @@ export component VideoWatchScreen inherits Rectangle {
     }
 
     public function tapped(x: length, y: length) {
+        if x >= 40px && x < 108px && y >= 32px && y < 100px { back-disc.pulse(); root.back(); return; }
         if VideoState.playback-failed && x >= 140px && x < 340px && y >= 164px && y < 216px {
             // "Try again" over the plate: ask mpv once more.
             VideoState.play-current(VideoState.audio-only);
             return;
         }
-        if x >= 340px && x < 384px && y >= 68px && y < 112px {
+        if x >= 372px && x < 440px && y >= 32px && y < 100px {
             comments-disc.pulse();
             VideoState.load-comments(0);
             Navigator.go(Route.video_comments);
@@ -419,7 +456,9 @@ export component VideoWatchScreen inherits Rectangle {
                 root.play-squashed = true;
                 press-timer.running = true;
             }
-            VideoState.play-current(VideoState.audio-only);
+            if !VideoState.has-video-frame {
+                VideoState.play-current(VideoState.audio-only);
+            }
             Navigator.go(Route.video_player);
         } else if x >= 40px && x < 292px && y >= 326px && y < 376px {
             if VideoState.current-cid != "" {
@@ -430,15 +469,15 @@ export component VideoWatchScreen inherits Rectangle {
             sub-btn.pulse();
             VideoState.subscribed = !VideoState.subscribed;
         } else if y >= 382px && y < 440px {
-            if x >= 40px && x < 132px {
+            if x >= 40px && x < 124px {
                 like-btn.pulse();
                 VideoState.liked = !VideoState.liked;
                 if VideoState.liked { VideoState.disliked = false; }
-            } else if x >= 140px && x < 232px {
+            } else if x >= 132px && x < 216px {
                 dislike-btn.pulse();
                 VideoState.disliked = !VideoState.disliked;
                 if VideoState.disliked { VideoState.liked = false; }
-            } else if x >= 240px && x < 364px {
+            } else if x >= 224px && x < 364px {
                 sum-btn.pulse();
                 Navigator.go(Route.video_summary);
             } else if x >= 372px && x < 428px {

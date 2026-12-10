@@ -1,0 +1,43 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+
+// Placeholder block shown while content loads. It breathes slowly instead of
+// showing a "Loading..." sentence, so a screen keeps its shape before data
+// arrives. Reduced motion holds it still at the middle opacity.
+export component SkeletonBlock inherits Rectangle {
+    in property <length> radius: 12px;
+    border-radius: root.radius;
+    background: Theme.surface-raised;
+    opacity: Motion.reduced-motion ? 0.75
+        : 0.75 + 0.25 * sin(animation-tick() / 1400ms * 360deg);
+}
+
+// A video card skeleton: 16:9 thumbnail plus two text lines, sized like
+// VideoCard so the grid does not jump when real cards replace it.
+export component SkeletonCard inherits Rectangle {
+    in property <length> card-width: 224px;
+    width: root.card-width;
+    height: root.card-width * 9 / 16 + 56px;
+
+    SkeletonBlock {
+        x: 0;
+        y: 0;
+        width: root.card-width;
+        height: root.card-width * 9 / 16;
+        radius: 14px;
+    }
+    SkeletonBlock {
+        x: 0;
+        y: root.card-width * 9 / 16 + 14px;
+        width: root.card-width * 0.86;
+        height: 14px;
+        radius: 7px;
+    }
+    SkeletonBlock {
+        x: 0;
+        y: root.card-width * 9 / 16 + 38px;
+        width: root.card-width * 0.5;
+        height: 12px;
+        radius: 6px;
+    }
+}

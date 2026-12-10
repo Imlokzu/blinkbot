@@ -1,3 +1,4 @@
+import { ScreenHeader } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
 import { Shell, Navigator } from "../shell.slint";
@@ -81,10 +82,11 @@ export component VideoSearchScreen inherits Rectangle {
         shown: Shell.on-screen(Route.video_search);
         order: 0;
 
+        ScreenHeader { width: 56px; title: ""; }
         search-pill := VideoSearchPill {
-            x: 0;
+            x: 72px;
             y: 0;
-            width: 720px;
+            width: parent.width - 72px;
             height: 60px;
             text: VideoState.search-query == "" ? @tr("video-search" => "Search YouTube...") : VideoState.search-query;
             placeholder: VideoState.search-query == "";
@@ -125,7 +127,7 @@ export component VideoSearchScreen inherits Rectangle {
             x: 0;
             y: 0;
             height: 44px;
-            spacing: 8px;
+            spacing: Theme.gap;
 
             chip0 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-search" => "Videos"); active: root.active-chip == 0; }
             chip1 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-search" => "Channels"); active: root.active-chip == 1; }
@@ -155,13 +157,47 @@ export component VideoSearchScreen inherits Rectangle {
             color: Theme.fg-muted;
         }
 
+        // Finished with nothing for the active tab: say so instead of a blank pane.
+        if !VideoState.search-loading
+            && VideoState.search-query != ""
+            && (root.active-chip == 1 ? root.channels.length == 0
+                : root.active-chip == 2 ? root.playlists.length == 0
+                : root.videos.length == 0): Rectangle {
+            x: 0;
+            y: 84px;
+            width: 736px;
+            height: 64px;
+
+            Text {
+                y: 0px;
+                width: parent.width;
+                text: @tr("video-search" => "Nothing found");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 20px;
+                font-weight: 600;
+                color: Theme.fg;
+            }
+
+            Text {
+                y: 34px;
+                width: parent.width;
+                text: @tr("video-search" => "Try other words, or check the connection.");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+            }
+        }
+
         for ch[r] in root.channels: Rectangle {
             x: 0;
             y: r * 102px;
             width: 736px;
             height: 98px;
             visible: !VideoState.search-loading && root.active-chip == 1 && r < 3;
-            border-radius: 18px;
+            border-radius: Theme.r-control;
             background: root.pressed-row == r ? VideoTheme.surface2 : transparent;
 
             VideoAvatar {
@@ -204,7 +240,7 @@ export component VideoSearchScreen inherits Rectangle {
             width: 736px;
             height: 98px;
             visible: !VideoState.search-loading && root.active-chip == 2 && r < 3;
-            border-radius: 18px;
+            border-radius: Theme.r-control;
             background: root.pressed-row == r ? VideoTheme.surface2 : transparent;
 
             VideoThumb {
@@ -250,9 +286,9 @@ export component VideoSearchScreen inherits Rectangle {
             width: 736px;
             height: 98px;
             visible: !VideoState.search-loading && root.active-chip != 1 && root.active-chip != 2 && r < 3;
-            border-radius: 18px;
+            border-radius: Theme.r-control;
             background: root.pressed-row == r ? VideoTheme.surface2
-                : root.active-row == r ? VideoTheme.surface.with-alpha(0.6)
+                : root.active-row == r ? VideoTheme.surface
                 : transparent;
             transform-scale: root.pressed-row == r && !Motion.reduced-motion ? 0.97 : 1.0;
 
@@ -365,7 +401,11 @@ export component VideoSearchScreen inherits Rectangle {
         }
     }
 
+    public pure function has-overlay() -> bool { return root.keyboard-open; }
+    public function dismiss-overlay() { root.keyboard-open = false; }
+
     public function tapped(x: length, y: length) {
+        if x >= 40px && x < 96px && y >= 28px && y < 84px { root.back(); return; }
         if root.keyboard-open {
             kbd.tapped(x, y);
             return;

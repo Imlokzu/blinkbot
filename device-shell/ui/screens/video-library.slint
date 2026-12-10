@@ -63,12 +63,12 @@ export component VideoLibraryScreen inherits Rectangle {
 
         Text {
             x: 0;
-            y: 0;
+            y: 4px;
             text: @tr("video-library" => "Library");
             font-family: "Inter";
-            font-size: 32px;
+            font-size: 28px;
             font-weight: 600;
-            letter-spacing: -1.2px;
+            letter-spacing: -0.8px;
             color: Theme.fg;
         }
 
@@ -198,7 +198,9 @@ export component VideoLibraryScreen inherits Rectangle {
                 width: 192px;
                 height: 108px;
                 border-radius: 14px;
-                background: Theme.fg.with-alpha(0.12);
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.keyline;
             }
 
             Rectangle {
@@ -207,7 +209,9 @@ export component VideoLibraryScreen inherits Rectangle {
                 width: 208px;
                 height: 112px;
                 border-radius: 14px;
-                background: Theme.fg.with-alpha(0.20);
+                background: Theme.surface-raised;
+                border-width: 1px;
+                border-color: Theme.keyline;
             }
 
             VideoThumb {

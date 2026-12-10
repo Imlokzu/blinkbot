@@ -3,7 +3,7 @@ import { Motion } from "../motion.slint";
 import { Shell } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { Device, TimerItem } from "../device.slint";
-import { GlassPanel, FrostPlate } from "../glass.slint";
+import { GlassPanel } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
 import { NewTimerSheet } from "../widgets/timers/new-timer-sheet.slint";
 
@@ -92,7 +92,9 @@ component TimerRow inherits GlassPanel {
         width: 40px;
         height: 44px;
         border-radius: 20px;
-        background: Theme.fg.with-alpha(0.08);
+        background: Theme.surface-raised;
+        border-width: 1px;
+        border-color: Theme.keyline;
 
         Icon {
             x: 8px;
@@ -172,16 +174,11 @@ export component TimersScreen inherits Rectangle {
         }
     }
 
-    // Pre-blurred backdrop + scrim matching build_prototypes.py timers(): (0.45, 24).
-    FrostPlate {
-        width: 100%;
-        height: 100%;
-        plate: root.plate;
-    }
+    // Solid AMOLED backdrop.
     Rectangle {
         width: 100%;
         height: 100%;
-        background: Theme.dark ? #00000073 : #f2f2f073;
+        background: Theme.canvas;
     }
 
     // Visible Back button (40, 24, 48x48) for wet kitchen hands.
@@ -537,7 +534,7 @@ export component TimersScreen inherits Rectangle {
         y: 104px;
         width: 620px;
         height: 324px;
-        radius: 32px;
+        radius: Theme.r-card;
         plate: root.plate;
 
         Icon {
@@ -567,7 +564,7 @@ export component TimersScreen inherits Rectangle {
             y: 128px + floor(i / 3) * 84px;
             width: 180px;
             height: 70px;
-            radius: 24px;
+            radius: Theme.r-widget;
             depth: false;
             plate: root.plate;
 
@@ -624,6 +621,9 @@ export component TimersScreen inherits Rectangle {
             }
         }
     }
+
+    public pure function has-overlay() -> bool { return root.new-open; }
+    public function dismiss-overlay() { root.new-open = false; }
 
     public function tapped(x: length, y: length) {
         if root.new-open {

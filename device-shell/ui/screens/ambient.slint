@@ -8,6 +8,7 @@ import { LauncherClock } from "../clock.slint";
 import { LyricsData } from "../widgets/music/lyrics.slint";
 import { MediaCover } from "../widgets/music/media-cover.slint";
 import { MusicArt } from "../widgets/music/art.slint";
+import { SettingsState } from "../widgets/settings/state.slint";
 
 // What the idle screen shows besides the time: the next alarm and how long
 // there is to it. Written here because only this screen uses it.
@@ -263,7 +264,8 @@ export component AmbientScreen inherits Rectangle {
 
     // 0 = gone, 1 = fully in.
     property <float> t: Chrome.ambient ? 1.0 : 0.0;
-    property <bool> music: Media.present;
+    // "Always clock" keeps the plain clock even while a track plays.
+    property <bool> music: Media.present && SettingsState.music-display != 0;
     // Which music view, and how many there are (lyrics only for our tracks).
     property <int> view: 0;
     property <int> views: Media.has-lyrics ? 4 : 3;
@@ -314,6 +316,15 @@ export component AmbientScreen inherits Rectangle {
     function step-view(dir: int) {
         let next = root.view + dir;
         root.view = next < 0 ? root.views - 1 : next >= root.views ? 0 : next;
+    }
+
+    // "Cover first" starts every visit on the cover; "Last view" keeps
+    // whichever view the user swiped to last time.
+    property <bool> shown: Chrome.ambient;
+    changed shown => {
+        if root.shown && SettingsState.music-display == 1 {
+            root.view = 0;
+        }
     }
 
     changed views => {
@@ -468,7 +479,7 @@ export component AmbientScreen inherits Rectangle {
             MediaCover {
                 width: 300px;
                 height: 300px;
-                radius: 24px;
+                radius: Theme.r-card;
                 depth: true;
                 cover-id: Media.cover-id;
                 has-art: Media.has-art;
@@ -616,7 +627,7 @@ export component AmbientScreen inherits Rectangle {
             y: 90px;
             width: 300px;
             height: 300px;
-            radius: 24px;
+            radius: Theme.r-card;
             depth: true;
             cover-id: Media.cover-id;
             has-art: Media.has-art;
@@ -740,6 +751,8 @@ export component AmbientScreen inherits Rectangle {
         LauncherClock {
             x: (Theme.design-w - self.width) / 2;
             y: 54px;
+            transform-origin: { x: self.width / 2, y: 0px };
+            transform-scale: Launcher.clock-style == 2 ? 0.70 : 1;
             style: Launcher.clock-style;
             h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
             hour: HomeData.hour;
@@ -752,10 +765,11 @@ export component AmbientScreen inherits Rectangle {
             x: 0px; y: 304px; width: Theme.design-w;
             horizontal-alignment: center;
             text: HomeData.date-line;
-            font-family: "Inter"; font-size: 20px; font-weight: 500;
+            font-family: "Inter"; font-size: 22px; font-weight: 500;
+            letter-spacing: 1px;
             color: Theme.fg-muted;
             opacity: root.fade(1)
-                * (Launcher.clock-style == 3 || Launcher.clock-style == 9 ? 0 : 1);
+                * (Launcher.clock-style == 0 || Launcher.clock-style == 3 || Launcher.clock-style == 4 || Launcher.clock-style == 9 ? 0 : 1);
         }
 
         // Weather, the next alarm and the kitchen timer: three calm columns,

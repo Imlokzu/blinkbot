@@ -1,0 +1,391 @@
+import { Theme } from "theme.slint";
+import { Motion } from "motion.slint";
+import { Device } from "device.slint";
+import { Media } from "media.slint";
+import { GlassPanel } from "glass.slint";
+import { Hud, HudKind } from "widgets/hud.slint";
+import { SecondaryButton } from "widgets/common.slint";
+import { SettingsState } from "widgets/settings/state.slint";
+import { MediaCover } from "widgets/music/media-cover.slint";
+import { AppMark } from "widgets/music/app-logo.slint";
+import { MusicIcon, MusicIconKind } from "widgets/music/icon.slint";
+
+export struct ControlCell { kind: int, column: int, row: int, columns: int, rows: int }
+
+// Only layout/editor state lives here. Hardware and playback values are the
+// same globals used by Settings, the rail, the status bar, and every player.
+export global Controls {
+    in property <[ControlCell]> tiles;
+    in property <[bool]> included;
+    pure callback hit-test([ControlCell], float, float) -> int;
+    pure callback presentation([ControlCell], bool) -> [ControlCell];
+    in-out property <bool> editing: false;
+    in-out property <bool> tray: false;
+    in-out property <bool> error: false;
+    in-out property <bool> interacting: false;
+    callback activity();
+    private property <float> restore-volume: 0.6;
+    callback begin();
+    callback done();
+    callback cancel();
+    callback add(int);
+    callback remove(int);
+    callback reorder(int, int);
+
+    public pure function label(kind: int) -> string {
+        return kind == 0 ? @tr("control-center" => "Now playing")
+            : kind == 1 ? @tr("control-center" => "Brightness")
+            : kind == 2 ? @tr("control-center" => "Volume")
+            : kind == 3 ? @tr("control-center" => "Wi-Fi")
+            : kind == 4 ? @tr("control-center" => "Mute")
+            : kind == 5 ? @tr("control-center" => "Quiet")
+            : kind == 6 ? @tr("control-center" => "Night mode")
+            : kind == 7 ? @tr("control-center" => "Microphone")
+            : @tr("control-center" => "Output");
+    }
+    public pure function active(kind: int) -> bool {
+        return kind == 3 ? SettingsState.wifi-on : kind == 4 ? SettingsState.volume < 0.001
+            : kind == 5 ? SettingsState.dnd-on : kind == 6 ? SettingsState.night-clock
+            : kind == 7 ? SettingsState.mic-on : false;
+    }
+    public pure function has(kind: int) -> bool {
+        return kind >= 0 && kind < root.included.length && root.included[kind];
+    }
+    public function activate(kind: int) {
+        if root.editing { return; }
+        if kind == 3 { SettingsState.wifi-on = !SettingsState.wifi-on; }
+        else if kind == 4 {
+            if SettingsState.volume > 0.001 {
+                root.restore-volume = SettingsState.volume;
+                SettingsState.volume = 0;
+            } else { SettingsState.volume = max(0.05, root.restore-volume); }
+            Device.volume-changed(SettingsState.volume);
+        } else if kind == 5 { SettingsState.dnd-on = !SettingsState.dnd-on; }
+        else if kind == 6 { SettingsState.night-clock = !SettingsState.night-clock; }
+        else if kind == 7 { SettingsState.mic-on = !SettingsState.mic-on; }
+        else if kind == 8 { Media.cycle-output(); }
+    }
+    public function adjust(kind: int, value: float, finished: bool) {
+        if root.editing { return; }
+        if kind == 1 {
+            Device.brightness = clamp(value, 0.05, 1);
+            if finished { Device.brightness-changed(Device.brightness); Hud.show(HudKind.brightness, Device.brightness, ""); }
+        } else if kind == 2 {
+            SettingsState.volume = clamp(value, 0, 1);
+            if finished { Device.volume-changed(SettingsState.volume); Hud.show(HudKind.volume, SettingsState.volume, ""); }
+        }
+    }
+}
+
+component ControlGlyph inherits Path {
+    in property <int> kind;
+    in property <color> ink: Theme.fg;
+    width: 26px; height: 26px;
+    viewbox-width: 24; viewbox-height: 24;
+    fill: transparent; stroke: root.ink; stroke-width: 1.7px;
+    stroke-line-cap: round; stroke-line-join: round;
+    commands: root.kind == 1 ? "M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5"
+        : root.kind == 3 ? "M2 8.8a16 16 0 0 1 20 0 M5 12a11 11 0 0 1 14 0 M8.5 15.5a5.5 5.5 0 0 1 7 0 M12 19h.01"
+        : root.kind == 4 ? "M11 5L6 9H2v6h4l5 4V5z M17 9l5 6 M22 9l-5 6"
+        : root.kind == 5 ? "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M8 12h8"
+        : root.kind == 6 ? "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"
+        : root.kind == 7 ? "M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0V5z M5 10v2a7 7 0 0 0 14 0v-2 M12 19v3 M8 22h8"
+        : root.kind == 8 ? "M7 3h10v18H7V3z M12 6h.01 M15 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"
+        : "M11 5L6 9H2v6h4l5 4V5z M16 8a6 6 0 0 1 0 8 M19 5a10 10 0 0 1 0 14";
+}
+
+component CenterButton inherits SecondaryButton {
+    in property <bool> solid: false;
+    active: root.solid;
+    font-size: 15px;
+}
+
+// This component is instantiated once by QuickMenu, including on Route.controls.
+// Its native pointer surface owns taps, long presses, sliders and editor drags;
+// none of those gestures can leak into Home paging or screen navigation.
+export component ControlCenter inherits Rectangle {
+    in property <image> plate;
+    callback dismiss();
+    width: 608px; height: 448px;
+    // Repack idle controls without changing the saved/editor layout.
+    // Always keep the media tile: hiding it while idle left the bottom half of
+    // the sheet empty. Its idle state ("Nothing playing") is designed for this.
+    property <bool> show-media: true;
+    property <[ControlCell]> tiles: Controls.editing ? Controls.tiles : Controls.presentation(Controls.tiles, root.show-media);
+    property <int> press-index: -1;
+    property <bool> scrubbing-media: false;
+    property <bool> moved: false;
+    property <bool> held: false;
+    property <bool> jiggle: false;
+    property <length> dx: 0px;
+    property <length> dy: 0px;
+
+    pure function tile-at(x: length, y: length) -> int {
+        return Controls.hit-test(root.tiles, (x - 30px) / 1px, (y - 90px) / 1px);
+    }
+    function slider(index: int, y: length, finished: bool) {
+        if index < 0 { return; }
+        let tile = root.tiles[index];
+        Controls.adjust(tile.kind, (90px + tile.row * 112px + tile.rows * 112px - 12px - y) / (tile.rows * 112px - 12px), finished);
+    }
+    function seek-media(index: int, x: length) {
+        if index >= 0 && Media.present {
+            Media.seek(clamp((x - 30px - root.tiles[index].column * 112px - 14px) / 184px, 0, 1));
+        }
+    }
+    hold := Timer {
+        interval: 600ms;
+        running: false;
+        triggered => { root.held = true; Controls.begin(); }
+    }
+    Timer {
+        interval: 180ms;
+        running: Controls.editing && !Motion.reduced-motion;
+        triggered => { root.jiggle = !root.jiggle; }
+    }
+
+    GlassPanel { width: 100%; height: 100%; radius: Theme.r-card; plate: root.plate; depth: false; }
+    Rectangle { x: 280px; y: 10px; width: 48px; height: 4px; border-radius: 2px; background: Theme.keyline; }
+
+    if !Controls.editing: Text {
+        x: 30px; y: 28px; width: 450px; height: 36px;
+        text: @tr("control-center" => "Control Center");
+        font-family: "Inter"; font-size: 28px; font-weight: 600;
+        letter-spacing: -0.8px; color: Theme.fg;
+    }
+    if !Controls.editing: CenterButton {
+        x: 500px; y: 26px; width: 78px; height: 44px;
+        label: @tr("control-center" => "Edit");
+    }
+    if Controls.editing: CenterButton { x: 26px; y: 26px; width: 100px; height: 44px; label: @tr("control-center" => "Cancel"); }
+    if Controls.editing: Text {
+        x: 140px; y: 26px; width: 270px; height: 44px;
+        text: Controls.error ? @tr("control-center" => "Could not save") : @tr("control-center" => "Drag to arrange");
+        vertical-alignment: center; font-family: "Inter"; font-size: 18px; font-weight: 500; color: Theme.fg;
+    }
+    if Controls.editing: CenterButton { x: 426px; y: 26px; width: 48px; height: 44px; label: @tr("control-center" => "+"); }
+    if Controls.editing: CenterButton { x: 486px; y: 26px; width: 92px; height: 44px; label: @tr("control-center" => "Done"); solid: true; }
+
+    for tile[i] in root.tiles: Rectangle {
+        x: 30px + tile.column * 112px + (Controls.editing && root.press-index == i && root.moved ? root.dx : 0px);
+        y: 90px + tile.row * 112px + (Controls.editing && root.press-index == i && root.moved ? root.dy : 0px);
+        width: tile.columns * 112px - 12px;
+        height: tile.rows * 112px - 12px;
+        z: Controls.editing && root.press-index == i ? 2 : 0;
+        property <bool> active: Controls.active(tile.kind);
+        property <color> ink: self.active ? Theme.on-solid : Theme.fg;
+        border-radius: Theme.r-card;
+        background: Theme.surface-raised;
+        border-width: 1px; border-color: Theme.keyline;
+        transform-rotation: Controls.editing && !Motion.reduced-motion ? (root.jiggle == (mod(i, 2) == 0) ? 0.7deg : -0.7deg) : 0deg;
+        animate transform-rotation { duration: Motion.snappy; easing: Motion.ease-snappy; }
+
+        Rectangle {
+            border-radius: Theme.r-card;
+            background: Theme.solid;
+            opacity: parent.active ? 1 : 0;
+            animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
+        }
+        if tile.kind >= 3: ControlGlyph { x: 16px; y: 14px; kind: tile.kind; ink: parent.ink; }
+        if tile.kind >= 3: Text {
+            x: 12px; y: 50px; width: parent.width - 14px; height: 42px;
+            text: tile.kind == 8 ? SettingsState.output-name(SettingsState.output-idx) : Controls.label(tile.kind);
+            // 14 px with slight tightening keeps single long words ("Microphone",
+            // "Мікрофон") on one line; word-wrap only splits multi-word labels.
+            font-family: "Inter"; font-size: 14px; font-weight: 600; letter-spacing: -0.2px; color: parent.ink;
+            wrap: word-wrap; overflow: elide;
+        }
+        if tile.kind == 1 || tile.kind == 2: Rectangle {
+            border-radius: Theme.r-card; clip: true;
+            property <float> level: tile.kind == 1 ? Device.brightness : SettingsState.volume;
+            Rectangle {
+                y: parent.height * (1 - parent.level); height: parent.height * parent.level; width: 100%;
+                // Keep the level fill flat and readable in both themes. Do not
+                // add a highlight or metal gradient to an interactive control.
+                background: Theme.solid;
+            }
+            // Tick marks remain legible on both the opaque track and fill.
+            for tick in 9: Rectangle {
+                x: parent.width - 17px; y: 20px + tick * 20px;
+                width: mod(tick, 2) == 0 ? 9px : 5px; height: 1px;
+                background: parent.level > (1 - (20 + tick * 20) / 212) ? Theme.on-solid : Theme.fg-faint;
+            }
+            Text {
+                y: 18px; width: 100%; height: 24px; horizontal-alignment: center;
+                opacity: Controls.editing ? 0 : 1;
+                text: round(parent.level * 100) + "%"; font-family: "Inter"; font-size: 20px; font-weight: 500;
+                color: parent.level > 0.88 ? Theme.on-solid : Theme.fg;
+            }
+            ControlGlyph {
+                x: 37px; y: 144px; kind: tile.kind;
+                ink: parent.level > 0.28 ? Theme.on-solid : Theme.fg;
+            }
+            Text {
+                x: 8px; y: 181px; width: 84px; height: 20px;
+                text: Controls.label(tile.kind); horizontal-alignment: center;
+                font-family: "Inter"; font-size: 15px; font-weight: 500;
+                color: parent.level > 0.08 ? Theme.on-solid : Theme.fg;
+            }
+        }
+        if tile.kind == 0: Rectangle {
+            MediaCover { x: 14px; y: 14px; width: 54px; height: 54px; radius: 14px;
+                cover-id: Media.cover-id; has-art: Media.has-art; art: Media.art; }
+            AppMark { x: 82px; y: 16px; size: 20px; app: Media.app; }
+            Text {
+                x: 82px; y: 42px; width: 116px; height: 24px;
+                text: Media.present ? Media.app-label() : @tr("control-center" => "Now playing");
+                font-family: "Inter"; font-size: 15px; color: Theme.fg-muted; overflow: elide;
+            }
+            Text {
+                x: 14px; y: 75px; width: 184px; height: 22px;
+                text: Media.present ? Media.title : @tr("control-center" => "Nothing playing");
+                font-family: "Inter"; font-size: 18px; font-weight: 600; color: Theme.fg; overflow: elide;
+            }
+            Text {
+                x: 14px; y: 98px; width: 184px; height: 20px;
+                text: Media.present ? Media.artist : @tr("control-center" => "Your music, here");
+                font-family: "Inter"; font-size: 15px; color: Theme.fg-muted; overflow: elide;
+            }
+            for button in 3: Rectangle {
+                x: 22px + button * 62px; y: 128px; width: 44px; height: 44px;
+                border-radius: 22px; background: button == 1 ? Theme.solid : Theme.keyline;
+                opacity: Media.present ? 1 : 0.4;
+                MusicIcon { x: 12px; y: 12px; width: 20px; height: 20px;
+                    kind: button == 0 ? MusicIconKind.prev : button == 2 ? MusicIconKind.next : Media.playing ? MusicIconKind.pause : MusicIconKind.play;
+                    color: button == 1 ? Theme.on-solid : Theme.fg; }
+            }
+            Rectangle { x: 14px; y: 188px; width: 184px; height: 3px; border-radius: 2px;
+                background: Theme.keyline;
+                Rectangle { width: parent.width * Media.progress; height: 100%; border-radius: 2px; background: Theme.fg; }
+            }
+        }
+        if Controls.editing: Rectangle {
+            x: parent.width - 44px; y: 0px; width: 44px; height: 44px;
+            Rectangle { x: 8px; y: 8px; width: 28px; height: 28px; border-radius: 14px;
+                background: Theme.solid;
+                Rectangle { x: 8px; y: 13px; width: 12px; height: 2px; background: Theme.on-solid; }
+            }
+        }
+    }
+
+    if root.tiles.length == 0: Text {
+        x: 80px; y: 170px; width: 448px; height: 120px;
+        text: @tr("control-center" => "Make room for what matters.\nAdd controls with +.");
+        horizontal-alignment: center; vertical-alignment: center;
+        font-family: "Inter"; font-size: 20px; color: Theme.fg-muted;
+    }
+
+    if !Controls.editing: Rectangle {
+        x: 30px; y: 416px; width: parent.width - 60px; height: 34px;
+        border-radius: 17px;
+        background: Theme.surface-raised;
+        border-width: 1px; border-color: Theme.keyline;
+        Text {
+            x: 16px; y: 7px; width: 330px; height: 20px;
+            text: Controls.label(3) + " · " + SettingsState.output-name(SettingsState.output-idx);
+            font-family: "Inter"; font-size: 15px; font-weight: 500; color: Theme.fg-muted;
+            overflow: elide;
+        }
+        Text {
+            x: 360px; y: 7px; width: 164px; height: 20px;
+            text: @tr("control-center" => "Brightness") + " " + round(Device.brightness * 100) + "%";
+            horizontal-alignment: right;
+            font-family: "Inter"; font-size: 15px; font-weight: 500; color: Theme.fg-muted;
+            overflow: elide;
+        }
+    }
+
+    // The tray covers the grid, not the toolbar. Only missing tiles can be added.
+    if Controls.tray: Rectangle {
+        x: 18px; y: 80px; width: 572px; height: 350px;
+        border-radius: 28px; background: Theme.dark ? #242831 : #e2e5eb;
+        for kind in 9: Rectangle {
+            x: 14px + mod(kind, 3) * 184px; y: 14px + floor(kind / 3) * 108px;
+            width: 176px; height: 100px; border-radius: 20px;
+            background: Controls.has(kind) ? Theme.surface : Theme.surface-raised;
+            border-width: 1px; border-color: Theme.keyline;
+            opacity: Controls.has(kind) ? 0.35 : 1;
+            ControlGlyph { x: 14px; y: 13px; kind: kind; }
+            Text { x: 14px; y: 51px; width: 148px; height: 38px; text: Controls.label(kind);
+                font-family: "Inter"; font-size: 15px; font-weight: 500; color: Theme.fg; wrap: word-wrap; }
+        }
+    }
+
+    touch := TouchArea {
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                Controls.interacting = true; Controls.activity();
+                root.press-index = root.tile-at(self.mouse-x, self.mouse-y);
+                root.moved = false; root.held = false; root.dx = 0px; root.dy = 0px;
+                root.scrubbing-media = root.press-index >= 0 && root.tiles[root.press-index].kind == 0
+                    && self.mouse-y >= 90px + root.tiles[root.press-index].row * 112px + 174px;
+                if !Controls.editing && self.mouse-y >= 80px { hold.start(); }
+            } else if e.kind == PointerEventKind.up {
+                Controls.activity();
+                hold.stop();
+                let index = root.press-index;
+                if root.moved && root.scrubbing-media && !Controls.editing {
+                    root.seek-media(index, self.mouse-x);
+                } else if root.moved && index >= 0 && !Controls.editing && (root.tiles[index].kind == 1 || root.tiles[index].kind == 2) {
+                    root.slider(index, self.mouse-y, true);
+                } else if root.moved && Controls.editing && !Controls.tray && index >= 0 {
+                    let target = root.tile-at(self.mouse-x, self.mouse-y);
+                    if target >= 0 { Controls.reorder(index, target); }
+                    else if self.mouse-x >= 30px && self.mouse-x < 578px && self.mouse-y >= 90px && self.mouse-y < 414px {
+                        Controls.reorder(index, root.tiles.length - 1);
+                    }
+                } else if root.moved && !Controls.editing && root.dy < -80px { root.dismiss(); }
+                root.press-index = -1; root.dx = 0px; root.dy = 0px;
+                Controls.interacting = false;
+            } else if e.kind == PointerEventKind.cancel {
+                Controls.interacting = false; Controls.activity();
+                hold.stop(); root.moved = true; root.press-index = -1; root.dx = 0px; root.dy = 0px;
+            }
+        }
+        moved => {
+            if !self.pressed { return; }
+            root.dx = self.mouse-x - self.pressed-x; root.dy = self.mouse-y - self.pressed-y;
+            if abs(root.dx) > 8px || abs(root.dy) > 8px {
+                root.moved = true; hold.stop();
+                if !Controls.editing && root.press-index >= 0 {
+                    let kind = root.tiles[root.press-index].kind;
+                    if kind == 1 || kind == 2 { root.slider(root.press-index, self.mouse-y, false); }
+                    else if root.scrubbing-media { root.seek-media(root.press-index, self.mouse-x); }
+                }
+            }
+        }
+        clicked => {
+            if root.moved || root.held { return; }
+            let x = self.mouse-x; let y = self.mouse-y;
+            if y >= 20px && y < 76px {
+                if !Controls.editing && x >= 496px { Controls.begin(); }
+                else if Controls.editing && x < 126px { Controls.cancel(); }
+                else if Controls.editing && x >= 486px { Controls.done(); }
+                else if Controls.editing && x >= 420px { Controls.tray = !Controls.tray; }
+                return;
+            }
+            if Controls.tray {
+                if x >= 32px && x < 576px && y >= 94px && y < 418px {
+                    let kind = floor((y - 94px) / 108px) * 3 + floor((x - 32px) / 184px);
+                    if !Controls.has(kind) { Controls.add(kind); }
+                }
+                return;
+            }
+            let index = root.tile-at(x, y);
+            if index < 0 { return; }
+            let tile = root.tiles[index];
+            let tx = x - 30px - tile.column * 112px;
+            let ty = y - 90px - tile.row * 112px;
+            if Controls.editing {
+                if tx >= tile.columns * 112px - 56px && ty < 56px { Controls.remove(index); }
+            } else if tile.kind == 1 || tile.kind == 2 { root.slider(index, y, true); }
+            else if tile.kind == 0 && Media.present {
+                if ty >= 122px && ty < 174px {
+                    if tx >= 16px && tx < 72px { Media.previous(); }
+                    else if tx >= 78px && tx < 134px { Media.play-pause(); }
+                    else if tx >= 140px && tx < 196px { Media.next(); }
+                } else if ty >= 174px { Media.seek(clamp((tx - 14px) / 184px, 0, 1)); }
+            } else { Controls.activate(tile.kind); }
+        }
+    }
+}

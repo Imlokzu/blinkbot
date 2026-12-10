@@ -621,17 +621,13 @@ impl PlanBuilder {
 
     fn walk_video_player(&mut self) {
         self.open_route(Route::VideoPlayer);
-        self.tap("tap_play_pause", 404.0, 208.0);
-        self.tap("tap_rewind", 300.0, 208.0);
-        self.tap("tap_forward", 500.0, 208.0);
-        self.tap("tap_like", 676.0, 48.0);
-        self.tap("tap_save", 736.0, 48.0);
-        self.tap("tap_bar_next", 58.0, 426.0);
-        self.tap("tap_bar_scrub", 320.0, 426.0);
-        self.tap("tap_bar_captions", 616.0, 426.0);
-        self.tap("tap_bar_speed", 670.0, 426.0);
-        self.tap("tap_hide_hud", 150.0, 200.0);
-        self.tap("tap_wake_hud", 150.0, 200.0);
+        self.tap("tap_play_pause", 368.0, 240.0);
+        self.tap("tap_rewind", 256.0, 240.0);
+        self.tap("tap_forward", 480.0, 240.0);
+        self.tap("tap_captions", 620.0, 52.0);
+        self.tap("tap_settings", 684.0, 52.0);
+        self.tap("close_settings", 280.0, 180.0);
+        self.tap("tap_bar_scrub", 320.0, 410.0);
         self.tap_expect(
             "tap_back_btn",
             56.0,
@@ -652,10 +648,9 @@ impl PlanBuilder {
         self.tap("open_subtitles", 576.0, 232.0);
         self.tap("subpage_back", 420.0, 60.0);
         self.tap("toggle_sponsorblock", 576.0, 288.0);
-        self.tap("toggle_audio_only", 576.0, 344.0);
-        self.tap("tap_bar_scrub", 320.0, 426.0);
-        self.tap("tap_bar_captions", 616.0, 426.0);
-        self.tap("tap_bar_speed", 670.0, 426.0);
+        self.tap("open_cookie_browser", 576.0, 344.0);
+        self.tap("pick_none", 576.0, 290.0);
+        self.tap("close_settings", 280.0, 180.0);
         self.edge_back();
     }
 
@@ -1194,6 +1189,8 @@ mod tests {
     fn make_app() -> (AppWindow, crate::app::AppHandle) {
         i_slint_backend_testing::init_no_event_loop();
         let ui = AppWindow::new().expect("AppWindow::new failed");
+        // Preferred, not fixed, window size: pin the 800x480 design canvas.
+        ui.window().set_size(slint::LogicalSize::new(800., 480.));
         let _ = slint::select_bundled_translation("uk");
         let handle = crate::app::wire(&ui, &crate::app::Options::default());
         (ui, handle)
@@ -1240,19 +1237,27 @@ mod tests {
         run_on_large_stack(|| {
             let (ui, _app) = make_app();
             let route = |ui: &AppWindow| ui.global::<Shell<'_>>().get_route();
-            // Panel at x 652..800 (148 px). Button centres (rail.slint):
-            // Back (717, 81), Home (775, 81); shortcuts Settings (691, 144),
-            // Controls (761, 144), Wi-Fi (691, 206), Night clock (761, 206),
-            // Timers (691, 268), Apps (761, 268). The way in is a leftward
-            // drag that starts at x 790, y 147: inside the dock (between its
-            // Home button and the divider, so no dock button takes the press)
-            // while the dock shows, and inside the 30 px edge strip on the
-            // screens where the dock steps aside (the night clock).
-            const APPS: (f32, f32) = (761.0, 268.0);
-            let open = |ui: &AppWindow| real_drag(ui, 790.0, 147.0, 600.0, 147.0);
+            // Dock at x 744..800 (56 px). Button centres (rail.slint):
+            // Back (772, 68), Home (772, 128), Settings (772, 196),
+            // Controls (772, 256), Apps (772, 316), and the bot (772, 380).
+            // The full panel is 240 px wide at x 560..800; its shortcut
+            // centres are Settings (622, 144), Controls (738, 144),
+            // Wi-Fi (622, 204), Night clock (738, 204), Timers (622, 264),
+            // Apps (738, 264). The way in is the 14 px dock-edge strip at
+            // x 730..744, below the dock buttons.
+            const APPS: (f32, f32) = (738.0, 264.0);
+            let open = |ui: &AppWindow| {
+                // Dock-on pages use the 14 px strip; immersive pages (notably
+                // Night clock) expose the standard 30 px right-edge strip.
+                if route(ui) == Route::NightClock {
+                    real_drag(ui, 790.0, 147.0, 600.0, 147.0);
+                } else {
+                    real_drag(ui, 737.0, 440.0, 560.0, 440.0);
+                }
+            };
 
-            // Closed: tapping where the Apps shortcut would be does nothing.
-            real_tap(&ui, APPS.0, APPS.1);
+            // Closed: tapping the empty space below the dock shortcuts does nothing.
+            real_tap(&ui, 772.0, 440.0);
             assert_eq!(route(&ui), Route::None);
 
             // Edge swipe right-to-left opens the rail; Apps opens Apps.
@@ -1264,15 +1269,15 @@ mod tests {
             // From Apps, Settings pushes over it; Back returns to Apps (the
             // back stack), and Back again goes Home.
             open(&ui);
-            real_tap(&ui, 691.0, 144.0);
+            real_tap(&ui, 622.0, 144.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::SettingsWifi);
             open(&ui);
-            real_tap(&ui, 717.0, 81.0);
+            real_tap(&ui, 644.0, 82.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::Apps);
             open(&ui);
-            real_tap(&ui, 717.0, 81.0);
+            real_tap(&ui, 644.0, 82.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::None);
 
@@ -1283,15 +1288,15 @@ mod tests {
 
             // Open, then tap outside: closed, and the tap does not reach Home.
             open(&ui);
-            real_tap(&ui, 300.0, 240.0);
+            real_tap(&ui, 180.0, 240.0);
             real_tap(&ui, APPS.0, APPS.1);
             assert_eq!(route(&ui), Route::None);
 
             // The other navigation shortcuts.
             for (x, y, want) in [
-                (761.0, 144.0, Route::Controls),
-                (761.0, 206.0, Route::NightClock),
-                (691.0, 268.0, Route::Timers),
+                (738.0, 144.0, Route::Controls),
+                (738.0, 204.0, Route::NightClock),
+                (622.0, 264.0, Route::Timers),
             ] {
                 open(&ui);
                 real_tap(&ui, x, y);
@@ -1301,9 +1306,99 @@ mod tests {
 
             // Home clears the whole stack in one tap.
             open(&ui);
-            real_tap(&ui, 775.0, 81.0);
+            real_tap(&ui, 716.0, 82.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::None);
+        });
+    }
+
+    #[test]
+    fn headless_home_clock_swipe_preserves_pager_taps_and_edges() {
+        run_on_large_stack(|| {
+            let (ui, _app) = make_app();
+            let launcher = ui.global::<crate::Launcher<'_>>();
+            real_drag(&ui, 400.0, 200.0, 240.0, 200.0);
+            assert_eq!(launcher.get_clock_style(), 1);
+            assert!(ui.get_page_x().abs() < 1.0);
+            real_drag(&ui, 300.0, 200.0, 460.0, 200.0);
+            assert_eq!(launcher.get_clock_style(), 0);
+            real_drag(&ui, 300.0, 200.0, 460.0, 200.0);
+            assert_eq!(launcher.get_clock_style(), 19);
+            // A later editor Cancel keeps the directly saved face.
+            launcher.set_editing(true);
+            launcher.set_clock_style(3);
+            launcher.invoke_cancel();
+            assert_eq!(launcher.get_clock_style(), 19);
+            launcher.set_clock_style(0);
+            real_drag(&ui, 700.0, 240.0, 150.0, 240.0);
+            assert!((ui.get_page_x() + 800.0).abs() < 1.0);
+            real_drag(&ui, 100.0, 240.0, 650.0, 240.0);
+            assert!(ui.get_page_x().abs() < 1.0);
+            real_tap(&ui, 476.0, 387.0);
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Weather);
+            real_drag(&ui, 3.0, 240.0, 650.0, 240.0);
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
+            real_drag(&ui, 737.0, 440.0, 560.0, 440.0);
+            real_tap(&ui, 738.0, 264.0);
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Apps);
+        });
+    }
+
+    #[test]
+    fn headless_home_widget_swipe_opens_apps_without_losing_taps() {
+        run_on_large_stack(|| {
+            let (ui, _app) = make_app();
+            real_drag(&ui, 476.0, 387.0, 476.0, 220.0);
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Apps);
+            edge_back(&ui);
+            real_tap(&ui, 476.0, 387.0);
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Weather);
+            edge_back(&ui);
+            // Downward drags are not drawer gestures.
+            real_drag(&ui, 476.0, 350.0, 476.0, 430.0);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
+        });
+    }
+
+    #[test]
+    fn headless_recent_apps_records_resumes_and_clears_without_losing_back() {
+        run_on_large_stack(|| {
+            use slint::Model;
+            let (ui, _app) = make_app();
+            let recents = || ui.global::<crate::RecentApps<'_>>().get_routes().iter().collect::<Vec<_>>();
+            for route in [Route::Music, Route::Weather, Route::Timers, Route::ShoppingList, Route::Converter] {
+                ui.invoke_navigate(route);
+                advance_ms(800, true);
+            }
+            assert_eq!(recents(), vec![Route::Converter, Route::ShoppingList, Route::Timers, Route::Weather]);
+            ui.invoke_navigate(Route::None);
+            advance_ms(800, true);
+            assert_eq!(recents().len(), 4, "Home preserves recent apps");
+            real_drag(&ui, 737.0, 440.0, 560.0, 440.0);
+            // The companion column spans x=268..548; second card resumes Shopping.
+            real_tap(&ui, 400.0, 254.0);
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::ShoppingList);
+            assert_eq!(recents()[0], Route::ShoppingList);
+            real_drag(&ui, 737.0, 440.0, 560.0, 440.0);
+            real_tap(&ui, 400.0, 100.0);
+            assert!(recents().is_empty());
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::ShoppingList);
+            real_tap(&ui, 180.0, 200.0); // Dismiss outside both columns.
+            ui.invoke_navigate(Route::Music);
+            ui.invoke_navigate(Route::Queue);
+            advance_ms(800, true);
+            assert_eq!(recents(), vec![Route::Queue], "one card per app family");
+            ui.global::<crate::RecentApps<'_>>().invoke_clear();
+            ui.invoke_back();
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Music);
+            assert_eq!(recents(), vec![Route::Music], "back visits are recorded too");
         });
     }
 
@@ -1342,13 +1437,12 @@ mod tests {
             edge_back(&ui);
             assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
 
-            // Face widget -> Face page -> cancel button -> Home.
+            // The default third card is the next alarm, not the mini face.
             tap(&ui, 600.0, 387.0);
             advance_ms(800, true);
-            assert!((ui.get_page_x() + 800.0).abs() < 1.0);
-            tap(&ui, 244.0, 416.0);
-            advance_ms(800, true);
-            assert!(ui.get_page_x().abs() < 1.0);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Alarm);
+            edge_back(&ui);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
         });
     }
 
@@ -1367,19 +1461,43 @@ mod tests {
             advance_ms(400, false);
             assert!(launcher.get_editing());
 
+            // Each face remembers its own hue. Cancel must restore all slots,
+            // not only the face visible when Cancel was pressed.
+            let options = ui.global::<crate::ClockOptions<'_>>();
+            real_tap(&ui, 228.0, 184.0);
+            assert_eq!(options.get_colors().row_data(0), Some(3));
+            real_drag(&ui, 580.0, 400.0, 396.0, 400.0);
+            real_tap(&ui, 340.0, 184.0);
+            assert_eq!(options.get_colors().row_data(1), Some(5));
+            assert_eq!(options.get_colors().row_data(0), Some(3));
+            real_tap(&ui, 90.0, 40.0);
+            assert_eq!(options.get_colors().row_data(0), Some(0));
+            assert_eq!(options.get_colors().row_data(1), Some(0));
+            ui.invoke_long_pressed(400.0, 240.0);
+            advance_ms(400, false);
+
             // A swipe must select the real face without paging to the bot.
             // Walking to the last face also catches an unreachable tail.
-            for face in 1..12 {
+            assert_eq!(launcher.get_clock_styles(), 20);
+            for face in 1..launcher.get_clock_styles() {
                 real_drag(&ui, 580.0, 400.0, 396.0, 400.0);
                 assert_eq!(launcher.get_clock_style(), face);
                 assert!(ui.get_page_x().abs() < 1.0);
             }
+            // Both tap hit-testing and drag bounds must include appended slots.
+            real_tap(&ui, 188.0, 400.0);
+            assert_eq!(launcher.get_clock_style(), 18);
+            real_tap(&ui, 556.0, 400.0);
+            assert_eq!(launcher.get_clock_style(), 19);
             real_tap(&ui, 372.0, 328.0);
             real_drag(&ui, 580.0, 400.0, 396.0, 400.0);
             assert_eq!(launcher.get_background(), 10);
 
             real_tap(&ui, 526.0, 328.0);
-            // Exercise four cards, including the narrow face, before reordering.
+            // Exercise four cards by adding the narrow face from the tray.
+            // The default alarm card uses the available space, so scroll to the
+            // narrow face instead of adding another full-width widget.
+            real_drag(&ui, 580.0, 400.0, 316.0, 400.0);
             real_tap(&ui, 636.0, 400.0);
             assert_eq!(launcher.get_widgets().row_count(), 4);
             real_drag(&ui, 222.0, 295.0, 430.0, 295.0);
@@ -1390,7 +1508,10 @@ mod tests {
             // Remove weather at its corner, then restore it from the tray.
             real_tap(&ui, 257.0, 214.0);
             assert_eq!(launcher.get_widgets().row_count(), 3);
-            real_tap(&ui, 240.0, 400.0);
+            // Adding the face moved the tray to its slot; bring Weather back
+            // to the center before selecting it again.
+            real_drag(&ui, 316.0, 400.0, 712.0, 400.0);
+            real_tap(&ui, 372.0, 400.0);
             assert!(launcher.get_widgets().iter().any(|w| w.kind == 1));
 
             real_tap(&ui, 90.0, 40.0);
@@ -1411,6 +1532,26 @@ mod tests {
             real_tap(&ui, 556.0, 400.0);
             real_tap(&ui, 90.0, 40.0);
             assert_eq!(launcher.get_clock_style(), 1);
+
+            // The tall face keeps a 56px music control and real widget routes.
+            ui.invoke_long_pressed(400.0, 180.0);
+            real_drag(&ui, 580.0, 400.0, 396.0, 400.0);
+            real_tap(&ui, 284.0, 184.0);
+            real_tap(&ui, 580.0, 194.0);
+            assert_eq!(options.get_variants().row_data(2), Some(1));
+            real_tap(&ui, 660.0, 40.0);
+            assert_eq!(launcher.get_clock_style(), 2);
+            real_tap(&ui, 476.0, 410.0);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Weather);
+            edge_back(&ui);
+            ui.invoke_long_pressed(400.0, 180.0);
+            real_drag(&ui, 580.0, 400.0, 396.0, 400.0);
+            real_tap(&ui, 580.0, 194.0);
+            assert_eq!(options.get_variants().row_data(3), Some(1));
+            real_tap(&ui, 90.0, 40.0);
+            assert_eq!(options.get_variants().row_data(3), Some(0));
+            assert_eq!(options.get_variants().row_data(2), Some(1));
+            assert_eq!(options.get_colors().row_data(2), Some(4));
         });
     }
 
@@ -1540,6 +1681,12 @@ mod tests {
                     assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Store);
                 }
 
+                // A tap may have opened a screen-owned modal; the first edge
+                // swipe closes it (modal-first back), the next one goes Home.
+                if ui.invoke_has_overlay() {
+                    edge_back(&ui);
+                    assert!(!ui.invoke_has_overlay(), "modal stayed open on {:?}", route);
+                }
                 edge_back(&ui);
                 assert_eq!(
                     ui.global::<Shell<'_>>().get_route(),

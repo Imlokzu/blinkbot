@@ -1,0 +1,96 @@
+import { Theme } from "../theme.slint";
+import { Motion } from "../motion.slint";
+
+// Shared role components preserve existing screen-level event dispatch.
+export component SecondaryButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> pressed: false;
+    in property <bool> active: false;
+    in property <length> font-size: 17px;
+    height: Theme.touch-min;
+    border-radius: Theme.r-control;
+    background: root.active ? Theme.solid : Theme.surface-raised;
+    border-width: 1px;
+    border-color: Theme.keyline;
+    Text {
+        text: root.label; color: root.active ? Theme.on-solid : Theme.fg;
+        font-family: "Inter"; font-size: max(15px, root.font-size); font-weight: 600;
+        width: 100%; height: 100%;
+        horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+    }
+    @children
+}
+export component SolidButton inherits SecondaryButton { active: true; }
+export component IconButton inherits Rectangle {
+    in property <string> path;
+    width: Theme.touch-min; height: Theme.touch-min;
+    border-radius: Theme.r-control;
+    background: Theme.surface-raised;
+    border-width: 1px; border-color: Theme.keyline;
+    Path {
+        x: (parent.width - 24px) / 2; y: (parent.height - 24px) / 2;
+        width: 24px; height: 24px; viewbox-width: 24; viewbox-height: 24;
+        commands: root.path; stroke: Theme.fg; stroke-width: 2px;
+        stroke-line-cap: round; stroke-line-join: round; fill: transparent;
+    }
+}
+export component BackButton inherits IconButton { path: "M15 18l-6-6 6-6"; }
+export component ScreenHeader inherits Rectangle {
+    in property <string> title;
+    height: 56px;
+    // Pin left: without x/y Slint centres the child, which drew the button
+    // over the middle of the title (Store, Shopping list).
+    BackButton { x: 0px; y: (parent.height - self.height) / 2; }
+    Text {
+        x: 72px; width: max(0px, parent.width - 72px); height: parent.height;
+        text: root.title; color: Theme.fg;
+        font-family: "Inter"; font-size: 28px; font-weight: 600;
+        letter-spacing: -0.8px;
+        vertical-alignment: center; overflow: elide;
+    }
+}
+export component ToggleSwitch inherits Rectangle {
+    in property <bool> on: true;
+    width: 60px; height: 34px; border-radius: 17px;
+    background: root.on ? Theme.solid : Theme.surface-raised;
+    border-width: 1px; border-color: Theme.keyline;
+    Rectangle {
+        x: root.on ? 29px : 3px; y: 3px; width: 28px; height: 28px;
+        border-radius: 14px; background: root.on ? Theme.on-solid : Theme.fg;
+        animate x { duration: Motion.snappy; easing: Motion.ease-snappy; }
+    }
+}
+export component ChoiceChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    in property <bool> sliding-pill: false;
+    in property <bool> pressed: false;
+    in property <length> chip-height: 40px;
+    property <bool> flashing: false;
+    height: root.chip-height;
+    // Tall (finger-sized) chips keep a pill shape even with a short label
+    // like "Top"; at 56 px a 56 px minimum would draw a circle.
+    width: max(root.chip-height >= 56px ? 96px : 56px, label-text.preferred-width + 28px);
+    border-radius: root.chip-height / 2;
+    background: root.sliding-pill ? transparent : (root.active ? Theme.solid : Theme.surface-raised);
+    border-width: root.sliding-pill || root.active ? 0px : 1px;
+    border-color: Theme.keyline;
+    animate background { duration: Motion.snappy; easing: Motion.ease-snappy; }
+    flash-timer := Timer {
+        interval: 90ms; running: false;
+        triggered => { root.flashing = false; }
+    }
+    public function pulse() { root.flashing = true; flash-timer.running = true; }
+    label-text := Text {
+        x: 14px; width: parent.width - 28px; height: parent.height;
+        text: root.label; color: root.active ? Theme.on-solid : Theme.fg;
+        font-family: "Inter"; font-size: 15px; font-weight: root.active ? 600 : 500;
+        horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+    }
+    Rectangle {
+        width: parent.width; height: parent.height;
+        border-radius: root.chip-height / 2;
+        background: Theme.fg; opacity: root.pressed || root.flashing ? 0.10 : 0;
+        animate opacity { duration: Motion.micro; easing: Motion.ease-snappy; }
+    }
+}

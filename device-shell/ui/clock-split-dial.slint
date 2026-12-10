@@ -1,0 +1,105 @@
+import { Theme } from "theme.slint";
+import { ClockFaceState } from "clock-face-components.slint";
+import { Device } from "device.slint";
+import { CustomClockHands, CustomClockPalette, ClockLabel } from "clock-custom-shared.slint";
+
+// Analog dial on the left, a paging info card on the right.
+export component SplitDialTelemetry inherits Rectangle {
+    in property <int> hour;
+    in property <int> minute;
+    in property <int> second;
+    in property <string> metadata;
+    in property <color> ink: ClockFaceState.ink;
+    in property <string> weather-temp;
+    in property <string> weather-text;
+    in property <string> event-time;
+    in property <string> event-title;
+    // Transparent root: the face sits on the Home wallpaper like the legacy faces.
+    Rectangle {
+        x: 16px; y: (parent.height - 200px) / 2; width: 200px; height: 200px;
+        for i in 60: Rectangle {
+            x: 99px; y: 99px; width: 2px; height: 2px; transform-rotation: i * 6deg;
+            Rectangle { x: mod(i, 5) == 0 ? -1px : 0px; y: -96px; width: mod(i, 5) == 0 ? 4px : 2px; height: mod(i, 5) == 0 ? 14px : 6px; background: mod(i, 5) == 0 ? root.ink : CustomClockPalette.secondary; }
+        }
+        CustomClockHands { width: 200px; height: 200px; hour: root.hour; minute: root.minute; second: root.second; ink: root.ink; }
+    }
+    Rectangle { x: 236px; y: 22px; width: 1px; height: parent.height - 44px; background: CustomClockPalette.rule; }
+    // The info card pages through what is live now: 0 active timer, 1 next
+    // alarm, 2 weather, 3 next event. Empty pages are skipped; it advances
+    // every 8 s (YaOS/BORK split clock + swipeable telemetry card).
+    property <bool> has-timer: Device.soonest >= 0;
+    property <bool> has-alarm: Device.next-alarm != "";
+    property <bool> has-weather: root.weather-temp != "";
+    property <bool> has-event: root.event-title != "";
+    pure function has(p: int) -> bool {
+        return p == 0 ? root.has-timer : p == 1 ? root.has-alarm : p == 2 ? root.has-weather : root.has-event;
+    }
+    pure function after(p: int) -> int {
+        return root.has(mod(p + 1, 4)) ? mod(p + 1, 4)
+            : root.has(mod(p + 2, 4)) ? mod(p + 2, 4)
+            : root.has(mod(p + 3, 4)) ? mod(p + 3, 4)
+            : p;
+    }
+    property <int> count: (root.has-timer ? 1 : 0) + (root.has-alarm ? 1 : 0) + (root.has-weather ? 1 : 0) + (root.has-event ? 1 : 0);
+    in-out property <int> page: 0;
+    // The page actually shown: the chosen one if it still has data, else the next live one.
+    property <int> shown: root.has(root.page) ? root.page : root.after(root.page);
+    property <int> rank: (root.shown >= 1 && root.has-timer ? 1 : 0) + (root.shown >= 2 && root.has-alarm ? 1 : 0) + (root.shown >= 3 && root.has-weather ? 1 : 0);
+    Timer {
+        interval: 8s;
+        running: root.count > 1;
+        triggered => { root.page = root.after(root.shown); }
+    }
+
+    Rectangle {
+        x: 256px; y: 12px; width: parent.width - 272px; height: parent.height - 24px;
+        border-radius: Theme.r-card; background: CustomClockPalette.card;
+        border-width: 1px; border-color: CustomClockPalette.rule;
+        clip: true;
+
+        ClockLabel {
+            x: 20px; y: 16px; width: parent.width - 40px; height: 24px;
+            text: root.count == 0 ? @tr("custom-clocks" => "Today at a glance")
+                : root.shown == 0 ? @tr("custom-clocks" => "Active timer")
+                : root.shown == 1 ? @tr("custom-clocks" => "Next alarm")
+                : root.shown == 2 ? @tr("custom-clocks" => "Weather")
+                : @tr("custom-clocks" => "Next up");
+        }
+        Text {
+            x: 20px; y: 48px; width: parent.width - 40px; height: 64px;
+            text: root.count == 0 ? @tr("custom-clocks" => "All clear")
+                : root.shown == 0 ? Device.timers[Device.soonest].left
+                : root.shown == 1 ? Device.next-alarm
+                : root.shown == 2 ? root.weather-temp
+                : root.event-time;
+            vertical-alignment: center;
+            font-family: "Inter"; font-size: root.count == 0 ? 30px : 48px; font-weight: 300;
+            letter-spacing: -1px;
+            color: root.ink; overflow: elide;
+        }
+        ClockLabel {
+            x: 20px; y: 118px; width: parent.width - 40px; height: 24px;
+            text: root.count == 0 ? @tr("custom-clocks" => "No scheduled alerts")
+                : root.shown == 0 ? (Device.timers[Device.soonest].label != "" ? Device.timers[Device.soonest].label : @tr("custom-clocks" => "Timer"))
+                : root.shown == 1 ? Device.next-alarm-when
+                : root.shown == 2 ? root.weather-text
+                : root.event-title;
+        }
+        if root.shown == 0 && root.has-timer: Rectangle {
+            x: 20px; y: 150px; width: parent.width - 40px; height: 3px;
+            background: CustomClockPalette.rule;
+            Rectangle {
+                x: 0px; width: parent.width * Device.timers[Device.soonest].progress;
+                background: ClockFaceState.night ? root.ink : #ffb340;
+            }
+        }
+        // Page dots: one per live page, the current one in full ink.
+        if root.count > 1: Rectangle {
+            x: 20px; y: parent.height - 22px; width: root.count * 14px; height: 6px;
+            for d in root.count: Rectangle {
+                x: d * 14px; width: 6px; height: 6px; border-radius: 3px;
+                background: d == root.rank ? root.ink : CustomClockPalette.rule;
+            }
+        }
+    }
+}

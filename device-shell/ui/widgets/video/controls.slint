@@ -1,8 +1,9 @@
+import { ChoiceChip, ToggleSwitch } from "../common.slint";
 import { Theme } from "../../theme.slint";
 import { Motion } from "../../motion.slint";
 import { VideoIcon, VideoIconKind } from "icon.slint";
 import { VideoAssets } from "assets.slint";
-import { VideoTheme, VideoState, SponsorMarkerModel } from "state.slint";
+import { VideoTheme } from "state.slint";
 
 // Dark pill badge on thumbnails (duration, seek feedback). Always dark over media.
 export component VideoBadge inherits Rectangle {
@@ -148,6 +149,7 @@ export component VideoCard inherits Rectangle {
     in property <bool> has-avatar: false;
     in property <string> title;
     in property <string> meta-text;
+    in property <string> views-text;
     in property <string> duration-text;
     in property <bool> show-meta: true;
     in property <bool> pressed: false;
@@ -206,7 +208,7 @@ export component VideoCard inherits Rectangle {
         x: 48px;
         y: root.thumb-h + 56px;
         width: root.card-width - 48px;
-        text: root.meta-text;
+        text: root.meta-text + (root.views-text != "" ? " · " + root.views-text + " " + @tr("video" => "views") : "");
         font-family: "Inter";
         font-size: 15px;
         font-weight: 500;
@@ -243,11 +245,9 @@ export component VideoFlatButton inherits Rectangle {
     }
 
     border-radius: root.height / 2;
-    background: root.pressed ? VideoTheme.surface2
-        : root.active ? Theme.fg.with-alpha(0.16)
-        : VideoTheme.surface;
+    background: (root.pressed || root.active) ? VideoTheme.surface2 : VideoTheme.surface;
     border-width: root.active ? 1px : 0px;
-    border-color: root.active ? Theme.fg.with-alpha(0.45) : transparent;
+    border-color: root.active ? Theme.fg-muted : transparent;
     animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
     if root.has-icon && root.label == "": VideoIcon {
@@ -383,68 +383,7 @@ export component VideoSolidButton inherits Rectangle {
 }
 
 // Flat / solid filter chip for video feeds and search.
-export component VideoChip inherits Rectangle {
-    in property <string> label;
-    in property <bool> active: false;
-    in property <length> chip-height: 40px;
-    in property <bool> sliding-pill: false;
-
-    property <bool> pressed: false;
-
-    press-timer := Timer {
-        interval: 90ms;
-        running: false;
-        triggered => {
-            self.running = false;
-            root.pressed = false;
-        }
-    }
-
-    public function pulse() {
-        if !Motion.reduced-motion {
-            root.pressed = true;
-            press-timer.running = true;
-        }
-    }
-
-    height: root.chip-height;
-    width: max(50px, lbl.preferred-width + 28px);
-    transform-scale: root.pressed && !Motion.reduced-motion ? 0.96 : 1.0;
-    animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
-
-    Rectangle {
-        width: parent.width;
-        height: parent.height;
-        border-radius: parent.height / 2;
-        background: VideoTheme.surface;
-        opacity: root.active ? 0.0 : 1.0;
-        visible: self.opacity > 0.01;
-        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
-    }
-
-    if !root.sliding-pill: Rectangle {
-        width: parent.width;
-        height: parent.height;
-        border-radius: parent.height / 2;
-        clip: true;
-        background: Theme.solid;
-        opacity: root.active ? 1.0 : 0.0;
-        visible: self.opacity > 0.01;
-        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
-    }
-
-    lbl := Text {
-        x: (parent.width - self.width) / 2;
-        y: 0;
-        height: parent.height;
-        text: root.label;
-        vertical-alignment: center;
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: root.active ? 600 : 500;
-        color: root.active ? Theme.on-solid : Theme.fg;
-        animate color { duration: Motion.snappy; easing: Motion.ease-snappy; }
-    }
+export component VideoChip inherits ChoiceChip {
 }
 
 // Flat search pill with a solid voice mic button on the right.
@@ -580,306 +519,4 @@ export component VideoOverlayIcon inherits Rectangle {
 }
 
 // 60x34 solid toggle switch (160 ms snappy knob slide).
-export component VideoSwitch inherits Rectangle {
-    in property <bool> on: true;
-
-    width: 60px;
-    height: 34px;
-    border-radius: 17px;
-    clip: true;
-    background: #ffffff26;
-
-    Rectangle {
-        width: 100%;
-        height: 100%;
-        border-radius: 17px;
-        background: Theme.solid;
-        opacity: root.on ? 1.0 : 0.0;
-        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
-    }
-
-    Rectangle {
-        x: root.on ? 29px : 3px;
-        y: 3px;
-        width: 28px;
-        height: 28px;
-        border-radius: 14px;
-        background: root.on ? Theme.on-solid : #ffffff;
-        drop-shadow-color: root.on ? transparent : #00000040;
-        drop-shadow-blur: root.on ? 0px : 6px;
-        drop-shadow-offset-y: root.on ? 0px : 2px;
-
-        animate x { duration: Motion.snappy; easing: Motion.ease-snappy; }
-    }
-}
-
-// Inset dark bottom capsule shared by VideoPlayerScreen (22) and VideoSettingsScreen (23).
-// Always dark with white controls regardless of Theme.dark.
-export component VideoPlayerBar inherits Rectangle {
-    in property <float> progress: 0.38;
-    in property <float> buffered: 0.52;
-    in property <int> duration-secs: 1079;
-    in property <bool> sponsorblock-on: true;
-    in property <bool> captions-on: true;
-    in property <bool> muted: false;
-    in property <string> speed-label: @tr("video-speed" => "1.0×");
-    in property <bool> scrub-active: false;
-    in property <[SponsorMarkerModel]> sponsor-markers;
-
-    property <float> p: clamp(root.progress, 0.0, 1.0);
-    property <float> b: clamp(root.buffered, 0.0, 1.0);
-    property <length> knob-d: root.scrub-active ? 22px : 16px;
-    property <bool> next-pressed: false;
-    property <bool> volume-pressed: false;
-    property <bool> captions-pressed: false;
-    property <bool> speed-pressed: false;
-    property <bool> sliders-pressed: false;
-
-    press-timer := Timer {
-        interval: 90ms;
-        running: false;
-        triggered => {
-            self.running = false;
-            root.next-pressed = false;
-            root.volume-pressed = false;
-            root.captions-pressed = false;
-            root.speed-pressed = false;
-            root.sliders-pressed = false;
-        }
-    }
-
-    public function pulse-next() {
-        if !Motion.reduced-motion {
-            root.next-pressed = true;
-            press-timer.running = true;
-        }
-    }
-
-    public function pulse-volume() {
-        if !Motion.reduced-motion {
-            root.volume-pressed = true;
-            press-timer.running = true;
-        }
-    }
-
-    public function pulse-captions() {
-        if !Motion.reduced-motion {
-            root.captions-pressed = true;
-            press-timer.running = true;
-        }
-    }
-
-    public function pulse-speed() {
-        if !Motion.reduced-motion {
-            root.speed-pressed = true;
-            press-timer.running = true;
-        }
-    }
-
-    public function pulse-sliders() {
-        if !Motion.reduced-motion {
-            root.sliders-pressed = true;
-            press-timer.running = true;
-        }
-    }
-
-    width: 752px;
-    height: 68px;
-    border-radius: 34px;
-    background: #000000b8;
-
-    // Next video disc (x=10, y=10 in bar -> x=34, y=402 on screen).
-    Rectangle {
-        x: 10px;
-        y: 10px;
-        width: 48px;
-        height: 48px;
-        border-radius: 24px;
-        background: root.next-pressed ? #ffffff44 : #ffffff24;
-        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
-
-        VideoIcon {
-            x: 12px;
-            y: 12px;
-            kind: VideoIconKind.next;
-            color: #ffffff;
-            weight: 2.2px;
-        }
-    }
-
-    // Elapsed time (x=70, y=24 -> x=94, y=416).
-    Text {
-        x: 70px;
-        y: 24px;
-        text: VideoState.format-time(round(root.p * root.duration-secs));
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: 600;
-        color: #ffffff;
-    }
-
-    // Continuous scrubber track (x=126, y=32, w=330 -> x=150, y=424).
-    Rectangle {
-        x: 126px;
-        y: 32px;
-        width: 330px;
-        height: 4px;
-        border-radius: 2px;
-        background: #ffffff33;
-
-        Rectangle {
-            x: 0;
-            y: 0;
-            width: parent.width * root.b;
-            height: 100%;
-            border-radius: 2px;
-            background: #ffffff59;
-        }
-
-        Rectangle {
-            x: 0;
-            y: 0;
-            width: parent.width * root.p;
-            height: 100%;
-            border-radius: 2px;
-            background: @linear-gradient(90deg, VideoTheme.player-red 0%, #ffffff 100%);
-            animate width { duration: Motion.snappy; easing: Motion.ease-snappy; }
-        }
-    }
-
-    // SponsorBlock skipped segments drawn dynamically as dashed outlines on the scrubber.
-    if root.sponsorblock-on: Rectangle {
-        x: 0;
-        y: 0;
-        width: parent.width;
-        height: parent.height;
-
-        for seg in root.sponsor-markers: Rectangle {
-            x: 126px + 330px * clamp(seg.start-frac, 0.0, 1.0);
-            y: 31px;
-            width: max(6px, 330px * clamp(seg.width-frac, 0.0, 1.0));
-            height: 6px;
-            border-radius: 2px;
-            background: #000000;
-            clip: true;
-
-            for d in 8: Rectangle {
-                x: d * 4px;
-                y: 0;
-                width: 2px;
-                height: 1px;
-                background: #ffffffb3;
-            }
-            for d in 8: Rectangle {
-                x: d * 4px;
-                y: 5px;
-                width: 2px;
-                height: 1px;
-                background: #ffffffb3;
-            }
-        }
-    }
-
-    // Scrubber knob (expands 16 -> 22 px for 90 ms on scrub).
-    Rectangle {
-        x: 126px + 330px * root.p - self.width / 2;
-        y: 34px - self.height / 2;
-        width: root.knob-d;
-        height: root.knob-d;
-        border-radius: self.width / 2;
-        background: #ffffff;
-
-        animate x, y { duration: Motion.snappy; easing: Motion.ease-snappy; }
-        animate width, height, border-radius { duration: Motion.micro; easing: Motion.ease-snappy; }
-    }
-
-    // Duration text (x=468, y=24 -> x=492, y=416).
-    Text {
-        x: 468px;
-        y: 24px;
-        text: VideoState.format-time(root.duration-secs);
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: 600;
-        color: #ffffffa8;
-    }
-
-    // Right-hand controls: volume (532, 22), captions (578, 22), speed pill (620, 18), sliders (694, 22).
-    Rectangle {
-        x: 526px;
-        y: 16px;
-        width: 36px;
-        height: 36px;
-        border-radius: 18px;
-        background: root.volume-pressed ? #ffffff33 : transparent;
-        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
-
-        VideoIcon {
-            x: 6px;
-            y: 6px;
-            kind: VideoIconKind.volume;
-            color: root.muted ? #ffffff66 : #ffffff;
-            weight: 2.0px;
-        }
-    }
-
-    Rectangle {
-        x: 572px;
-        y: 16px;
-        width: 36px;
-        height: 36px;
-        border-radius: 18px;
-        background: root.captions-pressed ? #ffffff33 : transparent;
-        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
-
-        VideoIcon {
-            x: 6px;
-            y: 6px;
-            kind: VideoIconKind.captions;
-            color: root.captions-on ? #ffffff : #ffffff66;
-            weight: 2.0px;
-        }
-    }
-
-    Rectangle {
-        x: 620px;
-        y: 18px;
-        width: 52px;
-        height: 32px;
-        border-radius: 16px;
-        background: root.speed-pressed ? #ffffff44 : #ffffff24;
-        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
-
-        Text {
-            x: 0;
-            y: 0;
-            width: parent.width;
-            height: parent.height;
-            text: root.speed-label;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            font-family: "Inter";
-            font-size: 15px;
-            font-weight: 600;
-            color: #ffffff;
-        }
-    }
-
-    Rectangle {
-        x: 688px;
-        y: 16px;
-        width: 36px;
-        height: 36px;
-        border-radius: 18px;
-        background: root.sliders-pressed ? #ffffff33 : transparent;
-        animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
-
-        VideoIcon {
-            x: 6px;
-            y: 6px;
-            kind: VideoIconKind.sliders;
-            color: #ffffff;
-            weight: 2.0px;
-        }
-    }
-}
+export component VideoSwitch inherits ToggleSwitch { }

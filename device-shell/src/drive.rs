@@ -10,7 +10,7 @@
 //! {"n":3,"cmd":"tap 120 400","ok":true,"shot":"/out/003-tap.png","route":"music","page":"home",...}
 //! ```
 //!
-//! Coordinates are logical pixels of the 800x480 screen, origin top-left.
+//! Coordinates are window pixels at the selected --size, origin top-left.
 //! Type `help` for the command list. stdin EOF or `quit` closes the app.
 
 use std::collections::VecDeque;
@@ -26,11 +26,13 @@ use chrono::{Local, Timelike};
 
 use crate::{app, intents};
 use crate::walk::{face_slug, route_slug};
-use crate::{AppWindow, Chrome, Device, Media, MusicState, Route, SettingsState, Shell, Theme};
+use crate::{AppWindow, Chrome, Device, Media, MusicState, Route, SettingsState, Shell, Theme, VideoState};
 
 const HELP: &str = "\
-commands (x y in logical px of the 800x480 screen, ms optional):
+commands (x y in window pixels at the selected --size, ms optional):
   tap X Y                 press and release (a normal finger tap)
+  double X Y              two taps for the player's seek ripple
+  press|move|release X Y   individual pointer event (capture a held scrub)
   long X Y [MS]           long press, default 700 ms
   swipe X0 Y0 X1 Y1 [MS]  drag in a straight line, default 220 ms
   back                    edge swipe from the left edge (system back)
@@ -38,6 +40,7 @@ commands (x y in logical px of the 800x480 screen, ms optional):
   wait MS                 let time pass (timers, animations)
   shot [NAME]             screenshot only
   state                   report state only, no screenshot
+  video ID                open and play a YouTube video in the watch screen
   go ROUTE                jump straight to a screen by slug (debug shortcut)
   say \"TEXT\"              speak a local command, e.g. say \"таймер 5 хвилин паста\"
   ring alarm              make an alarm ring now (debug shortcut)
@@ -59,6 +62,7 @@ enum Step {
     Release(f32, f32),
     Wait(u64),
     Navigate(Route),
+    Video(String),
     /// A local voice/text command, parsed by `intents`.
     Say(String),
     /// A ringing alarm (`alarm`) or a new timer that rings in `secs` (`timer`).
@@ -194,6 +198,16 @@ fn parse(line: &str) -> Result<Cmd, String> {
         v
     };
     Ok(match word.as_str() {
+        "video" => {
+            let id = it.next().ok_or("`video` needs a YouTube video ID")?;
+            if id.len() != 11 || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-') {
+                return Err("`video` needs an 11-character YouTube video ID".into());
+            }
+            Cmd::Steps {
+                steps: vec![Step::Video(id.to_owned()), Step::Wait(700)],
+                shot: Some("video".into()),
+            }
+        }
         "tap" => {
             need(2)?;
             let (x, y) = (nums[0], nums[1]);
@@ -204,6 +218,19 @@ fn parse(line: &str) -> Result<Cmd, String> {
                 ),
                 shot: Some("tap".into()),
             }
+        }
+        "double" => {
+            need(2)?;
+            let (x, y) = (nums[0], nums[1]);
+            Cmd::Steps { steps: with_settle(vec![Step::Press(x, y), Step::Wait(35), Step::Release(x, y),
+                Step::Wait(100), Step::Press(x, y), Step::Wait(35), Step::Release(x, y)], 100),
+                shot: Some("double".into()) }
+        }
+        "press" | "move" | "release" => {
+            need(2)?;
+            let (x, y) = (nums[0], nums[1]);
+            let event = match word.as_str() { "press" => Step::Press(x, y), "move" => Step::Move(x, y), _ => Step::Release(x, y) };
+            Cmd::Steps { steps: with_settle(vec![event], 100), shot: Some(word.clone()) }
         }
         "long" => {
             need(2)?;
@@ -337,7 +364,7 @@ fn state_fields(ui: &AppWindow) -> String {
     let chrome = ui.global::<Chrome<'_>>();
     let media = ui.global::<Media<'_>>();
     format!(
-        "\"route\":\"{}\",\"page\":\"{page}\",\"face\":\"{}\",\"push_x\":{push_x:.0},\"page_x\":{page_x:.0},\"dark\":{},\"quiet\":{},\"mic_on\":{},\"playing\":{},\"track\":\"{}\",\"bright\":{:.2},\"vol\":{:.2},\"quick\":{},\"ambient\":{},\"now\":{},\"media_playing\":{},\"media\":\"{}\",\"source\":\"{}\",\"pos\":{:.1},\"out\":{}",
+        "\"route\":\"{}\",\"page\":\"{page}\",\"face\":\"{}\",\"push_x\":{push_x:.0},\"page_x\":{page_x:.0},\"dark\":{},\"quiet\":{},\"mic_on\":{},\"playing\":{},\"track\":\"{}\",\"bright\":{:.2},\"vol\":{:.2},\"quick\":{},\"ambient\":{},\"now\":{},\"media_playing\":{},\"media\":\"{}\",\"source\":\"{}\",\"pos\":{:.1},\"out\":{},\"video_frame\":{},\"video_playing\":{},\"video_progress\":{:.4},\"video_hud\":{},\"video_captions\":{},\"video_quality\":{},\"video_speed\":{},\"video_subtitle\":{},\"video_ripple\":{},\"video_subtitle_text\":\"{}\"",
         if route == Route::None {
             "none"
         } else {
@@ -359,10 +386,26 @@ fn state_fields(ui: &AppWindow) -> String {
         esc(&media.get_app()),
         media.get_position(),
         set.get_output_idx(),
-    )
+        ui.global::<VideoState<'_>>().get_has_video_frame(),
+        ui.global::<VideoState<'_>>().get_playing(),
+        ui.global::<VideoState<'_>>().get_progress(),
+        ui.global::<VideoState<'_>>().get_hud_visible(),
+        ui.global::<VideoState<'_>>().get_captions_on(),
+        ui.global::<VideoState<'_>>().get_quality_idx(),
+        ui.global::<VideoState<'_>>().get_speed_idx(),
+        ui.global::<VideoState<'_>>().get_subtitle_idx(),
+        ui.global::<VideoState<'_>>().get_seek_ripple(),
+        esc(&ui.global::<VideoState<'_>>().get_subtitle_text()),
+        // Extra fields below retain full clock precision for switch evidence.
+    ) + &format!(",\"timestamp_ms\":{},\"video_position\":{:.3},\"video_switching\":{},\"video_loading\":{},\"video_buffering\":{}",
+        chrono::Utc::now().timestamp_millis(),
+        ui.global::<VideoState<'_>>().get_progress() * ui.global::<VideoState<'_>>().get_duration_secs() as f32,
+        ui.global::<VideoState<'_>>().get_switching_quality(),
+        ui.global::<VideoState<'_>>().get_loading(),
+        ui.global::<VideoState<'_>>().get_buffering())
 }
 
-/// Saves the screen at logical size (800x480), so a pixel in the PNG is the
+/// Saves the screen at the current window size, so a pixel in the PNG is the
 /// coordinate to tap. HiDPI snapshots are box-filtered down.
 fn save_logical_png(ui: &AppWindow, path: &std::path::Path) -> Result<(), String> {
     let buf = ui
@@ -371,19 +414,21 @@ fn save_logical_png(ui: &AppWindow, path: &std::path::Path) -> Result<(), String
         .map_err(|e| format!("take_snapshot failed: {e}"))?;
     let (w, h) = (buf.width() as usize, buf.height() as usize);
     let src = buf.as_bytes();
-    let k = (w / 800).max(1);
-    let (ow, oh) = (w / k, h / k);
+    let scale = ui.window().scale_factor();
+    let (ow, oh) = ((w as f32 / scale).round() as usize, (h as f32 / scale).round() as usize);
     let mut out = vec![0u8; ow * oh * 4];
     for y in 0..oh {
         for x in 0..ow {
+            let (x0, x1) = (x * w / ow, ((x + 1) * w / ow).max(x * w / ow + 1));
+            let (y0, y1) = (y * h / oh, ((y + 1) * h / oh).max(y * h / oh + 1));
             for c in 0..4 {
                 let mut sum = 0u32;
-                for dy in 0..k {
-                    for dx in 0..k {
-                        sum += u32::from(src[((y * k + dy) * w + (x * k + dx)) * 4 + c]);
+                for sy in y0..y1 {
+                    for sx in x0..x1 {
+                        sum += u32::from(src[(sy * w + sx) * 4 + c]);
                     }
                 }
-                out[(y * ow + x) * 4 + c] = (sum / (k * k) as u32) as u8;
+                out[(y * ow + x) * 4 + c] = (sum / ((x1 - x0) * (y1 - y0)) as u32) as u8;
             }
         }
     }
@@ -422,6 +467,12 @@ fn run_steps(
                 w.dispatch_event(WindowEvent::PointerExited);
             }
             Step::Navigate(r) => ui.invoke_navigate(r),
+            Step::Video(id) => {
+                let vs = ui.global::<VideoState<'_>>();
+                vs.invoke_open_video(id.as_str().into(), "".into(), "".into(), "".into(), 0, "".into());
+                vs.invoke_play_current(false);
+                ui.invoke_navigate(Route::VideoWatch);
+            }
             Step::Say(text) => note = Some(intents::handle(&ui, &text)),
             Step::Ring(what, secs) => {
                 let dev = ui.global::<Device<'_>>();
@@ -447,12 +498,16 @@ pub fn start(ui: &AppWindow, out_dir: PathBuf) -> Result<(), String> {
     std::fs::create_dir_all(&out_dir)
         .map_err(|e| format!("failed to create {}: {e}", out_dir.display()))?;
     let ui_weak = ui.as_weak();
+    let size = ui.window().size().to_logical(ui.window().scale_factor());
+    let (window_width, window_height) = (size.width, size.height);
+    let (canvas_width, _) = crate::viewport::canvas_point(window_width, window_height, window_height);
+    let scale = window_height / crate::viewport::DESIGN_HEIGHT;
     std::thread::spawn(move || {
         let stdin = std::io::stdin();
         let mut out = std::io::stdout();
         let _ = writeln!(
             out,
-            "{{\"ready\":true,\"screen\":[800,480],\"out\":\"{}\",\"hint\":\"type help\"}}",
+            "{{\"ready\":true,\"screen\":[{window_width},{window_height}],\"out\":\"{}\",\"hint\":\"type help\"}}",
             esc(&out_dir.display().to_string())
         );
         let _ = out.flush();
@@ -464,7 +519,12 @@ pub fn start(ui: &AppWindow, out_dir: PathBuf) -> Result<(), String> {
                 continue;
             }
             n += 1;
-            let reply = match parse(&line) {
+            let command = match line.as_str() {
+                "back" => format!("swipe {} {} {} {}", 4.0 * scale, 240.0 * scale, canvas_width * 0.6 * scale, 240.0 * scale),
+                "rail" => format!("swipe {} {} {} {}", (canvas_width - 3.0) * scale, 240.0 * scale, (canvas_width - 240.0) * scale, 240.0 * scale),
+                _ => line.clone(),
+            };
+            let reply = match parse(&command) {
                 Err(e) => format!(
                     "{{\"n\":{n},\"cmd\":\"{}\",\"ok\":false,\"error\":\"{}\"}}",
                     esc(&line),

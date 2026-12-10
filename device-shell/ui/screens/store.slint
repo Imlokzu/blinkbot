@@ -1,3 +1,4 @@
+import { ScreenHeader } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
 import { Shell, Navigator } from "../shell.slint";
@@ -64,15 +65,9 @@ export component StoreScreen inherits Rectangle {
         shown: Shell.on-screen(Route.store);
         order: 0;
 
-        Text {
-            x: 0px;
-            y: 8px;
-            text: @tr("store" => "Store");
-            font-family: "Inter";
-            font-size: 28px;
-            font-weight: 600;
-            letter-spacing: -0.8px;
-            color: Theme.fg;
+        ScreenHeader {
+            x: 0px; y: -8px; width: 350px; height: 56px;
+            title: @tr("store" => "Store");
         }
 
         // Search pill (440, 26, 320, 52, r=26).
@@ -95,7 +90,7 @@ export component StoreScreen inherits Rectangle {
                 width: 100%;
                 height: 100%;
                 border-radius: 26px;
-                background: root.pill-pressed ? Theme.fg.with-alpha(0.10) : transparent;
+                background: root.pill-pressed ? Theme.surface-raised : transparent;
                 animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
             }
 
@@ -158,7 +153,7 @@ export component StoreScreen inherits Rectangle {
             y: 0px;
             width: 720px;
             height: 150px;
-            radius: 32px;
+            radius: Theme.r-card;
             plate: root.plate;
 
             AppIconDisc {
@@ -411,6 +406,7 @@ export component StoreScreen inherits Rectangle {
     }
 
     public function tapped(x: length, y: length) {
+        if x >= 40px && x < 96px && y >= 26px && y < 82px { root.back(); return; }
         if hit(x, y, 714px, 32px, 40px, 40px) {
             if !Motion.reduced-motion {
                 root.mic-pressed = true;

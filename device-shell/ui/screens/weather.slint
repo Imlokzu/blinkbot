@@ -1,16 +1,207 @@
-import { PlaceholderScreen } from "placeholder.slint";
+import { Theme } from "../theme.slint";
+import { Motion, Reveal } from "../motion.slint";
+import { Shell } from "../shell.slint";
+import { Route } from "../routes.slint";
+import { ScreenHeader } from "../widgets/common.slint";
+import { HomeData } from "home.slint";
 
-// Stub for Route.weather. The assigned worker replaces the body with the real
-// screen (see CONTRIBUTING-SCREENS.md); keep the interface unchanged.
+// One hour of the forecast strip. `kind`: 0 clear, 1 cloudy, 2 rain,
+// 3 snow, 4 partly cloudy (see WeatherGlyph).
+export struct WeatherHour { time: string, temp: string, kind: int }
+// One day of the outlook list.
+export struct WeatherDay { day: string, high: string, low: string, kind: int }
+
+// Demo forecast until Rust feeds a live one: Lviv in December, so the screen
+// shows believable content on the Mac and in screenshots.
+export global WeatherData {
+    in property <string> condition: @tr("weather" => "Cloudy");
+    in property <string> feels-like: "−1°";
+    in property <string> wind: @tr("weather" => "Wind 4 m/s");
+    in property <string> humidity: @tr("weather" => "Humidity 86%");
+    in property <int> kind: 1;
+    in property <[WeatherHour]> hourly: [
+        { time: @tr("weather" => "Now"), temp: "3°", kind: 1 },
+        { time: "15:00", temp: "3°", kind: 1 },
+        { time: "16:00", temp: "2°", kind: 4 },
+        { time: "17:00", temp: "1°", kind: 1 },
+        { time: "18:00", temp: "1°", kind: 2 },
+        { time: "19:00", temp: "0°", kind: 2 },
+        { time: "20:00", temp: "−1°", kind: 3 },
+    ];
+    in property <[WeatherDay]> days: [
+        { day: @tr("weather" => "Tomorrow"), high: "+2°", low: "−3°", kind: 3 },
+        { day: @tr("weather" => "Saturday"), high: "+1°", low: "−4°", kind: 4 },
+        { day: @tr("weather" => "Sunday"), high: "+3°", low: "−2°", kind: 0 },
+        { day: @tr("weather" => "Monday"), high: "+4°", low: "0°", kind: 2 },
+    ];
+}
+
+// Stroke glyphs in the shell's icon style (24 px grid, round caps).
+component WeatherGlyph inherits Path {
+    in property <int> kind;
+    in property <color> ink: Theme.fg;
+    in property <length> weight: 1.8px;
+    width: 24px; height: 24px;
+    viewbox-width: 24; viewbox-height: 24;
+    fill: transparent; stroke: root.ink; stroke-width: root.weight;
+    stroke-line-cap: round; stroke-line-join: round;
+    commands: root.kind == 0
+        ? "M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4"
+        : root.kind == 2
+        ? "M16 13V5a2 2 0 0 0 0 0 M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3 M8 19v2 M8 13v2 M16 19v2 M12 21v2 M12 15v2"
+        : root.kind == 3
+        ? "M20 17.6A5 5 0 0 0 18 8h-1.3A8 8 0 1 0 4 16.3 M8 16h.01 M8 20h.01 M12 18h.01 M12 22h.01 M16 16h.01 M16 20h.01"
+        : root.kind == 4
+        ? "M12 2v2 M4.9 4.9l1.4 1.4 M20 12h2 M19.1 4.9l-1.4 1.4 M15.9 13A4 4 0 0 0 8.6 9.4 M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6z"
+        : "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z";
+}
+
+// Route.weather: opened from the Home weather widget. Solid AMOLED cards:
+// now (left), the next four days (right), and the next hours along the
+// bottom, after the YaOS / Duo Max full-screen weather card.
 export component WeatherScreen inherits Rectangle {
     in property <image> plate;
     callback back();
-    public function tapped(x: length, y: length) { }
+    background: Theme.canvas;
 
-    PlaceholderScreen {
-        width: 100%; height: 100%;
-        plate: root.plate;
-        title: @tr("route" => "Weather");
-        back => { root.back(); }
+    Reveal {
+        x: 40px; y: 26px; width: 720px; height: 52px;
+        shown: Shell.on-screen(Route.weather);
+        order: 0;
+        ScreenHeader {
+            x: 0px; y: -8px; width: 420px; height: 56px;
+            title: @tr("weather" => "Weather");
+        }
+        Text {
+            x: 420px; width: 300px; height: 52px;
+            text: HomeData.location;
+            horizontal-alignment: right; vertical-alignment: center;
+            font-family: "Inter"; font-size: 17px; font-weight: 500;
+            color: Theme.fg-muted;
+        }
+    }
+
+    // Now.
+    Reveal {
+        x: 40px; y: 92px; width: 340px; height: 222px;
+        shown: Shell.on-screen(Route.weather);
+        order: 1;
+        Rectangle {
+            border-radius: Theme.r-card;
+            background: Theme.surface;
+            border-width: 1px; border-color: Theme.keyline;
+
+            WeatherGlyph { x: 24px; y: 24px; width: 40px; height: 40px; kind: WeatherData.kind; weight: 1.6px; }
+            Text {
+                x: 76px; y: 24px; width: parent.width - 100px; height: 40px;
+                text: WeatherData.condition;
+                vertical-alignment: center; overflow: elide;
+                font-family: "Inter"; font-size: 20px; font-weight: 600;
+                color: Theme.fg;
+            }
+            Text {
+                x: 22px; y: 70px; height: 90px;
+                text: HomeData.weather-temp;
+                vertical-alignment: center;
+                font-family: "Inter"; font-size: 84px; font-weight: 300;
+                letter-spacing: -3px;
+                color: Theme.fg;
+            }
+            Text {
+                x: 190px; y: 84px; width: parent.width - 214px; height: 24px;
+                text: HomeData.weather-range;
+                horizontal-alignment: right;
+                font-family: "Inter"; font-size: 17px; font-weight: 500;
+                color: Theme.fg;
+            }
+            Text {
+                x: 150px; y: 112px; width: parent.width - 174px; height: 24px;
+                text: @tr("weather" => "Feels like {}", WeatherData.feels-like);
+                horizontal-alignment: right; overflow: elide;
+                font-family: "Inter"; font-size: 15px; font-weight: 500;
+                color: Theme.fg-muted;
+            }
+            Rectangle { x: 24px; y: 170px; width: parent.width - 48px; height: 1px; background: Theme.keyline; }
+            Text {
+                x: 24px; y: 182px; width: (parent.width - 48px) / 2; height: 22px;
+                text: WeatherData.wind; overflow: elide;
+                font-family: "Inter"; font-size: 15px; font-weight: 500;
+                color: Theme.fg-muted;
+            }
+            Text {
+                x: parent.width / 2; y: 182px; width: (parent.width - 48px) / 2; height: 22px;
+                text: WeatherData.humidity; overflow: elide;
+                horizontal-alignment: right;
+                font-family: "Inter"; font-size: 15px; font-weight: 500;
+                color: Theme.fg-muted;
+            }
+        }
+    }
+
+    // Next days.
+    Reveal {
+        x: 396px; y: 92px; width: 364px; height: 222px;
+        shown: Shell.on-screen(Route.weather);
+        order: 2;
+        Rectangle {
+            border-radius: Theme.r-card;
+            background: Theme.surface;
+            border-width: 1px; border-color: Theme.keyline;
+            for d[i] in WeatherData.days: Rectangle {
+                x: 20px; y: 15px + i * 48px; width: parent.width - 40px; height: 48px;
+                if i > 0: Rectangle { y: 0px; height: 1px; background: Theme.keyline; }
+                Text {
+                    x: 0px; width: 130px; height: parent.height;
+                    text: d.day; vertical-alignment: center; overflow: elide;
+                    font-family: "Inter"; font-size: 17px; font-weight: 500;
+                    color: Theme.fg;
+                }
+                WeatherGlyph { x: 142px; y: 12px; kind: d.kind; ink: Theme.fg-muted; }
+                Text {
+                    x: parent.width - 120px; width: 56px; height: parent.height;
+                    text: d.high; horizontal-alignment: right; vertical-alignment: center;
+                    font-family: "Inter"; font-size: 17px; font-weight: 600;
+                    color: Theme.fg;
+                }
+                Text {
+                    x: parent.width - 56px; width: 56px; height: parent.height;
+                    text: d.low; horizontal-alignment: right; vertical-alignment: center;
+                    font-family: "Inter"; font-size: 17px; font-weight: 500;
+                    color: Theme.fg-muted;
+                }
+            }
+        }
+    }
+
+    // Hourly strip: seven solid slots, the current hour raised.
+    Reveal {
+        x: 40px; y: 330px; width: 720px; height: 122px;
+        shown: Shell.on-screen(Route.weather);
+        order: 3;
+        for h[i] in WeatherData.hourly: Rectangle {
+            x: i * (720px + 10px) / 7; y: 0px;
+            width: (720px - 6 * 10px) / 7; height: 122px;
+            border-radius: Theme.r-control;
+            background: i == 0 ? Theme.surface-raised : Theme.surface;
+            border-width: 1px; border-color: Theme.keyline;
+            Text {
+                y: 14px; width: parent.width; height: 22px;
+                text: h.time; horizontal-alignment: center;
+                font-family: "Inter"; font-size: 15px; font-weight: i == 0 ? 600 : 500;
+                color: i == 0 ? Theme.fg : Theme.fg-muted;
+            }
+            WeatherGlyph { x: (parent.width - 28px) / 2; y: 46px; width: 28px; height: 28px; kind: h.kind; }
+            Text {
+                y: 84px; width: parent.width; height: 24px;
+                text: h.temp; horizontal-alignment: center;
+                font-family: "Inter"; font-size: 20px; font-weight: 600;
+                color: Theme.fg;
+            }
+        }
+    }
+
+    public function tapped(x: length, y: length) {
+        // The shared header's back button (ScreenHeader at x 40, y 18).
+        if x >= 40px && x < 96px && y >= 18px && y < 82px { root.back(); }
     }
 }

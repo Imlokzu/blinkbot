@@ -1,0 +1,40 @@
+// Independent of Launcher to keep face rendering and picker imports acyclic.
+export global ClockOptions {
+    in-out property <[int]> colors: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    in-out property <[int]> variants: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    in-out property <int> scene: 9;
+    in-out property <color> own-dark: #d1d1d1;
+    in-out property <color> own-light: #343434;
+    // Photo hues sampled from the bundled sources, contrast-mapped per mode.
+    // Procedural scenes use their own dominant hue, never a two-hue gradient.
+    public pure function wallpaper-ink(dark: bool) -> color {
+        self.scene == 8 ? (dark ? self.own-dark : self.own-light)
+            : dark ? (self.scene == 10 ? #c3c9df : self.scene == 11 ? #cac3df
+                : self.scene == 12 ? #c3d3df : self.scene == 13 ? #dfcec3
+                : self.scene == 1 || self.scene == 2 ? #e3cdbd : self.scene == 3 ? #c0dfd4
+                : self.scene == 5 || self.scene == 7 ? #d1d1d1 : #c3cedf)
+            : (self.scene == 10 ? #29304c : self.scene == 11 ? #31294c
+                : self.scene == 12 ? #293e4c : self.scene == 13 ? #4c3729
+                : self.scene == 1 || self.scene == 2 ? #4e3829 : self.scene == 3 ? #264b3d
+                : self.scene == 5 || self.scene == 7 ? #343434 : #29374c)
+    }
+    public pure function ink(i: int, dark: bool) -> color {
+        dark ? (i == 1 ? #f5e8ce : i == 2 ? #c5cbd2 : i == 3 ? #b9e4ff
+            : i == 4 ? #ffce82 : i == 5 ? #b5e8d0 : i == 6 ? #ffb4a5
+            : i == 7 ? self.wallpaper-ink(true) : #f2f3f5)
+        : (i == 1 ? #51422c : i == 2 ? #343c46 : i == 3 ? #174e70
+            : i == 4 ? #70430c : i == 5 ? #20543d : i == 6 ? #793b31
+            : i == 7 ? self.wallpaper-ink(false) : #141518)
+    }
+    public pure function color-name(i: int) -> string {
+        i == 1 ? @tr("clock-options" => "Warm white") : i == 2 ? @tr("clock-options" => "Metal")
+            : i == 3 ? @tr("clock-options" => "Ice blue") : i == 4 ? @tr("clock-options" => "Amber")
+            : i == 5 ? @tr("clock-options" => "Mint") : i == 6 ? @tr("clock-options" => "Coral")
+            : i == 7 ? @tr("clock-options" => "From wallpaper") : @tr("clock-options" => "White")
+    }
+    public pure function variant-name(face: int, value: int) -> string {
+        face == 3 ? (value == 0 ? @tr("clock-options" => "Ghost on") : @tr("clock-options" => "Ghost off"))
+            : face == 4 ? (value == 0 ? @tr("clock-options" => "Seconds hand") : @tr("clock-options" => "Minutes hand"))
+            : (value == 0 ? @tr("clock-options" => "Date above") : @tr("clock-options" => "Date below"))
+    }
+}

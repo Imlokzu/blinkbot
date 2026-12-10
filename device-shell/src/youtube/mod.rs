@@ -1,10 +1,15 @@
-//! YouTube + YouTube Music service running network, decoding, and `mpv` IPC
+//! YouTube + YouTube Music service with in-process libmpv software rendering
 //! off the Slint UI thread.
 
+pub mod diagnostics;
+pub mod error;
 pub mod client;
 pub mod cookies;
 pub mod lyrics;
 pub mod mpv;
+mod mpv_native;
+mod frames;
+mod handover;
 pub mod ryd;
 pub mod sponsorblock;
 pub mod thumbs;
@@ -24,7 +29,7 @@ use slint::{
 use crate::{
     AppWindow, ChapterItemModel, CommentItemModel, LyricLineModel, MusicAlbumModel, MusicState,
     MusicTrackModel, PlaylistItemModel, SettingsState, SponsorMarkerModel, VideoCardModel,
-    VideoState, ChannelItemModel,
+    VideoState, ChannelItemModel, YoutubeDiagnostics, YoutubeIssueModel, Shell, Route,
 };
 
 use client::YoutubeClient;
@@ -37,12 +42,14 @@ use types::{
     ChannelEntry, ChannelPageData, ChapterEntry, CommentEntry, FeedCategory, LyricsPayload,
     MpvStatus, PlaylistEntry, SponsorSegment, VideoDetailsData, VideoItemData, VideoPrefs,
     VideoSearchFilter, VoteCounts, YtmAlbumCard, YtmTrack, MusicSearchFilterKind,
-    format_compact_count, format_duration, format_subscribers, format_views,
+    format_compact_count, format_duration, format_subscribers, format_video_count, format_views,
 };
 
 /// Commands sent from the UI thread to the background YouTube/mpv worker.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 enum Cmd {
+    Retry(usize),
+    RefreshDiagnostics,
     ReloadCookies,
     SignOutCookies,
     UpdatePrefs(VideoPrefs),
@@ -64,6 +71,9 @@ enum Cmd {
         audio_only: bool,
         start_secs: Option<f64>,
     },
+    SwitchQuality { vid: String, quality_idx: i32 },
+    SwitchResolved { generation: u64, result: Result<types::ResolvedStream, String> },
+    CancelSwitch,
     OpenChannel {
         cid: String,
     },
@@ -100,7 +110,7 @@ enum Cmd {
     MpvMute(bool),
     MpvSpeed(f64),
     MpvAudioOnly(bool),
-    MpvSubVisibility(bool),
+    MpvSubtitles(i32),
     MpvStop,
     PollMpv,
 }
@@ -111,6 +121,33 @@ enum ImageSlotKind {
     VideoAvatar,
     ChannelBanner,
     MusicCover,
+}
+
+impl Cmd {
+    fn dispatchable(&self, media_ready: bool) -> bool {
+        media_ready || !matches!(self, Self::MpvPause(_) | Self::MpvSeekAbs(_) | Self::MpvSeekRel(_)
+            | Self::MpvVolume(_) | Self::MpvMute(_) | Self::MpvSpeed(_)
+            | Self::MpvAudioOnly(_) | Self::MpvSubtitles(_) | Self::MpvStop | Self::PollMpv)
+    }
+    fn ui_operation(&self) -> Option<(usize, &'static str)> {
+        Some(match self {
+            Self::FetchHomeFeed(_) => (0, "video_home"),
+            Self::SearchVideo { .. } => (1, "video_search"),
+            Self::OpenVideo { .. } => (2, "video_details"),
+            Self::PlayCurrentVideo { .. } => (3, "video_play"),
+            Self::OpenChannel { .. } => (4, "video_channel"),
+            Self::LoadComments { .. } => (5, "video_comments"),
+            Self::LoadSubscriptions => (6, "video_subscriptions"),
+            Self::LoadLibrary => (7, "video_library"),
+            Self::LoadShorts => (8, "video_shorts"),
+            Self::FetchYtmHome => (9, "music_home"),
+            Self::SearchYtm { .. } => (10, "music_search"),
+            Self::OpenYtmAlbum { .. } => (11, "music_album"),
+            Self::PlayYtmTrack { .. } => (12, "music_play"),
+            Self::LoadLyrics { .. } => (13, "lyrics"),
+            _ => return None,
+        })
+    }
 }
 
 /// Shared non-UI state guarded for quick coordination between UI callbacks and worker.
@@ -152,6 +189,7 @@ impl SharedState {
 pub struct YoutubeHandle {
     tx: mpsc::Sender<Cmd>,
     _poll_timer: Timer,
+    _frame_timer: Timer,
 }
 
 impl YoutubeHandle {
@@ -166,7 +204,7 @@ impl YoutubeHandle {
     }
 }
 
-/// Wires YouTube + YouTube Music backends and `mpv` IPC into `AppWindow`.
+/// Wires YouTube + YouTube Music backends and embedded libmpv into `AppWindow`.
 pub fn wire(ui: &AppWindow) -> YoutubeHandle {
     let prefs = client::load_prefs();
     let shared = Arc::new(Mutex::new(SharedState::new(prefs.clone())));
@@ -176,6 +214,7 @@ pub fn wire(ui: &AppWindow) -> YoutubeHandle {
         let vs = ui.global::<VideoState<'_>>();
         vs.set_sponsorblock_on(prefs.sponsorblock_enabled);
         vs.set_show_dislikes(prefs.show_dislikes);
+        vs.set_cookie_browser(prefs.cookie_browser);
         let ss = ui.global::<SettingsState<'_>>();
         ss.set_skip_segments(prefs.sponsorblock_enabled);
         ss.set_skip_cats((prefs.skip_categories.len() as i32).clamp(2, 5));
@@ -189,6 +228,45 @@ pub fn wire(ui: &AppWindow) -> YoutubeHandle {
 
     let (tx, rx) = mpsc::channel::<Cmd>();
     let ui_weak = ui.as_weak();
+    let frames = Arc::new(Mutex::new(Arc::new(frames::FramePipeline::default())));
+    let worker_frames = frames.clone();
+    let frame_timer = Timer::default();
+    {
+        let ui_weak = ui.as_weak();
+        let mut generation = 0;
+        let tx = tx.clone();
+        let mut was_playback = false;
+        frame_timer.start(TimerMode::Repeated, frames::FRAME_INTERVAL, move || {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let route = ui.global::<Shell<'_>>().get_route();
+            let playback = matches!(route, Route::VideoWatch | Route::VideoPlayer | Route::VideoSettings);
+            if was_playback && !playback { let _ = tx.send(Cmd::CancelSwitch); }
+            was_playback = playback;
+            let frames = frames.lock().unwrap().clone();
+            let vs = ui.global::<VideoState<'_>>();
+            let watch = ui.global::<Shell<'_>>().get_route() == Route::VideoWatch;
+            frames.request_size(if watch { 400 } else { 800 }, if watch { 225 } else { 480 });
+            let (current, media) = frames.source();
+            if current != generation || media.as_ref() != vs.get_current_vid().as_str()
+                || vs.get_audio_only() || !frames.ready.load(std::sync::atomic::Ordering::Acquire) {
+                vs.set_has_video_frame(false);
+                if current != generation { vs.set_video_frame(Image::default()); }
+                generation = current;
+            }
+            if let Some(frame) = frames.take_latest() {
+                if frame.generation == current && frame.media.as_ref() == vs.get_current_vid().as_str()
+                    && !vs.get_audio_only() {
+                    if !vs.get_has_video_frame() {
+                        diagnostics::record("mpv_frame", frame.media.as_ref(), Instant::now(), None);
+                    }
+                    vs.set_video_frame(Image::from_rgba8(frame.pixels.clone()));
+                    vs.set_has_video_frame(true);
+                    vs.set_loading(false);
+                }
+                frames.recycle(frame);
+            }
+        });
+    }
     let shared_worker = Arc::clone(&shared);
     let tx_worker = tx.clone();
 
@@ -203,7 +281,11 @@ pub fn wire(ui: &AppWindow) -> YoutubeHandle {
             {
                 Ok(r) => r,
                 Err(e) => {
-                    eprintln!("youtube: failed to build tokio runtime: {e}");
+                    let reason = format!("YouTube runtime initialization failed: {e}");
+                    diagnostics::record("video_home", "", Instant::now(), Some(&reason));
+                    diagnostics::record("music_home", "", Instant::now(), Some(&reason));
+                    publish_outcome(&ui_weak, Some((0, "video_home")), 0);
+                    publish_outcome(&ui_weak, Some((9, "music_home")), 0);
                     return;
                 }
             };
@@ -212,6 +294,7 @@ pub fn wire(ui: &AppWindow) -> YoutubeHandle {
                 tx_worker,
                 ui_weak,
                 shared_worker,
+                worker_frames,
             ));
         });
 
@@ -231,6 +314,17 @@ pub fn wire(ui: &AppWindow) -> YoutubeHandle {
         });
     }
 
+    let dg = ui.global::<YoutubeDiagnostics<'_>>();
+    dg.set_issues(ModelRc::new(VecModel::from(vec![YoutubeIssueModel::default(); 14])));
+    {
+        let tx = tx.clone();
+        dg.on_retry(move |idx| { if idx >= 0 { let _ = tx.send(Cmd::Retry(idx as usize)); } });
+    }
+    {
+        let tx = tx.clone();
+        dg.on_refresh(move || { let _ = tx.send(Cmd::RefreshDiagnostics); });
+    }
+    let _ = tx.send(Cmd::RefreshDiagnostics);
     wire_video_callbacks(ui, &tx, &shared);
     wire_music_callbacks(ui, &tx, &shared);
     wire_settings_callbacks(ui, &tx, &shared);
@@ -249,6 +343,7 @@ pub fn wire(ui: &AppWindow) -> YoutubeHandle {
     YoutubeHandle {
         tx,
         _poll_timer: poll_timer,
+        _frame_timer: frame_timer,
     }
 }
 
@@ -282,9 +377,17 @@ fn wire_video_callbacks(
                 let vs = ui.global::<VideoState<'_>>();
                 vs.set_current_vid(vid.clone());
                 vs.set_current_title(title.clone());
+                vs.set_loading(true);
+                vs.set_buffering(false);
+                vs.set_switching_quality(false);
                 vs.set_current_channel(channel.clone());
                 vs.set_duration_secs(secs.max(1));
                 vs.set_progress(0.0);
+                vs.set_playing(false);
+                vs.set_buffered(0.0);
+                vs.set_subtitle_text(SharedString::default());
+                vs.set_has_video_frame(false);
+                vs.set_has_current_thumb(false);
             }
             let _ = tx.send(Cmd::OpenVideo {
                 vid: vid.to_string(),
@@ -379,7 +482,8 @@ fn wire_video_callbacks(
         vs.on_player_toggle_play(move || {
             if let Some(ui) = ui_weak.upgrade() {
                 let playing = ui.global::<VideoState<'_>>().get_playing();
-                let _ = tx.send(Cmd::MpvPause(!playing));
+                // VideoState invokes this before flipping its local playing flag.
+                let _ = tx.send(Cmd::MpvPause(playing));
             }
         });
     }
@@ -424,14 +528,11 @@ fn wire_video_callbacks(
         vs.on_player_set_quality(move |q_idx| {
             if let Some(ui) = ui_weak.upgrade() {
                 let vs = ui.global::<VideoState<'_>>();
-                let vid = vs.get_current_vid().to_string();
-                let audio_only = vs.get_audio_only();
-                let start = Some(f64::from(vs.get_progress()) * f64::from(vs.get_duration_secs()));
-                let _ = tx.send(Cmd::PlayCurrentVideo {
-                    vid,
-                    quality_idx: q_idx,
-                    audio_only,
-                    start_secs: start,
+                if vs.get_audio_only() { return; }
+                vs.set_switching_quality(true);
+                vs.set_quality_unavailable(false);
+                let _ = tx.send(Cmd::SwitchQuality {
+                    vid: vs.get_current_vid().to_string(), quality_idx: q_idx,
                 });
             }
         });
@@ -439,7 +540,7 @@ fn wire_video_callbacks(
     {
         let tx = tx.clone();
         vs.on_player_set_subtitles(move |sub_idx| {
-            let _ = tx.send(Cmd::MpvSubVisibility(sub_idx != 3));
+            let _ = tx.send(Cmd::MpvSubtitles(sub_idx));
         });
     }
     {
@@ -742,6 +843,7 @@ fn read_prefs_from_ui(ui: &AppWindow) -> VideoPrefs {
         announce_skip: ss.get_announce_skip(),
         show_dislikes: ss.get_show_dislikes(),
         proxy_thumbs: ss.get_proxy_thumbs(),
+        cookie_browser: vs.get_cookie_browser(),
     }
 }
 
@@ -750,11 +852,13 @@ async fn worker_loop(
     _tx_self: mpsc::Sender<Cmd>,
     ui_weak: Weak<AppWindow>,
     shared: Arc<Mutex<SharedState>>,
+    surface: Arc<Mutex<Arc<frames::FramePipeline>>>,
 ) {
     let cache_dir = thumbs::cache_root();
     let thumbs_dir = thumbs::default_thumbs_dir();
     let rp_storage = cache_dir.join("rustypipe");
     let http = reqwest::Client::builder()
+        .timeout(Duration::from_secs(12))
         .user_agent("Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36")
         .build()
         .unwrap_or_else(|_| reqwest::Client::new());
@@ -762,26 +866,32 @@ async fn worker_loop(
     let mut yt = match YoutubeClient::new(&rp_storage) {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("youtube: client init error: {e}");
+            diagnostics::record("video_home", "", Instant::now(), Some(&e));
+            diagnostics::record("music_home", "", Instant::now(), Some(&e));
+            publish_outcome(&ui_weak, Some((0, "video_home")), 0);
+            publish_outcome(&ui_weak, Some((9, "music_home")), 0);
             return;
         }
     };
     let mut sb = SponsorBlockClient::new(http.clone());
     let mut ryd_client = RydClient::new(http.clone());
     let mut lyrics_cache = LyricsCache::new(http.clone());
-    let mpv = MpvController::new(mpv::default_socket_path());
+    let mut mpv = MpvController::new(surface.lock().unwrap().clone());
+    let mut pending: Option<handover::Handover<MpvController>> = None;
+    let mut resolving: Option<tokio::task::JoinHandle<()>> = None;
+    let active_feed_gen = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let mut feed_task: Option<tokio::task::JoinHandle<()>> = None;
+    let mut switch_generation = 0u64;
+    let mut active_quality = 0;
+    let mut requested_quality = 0;
+    let mut active_has_video = false;
 
-    // Report initial mpv availability. The detail (which binary was looked for,
-    // where) belongs in the log, never on the screen: the person sees plain
-    // words and a way to try again.
+    // libmpv is a runtime dependency. Report the existing dependency category
+    // rather than launching a window-producing external player.
     {
         let missing = mpv.is_missing();
         if missing {
-            eprintln!(
-                "youtube: mpv not found (looked for `mpv` in PATH, /usr/bin, /usr/local/bin, \
-                 /opt/homebrew/bin; IPC socket {})",
-                mpv::default_socket_path().display()
-            );
+            diagnostics::record("mpv_probe", "", Instant::now(), Some(mpv.unavailable_reason()));
         }
         let _ = ui_weak.upgrade_in_event_loop(move |ui| {
             ui.global::<VideoState<'_>>().set_mpv_missing(missing);
@@ -796,17 +906,104 @@ async fn worker_loop(
     let img_cache: Arc<std::sync::Mutex<HashMap<String, SharedPixelBuffer<Rgba8Pixel>>>> =
         Arc::new(std::sync::Mutex::new(HashMap::new()));
     let mut last_mpv_poll = Instant::now();
+    let mut media_ready = false;
+    let mut subtitle_tracks = Vec::new();
+    let mut subtitle_idx = 0;
+    let mut playback_speed = 1.0;
 
+    let mut retry_commands: HashMap<usize, Cmd> = HashMap::new();
     while let Ok(cmd) = rx.recv() {
+        let cmd = if let Cmd::Retry(idx) = cmd {
+            // A user may have replaced the cookie file since the failed request.
+            // Reload on an explicit retry; never retry requests automatically.
+            let _ = tokio::time::timeout(Duration::from_secs(15), yt.reload_cookies()).await;
+            match retry_commands.get(&idx) { Some(cmd) => cmd.clone(), None => continue }
+        } else { cmd };
+        if let Cmd::MpvSpeed(speed) = &cmd { playback_speed = *speed; }
+        if let Cmd::MpvSubtitles(idx) = &cmd { subtitle_idx = *idx; }
+        // A failed resolve must never dispatch queued transport/settings to mpv.
+        if !cmd.dispatchable(media_ready) { continue; }
+        let ui_operation = cmd.ui_operation();
+        let playback_operation = if shared.lock().map(|s| s.active_media_is_music).unwrap_or(false) { (12, "music_play") } else { (3, "video_play") };
+        if let Some((idx, _)) = ui_operation { retry_commands.insert(idx, cmd.clone()); }
+        let started = Instant::now();
+        let previous = diagnostics::sequence();
         match cmd {
+            Cmd::CancelSwitch => {
+                let was_switching = resolving.is_some() || pending.is_some();
+                switch_generation += 1;
+                if let Some(task) = resolving.take() { task.abort(); }
+                pending = None;
+                let _ = ui_weak.upgrade_in_event_loop(move |ui| {
+                    let state = ui.global::<VideoState<'_>>();
+                    state.set_switching_quality(false);
+                    if was_switching { state.set_quality_idx(active_quality); }
+                });
+            }
+            Cmd::SwitchQuality { vid, quality_idx } => {
+                if !media_ready {
+                    let _ = ui_weak.upgrade_in_event_loop(|ui| ui.global::<VideoState<'_>>().set_switching_quality(false));
+                    continue;
+                }
+                switch_generation += 1;
+                if let Some(task) = resolving.take() { task.abort(); }
+                pending = None;
+                requested_quality = quality_idx;
+                let generation = switch_generation;
+                let tx = _tx_self.clone();
+                let resolver = yt.clone();
+                resolving = Some(tokio::spawn(async move {
+                    let result = diagnostics::observe("video_switch_resolve", &vid,
+                        resolver.resolve_stream(&vid, if quality_idx == 3 { 360 } else { 480 }, false)).await;
+                    let _ = tx.send(Cmd::SwitchResolved { generation, result });
+                }));
+            }
+            Cmd::SwitchResolved { generation, result } => {
+                if generation != switch_generation { continue; }
+                resolving = None;
+                let result = result.and_then(|stream| {
+                    let candidate_frames = Arc::new(frames::FramePipeline::default());
+                    let size = mpv.frames().size();
+                    candidate_frames.request_size(size.0, size.1);
+                    let candidate = MpvController::new(candidate_frames);
+                    candidate.prepare_muted()?;
+                    let live = mpv.snapshot();
+                    let vid = shared.lock().unwrap().current_vid.clone();
+                    let url = stream.video_url.as_deref().ok_or_else(|| "No playable quality".to_owned())?;
+                    let subtitle = selected_subtitle(&stream.subtitle_tracks, subtitle_idx);
+                    candidate.load_media(&vid, url, stream.audio_url.as_deref(), subtitle.as_deref(), false,
+                        Some(live.position_secs + if live.paused { 0.0 } else { live.speed * 0.6 }))?;
+                    candidate.set_speed(live.speed)?;
+                    subtitle_tracks = stream.subtitle_tracks;
+                    Ok(handover::Handover::new(candidate))
+                });
+                match result {
+                    Ok(player) => pending = Some(player),
+                    Err(error) => {
+                        diagnostics::record("video_switch", "", started, Some(&error));
+                        switch_failed(&ui_weak, active_quality);
+                    }
+                }
+            }
+            Cmd::Retry(_) => unreachable!(),
+            Cmd::RefreshDiagnostics => {
+                refresh_diagnostics(&ui_weak);
+            }
             Cmd::ReloadCookies => {
-                let status = yt.reload_cookies().await;
+                let status = tokio::time::timeout(Duration::from_secs(15), yt.reload_cookies()).await
+                    .unwrap_or_else(|_| CookieStatus::InvalidOrEmpty { path: cookies::default_cookies_path(), reason: "cookies reload timed out".into() });
+                let cookie_error = match &status {
+                    CookieStatus::SignedIn { .. } => None,
+                    CookieStatus::InvalidOrEmpty { reason, .. } => Some(format!("cookies invalid - {reason}")),
+                    CookieStatus::SignedOut { .. } => Some("cookies missing: not connected".to_owned()),
+                };
+                diagnostics::record("cookies", "", started, cookie_error.as_deref());
                 let signed_in = matches!(status, CookieStatus::SignedIn { .. });
                 let status_label = match &status {
                     CookieStatus::SignedIn { cookie_count, .. } => {
                         format!("Signed in ({cookie_count} cookies)")
                     }
-                    CookieStatus::InvalidOrEmpty { reason, .. } => reason.clone(),
+                    CookieStatus::InvalidOrEmpty { reason, .. } => diagnostics::redact(reason, 120),
                     CookieStatus::SignedOut { .. } => "Not connected".to_owned(),
                 };
                 let _ = ui_weak.upgrade_in_event_loop(move |ui| {
@@ -843,42 +1040,30 @@ async fn worker_loop(
                 });
             }
             Cmd::FetchHomeFeed(cat) => {
+                let generation = active_feed_gen.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+                if let Some(prev_task) = feed_task.take() {
+                    prev_task.abort();
+                }
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
                     ui.global::<VideoState<'_>>().set_feed_loading(true);
                 });
-                match yt.fetch_home_feed(cat).await {
-                    Ok(mut items) => {
-                        attach_watch_progress(&shared, &mut items);
-                        let items_for_ui = items.clone();
-                        let _ = ui_weak.upgrade_in_event_loop(move |ui| {
-                            let vs = ui.global::<VideoState<'_>>();
-                            vs.set_feed_loading(false);
-                            vs.set_feed_status(SharedString::from(""));
-                            vs.set_feed_items(build_video_card_model(&items_for_ui));
-                        });
-                        spawn_video_list_images(
-                            &http,
-                            &thumbs_dir,
-                            &img_cache,
-                            &ui_weak,
-                            &items,
-                            ImageTargetList::Feed,
-                        );
-                    }
-                    Err(err) => {
-                        let _ = ui_weak.upgrade_in_event_loop(move |ui| {
-                            let vs = ui.global::<VideoState<'_>>();
-                            vs.set_feed_loading(false);
-                            vs.set_feed_status(SharedString::from(err.as_str()));
-                        });
-                    }
-                }
+                feed_task = Some(spawn_home_feed_task(
+                    cat,
+                    yt.clone(),
+                    http.clone(),
+                    thumbs_dir.clone(),
+                    Arc::clone(&img_cache),
+                    ui_weak.clone(),
+                    Arc::clone(&shared),
+                    Arc::clone(&active_feed_gen),
+                    generation,
+                ));
             }
             Cmd::SearchVideo { query, filter } => {
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
                     ui.global::<VideoState<'_>>().set_search_loading(true);
                 });
-                match yt.search_video_tab(&query, filter).await {
+                match diagnostics::observe("video_search", "", yt.search_video_tab(&query, filter)).await {
                     Ok((mut videos, channels, playlists)) => {
                         attach_watch_progress(&shared, &mut videos);
                         let v_ui = videos.clone();
@@ -930,6 +1115,11 @@ async fn worker_loop(
                 secs,
                 thumb_url,
             } => {
+                switch_generation += 1;
+                if let Some(task) = resolving.take() { task.abort(); }
+                pending = None;
+                if media_ready { let _ = mpv.stop(); }
+                media_ready = false;
                 if let Ok(mut s) = shared.lock() {
                     s.current_vid = vid.clone();
                     s.current_duration_secs = secs;
@@ -944,6 +1134,9 @@ async fn worker_loop(
                     let vs = ui.global::<VideoState<'_>>();
                     vs.set_up_next_loading(true);
                     vs.set_up_next_failed(false);
+                    vs.set_playback_failed(false);
+                    let issues = ui.global::<YoutubeDiagnostics<'_>>().get_issues();
+                    if issues.row_count() > 3 { issues.set_row_data(3, YoutubeIssueModel::default()); }
                 });
 
                 // Kick off thumbnail download for watch hero immediately.
@@ -965,7 +1158,7 @@ async fn worker_loop(
                 );
 
                 let (details_res, segments, votes_opt) = tokio::join!(
-                    yt.fetch_video_details(&vid),
+                    diagnostics::observe("video_details", &vid, yt.fetch_video_details(&vid)),
                     async {
                         if prefs.sponsorblock_enabled {
                             sb.fetch_segments(&vid, &prefs.skip_categories).await
@@ -982,7 +1175,6 @@ async fn worker_loop(
                     }
                 );
 
-                let details_ok = details_res.is_ok();
                 let details = match details_res {
                     Ok(mut d) => {
                         if d.duration_secs == 0 {
@@ -1015,19 +1207,11 @@ async fn worker_loop(
                 // does: search by the title, then by the channel.
                 let mut related = details.related.clone();
                 if related.is_empty() {
-                    related = yt
-                        .related_videos(&details.title, &details.channel_name)
-                        .await;
+                    related = tokio::time::timeout(Duration::from_secs(35), yt.related_videos(&details.title, &details.channel_name))
+                        .await.unwrap_or_default();
                 }
                 let up_next_failed = related.is_empty();
-                eprintln!(
-                    "youtube: open {vid}: details {details_ok}, related {} (+{} from search), \
-                     likes {:?}, ryd {:?}",
-                    details.related.len(),
-                    related.len(),
-                    details.like_count,
-                    votes_opt.map(|v| (v.likes, v.dislikes)),
-                );
+                diagnostics::record("video_open", &vid, started, None);
 
                 if let Ok(mut s) = shared.lock() {
                     s.current_details = Some(details.clone());
@@ -1135,12 +1319,20 @@ async fn worker_loop(
                 audio_only,
                 start_secs,
             } => {
-                let max_h = match quality_idx {
-                    1 => 720,
-                    2 => 480,
-                    3 => 360,
-                    _ => 1080,
-                };
+                switch_generation += 1;
+                if let Some(task) = resolving.take() { task.abort(); }
+                pending = None;
+                active_quality = quality_idx;
+                let _ = ui_weak.upgrade_in_event_loop(|ui| {
+                    let vs = ui.global::<VideoState<'_>>();
+                    vs.set_loading(true); vs.set_switching_quality(false);
+                });
+                // Replace the previous source before resolving; an Err must not
+                // leave old audio playing or let its snapshot overwrite new UI.
+                if media_ready { let _ = mpv.stop(); }
+                media_ready = false;
+                let max_h = match quality_idx { 3 => 360, _ => 480 }; // 800×480 panel
+                let browser = shared.lock().map(|s| s.prefs.cookie_browser).unwrap_or(3);
                 if mpv.is_missing() {
                     // Say it in the screen's own words and keep the button
                     // usable: the next try reports again if mpv is still absent.
@@ -1151,11 +1343,17 @@ async fn worker_loop(
                         vs.set_playing(false);
                         vs.set_playback_failed(true);
                         vs.set_playback_needs_mpv(true);
+                        vs.set_loading(false);
                     });
+                    diagnostics::record("video_play", &vid, started, Some(mpv.unavailable_reason()));
+                    publish_outcome(&ui_weak, ui_operation, previous);
                     continue;
                 }
-                match yt.resolve_stream(&vid, max_h, audio_only).await {
+                match diagnostics::observe("video_play", &vid, yt.resolve_with_cookie_refresh(&vid, max_h, audio_only, browser)).await {
                     Ok(stream) => {
+                        subtitle_tracks = stream.subtitle_tracks.clone();
+                        let subtitle = selected_subtitle(&subtitle_tracks, subtitle_idx)
+                            .or_else(|| if subtitle_idx != 3 { stream.subtitle_url.clone() } else { None });
                         let primary = if audio_only {
                             stream.audio_url.as_deref()
                         } else {
@@ -1167,11 +1365,18 @@ async fn worker_loop(
                             } else {
                                 stream.audio_url.as_deref()
                             };
-                            match mpv.load_media(url, audio, audio_only, start_secs) {
+                            match mpv.load_media(&vid, url, audio, subtitle.as_deref(), audio_only, start_secs) {
                                 Ok(()) => {
+                                    media_ready = true;
+                                    active_has_video = !audio_only;
+                                    let _ = mpv.set_speed(playback_speed);
+                                    let _ = mpv.set_muted(false);
+                                    let _ = mpv.set_sub_visibility(subtitle_idx != 3);
                                     let dur = stream.duration_secs;
+                                    let captions_available = subtitle.is_some();
                                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                                         let vs = ui.global::<VideoState<'_>>();
+                                        vs.set_captions_on(captions_available);
                                         vs.set_playing(true);
                                         vs.set_mpv_missing(false);
                                         vs.set_mpv_status_text(SharedString::from(""));
@@ -1183,24 +1388,30 @@ async fn worker_loop(
                                     });
                                 }
                                 Err(e) => {
-                                    eprintln!("youtube: mpv refused {vid}: {e}");
+                                    let e = format!("mpv IPC: {e}");
+                                    diagnostics::record("video_play", &vid, started, Some(&e));
                                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                                         let vs = ui.global::<VideoState<'_>>();
                                         vs.set_playing(false);
-                                        vs.set_mpv_status_text(SharedString::from(e.as_str()));
+                                        vs.set_mpv_status_text(SharedString::from(diagnostics::redact(&e, 240)));
                                         vs.set_playback_failed(true);
                                         vs.set_playback_needs_mpv(false);
                                     });
                                 }
                             }
+                        } else {
+                            diagnostics::record("video_play", &vid, started, Some("InnerTube / yt-dlp returned no playable stream"));
+                            let _ = ui_weak.upgrade_in_event_loop(|ui| {
+                                ui.global::<VideoState<'_>>().set_playing(false);
+                                ui.global::<VideoState<'_>>().set_playback_failed(true);
+                            });
                         }
                     }
                     Err(e) => {
-                        eprintln!("youtube: stream {vid} could not be resolved: {e}");
                         let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                             let vs = ui.global::<VideoState<'_>>();
                             vs.set_playing(false);
-                            vs.set_mpv_status_text(SharedString::from(e.as_str()));
+                            vs.set_mpv_status_text(SharedString::from(diagnostics::redact(&e, 240)));
                             vs.set_playback_failed(true);
                             vs.set_playback_needs_mpv(false);
                         });
@@ -1211,7 +1422,7 @@ async fn worker_loop(
                 if cid.is_empty() {
                     continue;
                 }
-                if let Ok(ch) = yt.fetch_channel(&cid).await {
+                if let Ok(ch) = diagnostics::observe("video_channel", &cid, yt.fetch_channel(&cid)).await {
                     let ch_ui = ch.clone();
                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                         apply_channel_to_ui(&ui, &ch_ui);
@@ -1266,6 +1477,8 @@ async fn worker_loop(
                 visitor_data,
             } => {
                 let Some(tok) = ctoken else {
+                    diagnostics::record("video_comments", "", started, None);
+                    publish_outcome(&ui_weak, ui_operation, previous);
                     let _ = ui_weak.upgrade_in_event_loop(|ui| {
                         ui.global::<VideoState<'_>>().set_comments_loading(false);
                     });
@@ -1274,7 +1487,7 @@ async fn worker_loop(
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
                     ui.global::<VideoState<'_>>().set_comments_loading(true);
                 });
-                if let Ok(comments) = yt.fetch_comments(&tok, visitor_data.as_deref()).await {
+                if let Ok(comments) = diagnostics::observe("video_comments", "", yt.fetch_comments(&tok, visitor_data.as_deref())).await {
                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                         let vs = ui.global::<VideoState<'_>>();
                         vs.set_comments_loading(false);
@@ -1295,7 +1508,7 @@ async fn worker_loop(
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
                     ui.global::<VideoState<'_>>().set_subs_loading(true);
                 });
-                match yt.fetch_subscriptions().await {
+                match diagnostics::observe("video_subscriptions", "", yt.fetch_subscriptions()).await {
                     Ok((channels, mut videos)) => {
                         attach_watch_progress(&shared, &mut videos);
                         let c_ui = channels.clone();
@@ -1340,7 +1553,7 @@ async fn worker_loop(
                     .map(|s| s.local_history.clone())
                     .unwrap_or_default();
                 let signed = yt.is_signed_in();
-                if let Ok((mut remote_hist, playlists)) = yt.fetch_library().await {
+                if let Ok((mut remote_hist, playlists)) = diagnostics::observe("video_library", "", yt.fetch_library()).await {
                     let mut combined = local_hist;
                     for item in remote_hist.drain(..) {
                         if !combined.iter().any(|x| x.id == item.id) {
@@ -1394,7 +1607,7 @@ async fn worker_loop(
                 }
             }
             Cmd::LoadShorts => {
-                if let Ok(shorts) = yt.fetch_shorts().await {
+                if let Ok(shorts) = diagnostics::observe("video_shorts", "", yt.fetch_shorts()).await {
                     let s_ui = shorts.clone();
                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                         ui.global::<VideoState<'_>>()
@@ -1414,7 +1627,7 @@ async fn worker_loop(
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
                     ui.global::<MusicState<'_>>().set_ytm_loading(true);
                 });
-                match yt.fetch_ytm_home().await {
+                match diagnostics::observe("music_home", "", yt.fetch_ytm_home()).await {
                     Ok((tracks, albums)) => {
                         if let Ok(mut s) = shared.lock()
                             && s.ytm_queue.is_empty()
@@ -1454,7 +1667,7 @@ async fn worker_loop(
                         let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                             let ms = ui.global::<MusicState<'_>>();
                             ms.set_ytm_loading(false);
-                            ms.set_ytm_status(SharedString::from(err.as_str()));
+                            ms.set_ytm_status(SharedString::from(diagnostics::redact(&err, 180)));
                         });
                     }
                 }
@@ -1463,7 +1676,7 @@ async fn worker_loop(
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
                     ui.global::<MusicState<'_>>().set_ytm_loading(true);
                 });
-                if let Ok((tracks, albums)) = yt.search_ytm(&query, filter).await {
+                if let Ok((tracks, albums)) = diagnostics::observe("music_search", "", yt.search_ytm(&query, filter)).await {
                     let t_ui = tracks.clone();
                     let a_ui = albums.clone();
                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
@@ -1495,7 +1708,7 @@ async fn worker_loop(
                 }
             }
             Cmd::OpenYtmAlbum { id, is_playlist } => {
-                if let Ok(detail) = yt.fetch_ytm_album(&id, is_playlist).await {
+                if let Ok(detail) = diagnostics::observe("music_album", &id, yt.fetch_ytm_album(&id, is_playlist)).await {
                     if let Ok(mut s) = shared.lock() {
                         s.ytm_queue = detail.tracks.clone();
                         s.ytm_queue_idx = 0;
@@ -1524,6 +1737,7 @@ async fn worker_loop(
                 }
             }
             Cmd::PlayYtmTrack { track } => {
+                media_ready = false;
                 if let Ok(mut s) = shared.lock() {
                     s.active_media_is_music = true;
                     s.current_vid = track.id.clone();
@@ -1546,10 +1760,20 @@ async fn worker_loop(
                     );
                 }
 
+                if mpv.is_missing() {
+                    diagnostics::record("music_play", &track.id, started, Some(mpv.unavailable_reason()));
+                    let _ = ui_weak.upgrade_in_event_loop(|ui| {
+                        let ms = ui.global::<MusicState<'_>>();
+                        ms.set_playing(false);
+                        ms.set_mpv_missing(true);
+                    });
+                    publish_outcome(&ui_weak, ui_operation, previous);
+                    continue;
+                }
                 // Fetch audio stream, radio queue, and lyrics concurrently.
                 let (stream_res, radio_res, lyrics_payload) = tokio::join!(
-                    yt.resolve_stream(&track.id, 360, true),
-                    yt.fetch_ytm_radio(&track.id),
+                    diagnostics::observe("music_play", &track.id, yt.resolve_stream(&track.id, 360, true)),
+                    diagnostics::observe("music_radio", &track.id, yt.fetch_ytm_radio(&track.id)),
                     fetch_track_lyrics(&yt, &mut lyrics_cache, &track)
                 );
 
@@ -1582,28 +1806,27 @@ async fn worker_loop(
                     apply_lyrics_to_ui(&ui, &lyr_ui);
                 });
 
-                if mpv.is_missing() {
-                    let _ = ui_weak.upgrade_in_event_loop(|ui| {
-                        let ms = ui.global::<MusicState<'_>>();
-                        ms.set_mpv_missing(true);
-                        ms.set_playing(false);
-                    });
-                } else if let Ok(stream) = stream_res
-                    && let Some(audio_url) = stream.audio_url.as_deref()
-                {
-                    if mpv.load_media(audio_url, None, true, None).is_ok() {
-                        let dur = stream.duration_secs;
-                        let _ = ui_weak.upgrade_in_event_loop(move |ui| {
-                            let ms = ui.global::<MusicState<'_>>();
-                            ms.set_playing(true);
-                            ms.set_mpv_missing(false);
-                            if dur > 0 {
-                                ms.set_duration_secs(dur as i32);
-                                ms.set_duration_text(SharedString::from(format_duration(dur)));
-                            }
-                        });
+                let playback = if mpv.is_missing() {
+                    Err(mpv.unavailable_reason().to_owned())
+                } else {
+                    stream_res.and_then(|stream| {
+                        let url = stream.audio_url.as_deref().ok_or_else(|| "InnerTube / yt-dlp returned no audio stream".to_owned())?;
+                        mpv.load_media(&track.id, url, None, None, true, None).map_err(|e| format!("mpv playback: {e}"))?;
+                        media_ready = true;
+                        Ok(stream.duration_secs)
+                    })
+                };
+                diagnostics::record("music_play", &track.id, started, playback.as_ref().err().map(String::as_str));
+                let missing = mpv.is_missing();
+                let _ = ui_weak.upgrade_in_event_loop(move |ui| {
+                    let ms = ui.global::<MusicState<'_>>();
+                    ms.set_playing(playback.is_ok());
+                    ms.set_mpv_missing(missing);
+                    if let Ok(dur) = playback && dur > 0 {
+                        ms.set_duration_secs(dur as i32);
+                        ms.set_duration_text(SharedString::from(format_duration(dur)));
                     }
-                }
+                });
             }
             Cmd::LoadLyrics {
                 vid,
@@ -1627,56 +1850,137 @@ async fn worker_loop(
                 });
             }
             Cmd::MpvPause(paused) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.set_paused(paused);
-                }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_paused(paused) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvSeekAbs(secs) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.seek_absolute(secs);
-                }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.seek_absolute(secs) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvSeekRel(delta) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.seek_relative(delta);
-                }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.seek_relative(delta) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvVolume(vol) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.set_volume(vol);
-                }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_volume(vol) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvMute(m) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.set_muted(m);
-                }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_muted(m) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvSpeed(sp) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.set_speed(sp);
-                }
+                playback_speed = sp;
+                if let Some(p) = &pending { let _ = p.player.set_speed(sp); }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_speed(sp) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvAudioOnly(ao) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.set_video_enabled(!ao);
+                switch_generation += 1;
+                if let Some(task) = resolving.take() { task.abort(); }
+                pending = None;
+                let _ = ui_weak.upgrade_in_event_loop(|ui| ui.global::<VideoState<'_>>().set_switching_quality(false));
+                if !ao && !active_has_video {
+                    let vid = shared.lock().unwrap().current_vid.clone();
+                    let _ = _tx_self.send(Cmd::SwitchQuality { vid, quality_idx: active_quality });
+                    let _ = ui_weak.upgrade_in_event_loop(|ui| ui.global::<VideoState<'_>>().set_switching_quality(true));
+                    continue;
                 }
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.set_video_enabled(!ao) };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
-            Cmd::MpvSubVisibility(vis) => {
-                if !mpv.is_missing() {
-                    let _ = mpv.set_sub_visibility(vis);
+            Cmd::MpvSubtitles(idx) => {
+                subtitle_idx = idx;
+                let url = selected_subtitle(&subtitle_tracks, idx);
+                if let Some(p) = &pending { let _ = p.player.set_subtitle(url.as_deref()); }
+                let result = mpv.set_subtitle(url.as_deref());
+                if result.is_ok() {
+                    let enabled = url.is_some();
+                    let _ = ui_weak.upgrade_in_event_loop(move |ui| {
+                        ui.global::<VideoState<'_>>().set_captions_on(enabled);
+                    });
                 }
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::MpvStop => {
-                if !mpv.is_missing() {
-                    let _ = mpv.stop();
-                }
+                switch_generation += 1;
+                if let Some(task) = resolving.take() { task.abort(); }
+                pending = None;
+                let result = if mpv.is_missing() { Err("mpv missing".to_owned()) } else { mpv.stop() };
+                let error = result.err().map(|e| format!("mpv IPC: {e}"));
+                let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                diagnostics::record(playback_operation.1, &vid, started, error.as_deref());
+                publish_outcome(&ui_weak, Some(playback_operation), previous);
             }
             Cmd::PollMpv => {
                 if last_mpv_poll.elapsed() < Duration::from_millis(200) {
                     continue;
                 }
                 last_mpv_poll = Instant::now();
+                if !media_ready { continue; }
+                if let Some(standby) = pending.take() {
+                    let size = mpv.frames().size();
+                    standby.player.frames().request_size(size.0, size.1);
+                    match standby.poll(&mpv.snapshot()) {
+                        handover::Progress::Waiting(p) => pending = Some(p),
+                        handover::Progress::Failed(error) => {
+                            diagnostics::record("video_switch", "", started, Some(&error));
+                            switch_failed(&ui_weak, active_quality);
+                        }
+                        handover::Progress::Ready(next) => {
+                            let live = mpv.snapshot();
+                            let _ = mpv.set_muted(true);
+                            if let Err(error) = next.set_muted(live.muted) {
+                                let _ = mpv.set_muted(live.muted);
+                                diagnostics::record("video_switch", "", started, Some(&error));
+                                switch_failed(&ui_weak, active_quality);
+                            } else {
+                                *surface.lock().unwrap() = next.frames();
+                                let old = std::mem::replace(&mut mpv, next);
+                                thread::spawn(move || { let _ = old.stop(); drop(old); });
+                                active_quality = requested_quality;
+                                active_has_video = true;
+                                eprintln!("player_switch position={:.3} new={:.3} quality={} elapsed_ms={}", live.position_secs, mpv.snapshot().position_secs, active_quality, started.elapsed().as_millis());
+                                diagnostics::record("video_switch", "", started, None);
+                                let _ = ui_weak.upgrade_in_event_loop(|ui| ui.global::<VideoState<'_>>().set_switching_quality(false));
+                            }
+                        }
+                    }
+                }
                 let snap = mpv.snapshot();
+                if let Some(error) = mpv.take_error() {
+                    let vid = shared.lock().map(|s| s.current_vid.clone()).unwrap_or_default();
+                    diagnostics::record(playback_operation.1, &vid, started, Some(&error));
+                    publish_outcome(&ui_weak, Some(playback_operation), previous);
+                    let _ = ui_weak.upgrade_in_event_loop(|ui| {
+                        ui.global::<VideoState<'_>>().set_playing(false);
+                        ui.global::<MusicState<'_>>().set_playing(false);
+                    });
+                }
                 if snap.status == MpvStatus::Missing {
                     continue;
                 }
@@ -1694,6 +1998,8 @@ async fn worker_loop(
 
                 if !is_music
                     && sb_on
+                    && media_ready
+                    && snap.status == MpvStatus::Playing
                     && !snap.paused
                     && let Some((target_end, seg)) =
                         sponsorblock::check_auto_skip(snap.position_secs, &segs, &skipped_set)
@@ -1770,9 +2076,12 @@ async fn worker_loop(
                         ms.set_playing(snap.status == MpvStatus::Playing);
                     } else {
                         let vs = ui.global::<VideoState<'_>>();
+                        if vs.get_audio_only() || snap.error.is_some() { vs.set_loading(false); }
+                        vs.set_buffering(snap.buffering || snap.seeking);
+                        vs.set_subtitle_text(SharedString::from(snap.subtitle_text.as_str()));
                         if snap.duration_secs > 1.0 {
                             vs.set_duration_secs(snap.duration_secs.round() as i32);
-                            vs.set_progress(progress);
+                            if !vs.get_scrubbing() { vs.set_progress(progress); }
                             vs.set_buffered(buffered);
                         }
                         vs.set_playing(snap.status == MpvStatus::Playing);
@@ -1787,7 +2096,145 @@ async fn worker_loop(
                 });
             }
         }
+        publish_outcome(&ui_weak, ui_operation, previous);
     }
+}
+
+fn spawn_home_feed_task(
+    cat: FeedCategory,
+    yt: YoutubeClient,
+    http: reqwest::Client,
+    thumbs_dir: std::path::PathBuf,
+    img_cache: Arc<std::sync::Mutex<HashMap<String, SharedPixelBuffer<Rgba8Pixel>>>>,
+    ui_weak: Weak<AppWindow>,
+    shared: Arc<Mutex<SharedState>>,
+    active_gen: Arc<std::sync::atomic::AtomicU64>,
+    generation: u64,
+) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
+        let previous = diagnostics::sequence();
+        let res = diagnostics::observe("video_home", "", yt.fetch_home_feed(cat)).await;
+        if active_gen.load(std::sync::atomic::Ordering::SeqCst) != generation {
+            return;
+        }
+        match res {
+            Ok(mut items) => {
+                attach_watch_progress(&shared, &mut items);
+                let items_for_ui = items.clone();
+                let _ = ui_weak.upgrade_in_event_loop(move |ui| {
+                    let vs = ui.global::<VideoState<'_>>();
+                    vs.set_feed_loading(false);
+                    vs.set_feed_status(SharedString::from(""));
+                    vs.set_feed_items(build_video_card_model(&items_for_ui));
+                });
+                spawn_video_list_images(
+                    &http,
+                    &thumbs_dir,
+                    &img_cache,
+                    &ui_weak,
+                    &items,
+                    ImageTargetList::Feed,
+                );
+            }
+            Err(err) => {
+                let _ = ui_weak.upgrade_in_event_loop(move |ui| {
+                    let vs = ui.global::<VideoState<'_>>();
+                    vs.set_feed_loading(false);
+                    vs.set_feed_status(SharedString::from(diagnostics::redact(&err, 180)));
+                });
+            }
+        }
+        publish_outcome(&ui_weak, Some((0, "video_home")), previous);
+    })
+}
+
+fn switch_failed(ui: &Weak<AppWindow>, quality: i32) {
+    let _ = ui.upgrade_in_event_loop(move |ui| {
+        let vs = ui.global::<VideoState<'_>>();
+        vs.set_switching_quality(false);
+        vs.set_quality_idx(quality);
+        vs.set_quality_unavailable(true);
+    });
+}
+
+fn selected_subtitle(tracks: &[(String, String)], idx: i32) -> Option<String> {
+    if idx == 3 { return None; }
+    let lang = if idx == 2 { "en" } else { "uk" };
+    let native = tracks.iter().find(|(l, _)| l.starts_with(lang));
+    let selected = native.or_else(|| if idx == 0 {
+        tracks.iter().find(|(l, _)| l.starts_with("en"))
+    } else { None })?;
+    let mut url = reqwest::Url::parse(&selected.1).ok()?;
+    // Both InnerTube and yt-dlp expose timedtext; request a format libmpv reads.
+    let pairs: Vec<_> = url.query_pairs().filter(|(k, _)| k != "fmt")
+        .map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
+    url.set_query(None);
+    url.query_pairs_mut().extend_pairs(pairs).append_pair("fmt", "vtt");
+    Some(url.into())
+}
+
+fn publish_outcome(ui: &Weak<AppWindow>, operation: Option<(usize, &'static str)>, previous: u64) {
+    if diagnostics::sequence() == previous { return; }
+    let events = diagnostics::recent();
+    let outcome = operation.and_then(|(idx, name)| events.iter().rev()
+        .find(|e| e.operation == name && e.sequence > previous)
+        .map(|e| {
+            let auxiliary: &[&str] = match name {
+                "video_details" => &["ryd", "sponsorblock", "related_search"],
+                "video_channel" => &["channel_playlists"],
+                "video_library" => &["library_part"],
+                "music_home" => &["music_home_part"],
+                "music_search" => &["music_search_tracks", "music_search_albums"],
+                _ => &[],
+            };
+            let outcome = if e.result == "ok" {
+                events.iter().rev().find(|aux| aux.sequence > previous && aux.result == "error"
+                    && auxiliary.contains(&aux.operation.as_str())).unwrap_or(e)
+            } else { e };
+            (idx, outcome.clone())
+        }));
+    let labels: Vec<SharedString> = events.iter().rev().map(|e| SharedString::from(format!("{} · {} · {} · {}",
+        e.timestamp.get(11..19).unwrap_or(&e.timestamp), e.category, e.operation, diagnostics::redact(&e.detail, 80)))).collect();
+    let _ = ui.upgrade_in_event_loop(move |ui| {
+        ui.global::<YoutubeDiagnostics<'_>>().set_events(ModelRc::new(VecModel::from(labels)));
+        if let Some((idx, event)) = outcome {
+            let issues = ui.global::<YoutubeDiagnostics<'_>>().get_issues();
+            if idx < issues.row_count() {
+                issues.set_row_data(idx, YoutubeIssueModel {
+                    category: if event.result == "error" { event.category.into() } else { SharedString::default() },
+                    detail: event.detail.into(),
+                    sequence: event.sequence.min(i32::MAX as u64) as i32,
+                });
+            }
+            // A deadline is terminal, never an endless loading indicator.
+            let vs = ui.global::<VideoState<'_>>();
+            match idx {
+                0 => vs.set_feed_loading(false), 1 => vs.set_search_loading(false),
+                2 => vs.set_up_next_loading(false), 5 => vs.set_comments_loading(false),
+                6 => vs.set_subs_loading(false),
+                9 | 10 => ui.global::<MusicState<'_>>().set_ytm_loading(false),
+                _ => (),
+            }
+        }
+    });
+}
+
+fn refresh_diagnostics(ui: &Weak<AppWindow>) {
+    let cookies_present = cookies::default_cookies_path().is_file();
+    let mpv_path = mpv::find_mpv_library();
+    let ytdlp_found = ytdlp::find_ytdlp_binary().is_some();
+    let started = Instant::now();
+    let version_result = ytdlp::version();
+    diagnostics::record("ytdlp_probe", "", started, version_result.as_ref().err().map(String::as_str));
+    let version = version_result.unwrap_or_else(|e| diagnostics::redact(&e, 100));
+    let _ = ui.upgrade_in_event_loop(move |ui| {
+        let dg = ui.global::<YoutubeDiagnostics<'_>>();
+        dg.set_cookies_present(cookies_present);
+        dg.set_mpv_found(mpv_path.is_some());
+        dg.set_mpv_path(mpv_path.map(|p| p.display().to_string()).unwrap_or_default().into());
+        dg.set_ytdlp_found(ytdlp_found);
+        dg.set_ytdlp_version(version.into());
+    });
 }
 
 async fn fetch_track_lyrics(
@@ -1795,18 +2242,25 @@ async fn fetch_track_lyrics(
     cache: &mut LyricsCache,
     track: &YtmTrack,
 ) -> LyricsPayload {
+    let started = Instant::now();
     if let Some(hit) = cache.get_cached(&track.id) {
+        diagnostics::record("lyrics", &track.id, started, matches!(hit, LyricsPayload::None).then_some("lyrics not found (cached)"));
         return hit;
     }
-    let payload = match cache
-        .fetch_lrclib(&track.title, &track.artists, track.duration_secs)
-        .await
-    {
-        Some(p) => p,
-        None => yt.fetch_ytm_plain_lyrics(&track.id).await,
+    let result = tokio::time::timeout(Duration::from_secs(20), async {
+        match cache.fetch_lrclib(&track.title, &track.artists, track.duration_secs).await {
+            Some(p) => Ok(p),
+            None => yt.fetch_ytm_plain_lyrics(&track.id).await,
+        }
+    }).await.unwrap_or_else(|_| Err("lyrics request timed out".to_owned()));
+    let error = match &result {
+        Err(e) => Some(e.as_str()),
+        Ok(LyricsPayload::None) => Some("lyrics not found"),
+        _ => None,
     };
-    cache.put_cached(&track.id, payload.clone());
-    payload
+    diagnostics::record("lyrics", &track.id, started, error);
+    if let Ok(payload) = &result { cache.put_cached(&track.id, payload.clone()); }
+    result.unwrap_or(LyricsPayload::None)
 }
 
 fn resolve_likes_label(yt_likes: Option<u32>, ryd_votes: Option<VoteCounts>) -> String {
@@ -1836,15 +2290,11 @@ fn build_video_card_model(items: &[VideoItemData]) -> ModelRc<VideoCardModel> {
         .map(|it| {
             // A card without a channel says nothing about views: a bare count
             // is not a card (design review 2).
-            let meta = if it.channel_name.is_empty() {
+            let meta = it.channel_name.clone();
+            let views = if it.channel_name.is_empty() {
                 String::new()
             } else {
-                match it.view_count {
-                    Some(v) if v > 0 => {
-                        format!("{} · {}", it.channel_name, format_views(v))
-                    }
-                    _ => it.channel_name.clone(),
-                }
+                it.view_count.map(format_views).unwrap_or_default()
             };
             VideoCardModel {
                 vid: SharedString::from(it.id.as_str()),
@@ -1852,6 +2302,7 @@ fn build_video_card_model(items: &[VideoItemData]) -> ModelRc<VideoCardModel> {
                 title: SharedString::from(it.title.as_str()),
                 channel: SharedString::from(it.channel_name.as_str()),
                 meta: SharedString::from(meta.as_str()),
+                views: SharedString::from(views.as_str()),
                 duration: SharedString::from(it.duration_text.as_str()),
                 duration_secs: it.duration_secs as i32,
                 thumb: Image::default(),
@@ -1997,7 +2448,7 @@ fn apply_channel_to_ui(ui: &AppWindow, ch: &ChannelPageData) {
         parts.push(format_subscribers(subs));
     }
     if let Some(vids) = ch.video_count {
-        parts.push(format!("{} відео", format_compact_count(vids)));
+        parts.push(format_video_count(vids));
     }
     vs.set_channel_sub_text(SharedString::from(parts.join(" · ")));
     vs.set_channel_description(SharedString::from(ch.description.as_str()));
@@ -2092,6 +2543,7 @@ fn spawn_single_image(
     tokio::spawn(async move {
         let buf = get_or_fetch_buf(&http, &thumbs_dir, &cache, &url, w, h).await;
         let Ok(buf) = buf else { return };
+        let blurred = if slot == ImageSlotKind::VideoThumb { Some(thumbs::loading_backdrop(&buf)) } else { None };
         let _ = ui_weak.upgrade_in_event_loop(move |ui| {
             let img = Image::from_rgba8(buf);
             let vs = ui.global::<VideoState<'_>>();
@@ -2099,6 +2551,7 @@ fn spawn_single_image(
                 ImageSlotKind::VideoThumb => {
                     if vs.get_current_vid().as_str() == id {
                         vs.set_current_thumb(img);
+                        if let Some(blurred) = blurred { vs.set_loading_thumb(Image::from_rgba8(blurred)); }
                         vs.set_has_current_thumb(true);
                     }
                 }
@@ -2394,4 +2847,169 @@ async fn get_or_fetch_buf(
         guard.insert(key, buf.clone());
     }
     Ok(buf)
+}
+
+#[cfg(test)]
+mod diagnostics_ui_tests {
+    use super::*;
+
+    #[test]
+    fn unresolved_playback_blocks_all_transport_commands() {
+        let commands = [Cmd::MpvPause(false), Cmd::MpvSeekAbs(10.0), Cmd::MpvSeekRel(10.0),
+            Cmd::MpvSubtitles(0), Cmd::MpvSpeed(1.25), Cmd::MpvAudioOnly(false), Cmd::MpvStop, Cmd::PollMpv];
+        for cmd in commands {
+            assert!(!cmd.dispatchable(false), "must not reach the player after resolve Err: {cmd:?}");
+            assert!(cmd.dispatchable(true));
+        }
+    }
+
+    #[test]
+    fn subtitles_prefer_uk_then_en_and_off_never_loads_a_track() {
+        let tracks = vec![("en".into(), "https://www.youtube.com/api/timedtext?lang=en&fmt=json3".into()),
+            ("uk".into(), "https://www.youtube.com/api/timedtext?lang=uk".into())];
+        assert!(selected_subtitle(&tracks, 0).unwrap().contains("lang=uk"));
+        assert!(selected_subtitle(&tracks[..1], 0).unwrap().contains("lang=en"));
+        assert!(selected_subtitle(&tracks, 2).unwrap().contains("lang=en"));
+        assert!(selected_subtitle(&tracks, 0).unwrap().contains("fmt=vtt"));
+        assert_eq!(selected_subtitle(&tracks, 3), None);
+        let translated = vec![("uk".into(), "https://www.youtube.com/api/timedtext?lang=en&tlang=uk&fmt=json3".into())];
+        assert!(selected_subtitle(&translated, 1).unwrap().contains("tlang=uk"));
+        let prefs: VideoPrefs = serde_json::from_str(r#"{"cookie_browser":3}"#).unwrap();
+        assert_eq!(prefs.cookie_browser, 3);
+        assert!(prefs.sponsorblock_enabled);
+    }
+
+    #[test]
+    fn inline_playback_and_catalog_show_the_latest_real_failure() {
+        // AppWindow construction uses the same stack budget as the walk tests.
+        std::thread::Builder::new()
+            .stack_size(16 * 1024 * 1024)
+            .spawn(|| {
+                i_slint_backend_testing::init_no_event_loop();
+                let ui = AppWindow::new().unwrap();
+                let video = ui.global::<VideoState<'_>>();
+                for (x, zone) in [(0.0, -1), (245.0, -1), (246.0, 0), (490.0, 0), (491.0, 1), (735.0, 1)] {
+                    assert_eq!(video.invoke_tap_zone(x), zone);
+                }
+                let picks = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+                let picked = picks.clone();
+                video.on_player_set_subtitles(move |idx| picked.borrow_mut().push(idx));
+                video.invoke_select_subtitles(2);
+                assert!(video.get_captions_on());
+                video.invoke_toggle_captions();
+                assert_eq!(video.get_subtitle_idx(), 3);
+                assert!(!video.get_captions_on());
+                video.invoke_toggle_captions();
+                assert_eq!(video.get_subtitle_idx(), 2);
+                assert_eq!(*picks.borrow(), vec![2, 3, 2]);
+                ui.global::<Shell<'_>>().set_route(Route::VideoPlayer);
+                ui.set_push_x(0.0);
+                video.set_hud_visible(true);
+                ui.invoke_tapped(620.0, 52.0);
+                assert!(!video.get_captions_on(), "tap must hit the drawn caption button");
+                video.set_duration_secs(200);
+                video.set_progress(0.5);
+                ui.invoke_tapped(228.0, 212.0);
+                assert!((video.get_progress() - 0.45).abs() < 0.001, "rewind target must seek ten seconds, not toggle playback");
+                ui.invoke_tapped(507.0, 267.0);
+                assert!((video.get_progress() - 0.5).abs() < 0.001, "forward target must include its bottom-right edge");
+                ui.invoke_tapped(368.0, 410.0);
+                assert!((video.get_progress() - 0.5).abs() < 0.001, "timeline midpoint must match the 736 px player");
+                let destination = std::rc::Rc::new(std::cell::Cell::new(Route::None));
+                let captured = destination.clone();
+                ui.global::<crate::Navigator<'_>>().on_go(move |route| captured.set(route));
+                ui.invoke_tapped(748.0, 52.0);
+                assert_eq!(destination.get(), Route::None, "dock must not activate player settings");
+                ui.invoke_tapped(684.0, 52.0);
+                assert_eq!(destination.get(), Route::VideoSettings);
+                ui.global::<Shell<'_>>().set_route(Route::VideoSettings);
+                ui.invoke_tapped(576.0, 176.0);
+                ui.invoke_tapped(576.0, 232.0);
+                assert_eq!(video.get_speed_idx(), 2);
+                ui.invoke_tapped(576.0, 120.0);
+                ui.invoke_tapped(576.0, 290.0);
+                assert_eq!(video.get_quality_idx(), 3);
+                ui.invoke_tapped(576.0, 288.0);
+                assert!(!video.get_sponsorblock_on());
+                ui.invoke_tapped(576.0, 344.0);
+                ui.invoke_tapped(576.0, 290.0);
+                assert_eq!(read_prefs_from_ui(&ui).cookie_browser, 3);
+                let state = ui.global::<YoutubeDiagnostics<'_>>();
+                state.set_issues(ModelRc::new(VecModel::from(vec![
+                    YoutubeIssueModel::default(
+                    );
+                    14
+                ])));
+                let issues = state.get_issues();
+                issues.set_row_data(
+                    12,
+                    YoutubeIssueModel {
+                        category: "mpv_ipc".into(),
+                        detail: "mpv IPC disconnected".into(),
+                        sequence: 1,
+                    },
+                );
+                assert_eq!(state.invoke_newer(12, 9), 12);
+                issues.set_row_data(
+                    10,
+                    YoutubeIssueModel {
+                        category: "network".into(),
+                        detail: "DNS lookup failed".into(),
+                        sequence: 2,
+                    },
+                );
+                assert_eq!(state.invoke_newer(12, 10), 10);
+                issues.set_row_data(
+                    12,
+                    YoutubeIssueModel {
+                        category: "sign_in".into(),
+                        detail: "Sign in to confirm you're not a bot".into(),
+                        sequence: 3,
+                    },
+                );
+                assert_eq!(state.invoke_newer(12, 10), 12);
+                issues.set_row_data(12, YoutubeIssueModel::default());
+                assert_eq!(state.invoke_newer(12, 10), 10);
+            })
+            .unwrap()
+            .join()
+            .unwrap();
+    }
+
+    #[test]
+    fn home_feed_task_is_non_blocking_and_cancels_stale_generation() {
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()
+            .unwrap();
+        let dir = std::env::temp_dir().join(format!("blink-yt-feed-gen-{}", std::process::id()));
+        let yt = YoutubeClient::new(&dir).unwrap();
+        let http = reqwest::Client::new();
+        let cache = Arc::new(Mutex::new(HashMap::new()));
+        let shared = Arc::new(Mutex::new(SharedState::new(VideoPrefs::default())));
+        let active_gen = Arc::new(std::sync::atomic::AtomicU64::new(1));
+
+        rt.block_on(async {
+            // Spawning returns immediately without waiting for network resolution.
+            let start = Instant::now();
+            let handle = spawn_home_feed_task(
+                FeedCategory::All,
+                yt,
+                http,
+                dir.clone(),
+                cache,
+                Weak::default(),
+                shared,
+                Arc::clone(&active_gen),
+                1,
+            );
+            assert!(start.elapsed() < Duration::from_millis(50));
+            // Supersede generation 1 before it finishes and abort cleanly.
+            active_gen.store(2, std::sync::atomic::Ordering::SeqCst);
+            handle.abort();
+            let _ = handle.await;
+        });
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }
