@@ -856,7 +856,10 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
                     2 | 3 => st.pressed = false,
                     _ => {}
                 }
-                if kind == 0 { st.nav.overlay_open = ui.invoke_has_overlay(); }
+                if kind == 0 {
+                    st.nav.overlay_open = ui.invoke_has_overlay();
+                    st.nav.home_clock_drag = ui.invoke_home_clock_hit(x, y);
+                }
                 let effect = st.nav.pointer(ev);
                 st.apply(effect);
                 if let Effect::Page(page) = effect {

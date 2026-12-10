@@ -1313,6 +1313,41 @@ mod tests {
     }
 
     #[test]
+    fn headless_home_clock_swipe_preserves_pager_taps_and_edges() {
+        run_on_large_stack(|| {
+            let (ui, _app) = make_app();
+            let launcher = ui.global::<crate::Launcher<'_>>();
+            real_drag(&ui, 400.0, 200.0, 240.0, 200.0);
+            assert_eq!(launcher.get_clock_style(), 1);
+            assert!(ui.get_page_x().abs() < 1.0);
+            real_drag(&ui, 300.0, 200.0, 460.0, 200.0);
+            assert_eq!(launcher.get_clock_style(), 0);
+            real_drag(&ui, 300.0, 200.0, 460.0, 200.0);
+            assert_eq!(launcher.get_clock_style(), 19);
+            // A later editor Cancel keeps the directly saved face.
+            launcher.set_editing(true);
+            launcher.set_clock_style(3);
+            launcher.invoke_cancel();
+            assert_eq!(launcher.get_clock_style(), 19);
+            launcher.set_clock_style(0);
+            real_drag(&ui, 700.0, 240.0, 150.0, 240.0);
+            assert!((ui.get_page_x() + 800.0).abs() < 1.0);
+            real_drag(&ui, 100.0, 240.0, 650.0, 240.0);
+            assert!(ui.get_page_x().abs() < 1.0);
+            real_tap(&ui, 476.0, 387.0);
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Weather);
+            real_drag(&ui, 3.0, 240.0, 650.0, 240.0);
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
+            real_drag(&ui, 737.0, 440.0, 560.0, 440.0);
+            real_tap(&ui, 738.0, 264.0);
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Apps);
+        });
+    }
+
+    #[test]
     fn headless_home_pager_and_widgets() {
         run_on_large_stack(|| {
             let (ui, _app) = make_app();
