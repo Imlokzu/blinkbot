@@ -23,7 +23,7 @@ msgstr "Немає треку"
 
 msgctxt "home"
 msgid "Tap to play"
-msgstr "Увімкніть музику"
+msgstr "Слухати"
 
 msgctxt "home"
 msgid "Music"
@@ -3369,3 +3369,27 @@ msgstr "Тут з’являться будильники й таймери"
 msgctxt "video"
 msgid "views"
 msgstr "переглядів"
+
+msgctxt "face"
+msgid "Listening"
+msgstr "Слухаю"
+
+msgctxt "face"
+msgid "Thinking"
+msgstr "Думаю"
+
+msgctxt "face"
+msgid "Speaking"
+msgstr "Говорю"
+
+msgctxt "face"
+msgid "Muted"
+msgstr "Без звуку"
+
+msgctxt "face"
+msgid "Asleep"
+msgstr "Сплю"
+
+msgctxt "face"
+msgid "Bot"
+msgstr "Бот"

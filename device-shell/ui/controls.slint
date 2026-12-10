@@ -108,7 +108,9 @@ export component ControlCenter inherits Rectangle {
     callback dismiss();
     width: 608px; height: 448px;
     // Repack idle controls without changing the saved/editor layout.
-    property <bool> show-media: Media.playing;
+    // Always keep the media tile: hiding it while idle left the bottom half of
+    // the sheet empty. Its idle state ("Nothing playing") is designed for this.
+    property <bool> show-media: true;
     property <[ControlCell]> tiles: Controls.editing ? Controls.tiles : Controls.presentation(Controls.tiles, root.show-media);
     property <int> press-index: -1;
     property <bool> scrubbing-media: false;
@@ -187,9 +189,11 @@ export component ControlCenter inherits Rectangle {
         }
         if tile.kind >= 3: ControlGlyph { x: 16px; y: 14px; kind: tile.kind; ink: parent.ink; }
         if tile.kind >= 3: Text {
-            x: 12px; y: 50px; width: parent.width - 16px; height: 42px;
+            x: 12px; y: 50px; width: parent.width - 14px; height: 42px;
             text: tile.kind == 8 ? SettingsState.output-name(SettingsState.output-idx) : Controls.label(tile.kind);
-            font-family: "Inter"; font-size: 15px; font-weight: 600; color: parent.ink;
+            // 14 px with slight tightening keeps single long words ("Microphone",
+            // "Мікрофон") on one line; word-wrap only splits multi-word labels.
+            font-family: "Inter"; font-size: 14px; font-weight: 600; letter-spacing: -0.2px; color: parent.ink;
             wrap: word-wrap; overflow: elide;
         }
         if tile.kind == 1 || tile.kind == 2: Rectangle {

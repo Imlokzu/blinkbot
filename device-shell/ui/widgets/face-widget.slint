@@ -3,7 +3,9 @@ import { WidgetCard } from "cards.slint";
 import { Face, FaceState } from "../face.slint";
 
 // Home widget: the bot's face (panel 84x114 at x 676). Mini eyes are 14x32
-// with a 16 px gap and the halo on, i.e. the idle face at scale 14/22.
+// with a 16 px gap, i.e. the idle face at scale 2/3. No halo: on its own the
+// glow made the eyes read as two unlabeled glowing pills, so the card shows
+// solid eyes plus a one-word status label underneath.
 export component FaceWidget inherits WidgetCard {
     in property <FaceState> state: FaceState.idle;
     in property <float> level;
@@ -14,13 +16,33 @@ export component FaceWidget inherits WidgetCard {
     Face {
         x: 0; y: 0;
         width: parent.width;
-        height: parent.height;
+        height: parent.height - 26px;
         background: transparent;
         state: root.state;
         level: root.level;
         eye-open: root.eye-open;
         vel-x: root.vel-x;
-        halo: true;
+        halo: false;
+        eye-glow: false;
         scale: 2 / 3;   // 14.7 x 32, the prototype mini eye
+    }
+    Text {
+        x: 6px;
+        y: parent.height - 30px;
+        width: parent.width - 12px;
+        height: 20px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-family: "Inter";
+        font-size: 12px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+        text: root.state == FaceState.listening ? @tr("face" => "Listening")
+            : root.state == FaceState.thinking ? @tr("face" => "Thinking")
+            : root.state == FaceState.speaking ? @tr("face" => "Speaking")
+            : root.state == FaceState.muted ? @tr("face" => "Muted")
+            : root.state == FaceState.asleep ? @tr("face" => "Asleep")
+            : @tr("face" => "Bot");
     }
 }

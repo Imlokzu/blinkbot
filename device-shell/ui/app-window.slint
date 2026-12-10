@@ -270,6 +270,16 @@ export component AppWindow inherits Window {
                 own: Launcher.own-wallpaper;
                 has-own: Launcher.own-name != "";
             }
+            // With the dock on, `router` is scaled down around its vertical
+            // centre, which left strips of the Home wallpaper above and below
+            // every pushed screen. AMOLED: fill the whole sheet opaque instead.
+            Rectangle {
+                visible: !root.message-route && root.fit < 1;
+                x: -parent.x;
+                width: Theme.design-w;
+                height: Theme.design-h;
+                background: Theme.canvas;
+            }
             router := Router {
                 width: Theme.design-w;
                 height: Theme.design-h;

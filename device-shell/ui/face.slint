@@ -88,6 +88,9 @@ export component Face inherits Rectangle {
     in property <float> vel-x: 0;       // px/s of the whole face (pager)
     in property <float> vel-y: 0;       // px/s of the eyes (bounce)
     in property <bool> halo: false;     // the radial glow behind the eyes
+    // Per-eye soft glow. The small Home widget turns it off so its eyes stay
+    // solid on AMOLED instead of reading as hazy glowing pills.
+    in property <bool> eye-glow: true;
     in property <float> gaze-x: 0.0;    // optional external gaze offset (scale 1 px)
     in property <float> gaze-y: 0.0;
     in property <bool> show-badge: true;
@@ -221,7 +224,7 @@ export component Face inherits Rectangle {
         x: cx - gap / 2 * 1px - self.width;
         y: cy-l - self.height / 2;
         radius: min(self.width, self.height) / 2;
-        glow: asleep ? 0.0 : 1.0;
+        glow: asleep || !root.eye-glow ? 0.0 : 1.0;
         metal: root.metal;
     }
     Eye {
@@ -232,7 +235,7 @@ export component Face inherits Rectangle {
         x: cx + gap / 2 * 1px;
         y: cy-r - self.height / 2;
         radius: min(self.width, self.height) / 2;
-        glow: asleep ? 0.0 : 1.0;
+        glow: asleep || !root.eye-glow ? 0.0 : 1.0;
         metal: root.metal;
     }
 
