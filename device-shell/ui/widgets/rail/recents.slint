@@ -1,0 +1,98 @@
+import { Theme } from "../../theme.slint";
+import { Motion } from "../../motion.slint";
+import { Route } from "../../routes.slint";
+
+// Rust owns this bounded MRU independently of the transient back stack, so
+// returning Home does not lose useful app shortcuts. Clearing never closes apps.
+export global RecentApps {
+    in property <[Route]> routes;
+    callback clear();
+
+    public pure function music(r: Route) -> bool {
+        r == Route.music || r == Route.now-playing || r == Route.album
+            || r == Route.queue || r == Route.lyrics || r == Route.music-search
+    }
+    public pure function video(r: Route) -> bool {
+        r == Route.video-home || r == Route.video-search || r == Route.video-subscriptions
+            || r == Route.video-channel || r == Route.video-shorts || r == Route.video-library
+            || r == Route.video-player || r == Route.video-settings || r == Route.video-watch
+            || r == Route.video-comments || r == Route.video-summary
+    }
+    public pure function settings(r: Route) -> bool {
+        r == Route.settings-wifi || r == Route.settings-sound || r == Route.settings-display
+            || r == Route.settings-voice || r == Route.settings-privacy || r == Route.settings-accounts
+            || r == Route.settings-video || r == Route.settings-about
+    }
+    public pure function label(r: Route) -> string {
+        self.music(r) ? @tr("apps" => "Music") : self.video(r) ? @tr("apps" => "Video")
+            : self.settings(r) ? @tr("apps" => "Settings")
+            : r == Route.timers ? @tr("rail" => "Timers")
+            : r == Route.weather ? @tr("apps" => "Weather")
+            : r == Route.alarm ? @tr("apps" => "Alarm")
+            : r == Route.day ? @tr("apps" => "Summary")
+            : r == Route.shopping-list ? @tr("apps" => "Shopping")
+            : r == Route.converter ? @tr("apps" => "Converter")
+            : r == Route.controls ? @tr("rail" => "Controls")
+            : r == Route.night-clock ? @tr("rail" => "Night clock")
+            : @tr("apps" => "Store")
+    }
+    public pure function icon(r: Route) -> image {
+        self.music(r) ? @image-url("../../assets/app-icons/youtube-music.png")
+            : self.video(r) ? @image-url("../../assets/app-icons/youtube.png")
+            : self.settings(r) || r == Route.controls ? @image-url("../../assets/app-icons/gear.png")
+            : r == Route.timers ? @image-url("../../assets/app-icons/hourglass.png")
+            : r == Route.weather ? @image-url("../../assets/app-icons/weather.png")
+            : r == Route.alarm || r == Route.night-clock ? @image-url("../../assets/app-icons/alarm.png")
+            : r == Route.day ? @image-url("../../assets/app-icons/notebook.png")
+            : r == Route.shopping-list ? @image-url("../../assets/app-icons/checklist.png")
+            : r == Route.converter ? @image-url("../../assets/app-icons/convert.png")
+            : @image-url("../../assets/app-icons/gear.png")
+    }
+}
+
+// A companion column leaves the rail's existing shortcuts and toggles intact.
+// Four generous cards fit the 480 px logical canvas at either window width.
+export component RecentAppsPanel inherits Rectangle {
+    callback navigate(Route);
+    background: Theme.surface;
+    border-radius: Theme.r-card;
+    TouchArea { } // Do not let gaps dismiss the rail through its outside surface.
+    Text {
+        x: 20px; y: 20px; width: parent.width - 40px; height: 32px;
+        text: @tr("rail-recents" => "Recent apps");
+        font-family: "Inter"; font-size: 20px; font-weight: 600; color: Theme.fg;
+    }
+    Rectangle {
+        x: 16px; y: 64px; width: parent.width - 32px; height: 56px;
+        border-radius: 28px; background: Theme.surface-raised;
+        opacity: RecentApps.routes.length > 0 ? 1 : 0;
+        visible: self.opacity > 0.01;
+        Text {
+            text: @tr("rail-recents" => "Clear");
+            font-family: "Inter"; font-size: 17px; color: Theme.fg;
+            horizontal-alignment: center; vertical-alignment: center;
+        }
+        TouchArea { clicked => { RecentApps.clear(); } }
+    }
+    for r[i] in RecentApps.routes: Rectangle {
+        x: 16px; y: 132px + i * 80px; width: parent.width - 32px; height: 68px;
+        border-radius: Theme.r-control; background: Theme.surface-raised;
+        transform-scale: touch.pressed ? 0.96 : 1;
+        animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
+        Image {
+            x: 12px; y: 12px; width: 44px; height: 44px;
+            source: RecentApps.icon(r); image-fit: contain;
+        }
+        Text {
+            x: 68px; width: parent.width - 80px; height: parent.height;
+            text: RecentApps.label(r); font-family: "Inter"; font-size: 18px;
+            font-weight: 500; color: Theme.fg; vertical-alignment: center; overflow: elide;
+        }
+        touch := TouchArea { clicked => { root.navigate(r); } }
+    }
+    if RecentApps.routes.length == 0: Text {
+        x: 20px; y: 140px; width: parent.width - 40px; height: 120px;
+        text: @tr("rail-recents" => "Open an app to switch back here.");
+        font-family: "Inter"; font-size: 18px; color: Theme.fg-muted; wrap: word-wrap;
+    }
+}

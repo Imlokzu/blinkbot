@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use slint::{ComponentHandle, SharedString, Timer, TimerMode, Weak};
+use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
 
 use crate::clock::{self, ClockParts, Lang};
 use crate::gesture::Ev;
@@ -413,6 +413,8 @@ struct AppState {
     under: Route,
     /// Screens to go back to, most recent last.
     stack: Vec<Route>,
+    /// Bounded MRU survives Home/back; unlike `stack`, it is not navigation state.
+    recents: Vec<Route>,
     level: f32,
     level_walk: f32,
     last_clock: Option<ClockParts>,
@@ -434,6 +436,7 @@ impl AppState {
             route: Route::None,
             under: Route::None,
             stack: Vec::new(),
+            recents: Vec::new(),
             level: 0.0,
             level_walk: 0.0,
             last_clock: None,
@@ -451,6 +454,28 @@ impl AppState {
 
     fn sync_history(&mut self) {
         self.nav.has_history = !self.stack.is_empty();
+    }
+
+    fn remember_route(&mut self, route: Route) {
+        // These are destinations, not resumable apps. Never offer setup, transient
+        // errors/messages, or the drawer itself as recent-app cards.
+        if matches!(route, Route::None | Route::Apps | Route::Setup | Route::Message | Route::Offline) {
+            return;
+        }
+        // Keep related subpages as a single app, resuming its most recent route.
+        let family = |r| match r {
+            Route::Music | Route::NowPlaying | Route::Album | Route::Queue | Route::Lyrics | Route::MusicSearch => Route::Music,
+            Route::VideoHome | Route::VideoSearch | Route::VideoSubscriptions | Route::VideoChannel
+            | Route::VideoShorts | Route::VideoLibrary | Route::VideoPlayer | Route::VideoSettings
+            | Route::VideoWatch | Route::VideoComments | Route::VideoSummary => Route::VideoHome,
+            Route::SettingsWifi | Route::SettingsSound | Route::SettingsDisplay | Route::SettingsVoice
+            | Route::SettingsPrivacy | Route::SettingsAccounts | Route::SettingsVideo | Route::SettingsAbout => Route::SettingsWifi,
+            Route::AppDetail => Route::Store,
+            _ => r,
+        };
+        self.recents.retain(|r| family(*r) != family(route));
+        self.recents.insert(0, route);
+        self.recents.truncate(4);
     }
 
     /// Ends a swap that is still running, as if it had settled.
@@ -477,6 +502,7 @@ impl AppState {
             Effect::SwapDone { popped: true } => {
                 if let Some(prev) = self.stack.pop() {
                     self.route = prev;
+                    self.remember_route(prev);
                 }
                 self.under = Route::None;
             }
@@ -492,6 +518,7 @@ impl AppState {
     /// `Route::None` goes Home and forgets the history.
     fn navigate(&mut self, route: Route) {
         self.settle_swap_now();
+        self.remember_route(route);
         if route == Route::None {
             self.stack.clear();
             self.nav.close_route();
@@ -534,6 +561,11 @@ fn sync_ui(ui: &AppWindow, st: &AppState) {
     shell.set_swap_x(st.nav.swap_x());
     shell.set_route(st.route);
     shell.set_under(st.under);
+    let recents = ui.global::<crate::RecentApps<'_>>();
+    use slint::Model;
+    if !recents.get_routes().iter().eq(st.recents.iter().copied()) {
+        recents.set_routes(ModelRc::new(VecModel::from(st.recents.clone())));
+    }
 }
 
 /// Synthetic mic envelope (PLAN §4.2) until real audio DSP replaces it.
@@ -910,6 +942,18 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
             if let Effect::Drag { phase, x0, y0, x, y } = effect {
                 ui.invoke_dragged(phase, x0, y0, x, y);
             }
+        });
+    }
+
+    // Clearing the switcher does not alter the back stack or the active app.
+    {
+        let ui_weak = ui_weak.clone();
+        let state_rc = Rc::clone(&state);
+        ui.global::<crate::RecentApps<'_>>().on_clear(move || {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let mut st = state_rc.borrow_mut();
+            st.recents.clear();
+            sync_ui(&ui, &st);
         });
     }
 
