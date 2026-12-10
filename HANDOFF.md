@@ -13,6 +13,133 @@ of depending on local auth configuration. Process-cleanup tests distinguish
 dead Linux zombies from running children, including in containers whose PID 1
 does not promptly reap orphans. Application behavior is unchanged.
 
+## 2026-12-07 — Seamless video quality handover
+
+Quality selection now resolves with a clone of the active YouTube client,
+preserving its shared RustyPipe authentication state. A muted, off-screen
+libmpv instance decodes and exact-seeks to the live clock before its frame
+mailbox and audio ownership replace the active player. A failed or cancelled
+switch retains the original stream and restores the active quality; failures
+show a translated, short-lived notice. Loading uses a pre-blurred monochrome
+thumbnail and thin progress ring; buffering keeps the decoded frame. The
+fullscreen loading layer is explicitly anchored to the 736 px player area,
+matching the live video rather than Slint's default centred placement.
+
+Fresh muted dark/light `--drive` runs captured 480p → 360p → 480p in
+`.context/player/switch/resumed-*`. Across 196 screenshots, frame-present and
+playing stayed true, positions were monotonic, and every adjacent video-region
+sample changed. Promotion clock offsets were 0–40 ms. Per-sample positions,
+pixel analysis, contact sheets, and limits are in `resumed-evidence-summary.json`
+and its referenced files. A seek in the longer video captured real libmpv
+buffering; the initial short-video seeks completed before a buffering sample.
+Screenshot bursts are sampled evidence, not proof of every rendered frame;
+audible continuity and Raspberry Pi performance remain unverified.
+
+All heavy verification uses the shared Mac lock. QA processes use isolated
+runtime directories, remove their private authentication caches, and never
+interact with the owner's running window. No commit or push is made.
+
+After the loading-alignment correction, the offline release build succeeded
+and all 133 release tests passed (zero failures). The two existing
+`launcher::Layout` visibility warnings remain. Final build/test logs are
+`.context/player/switch/aligned-build.log` and `aligned-tests.log`.
+
+Final dark/light loading and actual seek-buffering screenshots are in
+`aligned-dark/` and `aligned-light/`, with driver state and capture manifests
+alongside. Both runs exited zero and recovered to playing, frame-present,
+non-buffering playback at 993.517 seconds. Visual inspection confirmed the
+loading strip is gone and buffering retains the picture with only the ring
+replacing the central transport glyph.
+
+## 2026-12-06 — Touch video player and cookie recovery
+
+The native fullscreen player now has working captions and a live settings
+sheet: screen-capped quality, playback speed, Ukrainian/English subtitle
+selection, SponsorBlock, and cookie-browser preference. Captions attach to
+the in-process libmpv source. Safari cookie refresh falls back to Firefox
+and discovered Zen profiles once after a sign-in failure; None disables it.
+Exports retain only YouTube/Google domains, are atomically written as 0600,
+and never expose cookie values in diagnostics. Failed resolves cannot issue
+player commands or leave the previous source playing.
+
+The fullscreen player's controls are now white, shadowed glyphs without
+background discs, including active CC (a small underline). Their invisible
+targets are 56 px, or 72 px for play; held feedback scales only the icon to
+90% and dims it to 70%. The video/HUD occupy x=0..736 beside the dock, with
+black letterboxing and scrims across the full player, not the fitted frame.
+Transport centres are (256,240), (368,240), and (480,240). Other video screens
+retain their existing shared overlay-button styling.
+
+Side-third double taps seek ten seconds with glyph/text over a soft light
+radial wash (120 ms in, 400 ms hold, 250 ms out); the HUD hides after three
+seconds of playback. Scrubbing has a time bubble, with chapter ticks and
+SponsorBlock intervals on the timeline. Driver commands support double taps
+and held pointer events, with playback/HUD/caption/settings state in JSON.
+The icon-only pass saves its muted dark/light playback evidence under
+`.context/player/icons/`; touch contract and walkthrough coordinates track
+the new geometry.
+
+The icon-only pass passed all 129 offline release tests. Its final placement
+build and muted real playback were verified separately after anchoring the
+736 px layers at x=0 (Slint otherwise centred them 32 px to the right).
+Dark/light screenshots cover visible/hidden controls, held feedback, a light
+skip wash, English subtitles, settings, and scrubbing. See
+`.context/player/icons/evidence.json` for exact paths and the 0.4286 scrub
+result. QA processes exited successfully, their private runtime caches were
+removed, owner PID 19562 was preserved, and output remains muted.
+
+Offline release tests passed: 129 passed, zero failed. The release binary
+built with the requested external target directory, six jobs, and LTO off
+through the environment only. Muted real YouTube playback, CC off/on, pause,
+HUD hiding, seeking and held scrubbing were exercised through real pointer
+events in dark and light. A real sign-in response triggered one successful
+cookie refresh and resolve retry; an unavailable video stopped the previous
+source without a client-not-initialized error. Screenshots were visually
+inspected under `.context/player/`; logs and runtime evidence are alongside.
+QA processes were stopped; owner PID 19562 was preserved and the Mac remains
+muted. Two existing `launcher::Layout` visibility warnings remain. No Cargo
+profile edits, commits, pushes, or additional worktrees.
+
+## 2026-12-06 — Clock face style options
+
+The twelve launcher slots remain stable. Emblem replaces Glass Edge Metal,
+Italic Sweep replaces Big Numeral Analog, Segment fills the available width,
+and Monument uses 300px-tall inline Anton numerals. Monument has a real compact
+widget row with readable labels, rather than scaled-down widget text. Overlap
+and Dots retain their reserved date/widget spacing.
+
+`launcher.json` version 4 adds independent `clock_colors` and `clock_variants`
+arrays, with migration from versions 1–3 and full Cancel rollback. The Clock
+editor has eight named colour choices and appropriate face-specific variants.
+See `device-shell/docs/CLOCK-FACES.md` for the slot table, font provenance,
+geometry, motion and persistence contract. Local runtime captures belong in
+`.context/clocks/v2/`. No Cargo profile changes, commits or pushes were made.
+
+Resumed verification (2026-12-07): all 119 release tests pass with offline
+dependencies, six build jobs and LTO disabled through the environment only.
+Build/test and runtime drive sessions use the shared Mac build lock. The two
+existing `launcher::Layout` private-interface warnings remain. `msgfmt --check`
+accepts the Ukrainian catalog, with existing incomplete-header warnings.
+
+The visual pass separated external dates from editor clock silhouettes,
+reduced the full-height Overlap/Swiss previews, and shortened Italic Sweep's
+tip/contrast edge so its six-o'clock position cannot enter the date line.
+The final release rebuild and all 119 tests pass after these corrections.
+
+The final binary produced 204 labelled 800×480 captures: every face on Home
+with widgets and in the Clock editor, in dark/light, neutral plus Ice blue,
+Amber and Mint, and both states of the three variant controls. Inspected
+contact sheets show readable light-mode ink and separate date/widget areas;
+the clock artwork contains no Yandex/BORK branding. Artifact index:
+`.context/clocks/v2/capture-manifest.json`; main sheet: `contact.png`; colour
+sheets: `home-colors-{dark,light}.png` and `editor-colors-{dark,light}.png`;
+variants: `variants.png`. `clearance-{dark,light}/sweep-date-clearance.png`
+records the hand near six o'clock. The supplementary light wait initially
+exceeded the driver's 30s command deadline; splitting it into short waits
+completed the capture. Restart, Ukrainian, reduced-motion and per-face disk
+persistence checks also pass. Physical-panel legibility/performance remains
+unmeasured. The owner's running window was not driven.
+
 ## 2026-12-06 — Native Home customization editor
 
 `device-shell/ui/launcher.slint` and `ui/screens/home.slint` now separate

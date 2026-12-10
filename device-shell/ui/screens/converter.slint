@@ -1,3 +1,5 @@
+import { ChoiceChip } from "../widgets/common.slint";
+import { ScreenHeader } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
 import { Shell } from "../shell.slint";
@@ -6,60 +8,8 @@ import { GlassPanel } from "../glass.slint";
 import { AppsBackdropScrim } from "../widgets/apps/controls.slint";
 import { AppsIcon, AppsIconKind } from "../widgets/apps/icon.slint";
 
-component CategoryChip inherits Rectangle {
+component CategoryChip inherits ChoiceChip {
     in property <image> plate;
-    in property <string> label;
-    in property <bool> active: false;
-    in property <bool> pressed: false;
-
-    height: 40px;
-    width: max(56px, lbl.preferred-width + 28px);
-    transform-scale: (root.pressed && !Motion.reduced-motion) ? 0.96 : 1.0;
-
-    animate transform-scale {
-        duration: Motion.micro;
-        easing: Motion.ease-snappy;
-    }
-
-    GlassPanel {
-        width: parent.width;
-        height: 40px;
-        radius: 20px;
-        depth: false;
-        plate: root.plate;
-        opacity: root.active ? 0.0 : 1.0;
-        visible: self.opacity > 0.01;
-        animate opacity {
-            duration: Motion.snappy;
-            easing: Motion.ease-snappy;
-        }
-    }
-
-    Rectangle {
-        width: parent.width;
-        height: 40px;
-        border-radius: 20px;
-        clip: true;
-        background: Theme.solid;
-        opacity: root.active ? 1.0 : 0.0;
-        visible: self.opacity > 0.01;
-        animate opacity {
-            duration: Motion.snappy;
-            easing: Motion.ease-snappy;
-        }
-    }
-
-    lbl := Text {
-        x: (parent.width - self.width) / 2;
-        y: 0;
-        height: 40px;
-        text: root.label;
-        vertical-alignment: center;
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: root.active ? 600 : 500;
-        color: root.active ? Theme.on-solid : Theme.fg;
-    }
 }
 
 component ValueCard inherits GlassPanel {
@@ -72,12 +22,12 @@ component ValueCard inherits GlassPanel {
 
     width: 380px;
     height: 140px;
-    radius: 30px;
+    radius: Theme.r-card;
 
     Rectangle {
         width: 100%;
         height: 100%;
-        border-radius: 30px;
+        border-radius: Theme.r-card;
         background: Theme.fg;
         opacity: root.pressed ? 0.10 : 0.0;
 
@@ -90,9 +40,9 @@ component ValueCard inherits GlassPanel {
     if root.focused: Rectangle {
         width: 100%;
         height: 100%;
-        border-radius: 30px;
+        border-radius: Theme.r-card;
         border-width: 1.5px;
-        border-color: Theme.fg.with-alpha(0.5);
+        border-color: Theme.fg-muted;
     }
 
     Text {
@@ -325,22 +275,16 @@ export component ConverterScreen inherits Rectangle {
         shown: Shell.on-screen(Route.converter);
         order: 0;
 
-        Text {
-            x: 0px;
-            y: 0px;
-            text: @tr("converter" => "Converter");
-            font-family: "Inter";
-            font-size: 28px;
-            font-weight: 600;
-            letter-spacing: -0.8px;
-            color: Theme.fg;
+        ScreenHeader {
+            x: 0px; y: -8px; width: parent.width; height: 56px;
+            title: @tr("converter" => "Converter");
         }
 
         chips-row := HorizontalLayout {
             x: 0px;
             y: 54px;
             height: 40px;
-            spacing: 8px;
+            spacing: Theme.gap;
 
             c0 := CategoryChip { plate: root.plate; label: @tr("converter" => "Weight"); active: root.category == 0; pressed: root.pressed-key == 200; }
             c1 := CategoryChip { plate: root.plate; label: @tr("converter" => "Length"); active: root.category == 1; pressed: root.pressed-key == 201; }
@@ -459,7 +403,7 @@ export component ConverterScreen inherits Rectangle {
             GlassPanel {
                 width: parent.width;
                 height: parent.height;
-                radius: 22px;
+                radius: Theme.r-control;
                 depth: false;
                 plate: root.plate;
             }
@@ -467,7 +411,7 @@ export component ConverterScreen inherits Rectangle {
             Rectangle {
                 width: 100%;
                 height: 100%;
-                border-radius: 22px;
+                border-radius: Theme.r-control;
                 background: Theme.fg;
                 opacity: is-pressed ? 0.14 : 0.0;
                 animate opacity {
@@ -518,6 +462,7 @@ export component ConverterScreen inherits Rectangle {
     }
 
     public function tapped(x: length, y: length) {
+        if x >= 40px && x < 96px && y >= 26px && y < 82px { root.back(); return; }
         if x >= cards-band.x + swap-btn.x && x < cards-band.x + swap-btn.x + swap-btn.width
             && y >= cards-band.y + swap-btn.y && y < cards-band.y + swap-btn.y + swap-btn.height {
             if !Motion.reduced-motion {

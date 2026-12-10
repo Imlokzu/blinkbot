@@ -1,3 +1,4 @@
+import { ChoiceChip } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
 import { Navigator } from "../shell.slint";
@@ -9,49 +10,8 @@ import { MusicBackdropScrim, PlayPauseButton } from "../widgets/music/controls.s
 import { MusicIcon, MusicIconKind } from "../widgets/music/icon.slint";
 import { MusicState } from "../widgets/music/state.slint";
 
-component FilterChip inherits Rectangle {
+component FilterChip inherits ChoiceChip {
     in property <image> plate;
-    in property <string> label;
-    in property <bool> active: false;
-
-    height: 40px;
-    width: max(56px, lbl.preferred-width + 28px);
-
-    // Inactive glass surface (explicit size, sibling of lbl so no layout cycle).
-    GlassPanel {
-        width: parent.width;
-        height: 40px;
-        radius: 20px;
-        depth: false;
-        plate: root.plate;
-        opacity: root.active ? 0.0 : 1.0;
-        visible: self.opacity > 0.01;
-        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
-    }
-
-    // Active solid pill.
-    Rectangle {
-        width: parent.width;
-        height: 40px;
-        border-radius: 20px;
-        clip: true;
-        background: Theme.solid;
-        opacity: root.active ? 1.0 : 0.0;
-        visible: self.opacity > 0.01;
-        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
-    }
-
-    lbl := Text {
-        x: (parent.width - self.width) / 2;
-        y: 0;
-        height: 40px;
-        text: root.label;
-        vertical-alignment: center;
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: root.active ? 600 : 500;
-        color: root.active ? Theme.on-solid : Theme.fg;
-    }
 }
 
 // Screen 15, Music search: design/device-ui/screens/dark-15-music-search.webp.
@@ -121,13 +81,13 @@ export component MusicSearchScreen inherits Rectangle {
                 press-timer.running = true;
             }
             if idx == 0 {
-                MusicState.select-track(3, "Soft Pedals", "Marek Sadowski", "Amber & Felt", "4:36", 276, 1, 0);
+                MusicState.select-track(3, @tr("music" => "Soft Pedals"), "Marek Sadowski", @tr("music" => "Amber & Felt"), "4:36", 276, 1, 0);
             } else if idx == 1 {
-                MusicState.select-track(4, "North Light", "Marek Sadowski", "Cold Fjord", "4:18", 258, 2, 0);
+                MusicState.select-track(4, @tr("music" => "North Light"), "Marek Sadowski", @tr("music" => "Cold Fjord"), "4:18", 258, 2, 0);
             } else if idx == 2 {
-                MusicState.select-track(6, "Quiet Stairs", "Marek Sadowski", "North Stairwell", "5:12", 312, 6, 0);
+                MusicState.select-track(6, @tr("music" => "Quiet Stairs"), "Marek Sadowski", @tr("music" => "North Stairwell"), "5:12", 312, 6, 0);
             } else if idx == 3 {
-                MusicState.select-track(7, "Forest Study", "Marek Sadowski", "Moss & Cedar", "6:08", 368, 7, 0);
+                MusicState.select-track(7, @tr("music" => "Forest Study"), "Marek Sadowski", @tr("music" => "Moss & Cedar"), "6:08", 368, 7, 0);
             }
         }
     }
@@ -151,7 +111,7 @@ export component MusicSearchScreen inherits Rectangle {
             width: 100%;
             height: 100%;
             border-radius: 30px;
-            background: root.pill-pressed ? Theme.fg.with-alpha(0.10) : transparent;
+            background: root.pill-pressed ? Theme.surface-raised : transparent;
             animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
         }
 
@@ -217,7 +177,7 @@ export component MusicSearchScreen inherits Rectangle {
         x: 40px;
         y: 104px;
         height: 40px;
-        spacing: 8px;
+        spacing: Theme.gap;
 
         chip0 := FilterChip { plate: root.plate; label: @tr("music-search" => "All"); active: root.active-chip == 0; }
         chip1 := FilterChip { plate: root.plate; label: @tr("music-search" => "Songs"); active: root.active-chip == 1; }
@@ -232,7 +192,7 @@ export component MusicSearchScreen inherits Rectangle {
         y: 164px;
         width: 300px;
         height: 284px;
-        radius: 32px;
+        radius: Theme.r-card;
         depth: true;
         plate: root.plate;
         opacity: (root.active-chip == 0 || root.active-chip == 3) ? 1.0 : 0.35;
@@ -267,7 +227,7 @@ export component MusicSearchScreen inherits Rectangle {
             y: 178px;
             width: 252px;
             text: (MusicState.yt-source || MusicState.ytm-search-tracks.length > 0)
-                ? (MusicState.ytm-search-tracks.length > 0 ? MusicState.ytm-search-tracks[0].title : @tr("music-search" => "No results"))
+                ? (MusicState.ytm-search-tracks.length > 0 ? MusicState.ytm-search-tracks[0].title : (MusicState.ytm-loading ? @tr("music-search" => "Searching...") : @tr("music-search" => "No results")))
                 : "Marek Sadowski";
             font-family: "Inter";
             font-size: 24px;
@@ -282,7 +242,7 @@ export component MusicSearchScreen inherits Rectangle {
             y: 214px;
             width: 252px;
             text: (MusicState.yt-source || MusicState.ytm-search-tracks.length > 0)
-                ? (MusicState.ytm-search-tracks.length > 0 ? MusicState.ytm-search-tracks[0].artists : (MusicState.ytm-loading ? @tr("music-search" => "Searching...") : ""))
+                ? (MusicState.ytm-search-tracks.length > 0 ? MusicState.ytm-search-tracks[0].artists : (MusicState.ytm-loading ? "" : @tr("music-search" => "Try another name or say it aloud.")))
                 : @tr("music-search" => "Artist · 480K listeners");
             font-family: "Inter";
             font-size: 15px;
@@ -336,9 +296,9 @@ export component MusicSearchScreen inherits Rectangle {
         y: 196px + i * 62px;
         width: 412px;
         height: 56px;
-        border-radius: 18px;
-        background: root.pressed-song == i ? Theme.fg.with-alpha(0.14)
-            : root.active-song == i ? Theme.fg.with-alpha(0.08)
+        border-radius: Theme.r-control;
+        background: root.pressed-song == i ? Theme.surface-raised
+            : root.active-song == i ? Theme.surface
             : transparent;
         animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
@@ -385,9 +345,9 @@ export component MusicSearchScreen inherits Rectangle {
         y: 196px + i * 62px;
         width: 412px;
         height: 56px;
-        border-radius: 18px;
-        background: root.pressed-song == i ? Theme.fg.with-alpha(0.14)
-            : root.active-song == i ? Theme.fg.with-alpha(0.08)
+        border-radius: Theme.r-control;
+        background: root.pressed-song == i ? Theme.surface-raised
+            : root.active-song == i ? Theme.surface
             : transparent;
         animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
@@ -441,20 +401,20 @@ export component MusicSearchScreen inherits Rectangle {
     }
 
     for row[i] in [
-        { name: "Soft Pedals", album: "Amber & Felt", dur: "4:36", cover: 1 },
-        { name: "North Light", album: "Cold Fjord", dur: "4:18", cover: 2 },
-        { name: "Quiet Stairs", album: "North Stairwell", dur: "5:12", cover: 6 },
-        { name: "Forest Study", album: "Moss & Cedar", dur: "6:08", cover: 7 },
+        { name: @tr("music" => "Soft Pedals"), album: @tr("music" => "Amber & Felt"), dur: "4:36", cover: 1 },
+        { name: @tr("music" => "North Light"), album: @tr("music" => "Cold Fjord"), dur: "4:18", cover: 2 },
+        { name: @tr("music" => "Quiet Stairs"), album: @tr("music" => "North Stairwell"), dur: "5:12", cover: 6 },
+        { name: @tr("music" => "Forest Study"), album: @tr("music" => "Moss & Cedar"), dur: "6:08", cover: 7 },
     ]: Rectangle {
         visible: !MusicState.yt-source && MusicState.ytm-search-tracks.length == 0;
         x: 356px;
         y: 196px + i * 62px;
         width: 412px;
         height: 56px;
-        border-radius: 18px;
+        border-radius: Theme.r-control;
         opacity: (root.active-chip == 0 || root.active-chip == 1 || root.active-chip == 2) ? 1.0 : 0.35;
-        background: root.pressed-song == i ? Theme.fg.with-alpha(0.14)
-            : root.active-song == i ? Theme.fg.with-alpha(0.08)
+        background: root.pressed-song == i ? Theme.surface-raised
+            : root.active-song == i ? Theme.surface
             : transparent;
         animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
         animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
@@ -523,6 +483,9 @@ export component MusicSearchScreen inherits Rectangle {
         }
     }
 
+    public pure function has-overlay() -> bool { return root.keyboard-open; }
+    public function dismiss-overlay() { root.keyboard-open = false; }
+
     public function tapped(x: length, y: length) {
         if root.keyboard-open {
             kb.tapped(x, y);
@@ -561,13 +524,13 @@ export component MusicSearchScreen inherits Rectangle {
                 let top = MusicState.ytm-search-tracks[0];
                 MusicState.play-ytm-track(top.id, top.title, top.artists, top.album, top.duration-secs, top.cover-url);
                 root.top-playing = true;
-            } else if MusicState.track-title == "Soft Pedals" {
+            } else if MusicState.track-title == @tr("music" => "Soft Pedals") {
                 if root.top-playing || !MusicState.playing {
                     MusicState.toggle-play();
                 }
                 root.top-playing = MusicState.playing;
             } else {
-                MusicState.select-track(3, "Soft Pedals", "Marek Sadowski", "Amber & Felt", "4:36", 276, 1, 0);
+                MusicState.select-track(3, @tr("music" => "Soft Pedals"), "Marek Sadowski", @tr("music" => "Amber & Felt"), "4:36", 276, 1, 0);
                 root.top-playing = true;
             }
         } else if x >= 356px && x < 768px && y >= 196px && y < 196px + 4 * 62px {

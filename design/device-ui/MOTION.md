@@ -186,7 +186,7 @@ Base pill geometry from `build_prototypes.py`: `idle` = `(w: 22, h: 48, gap: 22)
 - **Video client (16–26):**
   - *Feed (16), Search (17), Subscriptions (18), Channel (19), Library (21):* flat solid surfaces (no glass/blur) push horizontally (`220 ms` `standard`). Inertial vertical scroll with `96 px` edge rubber-band.
   - *Shorts (20):* up/down button tap slides clips vertically (`y: +/- 480 -> 0`, `220 ms` `standard`); blurred side fills swap with clip.
-  - *Player (22):* HUD controls fade in `180 ms`, auto-hide `240 ms` after `3.5 s` idle. Double-tap seek (`-10s/+10s`) pulses `180 ms` ripple. SponsorBlock chip slides in from right (`+24 px -> 0`, `200 ms`), holds `2.5 s`, fades out.
+  - *Player (22):* flat white-on-translucent transport discs at the side edges and center; HUD fades in `180 ms`, auto-hides `240 ms` after `3 s` of playback inactivity, stays visible while paused or scrubbing. Side-third double-tap seeks `-10s/+10s` with an `800 ms` readable ripple. Timeline thickens while dragging and previews time before release. SponsorBlock chip slides in from right (`+24 px -> 0`, `200 ms`).
   - *Video settings (23) & Comments (25):* glass sheet slides from right (`x: +380 -> 0`, `240 ms` `standard`) over dimmed video (`scrim 0 -> 0.45`). Sub-pages inside settings cross-slide `180 ms`.
   - *Watch page (24) & Bot summary (26):* summary chapter pill glides `160 ms` `snappy` on jump.
 - **Apps, System & Settings (27–36):**

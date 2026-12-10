@@ -15,7 +15,7 @@ export component MediaCover inherits Rectangle {
     in property <bool> depth: false;
 
     border-radius: root.radius;
-    background: Theme.fg.with-alpha(0.06);
+    background: Theme.surface-raised;
 
     if root.has-art: Rectangle {
         width: 100%;
@@ -35,7 +35,7 @@ export component MediaCover inherits Rectangle {
             height: 100%;
             border-radius: root.radius;
             border-width: 1px;
-            border-color: Theme.fg.with-alpha(Theme.dark ? 0.12 : 0.08);
+            border-color: Theme.keyline;
         }
     }
 

@@ -115,9 +115,9 @@ export component HudLayer inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: self.d / 2;
-        background: #16161acc;
+        background: #15171c;
         border-width: 1px;
-        border-color: #ffffff22;
+        border-color: #292c33;
 
         Glyph {
             kind: Hud.kind;
@@ -143,7 +143,7 @@ export component HudLayer inherits Rectangle {
             width: 100px;
             height: 4px;
             border-radius: 2px;
-            background: #ffffff26;
+            background: #292c33;
             Rectangle {
                 x: 0;
                 width: parent.width * clamp(Hud.value, 0, 1);

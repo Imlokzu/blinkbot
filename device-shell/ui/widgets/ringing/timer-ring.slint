@@ -8,7 +8,7 @@ import { Icon, IconKind } from "../../icon.slint";
 export component TimerRing inherits Rectangle {
     width: Theme.design-w;
     height: Theme.design-h;
-    background: Theme.dark ? #0b0b0d : #f2f2f0;
+    background: Theme.canvas;
 
     // Swallow background touches so nothing underneath fires accidentally.
     TouchArea {
@@ -23,9 +23,9 @@ export component TimerRing inherits Rectangle {
         width: 200px;
         height: 44px;
         border-radius: 22px;
-        background: Theme.dark ? #ffffff18 : #ffffffcc;
+        background: Theme.surface;
         border-width: 1px;
-        border-color: Theme.glass-rim;
+        border-color: Theme.keyline;
 
         Icon {
             x: 20px;
@@ -135,9 +135,9 @@ export component TimerRing inherits Rectangle {
         width: 260px;
         height: 84px;
         border-radius: 42px;
-        background: Theme.dark ? #ffffff1a : #ffffffd9;
+        background: Theme.surface-raised;
         border-width: 1px;
-        border-color: Theme.glass-rim;
+        border-color: Theme.keyline;
         transform-scale: plus-touch.pressed && !Motion.reduced-motion ? 0.96 : 1.0;
 
         animate transform-scale {

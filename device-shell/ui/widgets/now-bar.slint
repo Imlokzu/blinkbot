@@ -62,7 +62,7 @@ export component NowBar inherits Rectangle {
     GlassPanel {
         width: root.width;
         height: 56px;
-        radius: 28px;
+        radius: Theme.r-card;
         depth: true;
         plate: root.plate;
     }
@@ -111,7 +111,7 @@ export component NowBar inherits Rectangle {
         width: root.width - 28px;
         height: 2px;
         border-radius: 1px;
-        background: Theme.fg.with-alpha(0.16);
+        background: Theme.keyline;
 
         Rectangle {
             x: 0;

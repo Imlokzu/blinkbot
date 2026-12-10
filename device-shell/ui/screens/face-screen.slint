@@ -189,7 +189,7 @@ export component FaceScreen inherits Rectangle {
         font-weight: 600;
         letter-spacing: 1.4px;
         color: Theme.fg-muted;
-        opacity: root.is-other ? 1.0 : 0.0;
+        opacity: root.is-other || root.is-thinking ? 1.0 : 0.0;
         visible: self.opacity > 0.01;
 
         animate opacity {
@@ -290,7 +290,7 @@ export component FaceScreen inherits Rectangle {
 
     // Cancel button for non-listening standalone face states.
     other-cancel-btn := GlassPanel {
-        x: 368px;
+        x: root.is-thinking ? 592px : 368px;
         y: 384px;
         width: 64px;
         height: 64px;
@@ -470,7 +470,7 @@ export component FaceScreen inherits Rectangle {
                 root.cancel-pressed = true;
                 root.cancel();
             }
-        } else if root.is-other {
+        } else if root.is-other || root.is-thinking {
             if x >= other-cancel-btn.x && x < other-cancel-btn.x + other-cancel-btn.width
                 && y >= other-cancel-btn.y && y < other-cancel-btn.y + other-cancel-btn.height {
                 root.cancel-pressed = true;

@@ -1096,6 +1096,7 @@ dependencies = [
  "chrono",
  "i-slint-backend-testing",
  "image",
+ "libloading",
  "png",
  "reqwest",
  "rustypipe",

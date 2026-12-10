@@ -126,11 +126,11 @@ export component VideoChannelScreen inherits Rectangle {
             x: 104px;
             y: 44px;
             width: 460px;
-            text: VideoState.channel-name != "" ? VideoState.channel-name : "Improbable Matter";
+            text: VideoState.channel-name != "" ? VideoState.channel-name : @tr("video-channel" => "Improbable Matter");
             font-family: "Inter";
-            font-size: 26px;
+            font-size: 28px;
             font-weight: 600;
-            letter-spacing: -0.6px;
+            letter-spacing: -0.8px;
             color: Theme.fg;
             overflow: elide;
         }
@@ -173,7 +173,7 @@ export component VideoChannelScreen inherits Rectangle {
             x: 0;
             y: 0;
             height: 28px;
-            spacing: 16px;
+            spacing: Theme.gap;
 
             tab0 := Rectangle {
                 width: lbl0.preferred-width + 24px;
@@ -377,7 +377,7 @@ export component VideoChannelScreen inherits Rectangle {
             y: 0;
             width: 720px;
             height: 168px;
-            border-radius: 24px;
+            border-radius: Theme.r-card;
             background: VideoTheme.surface;
             opacity: root.active-tab == 2 ? 1.0 : 0.0;
             visible: self.opacity > 0.01;
@@ -412,14 +412,21 @@ export component VideoChannelScreen inherits Rectangle {
         }
     }
 
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if phase == 2 && y0 >= 200px && y0 < 448px && abs(x - x0) >= 60px && abs(y - y0) < 60px {
+            root.active-tab = clamp(root.active-tab + (x < x0 ? 1 : -1), 0, 2);
+            root.pressed-item = -1;
+        }
+    }
+
     public function tapped(x: length, y: length) {
         if x >= 16px && x < 76px && y >= 12px && y < 72px {
             back-btn.pulse();
             root.back();
-        } else if x >= 620px && x < 760px && y >= 146px && y < 194px {
+        } else if x >= 620px && x < 760px && y >= 140px && y < 196px {
             sub-btn.pulse();
             VideoState.subscribed = !VideoState.subscribed;
-        } else if y >= 210px && y < 248px {
+        } else if y >= 200px && y < 256px {
             let tx = tabs-band.x + tabs-row.x;
             if x >= tx + tab0.x && x < tx + tab0.x + tab0.width {
                 if !Motion.reduced-motion { root.pressed-tab = 0; press-timer.running = true; }

@@ -32,10 +32,11 @@ described in the root `DESIGN.md`.
      top edge, a hairline rim and a soft drop shadow.
   3. *Solid*: the one primary action or active state on a screen (white in
      dark mode, near-black in light mode).
-- **No colour by default.** Two colour passes were tried and rejected.
-  Colour may only be added to mark a state that needs it, and the reason
-  must be written here first. Candidates: microphone live, alarm ringing,
-  error. None are approved yet.
+- **Monochrome chrome.** Two broad UI colour passes were tried and rejected.
+  Owner-approved exception (2026-12-06): launcher clock faces may use one chosen
+  hue (including a wallpaper-derived hue), with contrast-mapped light-mode ink.
+  This personalizes the large clock without recolouring navigation or widgets.
+  Metal stays neutral; no rainbow or blue-to-purple gradients on clock faces.
 - **Urgency comes from scale and contrast.** The alarm uses a huge clock,
   a solid knob and a full-width control instead of a red screen.
 - **Type: Inter** (OFL, bundled with the app). ExtraLight for large
@@ -131,10 +132,12 @@ Find:
 Watch:
 22. **Player**: always black with white controls, in both modes, because
     video is the content and the chrome must not tint it. Captions and
-    video settings sit top right. Skipped sponsor segments are dashed
-    outlines on the progress bar (no colour), and a chip counts them.
+    video settings sit top right. Skippable SponsorBlock intervals use a
+    restrained amber tint only on the timeline, distinguishing them from
+    chapters and buffered progress. Controls remain white on dark translucent
+    discs in both themes; the primary play button has no metal texture.
 23. **Video settings**: a glass sheet over the dimmed video. It holds
-    quality, speed, subtitles (Ukrainian auto-translation), sponsor skipping
+    quality capped to the screen, speed, Ukrainian/English subtitles, sponsor skipping
     and audio-only, which turns the screen off for music and podcasts.
 24. **Watch page**: the video, title, channel with a subscribe button,
     like/dislike, "Переказати" and save. Up next is on the right.

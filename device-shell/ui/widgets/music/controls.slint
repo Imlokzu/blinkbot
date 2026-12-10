@@ -4,30 +4,12 @@ import { GlassPanel, FrostPlate } from "../../glass.slint";
 import { Launcher, Wallpapers } from "../../launcher.slint";
 import { MusicIcon, MusicIconKind } from "icon.slint";
 
-// Pre-blurred backdrop + dimmed scrim used behind all music screens (Tier A/B).
-// Keeps the blur anchored to the window during edge-back swipes.
+// Opaque, theme-aware canvas behind music screens.
 export component MusicBackdropScrim inherits Rectangle {
-    // Kept for the screens that still pass their old plate; the scrim now
-    // takes the wallpaper's own frosted plate.
     in property <image> plate;
-    in property <float> scrim-alpha: 0.55;
-
-    width: Theme.design-w;
-    height: Theme.design-h;
-
-    // The owner's wallpaper, frosted for the listening-style scrim (never the
-    // old mountains' plate: WALLPAPERS-FOR-AGENTS).
-    FrostPlate {
-        width: Theme.design-w;
-        height: Theme.design-h;
-        plate: Wallpapers.frost(Launcher.scene);
-    }
-
-    Rectangle {
-        width: 100%;
-        height: 100%;
-        background: (Theme.dark ? #000000 : #f2f2f0).with-alpha(root.scrim-alpha);
-    }
+    in property <float> scrim-alpha: 0.5;
+    width: 100%; height: 100%;
+    background: Theme.canvas;
 }
 
 // Pill-shaped glass button for header navigation and mode/filter pills.
@@ -70,11 +52,9 @@ export component MusicGlassButton inherits Rectangle {
         width: 100%;
         height: 100%;
         border-radius: root.height / 2;
-        background: root.pressed ? Theme.fg.with-alpha(0.16)
-            : root.active ? Theme.fg.with-alpha(0.16)
-            : transparent;
+        background: (root.pressed || root.active) ? Theme.surface-raised : transparent;
         border-width: root.active ? 1px : 0px;
-        border-color: root.active ? Theme.fg.with-alpha(0.42) : transparent;
+        border-color: root.active ? Theme.fg-muted : transparent;
         animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
     }
 
@@ -161,9 +141,7 @@ export component TransportSkipButton inherits Rectangle {
         width: root.disc-d;
         height: root.disc-d;
         border-radius: self.width / 2;
-        background: root.squashed
-            ? Theme.fg.with-alpha(Theme.dark ? 0.18 : 0.14)
-            : Theme.fg.with-alpha(Theme.dark ? 0.07 : 0.06);
+        background: root.squashed ? Theme.keyline : Theme.surface-raised;
 
         animate width, height, border-radius, background {
             duration: Motion.micro;
@@ -176,7 +154,7 @@ export component TransportSkipButton inherits Rectangle {
             width: root.icon-size;
             height: root.icon-size;
             kind: root.icon;
-            color: Theme.fg.with-alpha(0.92);
+            color: Theme.fg;
         }
     }
 }
@@ -216,7 +194,7 @@ export component QuietMusicButton inherits Rectangle {
         width: root.pressed ? 40px : 44px;
         height: root.pressed ? 40px : 44px;
         border-radius: self.width / 2;
-        background: root.pressed ? Theme.fg.with-alpha(0.13) : transparent;
+        background: root.pressed ? Theme.surface-raised : transparent;
 
         animate width, height, border-radius, background {
             duration: Motion.micro;

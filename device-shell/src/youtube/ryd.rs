@@ -124,6 +124,7 @@ impl RydClient {
             };
         }
 
+        let started = Instant::now();
         let resp = self
             .http
             .get(API_URL)
@@ -135,10 +136,17 @@ impl RydClient {
         let counts = match resp {
             Ok(r) => {
                 let status = r.status().as_u16();
-                let body = r.text().await.unwrap_or_default();
+                let body = match r.text().await {
+                    Ok(body) => body,
+                    Err(e) => {
+                        super::diagnostics::record("ryd", vid, started, Some(&e.to_string()));
+                        return VoteCounts { likes: None, dislikes: None, rating: None };
+                    }
+                };
                 match parse_ryd_response(status, &body) {
                     Some(v) => v,
                     None => {
+                        super::diagnostics::record("ryd", vid, started, Some(&format!("RYD HTTP {status}: invalid or unsuccessful response")));
                         return VoteCounts {
                             likes: None,
                             dislikes: None,
@@ -147,7 +155,8 @@ impl RydClient {
                     }
                 }
             }
-            Err(_) => {
+            Err(e) => {
+                super::diagnostics::record("ryd", vid, started, Some(&e.to_string()));
                 return VoteCounts {
                     likes: None,
                     dislikes: None,
@@ -156,6 +165,7 @@ impl RydClient {
             }
         };
 
+        super::diagnostics::record("ryd", vid, started, None);
         if self.cache.len() >= CACHE_MAX
             && let Some(oldest) = self
                 .cache

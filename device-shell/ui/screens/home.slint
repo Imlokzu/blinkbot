@@ -8,14 +8,16 @@ import { NowPlayingWidget } from "../widgets/now-playing.slint";
 import { WeatherWidget } from "../widgets/weather.slint";
 import { TimerWidget } from "../widgets/timer.slint";
 import { FaceWidget } from "../widgets/face-widget.slint";
-import { AlarmWidget, DayWidget, ShoppingWidget } from "../widgets/cards.slint";
+import { AlarmWidget, DayWidget, ShoppingWidget, WidgetCard } from "../widgets/cards.slint";
 import { MusicState } from "../widgets/music/state.slint";
 import { Media } from "../media.slint";
+import { ClockOptions } from "../clock-options.slint";
+import { MusicIcon, MusicIconKind } from "../widgets/music/icon.slint";
 
 // Data only Home shows. Rust (src/app.rs, src/clock.rs) writes it.
 export global HomeData {
     in property <string> location: @tr("home" => "Lviv");
-    in property <string> date-line: "Thursday, 4 December";
+    in property <string> date-line: @tr("home" => "Thursday, 4 December");
     in property <string> h0: "1";
     in property <string> h1: "4";
     in property <string> m0: "3";
@@ -60,9 +62,15 @@ export component HomeScreen inherits Rectangle {
         triggered => { MusicState.tick(1.0); }
     }
 
+    property <length> content-w: root.width - Theme.dock-w;
+    property <float> canvas-scale: root.width / Theme.design-w;
     property <length> card-gap: Theme.gap;
-    // The row's width budget: the canvas minus the dock and 24 px a side.
-    property <length> row-w: Theme.content-w - 48px;
+    property <length> row-gutter: Theme.gap * 2;
+    // The row's width budget: the content area minus 2 * Theme.gap a side.
+    property <length> row-w: root.content-w - root.row-gutter * 2;
+    property <bool> monument: Launcher.clock-style == 2;
+    property <bool> hero: Launcher.clock-style == 0 || Launcher.clock-style == 3 || Launcher.clock-style == 4;
+    property <length> widget-y: root.monument ? 382px : 336px;
 
     pure function card-w(i: int) -> length {
         Launcher.wide-of(i) ? 288px : (Launcher.kind-of(i) == 4 ? 80px : 144px)
@@ -76,7 +84,7 @@ export component HomeScreen inherits Rectangle {
             + (Launcher.count() > 5 ? root.card-w(5) + root.card-gap : 0px)
     }
     pure function start-x() -> length {
-        max(24px, (Theme.content-w - root.total-w()) / 2)
+        max(root.row-gutter, (root.content-w - root.total-w()) / 2)
     }
     pure function card-x(i: int) -> length {
         root.start-x()
@@ -87,36 +95,28 @@ export component HomeScreen inherits Rectangle {
             + (i > 4 ? root.card-w(4) + root.card-gap : 0px)
     }
 
-    // The wallpaper stays still behind the editor. The live page contracts
-    // into its own rounded window; editor controls never inherit its scale.
+    // Solid AMOLED edit backdrop (replaces FrostPlate + translucent #0b0e16a8 veil).
+    // The live page contracts into its own rounded window; editor controls never
+    // inherit its scale.
     Rectangle {
-        x: 0px; y: 0px; width: Theme.content-w; height: 480px;
+        x: 0px; y: 0px; width: root.content-w; height: root.height;
+        background: Theme.dark ? #000000 : #f2f3f5;
         opacity: Launcher.editing ? 1 : 0;
-        visible: self.opacity > 0.001;
-        animate opacity { duration: Motion.deliberate; easing: Motion.ease-standard; }
-        Image { source: Wallpapers.frost(Launcher.scene); image-fit: cover; }
-        Rectangle { background: Theme.dark ? #0b0e16a8 : #edf0f4b8; }
-    }
-    Rectangle {
-        x: Theme.content-w * 0.07 - 12px; y: 276px;
-        width: Theme.content-w * 0.86 + 24px; height: 36px;
-        background: @radial-gradient(ellipse, Theme.shadow 0%, #00000000 72%);
-        opacity: Launcher.editing ? 0.55 : 0;
         visible: self.opacity > 0.001;
         animate opacity { duration: Motion.deliberate; easing: Motion.ease-standard; }
     }
     content := Rectangle {
         x: 0px;
-        width: Theme.content-w;
-        height: Launcher.editing ? 258px : 480px;
+        width: root.content-w;
+        height: Launcher.editing ? 258px : root.height;
         y: Launcher.editing ? 76px : 0px;
         border-radius: Launcher.editing ? 34px : 0px;
         clip: true;
-        transform-origin: { x: Theme.content-w / 2, y: 0px };
+        transform-origin: { x: root.content-w / 2, y: 0px };
         transform-scale: Launcher.editing ? 0.86 : 1;
         animate y, height, border-radius, transform-scale { duration: Motion.reduced-motion ? 0ms : Motion.deliberate; easing: Motion.ease-deliberate; }
         LauncherBackdrop {
-            x: 0px; y: 0px; width: Theme.content-w; height: parent.height;
+            x: 0px; y: 0px; width: root.content-w; height: root.height;
             opacity: Launcher.editing ? 1 : 0;
             visible: self.opacity > 0.001;
             style: Launcher.scene; own: Launcher.own-wallpaper; has-own: Launcher.own-name != "";
@@ -124,44 +124,50 @@ export component HomeScreen inherits Rectangle {
         }
         Rectangle {
             width: parent.width; height: parent.height; border-radius: parent.border-radius;
-            border-width: 1px; border-color: Theme.glass-rim;
+            border-width: 1px; border-color: Theme.dark ? #27272e : #d2d4da;
             opacity: Launcher.editing ? 1 : 0;
+            visible: self.opacity > 0.001;
+            animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
         }
 
         // Location, top left (the status cluster on the right is the window's).
         Text {
-            x: 40px; y: 21px;
+            x: Theme.margin; y: 21px;
             text: HomeData.location;
             font-family: "Inter"; font-size: 15px; font-weight: 500;
             color: Theme.fg-muted;
             opacity: Launcher.editing ? 0 : 1;
+            animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
         }
         Rectangle {
-            x: Launcher.editing ? 100px : 40px;
-            y: Launcher.editing ? 4px : 54px;
-            width: Theme.content-w - (Launcher.editing ? 200px : 80px);
-            height: Launcher.editing ? 160px : 256px;
-            border-radius: 30px; background: #ffffffcc;
+            x: Launcher.editing ? 100px : Theme.margin;
+            y: Launcher.editing ? 4px : root.monument ? 26px : 44px;
+            width: root.content-w - (Launcher.editing ? 200px : Theme.margin * 2);
+            height: Launcher.editing ? 160px : root.monument ? 350px : 282px;
+            border-radius: Theme.r-widget;
+            background: #f4f4f6;
+            border-width: 1px;
+            border-color: #dcdce2;
             opacity: !Theme.dark && Wallpapers.dark-scene(Launcher.scene) ? 1 : 0;
             visible: self.opacity > 0.001;
             animate x, y, width, height, opacity { duration: Motion.standard; easing: Motion.ease-standard; }
         }
         Text {
-            x: 0; y: Launcher.editing ? 12px : 70px;
-            width: Theme.content-w;
+            x: 0; y: Launcher.editing ? 12px : root.monument ? (ClockOptions.variants[2] == 0 ? 34px : 354px) : 70px;
+            width: root.content-w;
             text: HomeData.date-line;
             horizontal-alignment: center;
-            font-family: "Inter"; font-size: Launcher.editing ? 15px : 19px; font-weight: 500;
+            font-family: "Inter"; font-size: Launcher.editing ? 15px : root.monument ? 18px : 20px; font-weight: 500;
+            letter-spacing: Launcher.editing ? 0px : 1px;
             color: Theme.fg-muted;
-            // The segmented and dot faces print the date (and weather) under
-            // their digits, the BORK layout; the line above would repeat it.
-            opacity: !Launcher.editing && (Launcher.clock-style == 3 || Launcher.clock-style == 9) ? 0 : 1;
+            // Segmented and Dots own the date below; never print it twice.
+            opacity: Launcher.clock-style == 0 || Launcher.clock-style == 3 || Launcher.clock-style == 4 || Launcher.clock-style == 9 ? 0 : 1;
 
             animate y, font-size, opacity { duration: Motion.standard; easing: Motion.ease-standard; }
         }
 
-        // Two retained faces make a style change a crossfade rather than a
-        // conditional-tree pop, including rapid carousel reversals.
+        // Two retained faces make a style change a scale+crossfade rather than a
+        // conditional-tree pop, keeping each slot at its own natural size.
         property <int> chosen-clock: Launcher.clock-style;
         property <int> face-a: 0;
         property <int> face-b: 0;
@@ -173,57 +179,44 @@ export component HomeScreen inherits Rectangle {
             content.show-a = !content.show-a;
         }
         clock := Rectangle {
-            x: (Theme.content-w - self.width) / 2;
-            y: Launcher.editing ? 34px : 82px;
-            width: 520px; height: 212px;
-            transform-origin: { x: 260px, y: Launcher.editing ? 0px : 106px };
-            transform-scale: Launcher.editing ? 0.48 : 1;
+            x: (root.content-w - self.width) / 2;
+            y: Launcher.editing ? (root.hero || Launcher.clock-style == 9 ? 24px : 34px) : root.monument ? (ClockOptions.variants[2] == 0 ? 58px : 38px) : root.hero ? 72px : 104px;
+            width: root.monument ? 660px : 520px; height: root.monument ? 312px : 212px;
+            transform-origin: { x: self.width / 2, y: Launcher.editing ? 0px : 106px };
+            transform-scale: (Launcher.editing ? (root.monument ? 0.20 : Launcher.clock-style == 6 || Launcher.clock-style == 11 ? 0.28 : 0.32) : root.hero ? 1.25 : 1) * root.canvas-scale;
             animate y, transform-scale { duration: Motion.reduced-motion ? 0ms : Motion.standard; easing: Motion.ease-standard; }
             for slot in 2: LauncherClock {
-                x: 0px; y: 0px;
+                property <bool> active: (slot == 0) == content.show-a;
+                x: (clock.width - self.width) / 2;
+                y: (clock.height - self.height) / 2;
                 style: slot == 0 ? content.face-a : content.face-b;
                 h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
                 hour: HomeData.hour; minute: HomeData.minute; second: HomeData.second;
                 under: HomeData.date-line + "  ·  " + HomeData.weather-temp;
-                opacity: (slot == 0) == content.show-a ? 1 : 0;
+                weather-temp: HomeData.weather-temp;
+                weather-text: @tr("home" => "Cloudy") + "  ·  " + HomeData.weather-range;
+                event-time: HomeData.day-next;
+                event-title: HomeData.day-when;
+                opacity: self.active ? 1 : 0;
+                transform-scale: self.active || Motion.reduced-motion ? 1 : 0.94;
                 visible: self.opacity > 0.001;
                 animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
-            }
-        }
-        Rectangle {
-            x: 112px; y: 34px; width: Theme.content-w - 224px; height: 124px;
-            border-radius: 28px; border-width: 1px; border-color: Theme.fg.with-alpha(0.12);
-            opacity: Launcher.editing && Launcher.tab == 0 ? 0.64 : 0;
-            animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
-            for i in floor((parent.width - 40px) / 18px): Rectangle {
-                x: 20px + i * 18px; y: 0px; width: 10px; height: 2px;
-                border-radius: 1px; background: Theme.solid;
-            }
-            for i in floor((parent.width - 40px) / 18px): Rectangle {
-                x: 20px + i * 18px; y: parent.height - 2px; width: 10px; height: 2px;
-                border-radius: 1px; background: Theme.solid;
-            }
-            for i in 5: Rectangle {
-                x: 0px; y: 20px + i * 18px; width: 2px; height: 10px;
-                border-radius: 1px; background: Theme.solid;
-            }
-            for i in 5: Rectangle {
-                x: parent.width - 2px; y: 20px + i * 18px; width: 2px; height: 10px;
-                border-radius: 1px; background: Theme.solid;
+                animate transform-scale { duration: Motion.standard; easing: Motion.ease-standard; }
             }
         }
 
-        // Normal Home keeps its real, full-sized widget surfaces.
+        // Normal Home keeps its real, full-sized solid AMOLED widget surfaces.
         for w[i] in Launcher.widgets: Rectangle {
             opacity: Launcher.editing ? 0 : 1;
+            transform-scale: Launcher.editing && !Motion.reduced-motion ? 0.94 : 1;
             visible: self.opacity > 0.001;
-            animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
+            animate opacity, transform-scale { duration: Motion.standard; easing: Motion.ease-standard; }
             x: root.card-x(i);
-            y: 336px;
+            y: root.widget-y;
             width: root.card-w(i);
-            height: 114px;
+            height: root.monument ? 72px : 114px;
 
-            if w.kind == 0: NowPlayingWidget {
+            if w.kind == 0 && !root.monument: NowPlayingWidget {
                 width: 100%;
                 height: 100%;
                 plate: root.plate;
@@ -234,7 +227,7 @@ export component HomeScreen inherits Rectangle {
                 artist: Media.artist;
                 progress: Media.progress;
             }
-            if w.kind == 1: WeatherWidget {
+            if w.kind == 1 && !root.monument: WeatherWidget {
                 width: 100%;
                 height: 100%;
                 plate: root.plate;
@@ -242,7 +235,7 @@ export component HomeScreen inherits Rectangle {
                 condition: @tr("home" => "Cloudy");
                 range: HomeData.weather-range;
             }
-            if w.kind == 2: TimerWidget {
+            if w.kind == 2 && !root.monument: TimerWidget {
                 width: 100%;
                 height: 100%;
                 plate: root.plate;
@@ -250,7 +243,7 @@ export component HomeScreen inherits Rectangle {
                 remaining: HomeData.timer-remaining;
                 progress: HomeData.timer-progress;
             }
-            if w.kind == 3: AlarmWidget {
+            if w.kind == 3 && !root.monument: AlarmWidget {
                 width: 100%;
                 height: 100%;
                 plate: root.plate;
@@ -266,7 +259,7 @@ export component HomeScreen inherits Rectangle {
                 eye-open: Shell.eye-open;
                 vel-x: Shell.page-vel;
             }
-            if w.kind == 5: DayWidget {
+            if w.kind == 5 && !root.monument: DayWidget {
                 width: 100%;
                 height: 100%;
                 plate: root.plate;
@@ -274,16 +267,39 @@ export component HomeScreen inherits Rectangle {
                 next: HomeData.day-next;
                 when: HomeData.day-when;
             }
-            if w.kind == 6: ShoppingWidget {
+            if w.kind == 6 && !root.monument: ShoppingWidget {
                 width: 100%;
                 height: 100%;
                 plate: root.plate;
                 next: HomeData.shop-next;
                 left: HomeData.shop-left;
             }
+            // A compact information row, not scaled-down 9px widget labels.
+            if root.monument && w.kind != 4: WidgetCard {
+                width: 100%; height: 72px;
+                Text {
+                    x: 16px; y: 9px; width: parent.width - (w.kind == 0 ? 88px : 32px); height: 22px;
+                    text: w.kind == 0 ? Media.title : w.kind == 1 ? @tr("home" => "Cloudy")
+                        : w.kind == 2 ? HomeData.timer-label : w.kind == 3 ? HomeData.alarm-sub
+                        : w.kind == 5 ? HomeData.day-eyebrow : HomeData.shop-left;
+                    font-family: "Inter"; font-size: 15px; font-weight: 500; color: Theme.fg-muted; overflow: elide;
+                }
+                Text {
+                    x: 16px; y: 31px; width: parent.width - (w.kind == 0 ? 88px : 32px); height: 34px;
+                    text: w.kind == 0 ? Media.artist : w.kind == 1 ? HomeData.weather-temp
+                        : w.kind == 2 ? HomeData.timer-remaining : w.kind == 3 ? HomeData.alarm-time
+                        : w.kind == 5 ? HomeData.day-next : HomeData.shop-next;
+                    font-family: "Inter"; font-size: w.kind == 0 || w.kind == 6 ? 17px : 28px;
+                    font-weight: 400; color: Theme.fg; overflow: elide;
+                }
+                if w.kind == 0: Rectangle {
+                    x: parent.width - 64px; y: 8px; width: 56px; height: 56px; border-radius: 28px; background: Theme.solid;
+                    MusicIcon { x: 18px; y: 18px; width: 20px; height: 20px; kind: Media.playing ? MusicIconKind.pause : MusicIconKind.play; color: Theme.on-solid; }
+                }
+            }
         }
         if HomeData.next-alarm != "" && !Launcher.editing: Text {
-            x: 0px; y: 456px; width: Theme.content-w;
+            x: 0px; y: 456px; width: root.content-w;
             text: @tr("home" => "Alarm") + "  " + HomeData.next-alarm;
             horizontal-alignment: center;
             font-family: "Inter"; font-size: 15px; color: Theme.fg-muted;
@@ -292,56 +308,114 @@ export component HomeScreen inherits Rectangle {
     }
 
     pure function preview-scale() -> float { 0.86 * 0.8 }
-    property <length> preview-gap: 16px;
+    property <length> preview-gap: 18px;
     property <length> preview-y: 222px;
     property <length> preview-h: 70px;
-    pure function preview-x(i: int) -> length {
-        Theme.content-w / 2 + (root.card-x(i) - Theme.content-w / 2) * root.preview-scale()
-            + (i - (Launcher.count() - 1) / 2) * (root.preview-gap - root.card-gap * root.preview-scale())
-    }
     pure function preview-w(i: int) -> length { root.card-w(i) * root.preview-scale() }
+    pure function preview-total-w() -> length {
+        (Launcher.count() > 0 ? root.preview-w(0) : 0px)
+            + (Launcher.count() > 1 ? root.preview-w(1) + root.preview-gap : 0px)
+            + (Launcher.count() > 2 ? root.preview-w(2) + root.preview-gap : 0px)
+            + (Launcher.count() > 3 ? root.preview-w(3) + root.preview-gap : 0px)
+            + (Launcher.count() > 4 ? root.preview-w(4) + root.preview-gap : 0px)
+            + (Launcher.count() > 5 ? root.preview-w(5) + root.preview-gap : 0px)
+    }
+    pure function preview-start-x() -> length {
+        (root.content-w - root.preview-total-w()) / 2
+    }
+    pure function preview-x(i: int) -> length {
+        root.preview-start-x()
+            + (i > 0 ? root.preview-w(0) + root.preview-gap : 0px)
+            + (i > 1 ? root.preview-w(1) + root.preview-gap : 0px)
+            + (i > 2 ? root.preview-w(2) + root.preview-gap : 0px)
+            + (i > 3 ? root.preview-w(3) + root.preview-gap : 0px)
+            + (i > 4 ? root.preview-w(4) + root.preview-gap : 0px)
+    }
     property <int> dragging: -1;
+    property <int> hover-index: -1;
     property <int> widget-action: 0;
     property <length> down-x: 0px;
     property <length> down-y: 0px;
+    property <length> drag-origin-x: 0px;
     property <length> drag-x: 0px;
     property <bool> moved-widget: false;
 
-    // Corner discs stay above the content; full-size hit regions follow them.
-    // Drag grips sit below each card, clear of music and timer progress bars.
-    for w[i] in Launcher.widgets: Rectangle {
-        x: root.preview-x(i) + (root.dragging == i ? root.drag-x : 0px);
+    // Live slot mapping during drag: other widgets part cleanly to preview the drop slot.
+    pure function source-at(v: int) -> int {
+        root.dragging < 0 || !root.moved-widget || root.hover-index < 0 ? v
+            : v == root.hover-index ? root.dragging
+            : (root.dragging < root.hover-index && v >= root.dragging && v < root.hover-index) ? v + 1
+            : (root.dragging > root.hover-index && v > root.hover-index && v <= root.dragging) ? v - 1
+            : v
+    }
+    pure function virtual-index(idx: int) -> int {
+        root.dragging < 0 || !root.moved-widget || root.hover-index < 0 ? idx
+            : idx == root.dragging ? root.hover-index
+            : (root.dragging < root.hover-index && idx > root.dragging && idx <= root.hover-index) ? idx - 1
+            : (root.dragging > root.hover-index && idx >= root.hover-index && idx < root.dragging) ? idx + 1
+            : idx
+    }
+    pure function preview-x-virtual(v: int) -> length {
+        root.preview-start-x()
+            + (v > 0 ? root.preview-w(root.source-at(0)) + root.preview-gap : 0px)
+            + (v > 1 ? root.preview-w(root.source-at(1)) + root.preview-gap : 0px)
+            + (v > 2 ? root.preview-w(root.source-at(2)) + root.preview-gap : 0px)
+            + (v > 3 ? root.preview-w(root.source-at(3)) + root.preview-gap : 0px)
+            + (v > 4 ? root.preview-w(root.source-at(4)) + root.preview-gap : 0px)
+    }
+
+    // Keyed by widget `kind` (0..6) so add/remove/reorder/resize keep stable
+    // items and smoothly glide into their new slots without model teardown pops.
+    // Corner discs sit in 56x56 touch targets clear of neighboring handles.
+    for kind in 7: Rectangle {
+        property <int> idx: Launcher.index-of(kind);
+        property <bool> active: self.idx >= 0;
+        property <bool> wide: Launcher.wide-of(self.idx);
+        property <bool> is-dragged: self.active && root.dragging == self.idx;
+        property <int> v-idx: self.active ? root.virtual-index(self.idx) : 0;
+
+        x: self.is-dragged
+            ? clamp(root.drag-origin-x + root.drag-x,
+                root.preview-start-x() - 12px,
+                root.content-w - root.preview-start-x() - self.width + 12px)
+            : (self.active ? root.preview-x-virtual(self.v-idx) : root.content-w / 2);
         y: root.preview-y;
-        width: root.preview-w(i); height: root.preview-h;
-        opacity: Launcher.editing ? 1 : 0;
+        z: self.is-dragged ? 10 : (Launcher.tab == 2 && Launcher.selected == self.idx ? 2 : 0);
+        width: self.active ? root.preview-w(self.idx) : 80px;
+        height: root.preview-h;
+        opacity: Launcher.editing && self.active ? 1 : 0;
         visible: self.opacity > 0.001;
         animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
-        animate x { duration: root.dragging >= 0 ? 0ms : Motion.snappy; easing: Motion.ease-standard; }
-        transform-scale: root.dragging == i && root.moved-widget && !Motion.reduced-motion ? 1.03 : 1;
+        animate x { duration: self.is-dragged || Motion.reduced-motion ? 0ms : Motion.snappy; easing: Motion.ease-standard; }
+        animate width { duration: Motion.reduced-motion ? 0ms : Motion.snappy; easing: Motion.ease-standard; }
+        transform-scale: self.is-dragged && root.moved-widget && !Motion.reduced-motion ? 1.04 : (Launcher.editing && self.active ? 1 : 0.94);
         animate transform-scale { duration: Motion.snappy; easing: Motion.ease-snappy; }
-        WidgetPreview { width: parent.width; height: parent.height; kind: w.kind; time: HomeData.timer-remaining; }
+
+        WidgetPreview { width: parent.width; height: parent.height; kind: kind; time: HomeData.timer-remaining; }
         Rectangle {
             width: parent.width; height: parent.height; border-radius: 19px;
             border-width: 1.5px; border-color: Theme.solid;
-            opacity: Launcher.tab == 2 && Launcher.selected == i ? 0.7 : 0;
+            opacity: Launcher.tab == 2 && Launcher.selected == parent.idx ? 0.7 : 0;
         }
         if Launcher.tab == 2: HandleButton {
-            x: parent.width - 36px; y: -30px;
+            x: parent.width - 48px; y: -36px;
             icon: "M6 12h12";
-            pressed: Launcher.pressing(parent.x + self.x, parent.y + self.y, 44px, 44px);
+            pressed: Launcher.pressing(parent.x + self.x, parent.y + self.y, 56px, 56px);
         }
-        if Launcher.tab == 2 && Launcher.selected == i && w.kind != 4: HandleButton {
-            x: -8px; y: -30px;
-            icon: w.wide ? "M8 5v14 M16 5v14 M4 12h16 M4 12l3-3 M4 12l3 3 M20 12l-3-3 M20 12l-3 3" : "M3 6h18v12H3z M8 6v12";
-            on: w.wide;
-            pressed: Launcher.pressing(parent.x + self.x, parent.y + self.y, 44px, 44px);
+        if Launcher.tab == 2 && Launcher.selected >= 0 && Launcher.kind-of(Launcher.selected) == kind && kind != 4: HandleButton {
+            x: -8px; y: -36px;
+            icon: parent.wide ? "M8 5v14 M16 5v14 M4 12h16 M4 12l3-3 M4 12l3 3 M20 12l-3-3 M20 12l-3 3" : "M3 6h18v12H3z M8 6v12";
+            on: parent.wide;
+            pressed: Launcher.pressing(parent.x + self.x, parent.y + self.y, 56px, 56px);
         }
         if Launcher.tab == 2: Rectangle {
-            x: (parent.width - 18px) / 2; y: parent.height + 2px; width: 18px; height: 3px;
-            border-radius: 2px; background: Theme.fg-faint;
+            x: (parent.width - 18px) / 2; y: parent.height + 4px; width: 18px; height: 3px;
+            border-radius: 2px; background: Theme.dark ? #3a3a46 : #b8bac4;
         }
     }
     panel := LauncherPanel {
+        width: root.content-w;
+        height: root.height;
         shown: Launcher.editing;
         h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
         hour: HomeData.hour; minute: HomeData.minute;
@@ -353,9 +427,10 @@ export component HomeScreen inherits Rectangle {
         Launcher.press-x = x; Launcher.press-y = y;
         Launcher.pressed = kind == 0 || kind == 1;
         if kind == 0 {
-            root.dragging = -1; root.widget-action = 0; root.down-x = x; root.down-y = y;
-            root.drag-x = 0px; root.moved-widget = false;
-            if Launcher.tab == 2 && y >= root.preview-y - 30px && y < root.preview-y + root.preview-h + 8px {
+            root.dragging = -1; root.hover-index = -1; root.widget-action = 0;
+            root.down-x = x; root.down-y = y;
+            root.drag-origin-x = 0px; root.drag-x = 0px; root.moved-widget = false;
+            if Launcher.tab == 2 && y >= root.preview-y - 36px && y < root.preview-y + root.preview-h + 12px {
                 // Six is the model's hard maximum, including the narrow face.
                 if Launcher.count() > 0 && x >= root.preview-x(0) - 8px && x < root.preview-x(0) + root.preview-w(0) + 8px { root.dragging = 0; }
                 else if Launcher.count() > 1 && x >= root.preview-x(1) - 8px && x < root.preview-x(1) + root.preview-w(1) + 8px { root.dragging = 1; }
@@ -365,34 +440,43 @@ export component HomeScreen inherits Rectangle {
                 else if Launcher.count() > 5 && x >= root.preview-x(5) - 8px && x < root.preview-x(5) + root.preview-w(5) + 8px { root.dragging = 5; }
                 let i = root.dragging;
                 if i >= 0 {
-                    root.widget-action = y < root.preview-y + 14px && x >= root.preview-x(i) + root.preview-w(i) - 36px ? 1
-                        : y < root.preview-y + 14px && x < root.preview-x(i) + 36px && Launcher.selected == i && Launcher.kind-of(i) != 4 ? 2 : 0;
+                    root.hover-index = i;
+                    root.drag-origin-x = root.preview-x(i);
+                    root.widget-action = y < root.preview-y + 20px && x >= root.preview-x(i) + root.preview-w(i) - 48px ? 1
+                        : y < root.preview-y + 20px && x < root.preview-x(i) + 48px && Launcher.selected == i && Launcher.kind-of(i) != 4 ? 2 : 0;
                     Launcher.selected = i;
                 }
             }
         }
         if root.dragging >= 0 {
+            let i = root.dragging;
             if kind == 1 && root.widget-action == 0 {
                 root.drag-x = x - root.down-x;
-                if abs(root.drag-x) > 12px { root.moved-widget = true; }
-            } else if kind == 2 {
-                let i = root.dragging;
+                if abs(root.drag-x) > 8px { root.moved-widget = true; }
                 if root.moved-widget {
-                    let to = clamp(x < root.preview-x(0) + root.preview-w(0) ? 0
-                        : x < root.preview-x(1) + root.preview-w(1) ? 1
-                        : x < root.preview-x(2) + root.preview-w(2) ? 2
-                        : x < root.preview-x(3) + root.preview-w(3) ? 3
-                        : x < root.preview-x(4) + root.preview-w(4) ? 4 : 5, 0, Launcher.count() - 1);
-                    Launcher.move-widget(i, to);
+                    root.hover-index = clamp(
+                        x < root.preview-x(0) + root.preview-w(0) + root.preview-gap / 2 ? 0
+                        : x < root.preview-x(1) + root.preview-w(1) + root.preview-gap / 2 ? 1
+                        : x < root.preview-x(2) + root.preview-w(2) + root.preview-gap / 2 ? 2
+                        : x < root.preview-x(3) + root.preview-w(3) + root.preview-gap / 2 ? 3
+                        : x < root.preview-x(4) + root.preview-w(4) + root.preview-gap / 2 ? 4 : 5,
+                        0, Launcher.count() - 1);
+                }
+            } else if kind == 2 {
+                if root.moved-widget {
+                    let to = root.hover-index >= 0 ? root.hover-index : i;
+                    if to != i { Launcher.move-widget(i, to); }
                 } else if abs(x - root.down-x) < 10px && abs(y - root.down-y) < 10px {
                     if root.widget-action == 1 { Launcher.remove-widget(i); }
                     else if root.widget-action == 2 { Launcher.toggle-wide(i); }
                 }
-                root.dragging = -1; root.drag-x = 0px;
-            } else if kind == 3 { root.dragging = -1; root.drag-x = 0px; }
+                root.dragging = -1; root.hover-index = -1; root.drag-x = 0px; root.moved-widget = false;
+            } else if kind == 3 {
+                root.dragging = -1; root.hover-index = -1; root.drag-x = 0px; root.moved-widget = false;
+            }
             return;
         }
-        if kind == 2 && abs(x - root.down-x) < 10px && abs(y - root.down-y) < 10px && y >= 108px && y < root.preview-y - 30px {
+        if kind == 2 && abs(x - root.down-x) < 10px && abs(y - root.down-y) < 10px && y >= 108px && y < root.preview-y - 36px {
             Launcher.tab = 0;
         }
         panel.pointer(kind, x, y);
@@ -402,16 +486,16 @@ export component HomeScreen inherits Rectangle {
     // Hit regions are this screen's own business: keep them next to the
     // widgets they belong to.
     function hit(w: length, x: length, y: length, el-x: length, el-w: length) -> bool {
-        x >= el-x && x < el-x + el-w && y >= 336px && y < 336px + w
+        x >= el-x && x < el-x + el-w && y >= root.widget-y && y < root.widget-y + (root.monument ? 72px : w)
     }
     // The play/pause disc of the music card at index `i`: 48 px at the
     // card's x + 224, y 56 (336 + 56 on the page).
     pure function on-disc(i: int, x: length, y: length) -> bool {
         return Launcher.kind-of(i) == 0
-            && x >= root.card-x(i) + root.card-w(i) - (root.card-w(i) < 240px ? 58px : 64px)
-            && x < root.card-x(i) + root.card-w(i) - 14px
-            && y >= (root.card-w(i) < 240px ? 354px : 400px)
-            && y < (root.card-w(i) < 240px ? 398px : 448px);
+            && x >= root.card-x(i) + root.card-w(i) - (root.monument ? 64px : root.card-w(i) < 240px ? 58px : 64px)
+            && x < root.card-x(i) + root.card-w(i) - (root.monument ? 8px : 14px)
+            && y >= root.widget-y + (root.monument ? 8px : root.card-w(i) < 240px ? 18px : 64px)
+            && y < root.widget-y + (root.monument ? 64px : root.card-w(i) < 240px ? 62px : 112px);
     }
     function open-widget(i: int) {
         let kind = Launcher.kind-of(i);
@@ -429,6 +513,33 @@ export component HomeScreen inherits Rectangle {
             root.navigate(Route.day);
         } else if kind == 6 {
             root.navigate(Route.shopping-list);
+        }
+    }
+
+    // Match the transformed clock box, clipped above the widget row. The
+    // outer margins remain the Home/Face pager's horizontal gesture zone.
+    public pure function clock-hit(x: length, y: length) -> bool {
+        let scale = (root.hero ? 1.25 : 1) * root.canvas-scale;
+        let half-w = clock.width * scale / 2;
+        let top = clock.y + 106px * (1 - scale);
+        !Launcher.editing && x >= max(28px, root.content-w / 2 - half-w)
+            && x < min(root.content-w - 28px, root.content-w / 2 + half-w)
+            && y >= max(40px, top) && y < min(root.widget-y, top + clock.height * scale)
+    }
+    public pure function widget-row-hit(x: length, y: length) -> bool {
+        !Launcher.editing && x >= root.row-gutter && x < root.content-w - root.row-gutter
+            && y >= root.widget-y && y < root.widget-y + (root.monument ? 72px : 114px)
+    }
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if phase == 2 && root.widget-row-hit(x0, y0)
+            && y0 - y >= 40px && y0 - y > abs(x - x0) * 1.3 {
+            root.navigate(Route.apps);
+            return;
+        }
+        if phase == 2 && !Launcher.editing && root.clock-hit(x0, y0)
+            && abs(x - x0) >= 40px && abs(x - x0) > abs(y - y0) * 1.3 {
+            Launcher.clock-style = mod(Launcher.clock-style + (x < x0 ? 1 : Launcher.clock-styles - 1), Launcher.clock-styles);
+            Launcher.done();
         }
     }
 
@@ -477,7 +588,7 @@ export component HomeScreen inherits Rectangle {
     // A 600 ms press on the page starts edit mode (src/gesture.rs hands the
     // long press over as its own effect, so it is never also a tap).
     public function long-pressed(x: length, y: length) {
-        if Launcher.editing || x > Theme.content-w {
+        if Launcher.editing || x > root.content-w {
             return;
         }
         Launcher.tab = 0;

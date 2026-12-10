@@ -189,6 +189,7 @@ pub struct ResolvedStream {
     pub video_url: Option<String>,
     pub audio_url: Option<String>,
     pub subtitle_url: Option<String>,
+    pub subtitle_tracks: Vec<(String, String)>,
     pub title: String,
     pub duration_secs: u32,
 }
@@ -275,6 +276,8 @@ pub struct VideoPrefs {
     pub announce_skip: bool,
     pub show_dislikes: bool,
     pub proxy_thumbs: bool,
+    /// 0 = Safari (with Firefox/Zen fallback), 1 = Firefox, 2 = Zen, 3 = none.
+    pub cookie_browser: i32,
 }
 
 impl Default for VideoPrefs {
@@ -290,6 +293,7 @@ impl Default for VideoPrefs {
             announce_skip: true,
             show_dislikes: true,
             proxy_thumbs: true,
+            cookie_browser: 0,
         }
     }
 }
@@ -317,49 +321,73 @@ pub fn format_duration(total_secs: u32) -> String {
     }
 }
 
+/// Whether counts are formatted for the English UI. Set once at startup from
+/// `--lang`; Ukrainian is the default so a missing call keeps the old output.
+static ENGLISH_COUNTS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Select the language used by the count formatters below.
+pub fn set_english_counts(english: bool) {
+    ENGLISH_COUNTS.store(english, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn english_counts() -> bool {
+    ENGLISH_COUNTS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// Format large counts compactly, in the screen's language: Ukrainian units
-/// with a decimal comma (`734`, `1,5 тис.`, `144 тис.`, `5,1 млн`, `2,3 млрд`).
+/// with a decimal comma (`734`, `1,5 тис.`, `5,1 млн`, `2,3 млрд`) or English
+/// suffixes (`1.5K`, `5.1M`, `2.3B`).
 pub fn format_compact_count(count: u64) -> String {
-    fn unit(v: f64, suffix: &str) -> String {
-        if v >= 10.0 {
-            format!("{:.0} {suffix}", v)
+    format_compact_count_in(count, english_counts())
+}
+
+/// [`format_compact_count`] with an explicit language, for tests and callers
+/// that already know it.
+pub fn format_compact_count_in(count: u64, english: bool) -> String {
+    let unit = |v: f64, uk: &str, en: &str| -> String {
+        let digits = if v >= 10.0 {
+            format!("{:.0}", v)
         } else {
-            format!("{:.1}", v).replace(".0", "").replace('.', ",") + " " + suffix
+            format!("{:.1}", v).replace(".0", "")
+        };
+        if english {
+            format!("{digits}{en}")
+        } else {
+            format!("{} {uk}", digits.replace('.', ","))
         }
-    }
+    };
     if count >= 1_000_000_000 {
-        unit(count as f64 / 1_000_000_000.0, "млрд")
+        unit(count as f64 / 1_000_000_000.0, "млрд", "B")
     } else if count >= 1_000_000 {
-        unit(count as f64 / 1_000_000.0, "млн")
+        unit(count as f64 / 1_000_000.0, "млн", "M")
     } else if count >= 1_000 {
-        unit(count as f64 / 1_000.0, "тис.")
+        unit(count as f64 / 1_000.0, "тис.", "K")
     } else {
         count.to_string()
     }
 }
 
-/// A view count in Ukrainian words: `1 перегляд`, `2 перегляди`,
-/// `5,1 млн переглядів`. Zero means the count is unknown, so nothing shows.
+/// Format a non-zero view count without a language-specific label.
+/// Zero means the count is unknown, so nothing shows.
 pub fn format_views(count: u64) -> String {
     if count == 0 {
-        return String::new();
-    }
-    let word = if count % 100 >= 11 && count % 100 <= 14 {
-        "переглядів"
+        String::new()
     } else {
-        match count % 10 {
-            1 => "перегляд",
-            2..=4 => "перегляди",
-            _ => "переглядів",
-        }
-    };
-    format!("{} {word}", format_compact_count(count))
+        format_compact_count(count)
+    }
 }
 
-/// A subscriber count in Ukrainian words (`1 підписник`, `2 підписники`,
-/// `5,1 млн підписників`).
+/// A subscriber count with its word in the screen's language
+/// (`5,1 млн підписників`, `2 підписники`; `5.1M subscribers`, `1 subscriber`).
 pub fn format_subscribers(count: u64) -> String {
-    let word = if count % 100 >= 11 && count % 100 <= 14 {
+    format_subscribers_in(count, english_counts())
+}
+
+/// [`format_subscribers`] with an explicit language.
+pub fn format_subscribers_in(count: u64, english: bool) -> String {
+    let word = if english {
+        if count == 1 { "subscriber" } else { "subscribers" }
+    } else if count % 100 >= 11 && count % 100 <= 14 {
         "підписників"
     } else {
         match count % 10 {
@@ -368,7 +396,18 @@ pub fn format_subscribers(count: u64) -> String {
             _ => "підписників",
         }
     };
-    format!("{} {word}", format_compact_count(count))
+    format!("{} {word}", format_compact_count_in(count, english))
+}
+
+/// A channel's video count with its word in the screen's language.
+pub fn format_video_count(count: u64) -> String {
+    let english = english_counts();
+    let word = if english {
+        if count == 1 { "video" } else { "videos" }
+    } else {
+        "відео"
+    };
+    format!("{} {word}", format_compact_count_in(count, english))
 }
 
 #[cfg(test)]
@@ -395,13 +434,26 @@ mod tests {
     }
 
     #[test]
-    fn pluralizes_views_and_subscribers_in_ukrainian() {
+    fn formats_counts_for_the_english_ui() {
+        assert_eq!(format_compact_count_in(734, true), "734");
+        assert_eq!(format_compact_count_in(1_500, true), "1.5K");
+        assert_eq!(format_compact_count_in(144_200, true), "144K");
+        assert_eq!(format_compact_count_in(5_100_000, true), "5.1M");
+        assert_eq!(format_compact_count_in(2_300_000_000, true), "2.3B");
+        assert_eq!(format_subscribers_in(1, true), "1 subscriber");
+        assert_eq!(format_subscribers_in(5_100_000, true), "5.1M subscribers");
+        assert_eq!(format_subscribers_in(5_100_000, false), "5,1 млн підписників");
+    }
+
+    #[test]
+    fn formats_view_counts_without_an_inline_language_label() {
         assert_eq!(format_views(0), "");
-        assert_eq!(format_views(1), "1 перегляд");
-        assert_eq!(format_views(3), "3 перегляди");
-        assert_eq!(format_views(5_100_000), "5,1 млн переглядів");
-        assert_eq!(format_views(21), "21 перегляд");
-        assert_eq!(format_views(114), "114 переглядів");
+        assert_eq!(format_views(114), "114");
+        assert_eq!(format_views(5_100_000), "5,1 млн");
+    }
+
+    #[test]
+    fn pluralizes_subscribers_in_ukrainian() {
         assert_eq!(format_subscribers(2), "2 підписники");
         assert_eq!(format_subscribers(11), "11 підписників");
     }

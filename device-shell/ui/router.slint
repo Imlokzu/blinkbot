@@ -1,4 +1,6 @@
 import { Theme } from "theme.slint";
+import { SettingsState } from "widgets/settings/state.slint";
+import { YoutubeDiagnostics, YoutubeFailureNotice } from "widgets/video/diagnostics.slint";
 import { Motion } from "motion.slint";
 import { Shell } from "shell.slint";
 import { Launcher, LauncherBackdrop } from "launcher.slint";
@@ -53,6 +55,22 @@ export component Router inherits Rectangle {
     // `swap` spring in src/nav.rs). The top screen (Shell.route) sits at
     // swap-x over its own copy of the backdrop; the one underneath drifts at
     // 0.3x and dims. Reduced motion: no travel, the top screen cross-fades.
+    property <int> issue-index: Shell.route == Route.video_home ? 0
+        : Shell.route == Route.video_search ? 1
+        : Shell.route == Route.video_watch ? YoutubeDiagnostics.newer(3, 2)
+        : Shell.route == Route.video_player ? 3
+        : Shell.route == Route.video_channel ? 4
+        : Shell.route == Route.video_comments ? 5
+        : Shell.route == Route.video_subscriptions ? 6
+        : Shell.route == Route.video_library ? 7
+        : Shell.route == Route.video_shorts ? YoutubeDiagnostics.newer(3, 8)
+        : Shell.route == Route.music ? YoutubeDiagnostics.newer(12, 9)
+        : Shell.route == Route.music_search ? YoutubeDiagnostics.newer(12, 10)
+        : Shell.route == Route.album ? YoutubeDiagnostics.newer(12, 11)
+        : Shell.route == Route.now_playing || Shell.route == Route.queue ? 12
+        : Shell.route == Route.lyrics ? YoutubeDiagnostics.newer(12, 13) : -1;
+    property <bool> has-issue: root.issue-index >= 0 && YoutubeDiagnostics.issues.length > root.issue-index
+        && YoutubeDiagnostics.issues[root.issue-index].category != "";
     property <bool> swapping: Shell.under != Route.none;
     // Route active when the tap arrived. A screen handler may navigate while
     // dispatching; later checks must not then hit the destination screen with
@@ -92,9 +110,9 @@ export component Router inherits Rectangle {
             opacity: root.fade-only ? 1 - root.swap-t : 1;
             Rectangle {
                 visible: !root.fade-only;
-                x: -32px;
-                width: 32px;
-                background: @linear-gradient(90deg, #00000000 0%, #0000004d 100%);
+                x: -1px;
+                width: 1px;
+                background: Theme.keyline;
             }
             Rectangle {
                 clip: true;
@@ -110,21 +128,78 @@ export component Router inherits Rectangle {
             }
         }
     }
+    pure function settings-route() -> bool {
+        return Shell.route == Route.settings_wifi || Shell.route == Route.settings_sound
+            || Shell.route == Route.settings_display || Shell.route == Route.settings_voice
+            || Shell.route == Route.settings_privacy || Shell.route == Route.settings_accounts
+            || Shell.route == Route.settings_video || Shell.route == Route.settings_about;
+    }
+    public pure function has-overlay() -> bool {
+        if root.settings-route() {
+            return SettingsState.qr-open || SettingsState.memory-open || SettingsState.pair-account >= 0
+                || SettingsState.net-open || SettingsState.forget-confirm || SettingsState.reset-confirm;
+        }
+        return Shell.route == Route.timers ? timers.has-overlay()
+            : Shell.route == Route.now_playing ? now-playing.has-overlay()
+            : Shell.route == Route.music_search ? music-search.has-overlay()
+            : Shell.route == Route.video_search ? video-search.has-overlay()
+            : Shell.route == Route.video_home ? video-home.has-overlay()
+            : Shell.route == Route.video_settings ? video-settings.has-overlay() : false;
+    }
+    public function dismiss-overlay() {
+        if root.settings-route() {
+            if SettingsState.reset-confirm { SettingsState.reset-confirm = false; }
+            else if SettingsState.forget-confirm { SettingsState.forget-confirm = false; }
+            else if SettingsState.memory-open { SettingsState.memory-open = false; }
+            else if SettingsState.qr-open { SettingsState.qr-open = false; }
+            else if SettingsState.pair-account >= 0 { SettingsState.pair-account = -1; }
+            else { SettingsState.net-open = false; }
+        } else if Shell.route == Route.timers { timers.dismiss-overlay(); }
+        else if Shell.route == Route.now_playing { now-playing.dismiss-overlay(); }
+        else if Shell.route == Route.music_search { music-search.dismiss-overlay(); }
+        else if Shell.route == Route.video_search { video-search.dismiss-overlay(); }
+        else if Shell.route == Route.video_home { video-home.dismiss-overlay(); }
+        else if Shell.route == Route.video_settings { video-settings.dismiss-overlay(); }
+    }
+
     // Forwarded from the window's gesture layer (page coordinates).
     // Content drags (sliders, knobs, scrolling) go to the visible screen.
     public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
         if Shell.route == Route.timers { timers.dragged(phase, x0, y0, x, y); }
         if Shell.route == Route.alarm { alarm.dragged(phase, x0, y0, x, y); }
-        if Shell.route == Route.controls { controls.dragged(phase, x0, y0, x, y); }
         if Shell.route == Route.night_clock { night-clock.dragged(phase, x0, y0, x, y); }
         if Shell.route == Route.message { message.dragged(phase, x0, y0, x, y); }
         if Shell.route == Route.apps { apps.dragged(phase, x0, y0, x, y); }
         if Shell.route == Route.settings_sound { settings-sound.dragged(phase, x0, y0, x, y); }
         if Shell.route == Route.settings_display { settings-display.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.video_player { video-player.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.video_channel { video-channel.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.shopping_list { shopping-list.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.settings_about { settings-about.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.settings_video { settings-video.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.settings_accounts { settings-accounts.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.settings_privacy { settings-privacy.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.settings_voice { settings-voice.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.settings_wifi { settings-wifi.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.now_playing { now-playing.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.lyrics { lyrics.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.video_comments { video-comments.dragged(phase, x0, y0, x, y); }
+        if Shell.route == Route.video_settings { video-settings.dragged(phase, x0, y0, x, y); }
+    }
+
+    public function player-pointer(kind: int, x: length, y: length) {
+        if Shell.route == Route.video_player { video-player.pointer(kind, x, y); }
     }
 
     public function tapped(x: length, y: length) {
         root.tap-route = Shell.route;
+        if root.has-issue && x >= 32px && x < 768px && y >= 350px && y < 450px {
+            if YoutubeDiagnostics.issues[root.issue-index].category != "lyrics_not_found"
+                && x >= 628px && x < 752px && y >= 372px && y < 428px {
+                YoutubeDiagnostics.retry(root.issue-index);
+            }
+            return;
+        }
         if root.tap-route == Route.music { music.tapped(x, y); }
         if root.tap-route == Route.timers { timers.tapped(x, y); }
         if root.tap-route == Route.weather { weather.tapped(x, y); }
@@ -544,6 +619,12 @@ export component Router inherits Rectangle {
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }
+    }
+
+    if root.has-issue: YoutubeFailureNotice {
+        x: 32px; y: 350px; z: 4;
+        category: YoutubeDiagnostics.issues[root.issue-index].category;
+        detail: YoutubeDiagnostics.issues[root.issue-index].detail;
     }
 
     settings-about := SettingsAboutScreen {

@@ -1,3 +1,4 @@
+import { ScreenHeader } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
 import { Shell } from "../shell.slint";
@@ -148,7 +149,7 @@ component ShoppingRow inherits Rectangle {
         y: root.row-height - 4px + root.enter-dy;
         width: 372px;
         height: 1px;
-        background: Theme.fg.with-alpha(0.08);
+        background: Theme.keyline;
     }
 }
 
@@ -161,7 +162,9 @@ export component ShoppingListScreen inherits Rectangle {
     property <bool> voice-listening: false;
     property <bool> extra-visible: false;
     property <bool> extra-done: false;
-    property <length> row-pitch: root.extra-visible ? 42px : 48px;
+    property <length> row-pitch: 56px;
+    property <length> scroll-offset: 0px;
+    property <length> drag-offset: 0px;
 
     property <int> bought-count: (r0.done ? 1 : 0) + (r1.done ? 1 : 0) + (r2.done ? 1 : 0)
         + (r3.done ? 1 : 0) + (r4.done ? 1 : 0) + (r5.done ? 1 : 0) + (r6.done ? 1 : 0)
@@ -198,15 +201,9 @@ export component ShoppingListScreen inherits Rectangle {
         shown: Shell.on-screen(Route.shopping_list);
         order: 0;
 
-        Text {
-            x: 0px;
-            y: 0px;
-            text: @tr("shopping-list" => "Shopping list");
-            font-family: "Inter";
-            font-size: 28px;
-            font-weight: 600;
-            letter-spacing: -0.8px;
-            color: Theme.fg;
+        ScreenHeader {
+            x: 0px; y: -8px; width: 292px; height: 56px;
+            title: @tr("shopping-list" => "Shopping list");
         }
 
         Text {
@@ -234,7 +231,7 @@ export component ShoppingListScreen inherits Rectangle {
             y: 0px;
             width: 456px;
             height: 356px;
-            radius: 32px;
+            radius: Theme.r-card;
             plate: root.plate;
 
             Rectangle {
@@ -244,6 +241,10 @@ export component ShoppingListScreen inherits Rectangle {
                 height: root.extra-visible ? 336px : 332px;
                 clip: true;
 
+                Rectangle {
+                    y: -root.scroll-offset;
+                    width: parent.width;
+                    height: (root.extra-visible ? 8 : 7) * root.row-pitch;
                 r0 := ShoppingRow {
                     x: 0; y: 0px;
                     row-height: root.row-pitch;
@@ -321,6 +322,7 @@ export component ShoppingListScreen inherits Rectangle {
                     animate y { duration: Motion.standard; easing: Motion.ease-standard; }
                     animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
                 }
+                }
             }
         }
     }
@@ -339,7 +341,7 @@ export component ShoppingListScreen inherits Rectangle {
             y: 0px;
             width: 248px;
             height: 356px;
-            radius: 32px;
+            radius: Theme.r-card;
             plate: root.plate;
 
             // Bot face centred at (636, 170) -> (124, 78) inside card, scale 1.1.
@@ -415,7 +417,17 @@ export component ShoppingListScreen inherits Rectangle {
         else if idx == 7 && root.extra-visible { r7.pulse(); root.extra-done = !root.extra-done; }
     }
 
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if x0 < 40px || x0 >= 496px || y0 < 108px || y0 >= 440px { return; }
+        if phase == 0 { root.drag-offset = root.scroll-offset; }
+        if phase != 3 {
+            root.scroll-offset = clamp(root.drag-offset + y0 - y, 0px,
+                (root.extra-visible ? 8 : 7) * root.row-pitch - 332px);
+        }
+    }
+
     public function tapped(x: length, y: length) {
+        if x >= 40px && x < 96px && y >= 26px && y < 82px { root.back(); return; }
         if x >= voice-band.x + voice-card.x + voice-btn.x
             && x < voice-band.x + voice-card.x + voice-btn.x + voice-btn.width
             && y >= voice-band.y + voice-card.y + voice-btn.y
@@ -430,8 +442,8 @@ export component ShoppingListScreen inherits Rectangle {
         } else {
             let list-top = list-band.y + (root.extra-visible ? 10px : 16px);
             let max-rows = root.extra-visible ? 8 : 7;
-            if x >= list-band.x && x < list-band.x + list-card.width && y >= list-top && y < list-top + root.row-pitch * max-rows {
-                let row = floor((y - list-top) / root.row-pitch);
+            if x >= list-band.x && x < list-band.x + list-card.width && y >= list-top && y < list-top + 332px {
+                let row = floor((y - list-top + root.scroll-offset) / root.row-pitch);
                 if row >= 0 && row < max-rows {
                     toggle-row(row);
                 }

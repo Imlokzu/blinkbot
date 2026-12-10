@@ -207,6 +207,7 @@ impl SponsorBlockClient {
             return cached.clone();
         }
 
+        let started = Instant::now();
         let cats_json = serde_json::to_string(categories).unwrap_or_else(|_| "[\"sponsor\"]".into());
         let resp = self
             .http
@@ -220,14 +221,20 @@ impl SponsorBlockClient {
             .send()
             .await;
 
-        let segments = match resp {
-            Ok(r) if r.status().as_u16() == 404 => Vec::new(),
+        let result = match resp {
+            Ok(r) if r.status().as_u16() == 404 => Ok(Vec::new()),
             Ok(r) if r.status().is_success() => match r.text().await {
-                Ok(text) => parse_segments_json(&text, vid, categories),
-                Err(_) => return Vec::new(),
+                Ok(text) => match serde_json::from_str::<serde_json::Value>(&text) {
+                    Ok(value) if value.is_array() => Ok(parse_segments_json(&text, vid, categories)),
+                    _ => Err("SponsorBlock: invalid JSON segment response".to_owned()),
+                },
+                Err(e) => Err(e.to_string()),
             },
-            Ok(_) | Err(_) => return Vec::new(),
+            Ok(r) => Err(format!("SponsorBlock HTTP {}", r.status())),
+            Err(e) => Err(e.to_string()),
         };
+        super::diagnostics::record("sponsorblock", vid, started, result.as_ref().err().map(String::as_str));
+        let Ok(segments) = result else { return Vec::new() };
 
         if self.cache.len() >= CACHE_MAX
             && let Some(oldest_key) = self

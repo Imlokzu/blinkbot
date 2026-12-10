@@ -1,4 +1,5 @@
 import { Theme } from "../theme.slint";
+import { SkeletonBlock, SkeletonCard } from "../widgets/skeleton.slint";
 import { Motion, Reveal } from "../motion.slint";
 import { Shell, Navigator } from "../shell.slint";
 import { Route } from "../routes.slint";
@@ -81,12 +82,12 @@ export component VideoSubscriptionsScreen inherits Rectangle {
 
         Text {
             x: 0;
-            y: 0;
+            y: 4px;
             text: @tr("video-subs" => "Subscriptions");
             font-family: "Inter";
-            font-size: 32px;
+            font-size: 28px;
             font-weight: 600;
-            letter-spacing: -1.2px;
+            letter-spacing: -0.8px;
             color: Theme.fg;
         }
 
@@ -114,7 +115,7 @@ export component VideoSubscriptionsScreen inherits Rectangle {
         Rectangle {
             width: parent.width;
             height: parent.height;
-            border-radius: 24px;
+            border-radius: Theme.r-card;
             background: VideoTheme.surface;
 
             Text {
@@ -233,7 +234,8 @@ export component VideoSubscriptionsScreen inherits Rectangle {
 
     if VideoState.subs-signed-in: Reveal {
         x: 40px;
-        y: 204px;
+        // With no channel row to show, the section moves up into its place.
+        y: VideoState.subs-channels.length == 0 ? 98px : 204px;
         width: 720px;
         height: 236px;
         shown: Shell.on-screen(Route.video_subscriptions);
@@ -242,14 +244,32 @@ export component VideoSubscriptionsScreen inherits Rectangle {
         Text {
             x: 0;
             y: 0;
-            text: VideoState.subs-loading
-                ? @tr("video-subs" => "LOADING...")
-                : @tr("video-subs" => "NEW TODAY");
+            text: @tr("video-subs" => "NEW TODAY");
             font-family: "Inter";
             font-size: 15px;
             font-weight: 600;
             letter-spacing: 1.4px;
             color: Theme.fg-muted;
+        }
+
+        for i in (VideoState.subs-loading && VideoState.subs-videos.length == 0) ? 3 : 0: SkeletonCard {
+            x: i * 248px;
+            y: 28px;
+            card-width: 224px;
+        }
+
+        if !VideoState.subs-loading && VideoState.subs-videos.length == 0: Text {
+            x: 0;
+            y: 40px;
+            width: 720px;
+            text: VideoState.subs-channels.length == 0
+                ? @tr("video-subs" => "No subscriptions loaded yet. Check the connection, or subscribe to a channel from any video.")
+                : @tr("video-subs" => "Nothing new today from your channels.");
+            font-family: "Inter";
+            font-size: 16px;
+            font-weight: 500;
+            color: Theme.fg-muted;
+            wrap: word-wrap;
         }
 
         for item[i] in VideoState.subs-videos: VideoCard {
@@ -265,6 +285,7 @@ export component VideoSubscriptionsScreen inherits Rectangle {
             avatar: item.avatar;
             title: item.title;
             meta-text: item.meta;
+            views-text: item.views;
             duration-text: item.duration;
             pressed: root.pressed-card == i;
         }

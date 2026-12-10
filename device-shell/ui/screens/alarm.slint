@@ -1,9 +1,10 @@
+import { ToggleSwitch } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
 import { Motion } from "../motion.slint";
 import { Shell } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { Device, AlarmItem } from "../device.slint";
-import { GlassPanel, FrostPlate } from "../glass.slint";
+import { GlassPanel } from "../glass.slint";
 import { Icon, IconKind } from "../icon.slint";
 
 component AlarmGlyph inherits Path {
@@ -29,32 +30,7 @@ component AlarmGlyph inherits Path {
         : "M15 18l-6-6 6-6";
 }
 
-component AlarmSwitch inherits Rectangle {
-    in property <bool> on: true;
-    width: 60px;
-    height: 34px;
-    border-radius: 17px;
-    clip: true;
-    background: Theme.fg.with-alpha(0.15);
-
-    Rectangle {
-        width: 100%;
-        height: 100%;
-        border-radius: 17px;
-        background: Theme.solid;
-        opacity: root.on ? 1.0 : 0.0;
-        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
-    }
-
-    Rectangle {
-        x: root.on ? 29px : 3px;
-        y: 3px;
-        width: 28px;
-        height: 28px;
-        border-radius: 14px;
-        background: root.on ? Theme.on-solid : #ffffff;
-        animate x { duration: Motion.snappy; easing: Motion.ease-snappy; }
-    }
+component AlarmSwitch inherits ToggleSwitch {
 }
 
 // Screen 6, Alarm list & time editor (pushed route).
@@ -133,15 +109,10 @@ export component AlarmScreen inherits Rectangle {
         }
     }
 
-    FrostPlate {
-        width: 100%;
-        height: 100%;
-        plate: root.plate;
-    }
     Rectangle {
         width: 100%;
         height: 100%;
-        background: Theme.dark ? #00000066 : #f2f2f066;
+        background: Theme.canvas;
     }
 
     // Back button (40, 24, 48x48).
@@ -244,7 +215,7 @@ export component AlarmScreen inherits Rectangle {
         y: 92px;
         width: 348px;
         height: 356px;
-        radius: 30px;
+        radius: Theme.r-card;
         plate: root.plate;
 
         // One affordance set per wheel, as the prototypes: the faded
@@ -259,7 +230,7 @@ export component AlarmScreen inherits Rectangle {
             width: 44px;
             height: 44px;
             border-radius: 22px;
-            background: Theme.fg.with-alpha(root.flash-btn == 10 ? 0.14 : 0.0);
+            background: root.flash-btn == 10 ? Theme.surface-raised : transparent;
             AlarmGlyph {
                 x: 10px;
                 y: 10px;
@@ -273,8 +244,8 @@ export component AlarmScreen inherits Rectangle {
             y: 68px;
             width: 124px;
             height: 116px;
-            border-radius: 24px;
-            background: Theme.fg.with-alpha(0.06);
+            border-radius: Theme.r-card;
+            background: Theme.surface-raised;
             clip: true;
 
             Text {
@@ -321,7 +292,7 @@ export component AlarmScreen inherits Rectangle {
             width: 44px;
             height: 44px;
             border-radius: 22px;
-            background: Theme.fg.with-alpha(root.flash-btn == 11 ? 0.14 : 0.0);
+            background: root.flash-btn == 11 ? Theme.surface-raised : transparent;
             AlarmGlyph {
                 x: 10px;
                 y: 10px;
@@ -349,7 +320,7 @@ export component AlarmScreen inherits Rectangle {
             width: 44px;
             height: 44px;
             border-radius: 22px;
-            background: Theme.fg.with-alpha(root.flash-btn == 12 ? 0.14 : 0.0);
+            background: root.flash-btn == 12 ? Theme.surface-raised : transparent;
             AlarmGlyph {
                 x: 10px;
                 y: 10px;
@@ -363,8 +334,8 @@ export component AlarmScreen inherits Rectangle {
             y: 68px;
             width: 124px;
             height: 116px;
-            border-radius: 24px;
-            background: Theme.fg.with-alpha(0.06);
+            border-radius: Theme.r-card;
+            background: Theme.surface-raised;
             clip: true;
 
             Text {
@@ -411,7 +382,7 @@ export component AlarmScreen inherits Rectangle {
             width: 44px;
             height: 44px;
             border-radius: 22px;
-            background: Theme.fg.with-alpha(root.flash-btn == 13 ? 0.14 : 0.0);
+            background: root.flash-btn == 13 ? Theme.surface-raised : transparent;
             AlarmGlyph {
                 x: 10px;
                 y: 10px;
@@ -427,9 +398,9 @@ export component AlarmScreen inherits Rectangle {
             width: 152px;
             height: 52px;
             border-radius: 26px;
-            background: root.effective-sunrise ? Theme.fg.with-alpha(0.18) : Theme.fg.with-alpha(0.07);
+            background: root.effective-sunrise ? Theme.keyline : Theme.surface-raised;
             border-width: root.effective-sunrise ? 1.5px : 1px;
-            border-color: root.effective-sunrise ? Theme.fg : Theme.glass-rim;
+            border-color: root.effective-sunrise ? Theme.fg : Theme.keyline;
 
             AlarmGlyph {
                 x: 14px;
@@ -492,7 +463,7 @@ export component AlarmScreen inherits Rectangle {
             y: vis-slot * 120px;
             width: 356px;
             height: 108px;
-            radius: 28px;
+            radius: Theme.r-card;
             depth: false;
             plate: root.plate;
 
@@ -501,7 +472,7 @@ export component AlarmScreen inherits Rectangle {
             if i == root.active-idx: Rectangle {
                 width: 100%;
                 height: 100%;
-                border-radius: 28px;
+                border-radius: Theme.r-card;
                 background: Theme.glass-top;
             }
 
@@ -539,9 +510,9 @@ export component AlarmScreen inherits Rectangle {
                 width: 124px;
                 height: 36px;
                 border-radius: 18px;
-                background: item.on && item.sunrise ? Theme.fg.with-alpha(0.18) : transparent;
+                background: item.on && item.sunrise ? Theme.keyline : transparent;
                 border-width: 1px;
-                border-color: item.on ? (item.sunrise ? Theme.fg : Theme.glass-rim) : Theme.fg-faint;
+                border-color: item.on ? (item.sunrise ? Theme.fg : Theme.keyline) : Theme.fg-faint;
 
                 AlarmGlyph {
                     x: 10px;
@@ -579,7 +550,9 @@ export component AlarmScreen inherits Rectangle {
                 width: 40px;
                 height: 40px;
                 border-radius: 20px;
-                background: Theme.fg.with-alpha(item.on ? 0.08 : 0.04);
+                background: item.on ? Theme.surface-raised : Theme.surface;
+                border-width: 1px;
+                border-color: Theme.keyline;
 
                 Icon {
                     x: 8px;
@@ -596,7 +569,7 @@ export component AlarmScreen inherits Rectangle {
             y: 0;
             width: 356px;
             height: 160px;
-            radius: 28px;
+            radius: Theme.r-card;
             depth: false;
             plate: root.plate;
 
@@ -677,16 +650,16 @@ export component AlarmScreen inherits Rectangle {
         if hit(x, y, editor.x, editor.y, editor.width, editor.height) {
             let lx = x - editor.x;
             let ly = y - editor.y;
-            if hit(lx, ly, 24px, 18px, 124px, 44px) {
+            if hit(lx, ly, 24px, 12px, 124px, 56px) {
                 root.flash-btn = 10;
                 root.edit-hour = mod(root.edit-hour + 1, 24);
-            } else if hit(lx, ly, 24px, 190px, 124px, 44px) {
+            } else if hit(lx, ly, 24px, 184px, 124px, 56px) {
                 root.flash-btn = 11;
                 root.edit-hour = mod(root.edit-hour + 23, 24);
-            } else if hit(lx, ly, 200px, 18px, 124px, 44px) {
+            } else if hit(lx, ly, 200px, 12px, 124px, 56px) {
                 root.flash-btn = 12;
                 root.edit-minute = mod(root.edit-minute + 1, 60);
-            } else if hit(lx, ly, 200px, 190px, 124px, 44px) {
+            } else if hit(lx, ly, 200px, 184px, 124px, 56px) {
                 root.flash-btn = 13;
                 root.edit-minute = mod(root.edit-minute + 59, 60);
             } else if hit(lx, ly, 16px, 286px, 152px, 52px) {
@@ -720,11 +693,13 @@ export component AlarmScreen inherits Rectangle {
             let idx = slot + root.scroll-row;
             if slot >= 0 && slot < 3 && card-y < 108px && idx < root.count {
                 let target-id = Device.alarms[idx].id;
-                if hit(rx, card-y, 266px, 6px, 84px, 48px) {
+                // Hit bands use the card's full height: 54 px each (top half
+                // toggle, bottom half sunrise/delete) instead of 46-48 px.
+                if hit(rx, card-y, 262px, 0px, 94px, 54px) {
                     Device.alarm-toggle(target-id);
-                } else if hit(rx, card-y, 298px, 54px, 52px, 48px) {
+                } else if hit(rx, card-y, 296px, 54px, 60px, 54px) {
                     Device.alarm-delete(target-id);
-                } else if hit(rx, card-y, 166px, 54px, 128px, 46px) {
+                } else if hit(rx, card-y, 160px, 54px, 136px, 54px) {
                     Device.alarm-sunrise(target-id);
                 } else {
                     root.selected-idx = idx;

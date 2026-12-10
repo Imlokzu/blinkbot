@@ -1,10 +1,10 @@
 import { Theme } from "../theme.slint";
-import { GlassPanel } from "../glass.slint";
+import { WidgetCard } from "cards.slint";
 import { Icon, IconKind } from "../icon.slint";
 
 // Home widget adapts to the launcher width and shows an empty state when
 // no timer remains, rather than a stale zero countdown.
-export component TimerWidget inherits GlassPanel {
+export component TimerWidget inherits WidgetCard {
     in property <string> label;       // "Pasta"
     in property <string> remaining;   // "12:40"; "" = nothing to count down
     in property <float> progress;     // 0..1
@@ -16,7 +16,7 @@ export component TimerWidget inherits GlassPanel {
     Icon { x: 18px; y: 18px; kind: IconKind.timer; color: root.empty ? Theme.fg-muted : Theme.fg; }
     if root.empty: Text {
         x: 16px; y: 46px;
-        width: 124px;
+        width: root.width - 32px;
         text: @tr("home" => "No timers");
         font-family: "Inter"; font-size: 15px; font-weight: 500;
         color: Theme.fg-muted;
@@ -24,7 +24,7 @@ export component TimerWidget inherits GlassPanel {
     }
     if root.empty: Text {
         x: 16px; y: 68px;
-        width: 124px;
+        width: root.width - 32px;
         text: "+ " + @tr("timers" => "New");
         font-family: "Inter"; font-size: 17px; font-weight: 500;
         color: Theme.fg;
@@ -47,7 +47,7 @@ export component TimerWidget inherits GlassPanel {
     if !root.empty: Rectangle {
         x: 18px; y: 92px; width: root.width - 36px; height: 3px;
         border-radius: 2px;
-        background: Theme.fg-faint;
+        background: Theme.dark ? #27272e : #dcdce2;
         Rectangle {
             x: 0; width: parent.width * clamp(root.progress, 0, 1);
             border-radius: 2px;

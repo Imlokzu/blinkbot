@@ -3,10 +3,12 @@ import { Motion, Reveal } from "../motion.slint";
 import { Shell } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { VideoAssets } from "../widgets/video/assets.slint";
-import { VideoState } from "../widgets/video/state.slint";
+import { VideoTheme, VideoState } from "../widgets/video/state.slint";
 import { SettingsState } from "../widgets/settings/state.slint";
 import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
 import { VideoSwitch } from "../widgets/video/controls.slint";
+import { YoutubeDiagnostics } from "../widgets/video/diagnostics.slint";
+import { VideoProgressRing, VideoQualityToast } from "../widgets/video/loading.slint";
 
 // Screen 23, Video settings: design/device-ui/screens/dark-23-video-settings.webp.
 // Solid dark sheet over dimmed video playback; sub-pages cross-slide 180 ms.
@@ -17,6 +19,7 @@ export component VideoSettingsScreen inherits Rectangle {
     // 0 = main list, 1 = quality, 2 = speed, 3 = subtitles.
     property <bool> on-screen: Shell.on-screen(Route.video_settings);
     property <int> sub-page: 0;
+    property <int> event-page: 0;
     property <int> pressed-row: -1;
     property <int> pressed-sub: -1;
     property <bool> sub-back-pressed: false;
@@ -25,6 +28,10 @@ export component VideoSettingsScreen inherits Rectangle {
     changed visible => {
         if !self.visible {
             root.sub-page = 0;
+        } else if YoutubeDiagnostics.open-details {
+            YoutubeDiagnostics.open-details = false;
+            root.sub-page = 4;
+            root.event-page = 0;
         }
     }
 
@@ -60,9 +67,11 @@ export component VideoSettingsScreen inherits Rectangle {
     Image {
         width: 100%;
         height: 100%;
-        source: VideoState.has-current-thumb ? VideoState.current-thumb : VideoAssets.thumb(VideoState.current-vid);
-        image-fit: cover;
+        source: VideoState.has-video-frame ? VideoState.video-frame
+            : VideoState.has-current-thumb ? VideoState.current-thumb : VideoAssets.thumb(VideoState.current-vid);
+        image-fit: VideoState.has-video-frame ? contain : cover;
     }
+    VideoQualityToast { x: 76px; y: 328px; }
 
     Rectangle {
         x: 0;
@@ -126,9 +135,9 @@ export component VideoSettingsScreen inherits Rectangle {
     // Settings sheet slides in from the right (x +380 -> 0, standard) over the scrim.
     Rectangle {
         x: root.on-screen || Motion.reduced-motion ? 392px : 392px + 380px;
-        y: 32px;
+        y: 12px;
         width: 368px;
-        height: 352px;
+        height: 456px;
         opacity: root.on-screen ? 1.0 : 0.0;
         visible: self.opacity > 0.01;
 
@@ -146,22 +155,24 @@ export component VideoSettingsScreen inherits Rectangle {
             x: 0;
             y: 0;
             width: 368px;
-            height: 352px;
-            border-radius: 28px;
-            background: #1c1c1f;
-            drop-shadow-color: #00000099;
+            height: 456px;
+            border-radius: Theme.r-card;
+            background: VideoTheme.surface;
+            drop-shadow-color: Theme.shadow;
             drop-shadow-blur: 40px;
             drop-shadow-offset-y: 16px;
         }
 
-        // Settings sheet (368x352 at x=392, y=32, r=28).
+        // Settings sheet (368x456 at x=392, y=12).
         Rectangle {
             x: 0;
             y: 0;
             width: 368px;
-            height: 352px;
-            border-radius: 28px;
-            background: #1c1c1f;
+            height: 456px;
+            border-radius: Theme.r-card;
+            background: VideoTheme.surface;
+            border-width: 1px;
+            border-color: VideoTheme.hairline;
             clip: true;
 
         // Main settings page.
@@ -169,7 +180,7 @@ export component VideoSettingsScreen inherits Rectangle {
             x: root.sub-page == 0 ? 0px : (Motion.reduced-motion ? 0px : -368px);
             y: 0;
             width: 368px;
-            height: 352px;
+            height: 456px;
             opacity: root.sub-page == 0 ? 1.0 : 0.0;
             visible: self.opacity > 0.01;
 
@@ -187,15 +198,15 @@ export component VideoSettingsScreen inherits Rectangle {
                 y: 20px;
                 text: @tr("video-settings" => "Video settings");
                 font-family: "Inter";
-                font-size: 19px;
+                font-size: Theme.fs-body;
                 font-weight: 600;
-                color: #ffffff;
+                color: Theme.fg;
             }
 
             for row[i] in [
                 {
                     label: @tr("video-settings" => "Quality"),
-                    sub: VideoState.quality-label(),
+                    sub: VideoState.switching-quality ? VideoState.switching-label() : VideoState.quality-label(),
                     is-switch: false,
                     on: false,
                 },
@@ -208,7 +219,7 @@ export component VideoSettingsScreen inherits Rectangle {
                 {
                     label: @tr("video-settings" => "Subtitles"),
                     sub: (!VideoState.captions-on || VideoState.subtitle-idx == 3) ? @tr("video-settings" => "Off")
-                        : VideoState.subtitle-idx == 0 ? @tr("video-settings" => "Ukrainian, auto-translate")
+                        : VideoState.subtitle-idx == 0 ? @tr("video-settings" => "Auto: Ukrainian, then English")
                         : VideoState.subtitle-idx == 1 ? @tr("video-settings" => "Ukrainian")
                         : @tr("video-settings" => "English"),
                     is-switch: false,
@@ -221,17 +232,31 @@ export component VideoSettingsScreen inherits Rectangle {
                     on: VideoState.sponsorblock-on,
                 },
                 {
+                    label: @tr("video-settings" => "Cookie browser"),
+                    sub: VideoState.cookie-browser == 0 ? @tr("video-settings" => "Safari")
+                        : VideoState.cookie-browser == 1 ? @tr("video-settings" => "Firefox")
+                        : VideoState.cookie-browser == 2 ? @tr("video-settings" => "Zen") : @tr("video-settings" => "None"),
+                    is-switch: false,
+                    on: false,
+                },
+                {
                     label: @tr("video-settings" => "Audio only"),
                     sub: @tr("video-settings" => "Screen turns off"),
                     is-switch: true,
                     on: VideoState.audio-only,
+                },
+                {
+                    label: @tr("youtube-diagnostics" => "Diagnostics"),
+                    sub: @tr("youtube-diagnostics" => "Last 20 YouTube events"),
+                    is-switch: false,
+                    on: false,
                 },
             ]: Rectangle {
                 x: 0;
                 y: 60px + i * 56px;
                 width: 368px;
                 height: 50px;
-                background: root.pressed-row == i ? #ffffff18 : transparent;
+                background: root.pressed-row == i ? VideoTheme.surface2 : transparent;
                 animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
                 Text {
@@ -242,10 +267,14 @@ export component VideoSettingsScreen inherits Rectangle {
                     font-family: "Inter";
                     font-size: 17px;
                     font-weight: 500;
-                    color: #ffffff;
+                    color: Theme.fg;
                     overflow: elide;
                 }
 
+                if i == 0 && VideoState.switching-quality: Rectangle {
+                    x: 16px; y: 22px; width: 270px; height: 26px;
+                    border-radius: 13px; background: VideoTheme.surface2;
+                }
                 Text {
                     x: 24px;
                     y: 24px;
@@ -254,15 +283,18 @@ export component VideoSettingsScreen inherits Rectangle {
                     font-family: "Inter";
                     font-size: 15px;
                     font-weight: 500;
-                    color: #ffffffa8;
+                    color: Theme.fg-muted;
                     overflow: elide;
                 }
+                if i == 0 && VideoState.switching-quality: VideoProgressRing {
+                    x: 326px; y: 12px; width: 20px; height: 20px;
+                }
 
-                if !row.is-switch: VideoIcon {
+                if !row.is-switch && !(i == 0 && VideoState.switching-quality): VideoIcon {
                     x: 328px;
                     y: 8px;
                     kind: VideoIconKind.chevron;
-                    color: #ffffffa8;
+                    color: Theme.fg-muted;
                     weight: 1.8px;
                 }
 
@@ -272,12 +304,12 @@ export component VideoSettingsScreen inherits Rectangle {
                     on: row.on;
                 }
 
-                if i < 4: Rectangle {
+                if i < 6: Rectangle {
                     x: 24px;
                     y: 50px;
                     width: 320px;
                     height: 1px;
-                    background: #ffffff1f;
+                    background: VideoTheme.hairline;
                 }
             }
         }
@@ -287,7 +319,7 @@ export component VideoSettingsScreen inherits Rectangle {
             x: root.sub-page > 0 ? 0px : (Motion.reduced-motion ? 0px : 368px);
             y: 0;
             width: 368px;
-            height: 352px;
+            height: 456px;
             opacity: root.sub-page > 0 ? 1.0 : 0.0;
             visible: self.opacity > 0.01;
 
@@ -306,14 +338,14 @@ export component VideoSettingsScreen inherits Rectangle {
                 width: 36px;
                 height: 36px;
                 border-radius: 18px;
-                background: root.sub-back-pressed ? #ffffff24 : transparent;
+                background: root.sub-back-pressed ? VideoTheme.surface2 : transparent;
                 animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
                 VideoIcon {
                     x: 6px;
                     y: 6px;
                     kind: VideoIconKind.back;
-                    color: #ffffff;
+                    color: Theme.fg;
                     weight: 2.0px;
                 }
             }
@@ -323,11 +355,12 @@ export component VideoSettingsScreen inherits Rectangle {
                 y: 20px;
                 text: root.sub-page == 1 ? @tr("video-settings" => "Quality")
                     : root.sub-page == 2 ? @tr("video-settings" => "Speed")
+                    : root.sub-page == 5 ? @tr("video-settings" => "Cookie browser")
                     : @tr("video-settings" => "Subtitles");
                 font-family: "Inter";
-                font-size: 19px;
+                font-size: Theme.fs-body;
                 font-weight: 600;
-                color: #ffffff;
+                color: Theme.fg;
             }
 
             if root.sub-page == 1: Rectangle {
@@ -336,12 +369,12 @@ export component VideoSettingsScreen inherits Rectangle {
                 width: 368px;
                 height: 260px;
 
-                for opt[i] in ["1080p", "720p", "480p", "360p"]: Rectangle {
+                for opt[i] in [@tr("video-settings" => "Auto (480p screen)"), @tr("video-settings" => "720p (480p screen cap)"), @tr("video-settings" => "480p"), @tr("video-settings" => "360p")]: Rectangle {
                     x: 0;
                     y: i * 56px;
                     width: 368px;
                     height: 52px;
-                    background: root.pressed-sub == i ? #ffffff18 : transparent;
+                    background: root.pressed-sub == i ? VideoTheme.surface2 : transparent;
                     animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
                     Text {
@@ -351,14 +384,14 @@ export component VideoSettingsScreen inherits Rectangle {
                         font-family: "Inter";
                         font-size: 17px;
                         font-weight: VideoState.quality-idx == i ? 600 : 500;
-                        color: VideoState.quality-idx == i ? #ffffff : #ffffffa8;
+                        color: VideoState.quality-idx == i ? Theme.fg : Theme.fg-muted;
                     }
 
                     if VideoState.quality-idx == i: VideoIcon {
                         x: 320px;
                         y: 14px;
                         kind: VideoIconKind.check;
-                        color: #ffffff;
+                        color: Theme.fg;
                         weight: 2.2px;
                     }
 
@@ -367,7 +400,7 @@ export component VideoSettingsScreen inherits Rectangle {
                         y: 51px;
                         width: 320px;
                         height: 1px;
-                        background: #ffffff1f;
+                        background: VideoTheme.hairline;
                     }
                 }
             }
@@ -380,10 +413,10 @@ export component VideoSettingsScreen inherits Rectangle {
 
                 for opt[i] in [@tr("video-speed" => "0.75×"), @tr("video-speed" => "1.0×"), @tr("video-speed" => "1.25×"), @tr("video-speed" => "1.5×"), @tr("video-speed" => "2.0×")]: Rectangle {
                     x: 0;
-                    y: i * 54px;
+                    y: i * 56px;
                     width: 368px;
-                    height: 50px;
-                    background: root.pressed-sub == i ? #ffffff18 : transparent;
+                    height: 56px;
+                    background: root.pressed-sub == i ? VideoTheme.surface2 : transparent;
                     animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
                     Text {
@@ -393,14 +426,14 @@ export component VideoSettingsScreen inherits Rectangle {
                         font-family: "Inter";
                         font-size: 17px;
                         font-weight: VideoState.speed-idx == i ? 600 : 500;
-                        color: VideoState.speed-idx == i ? #ffffff : #ffffffa8;
+                        color: VideoState.speed-idx == i ? Theme.fg : Theme.fg-muted;
                     }
 
                     if VideoState.speed-idx == i: VideoIcon {
                         x: 320px;
                         y: 13px;
                         kind: VideoIconKind.check;
-                        color: #ffffff;
+                        color: Theme.fg;
                         weight: 2.2px;
                     }
 
@@ -409,7 +442,7 @@ export component VideoSettingsScreen inherits Rectangle {
                         y: 49px;
                         width: 320px;
                         height: 1px;
-                        background: #ffffff1f;
+                        background: VideoTheme.hairline;
                     }
                 }
             }
@@ -421,7 +454,7 @@ export component VideoSettingsScreen inherits Rectangle {
                 height: 260px;
 
                 for opt[i] in [
-                    @tr("video-settings" => "Ukrainian, auto-translate"),
+                    @tr("video-settings" => "Auto: Ukrainian, then English"),
                     @tr("video-settings" => "Ukrainian"),
                     @tr("video-settings" => "English"),
                     @tr("video-settings" => "Off"),
@@ -430,7 +463,7 @@ export component VideoSettingsScreen inherits Rectangle {
                     y: i * 56px;
                     width: 368px;
                     height: 52px;
-                    background: root.pressed-sub == i ? #ffffff18 : transparent;
+                    background: root.pressed-sub == i ? VideoTheme.surface2 : transparent;
                     animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
                     Text {
@@ -441,7 +474,7 @@ export component VideoSettingsScreen inherits Rectangle {
                         font-family: "Inter";
                         font-size: 17px;
                         font-weight: VideoState.subtitle-idx == i ? 600 : 500;
-                        color: VideoState.subtitle-idx == i ? #ffffff : #ffffffa8;
+                        color: VideoState.subtitle-idx == i ? Theme.fg : Theme.fg-muted;
                         overflow: elide;
                     }
 
@@ -449,7 +482,7 @@ export component VideoSettingsScreen inherits Rectangle {
                         x: 320px;
                         y: 14px;
                         kind: VideoIconKind.check;
-                        color: #ffffff;
+                        color: Theme.fg;
                         weight: 2.2px;
                     }
 
@@ -458,7 +491,22 @@ export component VideoSettingsScreen inherits Rectangle {
                         y: 51px;
                         width: 320px;
                         height: 1px;
-                        background: #ffffff1f;
+                        background: VideoTheme.hairline;
+                    }
+                }
+            }
+
+            if root.sub-page == 5: Rectangle {
+                y: 62px; width: 368px; height: 280px;
+                for opt[i] in [@tr("video-settings" => "Safari"), @tr("video-settings" => "Firefox"), @tr("video-settings" => "Zen"), @tr("video-settings" => "None")]: Rectangle {
+                    y: i * 56px; width: 368px; height: 56px;
+                    background: VideoState.cookie-browser == i ? VideoTheme.surface2 : transparent;
+                    Text {
+                        x: 24px; width: 280px; height: 56px; vertical-alignment: center;
+                        text: opt; font-family: "Inter"; font-size: 17px; color: Theme.fg;
+                    }
+                    if VideoState.cookie-browser == i: VideoIcon {
+                        x: 320px; y: 16px; kind: VideoIconKind.check; color: Theme.fg;
                     }
                 }
             }
@@ -466,58 +514,147 @@ export component VideoSettingsScreen inherits Rectangle {
         }
     }
 
+    if root.sub-page == 4: Rectangle {
+        x: 24px; y: 24px; width: 752px; height: 432px;
+        background: VideoTheme.surface;
+        border-width: 1px; border-color: VideoTheme.hairline;
+        border-radius: Theme.r-card;
+        Text {
+            x: 24px; y: 16px; width: 550px; height: 28px;
+            text: @tr("youtube-diagnostics" => "Diagnostics");
+            font-family: "Inter"; font-size: 20px; font-weight: 600; color: Theme.fg;
+        }
+        Rectangle {
+            x: 620px; y: 12px; width: 108px; height: 40px;
+            border-radius: Theme.r-control; background: VideoTheme.surface2;
+            border-width: 1px; border-color: VideoTheme.hairline;
+            Text {
+                width: 100%; height: 100%;
+                text: @tr("youtube-diagnostics" => "Refresh");
+                font-family: "Inter"; font-size: 16px; color: Theme.fg;
+                horizontal-alignment: center; vertical-alignment: center;
+            }
+        }
+        for line[i] in [
+            @tr("youtube-diagnostics" => "Cookies present") + ": " + (YoutubeDiagnostics.cookies-present ? @tr("youtube-diagnostics" => "Yes") : @tr("youtube-diagnostics" => "No")),
+            "mpv: " + (YoutubeDiagnostics.mpv-found ? @tr("youtube-diagnostics" => "Yes") : @tr("youtube-diagnostics" => "No")) + "  " + YoutubeDiagnostics.mpv-path,
+            "yt-dlp: " + (YoutubeDiagnostics.ytdlp-found ? @tr("youtube-diagnostics" => "Yes") : @tr("youtube-diagnostics" => "No")) + "  " + YoutubeDiagnostics.ytdlp-version,
+        ]: Text {
+            x: 24px; y: 62px + i * 26px; width: 704px; height: 24px;
+            text: line; overflow: elide;
+            font-family: "Inter"; font-size: 15px; color: Theme.fg-muted;
+        }
+        Text {
+            x: 24px; y: 146px; width: 704px; height: 24px;
+            text: @tr("youtube-diagnostics" => "Last 20 YouTube events");
+            font-family: "Inter"; font-size: 15px; font-weight: 600; color: Theme.fg;
+        }
+        for event[i] in YoutubeDiagnostics.events: Text {
+            visible: i >= root.event-page * 5 && i < (root.event-page + 1) * 5;
+            x: 24px; y: 178px + (i - root.event-page * 5) * 36px;
+            width: 704px; height: 30px;
+            text: event; overflow: elide;
+            font-family: "Inter"; font-size: 15px; color: Theme.fg-muted;
+        }
+        if YoutubeDiagnostics.events.length == 0: Text {
+            x: 24px; y: 180px; text: @tr("youtube-diagnostics" => "No events yet");
+            font-family: "Inter"; font-size: 15px; color: Theme.fg-muted;
+        }
+        for label[i] in [@tr("youtube-diagnostics" => "Back"), @tr("youtube-diagnostics" => "Newer"), @tr("youtube-diagnostics" => "Older")]: Rectangle {
+            x: 24px + i * 236px; y: 366px; width: 220px; height: 48px;
+            border-radius: Theme.r-control; background: VideoTheme.surface2;
+            border-width: 1px; border-color: VideoTheme.hairline;
+            Text {
+                width: 100%; height: 100%; text: label;
+                horizontal-alignment: center; vertical-alignment: center;
+                font-family: "Inter"; font-size: 15px; color: Theme.fg;
+            }
+        }
+    }
+
+    public pure function has-overlay() -> bool { return root.sub-page > 0; }
+    public function dismiss-overlay() { root.sub-page = 0; }
+
+    public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if root.sub-page != 4 && phase != 3 && x0 >= 16px && x0 < 784px && y0 >= 416px && y0 < 460px {
+            VideoState.set-progress(clamp((x - 24px) / 752px, 0, 1));
+            return;
+        }
+        if phase != 2 { return; }
+        if root.sub-page == 4 && y0 >= 178px && y0 < 358px {
+            let delta = abs(x - x0) > abs(y - y0) ? x - x0 : y - y0;
+            if abs(delta) >= 48px {
+                root.event-page = clamp(root.event-page + (delta < 0px ? 1 : -1), 0,
+                    max(0, ceil(YoutubeDiagnostics.events.length / 5) - 1));
+            }
+        } else if root.sub-page > 0 && x - x0 >= 60px && abs(y - y0) < 60px {
+            root.sub-page = 0;
+        }
+    }
+
     public function tapped(x: length, y: length) {
-        if x >= 392px && x < 760px && y >= 32px && y < 384px {
+        if root.sub-page != 4 && x >= 16px && x < 784px && y >= 416px && y < 460px {
+            VideoState.set-progress(clamp((x - 24px) / 752px, 0, 1)); return;
+        }
+        if root.sub-page == 4 {
+            if y >= 390px && y < 438px {
+                if x < 268px { root.sub-page = 0; }
+                else if x < 504px { root.event-page = max(0, root.event-page - 1); }
+                else { root.event-page = min(max(0, ceil(YoutubeDiagnostics.events.length / 5) - 1), root.event-page + 1); }
+            } else if x > 620px && y >= 24px && y < 80px {
+                YoutubeDiagnostics.refresh();
+            }
+            return;
+        }
+        if x >= 392px && x < 760px && y >= 12px && y < 468px {
             if root.sub-page == 0 {
-                if y >= 92px && y < 372px {
-                    if y < 148px {
-                        flash-row(0);
-                        root.sub-page = 1;
-                    } else if y < 204px {
-                        flash-row(1);
-                        root.sub-page = 2;
-                    } else if y < 260px {
-                        flash-row(2);
-                        root.sub-page = 3;
-                    } else if y < 316px {
-                        flash-row(3);
+                if y >= 72px && y < 464px {
+                    let row = floor((y - 72px) / 56px);
+                    flash-row(row);
+                    if row == 0 { root.sub-page = 1; }
+                    else if row == 1 { root.sub-page = 2; }
+                    else if row == 2 { root.sub-page = 3; }
+                    else if row == 3 {
                         VideoState.sponsorblock-on = !VideoState.sponsorblock-on;
                         SettingsState.skip-segments = VideoState.sponsorblock-on;
                         VideoState.prefs-changed();
-                    } else {
-                        flash-row(4);
+                    } else if row == 4 { root.sub-page = 5; }
+                    else if row == 5 {
                         VideoState.audio-only = !VideoState.audio-only;
                         VideoState.player-set-audio-only(VideoState.audio-only);
+                    } else {
+                        root.sub-page = 4;
+                        root.event-page = 0;
+                        YoutubeDiagnostics.refresh();
                     }
                 }
             } else {
-                if y < 94px && x < 540px {
+                if y < 74px && x < 540px {
                     if !Motion.reduced-motion {
                         root.sub-back-pressed = true;
                         press-timer.running = true;
                     }
                     root.sub-page = 0;
-                } else if root.sub-page == 1 && y >= 94px && y < 318px {
-                    let pick = clamp(floor((y - 94px) / 56px), 0, 3);
+                } else if root.sub-page == 1 && y >= 74px && y < 298px {
+                    let pick = clamp(floor((y - 74px) / 56px), 0, 3);
                     flash-sub(pick);
                     VideoState.quality-idx = pick;
                     VideoState.player-set-quality(pick);
                     root.sub-page = 0;
-                } else if root.sub-page == 2 && y >= 94px && y < 364px {
-                    let pick = clamp(floor((y - 94px) / 54px), 0, 4);
+                } else if root.sub-page == 2 && y >= 74px && y < 354px {
+                    let pick = clamp(floor((y - 74px) / 56px), 0, 4);
                     flash-sub(pick);
                     VideoState.speed-idx = pick;
                     VideoState.player-set-speed(pick);
                     root.sub-page = 0;
-                } else if root.sub-page == 3 && y >= 94px && y < 318px {
-                    let pick = clamp(floor((y - 94px) / 56px), 0, 3);
+                } else if root.sub-page == 3 && y >= 74px && y < 298px {
+                    let pick = clamp(floor((y - 74px) / 56px), 0, 3);
                     flash-sub(pick);
-                    VideoState.subtitle-idx = pick;
-                    if pick != 3 {
-                        VideoState.last-subtitle-idx = pick;
-                    }
-                    VideoState.captions-on = pick != 3;
-                    VideoState.player-set-subtitles(pick);
+                    VideoState.select-subtitles(pick);
+                    root.sub-page = 0;
+                } else if root.sub-page == 5 && y >= 74px && y < 298px {
+                    VideoState.cookie-browser = clamp(floor((y - 74px) / 56px), 0, 3);
+                    VideoState.prefs-changed();
                     root.sub-page = 0;
                 }
             }
