@@ -1,7 +1,8 @@
-import json,subprocess,sys,itertools
+import json,subprocess,sys,itertools,os
 class FC:
     def __init__(s):
-        s.p=subprocess.Popen(['/Users/hhh/.local/share/figcraft-cli/figcraft-cli','mcp','--attach','7979','--timeout','600'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
+        args=['mcp','--attach','7979','--timeout','600'] if not os.environ.get('FC_HEADLESS') else ['mcp','--headless','--automation-write-root',os.environ['FC_HEADLESS'],'--automation-read-root','/Volumes/Builds/tmp/fc','--automation-read-root','/Users/hhh/projects/maintained/claude bot/design/device-ui']
+        s.p=subprocess.Popen(['/Users/hhh/.local/share/figcraft-cli/figcraft-cli']+args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
         s.n=itertools.count(1)
         s.rpc('initialize',{'protocolVersion':'2025-06-18','capabilities':{},'clientInfo':{'name':'lead','version':'1'}})
         s.p.stdin.write(json.dumps({'jsonrpc':'2.0','method':'notifications/initialized'})+'\n');s.p.stdin.flush()

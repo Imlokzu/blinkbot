@@ -11,22 +11,20 @@ FROST = dict(tint='#FFFFFF1A', blur=48, edge='#FFFFFF2E')
 
 
 def big_temp(text, y=118, size=380):
-    """The YaOS signature: a huge thin numeral that fades out toward the bottom."""
-    n = T(text, 20, y, size, 200, INK, width=1140, align='center', ls=-size * 0.045, name='Temperature')
+    """Huge numeral, regular weight, solid at the top, a soft fade only at the very bottom."""
+    n = T(text, 0, y, size, 400, INK, width=W, align='center', ls=-size * 0.03, name='Temperature')
     n['props'].pop('fill')
-    n['props']['fills'] = [{'type': 'linearGradient', 'stops': ['#FFFFFFFF', '#FFFFFF33'], 'from': [0.5, 0.15], 'to': [0.5, 1]}]
+    n['props']['fills'] = [{'type': 'linearGradient', 'stops': ['#FFFFFFFF', '#FFFFFFFF', '#FFFFFF8C'], 'from': [0.5, 0], 'to': [0.5, 1]}]
     return n
 
 
-def hero(name, bg, temp, cond, sub, chips=True):
-    kids = [IMG(bg, 0, 0, W, H, name='Sky · video loop (cloud + falling rain)'),
-            GRAD(0, 360, W, 360, ['#00000000', '#000000E6'], (0, 0), (0, 1), name='Fade to black'),
-            STATUS('Lviv', '14:32'),
-            big_temp(temp),
-            T(cond, 20, 548, 40, 400, INK, width=1140, align='center', name='Condition'),
-            T(sub, 20, 604, 18, 400, INK2, width=1140, align='center'),
-            BOX(CX - 60, 660, 120, 40, 'Swipe hint', [I('chevron_up', 48, 0, 24, INK3), T('Forecast', 0, 22, 12, 500, INK3, width=120, align='center')]),
-            RAIL('home')]
+def hero(name, bg, temp, cond, sub=None, chips=True, zoom=1.7, dy=-60):
+    """YaOS-style: one giant cloud that runs off the screen, a huge solid numeral, one word."""
+    iw, ih = W * zoom, H * zoom
+    kids = [IMG(bg, (W - iw) / 2, dy, iw, ih, name='Sky · video loop (cloud overflows the frame)'),
+            GRAD(0, 380, W, 340, ['#00000000', '#000000F2'], (0, 0), (0, 1), name='Fade to black'),
+            big_temp(temp, y=96, size=420),
+            T(cond, 0, 590, 58, 400, INK, width=W, align='center', name='Condition')]
     return SCREEN(name, kids)
 
 
@@ -78,14 +76,13 @@ def sheet_screen():
     wind = [E(196, 64, 52, 52, 'none', stroke='#FFFFFF40', strokeWeight=2), V('M0 0 L 14 26', 214, 76, 14, 26, stroke=AMBER, weight=3)]
     kids = [IMG('c_rain.jpg', 0, 0, W, H, name='Sky · video loop'),
             BOX(0, 0, W, H, 'Frost', fill='#00000059', effects=[{'type': 'backgroundBlur', 'radius': 30}]),
-            STATUS('Lviv  ·  +8°  Light rain', '14:32'),
-            hourly(40, 72, 1124),
+                        hourly(40, 72, 1124),
             days(40, 272),
             tile(616, 272, 'globe', 'Wind', '4 m/s', 'South-west, gusts to 9', wind),
             tile(892, 272, 'rain', 'Humidity', '91%', 'Dew point +7°'),
             tile(616, 500, 'sun', 'Daylight', '8 h 23', 'Sunrise 07:58 · sunset 16:21', sun_arc, h=212),
             tile(892, 500, 'sparkle', 'Feels like', '+5°', 'Wind makes it feel colder', h=212),
-            RAIL('home')]
+            ]
     # the 7-day card is 440 tall and ends at 712; keep it inside the frame
     kids[4]['height'] = 428
     return SCREEN('Weather · swipe up: forecast (frosted)', kids)
@@ -95,16 +92,16 @@ def build(doc):
     doc.page('Weather')
     doc.clear_page()
     screens = [
-        hero('Weather · light rain', 'c_rain.jpg', '+8°', 'Light rain', 'Feels like +5°   ·   +10° / +4°   ·   stops at 15:10'),
+        hero('Weather · light rain', 'c_rain2.jpg', '+8°', 'Невеликий дощ'),
         sheet_screen(),
-        hero('Weather · thunderstorm', 'c_storm.jpg', '+17°', 'Thunderstorm', 'Feels like +15°   ·   gusts to 18 m/s'),
-        hero('Weather · heavy snow', 'c_snow.jpg', '−4°', 'Heavy snow', 'Feels like −9°   ·   8 cm by evening'),
-        hero('Weather · partly cloudy', 'c_partly.jpg', '+16°', 'Partly cloudy', 'Feels like +15°   ·   +18° / +9°'),
-        hero('Weather · sunny', 'c_sun.jpg', '+25°', 'Sunny', 'UV 6, high until 16:00'),
-        hero('Weather · clear evening', 'c_sunset.jpg', '+24°', 'Clear', 'Sunset at 20:41'),
-        hero('Weather · clear night', 'c_clear_night.jpg', '+6°', 'Clear night', 'Down to +2° by morning'),
-        hero('Weather · overcast', 'c_overcast.jpg', '+11°', 'Overcast', 'No rain expected today'),
-        hero('Weather · fog', 'c_fog.jpg', '+3°', 'Fog', 'Visibility 200 m until 11:00'),
+        hero('Weather · thunderstorm', 'c_storm.jpg', '+17°', 'Гроза'),
+        hero('Weather · heavy snow', 'c_snow2.jpg', '−4°', 'Сильний снігопад'),
+        hero('Weather · partly cloudy', 'c_partly.jpg', '+16°', 'Мінлива хмарність'),
+        hero('Weather · sunny', 'c_sun.jpg', '+25°', 'Сонячно'),
+        hero('Weather · clear evening', 'c_sunset.jpg', '+24°', 'Ясно'),
+        hero('Weather · clear night', 'c_clear_night.jpg', '+6°', 'Ясна ніч'),
+        hero('Weather · overcast', 'c_overcast.jpg', '+11°', 'Хмарно'),
+        hero('Weather · fog', 'c_fog.jpg', '+3°', 'Туман'),
     ]
     ids = []
     for i, s in enumerate(screens):

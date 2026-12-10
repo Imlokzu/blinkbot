@@ -13,7 +13,7 @@ AMBER = '#FF9A3C'
 ICE = '#8FD3FF'
 GREEN = '#5EE39A'
 RED = '#FF5A4F'
-FONT = 'Onest'
+FONT = 'Wix Madefor Display'
 
 
 def T(text, x, y, size=17, weight=400, color=INK, width=None, align=None, ls=None, lh=None, name=None):
