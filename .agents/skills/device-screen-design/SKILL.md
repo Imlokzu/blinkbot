@@ -73,6 +73,31 @@ picture; controls appear only after a touch.
 - Content is typographic: current item large and bold (64 px), neighbours 40 px,
   dimmer and increasingly blurred the further they are from the current one.
 
+### D. Content apps (YouTube, video, podcasts catalogue)
+
+Minimalism is for what is *playing*. A catalogue the user browses must feel full,
+or it reads as "nothing here". Owner verdict on a bare YouTube mockup: "it's like
+it's nothing".
+- **Home**: hero (continue watching, big still, progress hairline on the still)
+  plus 1-2 horizontal rows of real thumbnails (16:9, radius 20, duration badge
+  bottom-right, channel avatar + title + "channel · 1.2M views · 3 days" under it).
+  Rows: Continue watching, Subscriptions, Recommended. Row 2 may run off the right
+  edge to hint scrolling. Every video has its own still, never the same image twice.
+- **Watching overlay** (after a tap): bottom scrim (black 0 -> 70% over the lower
+  40%), not a side panel. Title 34 px, then channel avatar 40 px + name + subscriber
+  count, views · date. Slider full overlay width minus 64 px margins is allowed
+  here (video is the hero), still soft and thin. Transport centred on screen,
+  big (skip glyphs with legible "10" at >= 20 px). One row of small actions at the
+  right of the title line: like (with count), captions, more (speed / quality /
+  save live behind "more").
+- **Second pages** while watching: Up next (thumbnails + titles) and Comments
+  (avatar, name, time, text, likes) - two dots, swipe between.
+- **Search**: voice-first: big listening state, then results as a thumbnail list.
+- **Shorts**: vertical 9:16 video centred, blurred copy of it filling the sides,
+  title + channel + like/comment counts on the right.
+- Scrubbing on video shows a thumbnail preview frame above the finger with the
+  time under it.
+
 ## UX rules (touch)
 
 - **Touch target >= 96 px tall (8.3 mm)**, wider than tall; Apple's 44 pt is ~7 mm
