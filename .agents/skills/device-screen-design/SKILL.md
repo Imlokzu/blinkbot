@@ -136,6 +136,21 @@ it's nothing".
   (continue watching with progress lines, playlists as stacks, one the bot keeps),
   Voice search listening, Search results, Shorts, UX sheet.
 
+- **The full podcast set** - a podcast app is a catalogue plus a player, never
+  "just a player". Do all of them unless told otherwise: Home (continue-listening
+  hero: big cover on its own blurred cover backdrop, progress hairline; rows of
+  square covers: New episodes from your shows, Your shows, Recommended), Show page
+  (cover backdrop blurred, big cover, show name, author, follow, episode list on
+  glass: date, title, duration, played / half-played state), Episode page
+  (description, chapters list, big play), Now playing (no touch), Controls,
+  Scrubbing, Chapters, **Transcript** (live line highlighted like the lyrics page),
+  **Summary** (the bot's short summary with timestamps - our feature), Queue,
+  Speed and sleep timer (glass sheet), Library / Downloads, Voice search listening,
+  Search results, UX sheet.
+
+Every app - video, podcast, music, anything - uses **our glass** and **our icons**
+below. A frame without a single `kit.G` surface or `kit.I` glyph is not finished.
+
 ### Our glass
 
 The device's surfaces are **frosted glass over the content**, not grey cards and
