@@ -369,8 +369,9 @@ export component VideoCommentsScreen inherits Rectangle {
             let slot = floor((y - 90px) / 98px);
             let local-y = (y - 90px) - slot * 98px;
             let count = root.sort-idx == 0 ? VideoState.comments-top.length : VideoState.comments-newest.length;
-            if local-y < 92px && root.page * 3 + slot < count {
-                if local-y >= 52px && x >= 492px && x < 640px {
+            if local-y < 98px && root.page * 3 + slot < count {
+                // Reply hit band spans the lower 54 px of the row (was 40 px).
+                if local-y >= 44px && x >= 492px && x < 640px {
                     if !Motion.reduced-motion {
                         root.pressed-row = slot;
                         press-timer.running = true;

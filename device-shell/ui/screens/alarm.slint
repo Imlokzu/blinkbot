@@ -693,11 +693,13 @@ export component AlarmScreen inherits Rectangle {
             let idx = slot + root.scroll-row;
             if slot >= 0 && slot < 3 && card-y < 108px && idx < root.count {
                 let target-id = Device.alarms[idx].id;
-                if hit(rx, card-y, 266px, 6px, 84px, 48px) {
+                // Hit bands use the card's full height: 54 px each (top half
+                // toggle, bottom half sunrise/delete) instead of 46-48 px.
+                if hit(rx, card-y, 262px, 0px, 94px, 54px) {
                     Device.alarm-toggle(target-id);
-                } else if hit(rx, card-y, 298px, 54px, 52px, 48px) {
+                } else if hit(rx, card-y, 296px, 54px, 60px, 54px) {
                     Device.alarm-delete(target-id);
-                } else if hit(rx, card-y, 166px, 54px, 128px, 46px) {
+                } else if hit(rx, card-y, 160px, 54px, 136px, 54px) {
                     Device.alarm-sunrise(target-id);
                 } else {
                     root.selected-idx = idx;
