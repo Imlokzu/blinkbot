@@ -12,9 +12,12 @@ picture; controls appear only after a touch.
 
 ## References - look before you draw
 
-`refs/` next to this file holds 640x360 shots. **Open every image with your image
-viewer before writing any code**, and again before you call the work done. The
-`good-*` set is what the owner approved; the `bad-*` set is what he rejected.
+`refs/` next to this file holds 640x360 shots. **Before writing any code, open
+`refs/_good-sheet.jpg` and `refs/_bad-sheet.jpg`** (all refs on two labelled
+sheets), and look at them again before you call the work done. Open a single
+`refs/*.jpg` only when you need detail: dozens of images in one context can make
+the model stop mid-task. The `good-*` set is what the owner approved; the
+`bad-*` set is what he rejected.
 If your screen looks closer to a `bad-*` than to a `good-*`, start it over.
 
 | File | What to take from it |
@@ -222,9 +225,11 @@ FigCraft is driven over MCP with a small Python kit:
 
 ## Review loop (do not skip)
 
-1. Build, then screenshot each frame (`Doc().shot([id], path, scale=0.5)`).
-2. **Open every screenshot with your image viewer and look at it.** Writing the
-   PNG is not looking at it. A report that says "I did not visually verify" means
+1. Build, then screenshot each frame (`Doc().shot([id], path, scale=0.5)`) and
+   combine them into one labelled contact sheet.
+2. **Open the contact sheet with your image viewer and look at it**; open single
+   shots only for frames you need to inspect closely. Writing the PNG is not
+   looking at it. A report that says "I did not visually verify" means
    the work is not finished.
 3. For each frame write one line in your report: what the hero is, and the result
    of each check - one hero? anything from the banned list? text over a sharp
