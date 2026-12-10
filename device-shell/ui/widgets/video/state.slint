@@ -185,6 +185,8 @@ export global VideoState {
     in-out property <image> channel-banner;
     in-out property <bool> has-channel-banner: false;
     in-out property <[VideoCardModel]> channel-videos;
+    // True while a channel page is being fetched (set by Rust).
+    in-out property <bool> channel-loading: false;
     in-out property <[PlaylistItemModel]> channel-playlists;
 
     // Library & Shorts

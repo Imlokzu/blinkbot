@@ -3657,3 +3657,11 @@ msgstr "Вітер {} м/с"
 msgctxt "weather"
 msgid "Humidity {}%"
 msgstr "Вологість {}%"
+
+msgctxt "video-channel"
+msgid "No videos to show. Check the connection, or come back later."
+msgstr "Відео поки немає. Перевірте зʼєднання або загляньте пізніше."
+
+msgctxt "video-channel"
+msgid "This channel has no public playlists."
+msgstr "У цього каналу немає публічних плейлистів."

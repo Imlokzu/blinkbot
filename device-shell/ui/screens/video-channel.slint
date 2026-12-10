@@ -1,3 +1,4 @@
+import { SkeletonCard } from "../widgets/skeleton.slint";
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
 import { Shell, Navigator } from "../shell.slint";
@@ -275,6 +276,23 @@ export component VideoChannelScreen inherits Rectangle {
             visible: self.opacity > 0.01;
             animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
 
+            for i in (VideoState.channel-loading && VideoState.channel-videos.length == 0) ? 3 : 0: SkeletonCard {
+                x: 40px + i * 248px;
+                y: 0;
+            }
+
+            if !VideoState.channel-loading && VideoState.channel-videos.length == 0: Text {
+                x: 40px;
+                y: 24px;
+                width: 720px;
+                text: @tr("video-channel" => "No videos to show. Check the connection, or come back later.");
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                wrap: word-wrap;
+            }
+
             for item[i] in VideoState.channel-videos: Rectangle {
                 visible: i < 3;
                 x: 40px + i * 248px;
@@ -322,6 +340,18 @@ export component VideoChannelScreen inherits Rectangle {
             opacity: root.active-tab == 1 ? 1.0 : 0.0;
             visible: self.opacity > 0.01;
             animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
+
+            if !VideoState.channel-loading && VideoState.channel-playlists.length == 0: Text {
+                x: 40px;
+                y: 24px;
+                width: 720px;
+                text: @tr("video-channel" => "This channel has no public playlists.");
+                font-family: "Inter";
+                font-size: 16px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+                wrap: word-wrap;
+            }
 
             for pl[i] in VideoState.channel-playlists: Rectangle {
                 visible: i < 2;
