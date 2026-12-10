@@ -42,7 +42,7 @@ use types::{
     ChannelEntry, ChannelPageData, ChapterEntry, CommentEntry, FeedCategory, LyricsPayload,
     MpvStatus, PlaylistEntry, SponsorSegment, VideoDetailsData, VideoItemData, VideoPrefs,
     VideoSearchFilter, VoteCounts, YtmAlbumCard, YtmTrack, MusicSearchFilterKind,
-    format_compact_count, format_duration, format_subscribers, format_views,
+    format_compact_count, format_duration, format_subscribers, format_video_count, format_views,
 };
 
 /// Commands sent from the UI thread to the background YouTube/mpv worker.
@@ -2448,7 +2448,7 @@ fn apply_channel_to_ui(ui: &AppWindow, ch: &ChannelPageData) {
         parts.push(format_subscribers(subs));
     }
     if let Some(vids) = ch.video_count {
-        parts.push(format!("{} відео", format_compact_count(vids)));
+        parts.push(format_video_count(vids));
     }
     vs.set_channel_sub_text(SharedString::from(parts.join(" · ")));
     vs.set_channel_description(SharedString::from(ch.description.as_str()));

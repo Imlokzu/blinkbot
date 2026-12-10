@@ -67,6 +67,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Err(err) = slint::select_bundled_translation(opt.lang.translation_code()) {
         eprintln!("device-shell: translation not selected: {err}");
     }
+    youtube::types::set_english_counts(opt.lang.translation_code().is_empty());
     let _app = app::wire(&ui, &opt);
     let _clock_jobs = clock_jobs::wire(&ui, opt.lang);
 
