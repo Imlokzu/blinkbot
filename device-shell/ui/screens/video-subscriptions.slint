@@ -242,9 +242,13 @@ export component VideoSubscriptionsScreen inherits Rectangle {
         shown: Shell.on-screen(Route.video_subscriptions);
         order: 2;
 
+        // Hidden when the load failed and nothing is cached: the error card
+        // explains it, and an empty heading over it reads as broken.
         Text {
             x: 0;
             y: 0;
+            visible: VideoState.subs-loading || VideoState.subs-videos.length > 0
+                || !(YoutubeDiagnostics.issues.length > 6 && YoutubeDiagnostics.issues[6].category != "");
             text: @tr("video-subs" => "NEW TODAY");
             font-family: "Inter";
             font-size: 15px;

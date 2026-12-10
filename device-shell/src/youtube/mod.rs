@@ -1423,7 +1423,14 @@ async fn worker_loop(
                     continue;
                 }
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
-                    ui.global::<VideoState<'_>>().set_channel_loading(true);
+                    // Drop the previous channel's page so its banner and
+                    // videos never sit under the new channel's name.
+                    let vs = ui.global::<VideoState<'_>>();
+                    vs.set_has_channel_banner(false);
+                    vs.set_has_channel_avatar(false);
+                    vs.set_channel_videos(ModelRc::default());
+                    vs.set_channel_playlists(ModelRc::default());
+                    vs.set_channel_loading(true);
                 });
                 let fetched = diagnostics::observe("video_channel", &cid, yt.fetch_channel(&cid)).await;
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
