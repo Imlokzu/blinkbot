@@ -98,6 +98,37 @@ it's nothing".
 - Scrubbing on video shows a thumbnail preview frame above the finger with the
   time under it.
 
+## When this skill is silent: do NOT fall back to the generic app template
+
+Models finish the recipe and then autopilot into the standard "dark streaming app"
+look. The owner calls that the vibe-code pattern and rejects it. For anything not
+covered above, **extend a pattern that already exists here** (ambient, controls,
+second page + dots, typographic list, giant number) instead of inventing chrome.
+
+Banned, even when it feels "normal for this kind of app":
+- Eyebrow kickers in small tracked caps above titles ("PRINT DIARY / 04",
+  "VOICE SEARCH", "THE FIRST PULL / PLAYBACK"). The title alone is enough.
+- An app wordmark/logo, a tab bar or nav pills ("Home · Shorts"), a search icon
+  in a header bar. Navigation is swipe, voice and the page dots.
+- Settings-style lists: icon + label + value + chevron rows with hairline dividers.
+  An options sheet is a typographic list like lyrics: big words, the current value
+  bright, the rest dim; no icons, no chevrons, no dividers.
+- Close "X" buttons. Pages close by swiping down or back; sheets by tapping outside.
+- Small grey metadata stacks. **Type floor: titles >= 34 px, body >= 24 px, meta
+  >= 20 px, nothing below 18 px** except UX-sheet annotations.
+- More than ~5 items visible on a browse screen. Fewer, bigger: one hero + a row
+  of 3-4 large thumbnails; the row may run off the edge.
+- Generic flat grey panels (#1A1A1A cards) and one accent colour sprinkled on
+  everything. Surfaces are the content (blurred still / cover colour); accent only
+  when it means something (recording, live, error).
+- Clichés: "Listening..." with a waveform icon, spinners, skeleton boxes as decor,
+  numbered captions, "01 / 12" counters.
+- Voice/listening states reuse the device's own listening look: a large calm
+  glow in the content colour and the transcript in big type, not a waveform glyph.
+
+Self-check before finishing: put your screen next to the ambient player in your
+head. If yours has more small things, labels or lines than that, remove them.
+
 ## UX rules (touch)
 
 - **Touch target >= 96 px tall (8.3 mm)**, wider than tall; Apple's 44 pt is ~7 mm
