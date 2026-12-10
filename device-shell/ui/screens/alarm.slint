@@ -215,7 +215,7 @@ export component AlarmScreen inherits Rectangle {
         y: 92px;
         width: 348px;
         height: 356px;
-        radius: 30px;
+        radius: Theme.r-card;
         plate: root.plate;
 
         // One affordance set per wheel, as the prototypes: the faded
@@ -230,7 +230,7 @@ export component AlarmScreen inherits Rectangle {
             width: 44px;
             height: 44px;
             border-radius: 22px;
-            background: Theme.fg.with-alpha(root.flash-btn == 10 ? 0.14 : 0.0);
+            background: root.flash-btn == 10 ? Theme.surface-raised : transparent;
             AlarmGlyph {
                 x: 10px;
                 y: 10px;
@@ -292,7 +292,7 @@ export component AlarmScreen inherits Rectangle {
             width: 44px;
             height: 44px;
             border-radius: 22px;
-            background: Theme.fg.with-alpha(root.flash-btn == 11 ? 0.14 : 0.0);
+            background: root.flash-btn == 11 ? Theme.surface-raised : transparent;
             AlarmGlyph {
                 x: 10px;
                 y: 10px;
@@ -320,7 +320,7 @@ export component AlarmScreen inherits Rectangle {
             width: 44px;
             height: 44px;
             border-radius: 22px;
-            background: Theme.fg.with-alpha(root.flash-btn == 12 ? 0.14 : 0.0);
+            background: root.flash-btn == 12 ? Theme.surface-raised : transparent;
             AlarmGlyph {
                 x: 10px;
                 y: 10px;
@@ -382,7 +382,7 @@ export component AlarmScreen inherits Rectangle {
             width: 44px;
             height: 44px;
             border-radius: 22px;
-            background: Theme.fg.with-alpha(root.flash-btn == 13 ? 0.14 : 0.0);
+            background: root.flash-btn == 13 ? Theme.surface-raised : transparent;
             AlarmGlyph {
                 x: 10px;
                 y: 10px;
@@ -463,7 +463,7 @@ export component AlarmScreen inherits Rectangle {
             y: vis-slot * 120px;
             width: 356px;
             height: 108px;
-            radius: 28px;
+            radius: Theme.r-card;
             depth: false;
             plate: root.plate;
 
@@ -472,7 +472,7 @@ export component AlarmScreen inherits Rectangle {
             if i == root.active-idx: Rectangle {
                 width: 100%;
                 height: 100%;
-                border-radius: 28px;
+                border-radius: Theme.r-card;
                 background: Theme.glass-top;
             }
 
@@ -569,7 +569,7 @@ export component AlarmScreen inherits Rectangle {
             y: 0;
             width: 356px;
             height: 160px;
-            radius: 28px;
+            radius: Theme.r-card;
             depth: false;
             plate: root.plate;
 

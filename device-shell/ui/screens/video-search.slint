@@ -127,7 +127,7 @@ export component VideoSearchScreen inherits Rectangle {
             x: 0;
             y: 0;
             height: 44px;
-            spacing: 8px;
+            spacing: Theme.gap;
 
             chip0 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-search" => "Videos"); active: root.active-chip == 0; }
             chip1 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-search" => "Channels"); active: root.active-chip == 1; }
@@ -163,7 +163,7 @@ export component VideoSearchScreen inherits Rectangle {
             width: 736px;
             height: 98px;
             visible: !VideoState.search-loading && root.active-chip == 1 && r < 3;
-            border-radius: 18px;
+            border-radius: Theme.r-control;
             background: root.pressed-row == r ? VideoTheme.surface2 : transparent;
 
             VideoAvatar {
@@ -206,7 +206,7 @@ export component VideoSearchScreen inherits Rectangle {
             width: 736px;
             height: 98px;
             visible: !VideoState.search-loading && root.active-chip == 2 && r < 3;
-            border-radius: 18px;
+            border-radius: Theme.r-control;
             background: root.pressed-row == r ? VideoTheme.surface2 : transparent;
 
             VideoThumb {
@@ -252,9 +252,9 @@ export component VideoSearchScreen inherits Rectangle {
             width: 736px;
             height: 98px;
             visible: !VideoState.search-loading && root.active-chip != 1 && root.active-chip != 2 && r < 3;
-            border-radius: 18px;
+            border-radius: Theme.r-control;
             background: root.pressed-row == r ? VideoTheme.surface2
-                : root.active-row == r ? VideoTheme.surface.with-alpha(0.6)
+                : root.active-row == r ? VideoTheme.surface
                 : transparent;
             transform-scale: root.pressed-row == r && !Motion.reduced-motion ? 0.97 : 1.0;
 

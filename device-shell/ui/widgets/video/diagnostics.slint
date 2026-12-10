@@ -43,7 +43,7 @@ export component YoutubeFailureNotice inherits Rectangle {
     width: 736px;
     height: 100px;
     background: Theme.surface-raised;
-    border-radius: 16px;
+    border-radius: Theme.r-control;
     border-width: 1px;
     border-color: Theme.keyline;
     Text {
@@ -60,7 +60,7 @@ export component YoutubeFailureNotice inherits Rectangle {
     }
     if root.category != "lyrics_not_found": Rectangle {
         x: 596px; y: 22px; width: 124px; height: 56px;
-        border-radius: 16px; background: Theme.surface;
+        border-radius: Theme.r-control; background: Theme.surface;
         border-width: 1px; border-color: Theme.keyline;
         Text {
             width: 100%; height: 100%; vertical-alignment: center; horizontal-alignment: center;

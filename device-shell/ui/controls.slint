@@ -148,9 +148,9 @@ export component ControlCenter inherits Rectangle {
     Rectangle { x: 280px; y: 10px; width: 48px; height: 4px; border-radius: 2px; background: Theme.keyline; }
 
     if !Controls.editing: Text {
-        x: 30px; y: 30px; width: 450px; height: 34px;
+        x: 30px; y: 28px; width: 450px; height: 36px;
         text: @tr("control-center" => "Control Center");
-        font-family: "Inter"; font-size: 26px; font-weight: 600;
+        font-family: "Inter"; font-size: 28px; font-weight: 600;
         letter-spacing: -0.8px; color: Theme.fg;
     }
     if !Controls.editing: CenterButton {
@@ -248,14 +248,14 @@ export component ControlCenter inherits Rectangle {
             }
             for button in 3: Rectangle {
                 x: 22px + button * 62px; y: 128px; width: 44px; height: 44px;
-                border-radius: 22px; background: button == 1 ? Theme.solid : Theme.fg.with-alpha(0.07);
+                border-radius: 22px; background: button == 1 ? Theme.solid : Theme.keyline;
                 opacity: Media.present ? 1 : 0.4;
                 MusicIcon { x: 12px; y: 12px; width: 20px; height: 20px;
                     kind: button == 0 ? MusicIconKind.prev : button == 2 ? MusicIconKind.next : Media.playing ? MusicIconKind.pause : MusicIconKind.play;
                     color: button == 1 ? Theme.on-solid : Theme.fg; }
             }
             Rectangle { x: 14px; y: 188px; width: 184px; height: 3px; border-radius: 2px;
-                background: Theme.fg.with-alpha(0.15);
+                background: Theme.keyline;
                 Rectangle { width: parent.width * Media.progress; height: 100%; border-radius: 2px; background: Theme.fg; }
             }
         }

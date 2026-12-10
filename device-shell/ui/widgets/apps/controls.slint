@@ -90,7 +90,7 @@ export component AppsGlassButton inherits Rectangle {
         width: 100%;
         height: 100%;
         border-radius: root.height / 2;
-        background: root.pressed ? Theme.fg.with-alpha(0.14) : transparent;
+        background: root.pressed ? Theme.surface-raised : transparent;
         animate background {
             duration: Motion.micro;
             easing: Motion.ease-snappy;
@@ -307,7 +307,7 @@ export component AppsSolidButton inherits Rectangle {
                 height: 100%;
                 viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
                 fill: transparent;
-                stroke: Theme.on-solid.with-alpha(0.28);
+                stroke: Theme.fg-faint;
                 stroke-width: 2.6px;
                 MoveTo { x: 12; y: 2; }
                 ArcTo { radius-x: 10; radius-y: 10; sweep: true; large-arc: true; x: 12; y: 22; }

@@ -9,7 +9,7 @@ import { Icon, IconKind } from "../../icon.slint";
 export component AlarmRing inherits Rectangle {
     width: Theme.design-w;
     height: Theme.design-h;
-    background: Theme.dark ? #0b0b0d : #f2f2f0;
+    background: Theme.canvas;
 
     property <length> knob-offset: 0px;
     property <length> knob-nudge: 0px;
@@ -40,9 +40,9 @@ export component AlarmRing inherits Rectangle {
         width: 200px;
         height: 44px;
         border-radius: 22px;
-        background: Theme.dark ? #ffffff18 : #ffffffcc;
+        background: Theme.surface;
         border-width: 1px;
-        border-color: Theme.glass-rim;
+        border-color: Theme.keyline;
 
         Path {
             x: 20px;
@@ -131,9 +131,9 @@ export component AlarmRing inherits Rectangle {
         width: 460px;
         height: 76px;
         border-radius: 38px;
-        background: Theme.dark ? #ffffff18 : #ffffffd9;
+        background: Theme.surface;
         border-width: 1px;
-        border-color: Theme.glass-rim;
+        border-color: Theme.keyline;
         clip: true;
 
         // Track fill behind the dragged knob.
@@ -236,9 +236,9 @@ export component AlarmRing inherits Rectangle {
         width: 244px;
         height: 76px;
         border-radius: 38px;
-        background: Theme.dark ? #ffffff1a : #ffffffd9;
+        background: Theme.surface-raised;
         border-width: 1px;
-        border-color: Theme.glass-rim;
+        border-color: Theme.keyline;
         transform-scale: snooze-touch.pressed && !Motion.reduced-motion ? 0.96 : 1.0;
 
         animate transform-scale {

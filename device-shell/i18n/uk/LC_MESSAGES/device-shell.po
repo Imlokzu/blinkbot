@@ -3484,3 +3484,19 @@ msgctxt "music"
 msgid "Forest Study"
 msgstr "Лісовий етюд"
 
+msgctxt "keyboard"
+msgid "ABC"
+msgstr "АБВ"
+
+msgctxt "video-watch"
+msgid "Beautiful mountain systems of the Carpathians. 4k Video."
+msgstr "Мальовничі гірські системи Карпат. Відео 4k."
+
+msgctxt "video-watch"
+msgid "space to live"
+msgstr "простір для життя"
+
+msgctxt "video-channel"
+msgid "Improbable Matter"
+msgstr "Неймовірна матерія"
+

@@ -110,9 +110,9 @@ export component Router inherits Rectangle {
             opacity: root.fade-only ? 1 - root.swap-t : 1;
             Rectangle {
                 visible: !root.fade-only;
-                x: -32px;
-                width: 32px;
-                background: @linear-gradient(90deg, #00000000 0%, #0000004d 100%);
+                x: -1px;
+                width: 1px;
+                background: Theme.keyline;
             }
             Rectangle {
                 clip: true;

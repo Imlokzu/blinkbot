@@ -70,7 +70,7 @@ export component SettingsRow inherits Rectangle {
     GlassPanel {
         width: 444px;
         height: 58px;
-        radius: 20px;
+        radius: Theme.r-control;
         depth: false;
         plate: root.plate;
     }
@@ -79,7 +79,7 @@ export component SettingsRow inherits Rectangle {
     Rectangle {
         width: 100%;
         height: 100%;
-        border-radius: 20px;
+        border-radius: Theme.r-control;
         background: Theme.fg;
         opacity: root.pressed ? 0.12 : 0.0;
 
@@ -223,7 +223,7 @@ export component SettingsSlider inherits Rectangle {
     GlassPanel {
         width: 444px;
         height: 70px;
-        radius: 20px;
+        radius: Theme.r-control;
         depth: false;
         plate: root.plate;
     }
@@ -268,7 +268,7 @@ export component SettingsSlider inherits Rectangle {
         width: 364px;
         height: 6px;
         border-radius: 3px;
-        background: Theme.fg.with-alpha(0.15);
+        background: Theme.keyline;
     }
 
     // Active fill.
@@ -431,7 +431,7 @@ export component SettingsWifiQrOverlay inherits Rectangle {
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
-            color: #0b0b0ca3;
+            color: #555b67;
         }
 
         Rectangle {
@@ -440,7 +440,7 @@ export component SettingsWifiQrOverlay inherits Rectangle {
             width: 160px;
             height: 46px;
             border-radius: 23px;
-            background: #0b0b0c14;
+            background: #e8eaee;
 
             Text {
                 width: 100%;
@@ -484,7 +484,7 @@ export component SettingsPairOverlay inherits Rectangle {
         width: 360px;
         height: 352px;
         border-radius: Theme.r-card;
-        background: Theme.dark ? #1c1c1f : #ffffff;
+        background: Theme.surface;
         border-width: 1px;
         border-color: Theme.glass-rim;
         drop-shadow-color: Theme.shadow;
@@ -551,7 +551,7 @@ export component SettingsPairOverlay inherits Rectangle {
             width: 144px;
             height: 46px;
             border-radius: 23px;
-            background: Theme.fg.with-alpha(0.10);
+            background: Theme.surface-raised;
 
             Text {
                 width: 100%;
@@ -619,7 +619,7 @@ export component SettingsNetworkOverlay inherits Rectangle {
         width: 360px;
         height: 352px;
         border-radius: Theme.r-card;
-        background: Theme.dark ? #1c1c1f : #ffffff;
+        background: Theme.surface;
         border-width: 1px;
         border-color: Theme.glass-rim;
         drop-shadow-color: Theme.shadow;
@@ -679,7 +679,7 @@ export component SettingsNetworkOverlay inherits Rectangle {
                 y: 43px;
                 width: 304px;
                 height: 1px;
-                background: Theme.fg.with-alpha(0.08);
+                background: Theme.keyline;
             }
         }
 
@@ -689,7 +689,7 @@ export component SettingsNetworkOverlay inherits Rectangle {
             width: 160px;
             height: 46px;
             border-radius: 23px;
-            background: Theme.fg.with-alpha(0.10);
+            background: Theme.surface-raised;
 
             Text {
                 width: 100%;

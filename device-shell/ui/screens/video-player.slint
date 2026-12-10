@@ -134,7 +134,7 @@ export component VideoPlayerScreen inherits Rectangle {
                 font-family: "Inter"; font-size: 17px; color: #fff;
             }
             Rectangle {
-                x: 300px; y: 4px; width: 136px; height: 56px; border-radius: 18px; background: #ffffff22;
+                x: 300px; y: 4px; width: 136px; height: 56px; border-radius: Theme.r-control; background: #2c2c34;
                 Text {
                     width: 100%; height: 100%; horizontal-alignment: center; vertical-alignment: center;
                     text: @tr("video-player" => "Try again");
@@ -185,8 +185,8 @@ export component VideoPlayerScreen inherits Rectangle {
         }
         if root.scrub-active: Rectangle {
             x: clamp(32px + (root.player-width - 64px) * root.scrub-position - 44px, 24px, root.player-width - 112px);
-            y: 348px; width: 88px; height: 44px; border-radius: 14px;
-            background: #18181ee6; border-width: 1px; border-color: #ffffff26;
+            y: 348px; width: 88px; height: 44px; border-radius: Theme.r-control;
+            background: #18181e; border-width: 1px; border-color: #292c33;
             Text {
                 width: 100%; height: 100%; horizontal-alignment: center; vertical-alignment: center;
                 text: VideoState.format-time(round(root.scrub-position * VideoState.duration-secs));

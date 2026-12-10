@@ -126,11 +126,11 @@ export component VideoChannelScreen inherits Rectangle {
             x: 104px;
             y: 44px;
             width: 460px;
-            text: VideoState.channel-name != "" ? VideoState.channel-name : "Improbable Matter";
+            text: VideoState.channel-name != "" ? VideoState.channel-name : @tr("video-channel" => "Improbable Matter");
             font-family: "Inter";
-            font-size: 26px;
+            font-size: 28px;
             font-weight: 600;
-            letter-spacing: -0.6px;
+            letter-spacing: -0.8px;
             color: Theme.fg;
             overflow: elide;
         }
@@ -173,7 +173,7 @@ export component VideoChannelScreen inherits Rectangle {
             x: 0;
             y: 0;
             height: 28px;
-            spacing: 16px;
+            spacing: Theme.gap;
 
             tab0 := Rectangle {
                 width: lbl0.preferred-width + 24px;

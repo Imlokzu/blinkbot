@@ -111,7 +111,7 @@ export component MusicSearchScreen inherits Rectangle {
             width: 100%;
             height: 100%;
             border-radius: 30px;
-            background: root.pill-pressed ? Theme.fg.with-alpha(0.10) : transparent;
+            background: root.pill-pressed ? Theme.surface-raised : transparent;
             animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
         }
 
@@ -177,7 +177,7 @@ export component MusicSearchScreen inherits Rectangle {
         x: 40px;
         y: 104px;
         height: 40px;
-        spacing: 8px;
+        spacing: Theme.gap;
 
         chip0 := FilterChip { plate: root.plate; label: @tr("music-search" => "All"); active: root.active-chip == 0; }
         chip1 := FilterChip { plate: root.plate; label: @tr("music-search" => "Songs"); active: root.active-chip == 1; }
@@ -296,9 +296,9 @@ export component MusicSearchScreen inherits Rectangle {
         y: 196px + i * 62px;
         width: 412px;
         height: 56px;
-        border-radius: 18px;
-        background: root.pressed-song == i ? Theme.fg.with-alpha(0.14)
-            : root.active-song == i ? Theme.fg.with-alpha(0.08)
+        border-radius: Theme.r-control;
+        background: root.pressed-song == i ? Theme.surface-raised
+            : root.active-song == i ? Theme.surface
             : transparent;
         animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
@@ -345,9 +345,9 @@ export component MusicSearchScreen inherits Rectangle {
         y: 196px + i * 62px;
         width: 412px;
         height: 56px;
-        border-radius: 18px;
-        background: root.pressed-song == i ? Theme.fg.with-alpha(0.14)
-            : root.active-song == i ? Theme.fg.with-alpha(0.08)
+        border-radius: Theme.r-control;
+        background: root.pressed-song == i ? Theme.surface-raised
+            : root.active-song == i ? Theme.surface
             : transparent;
         animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
@@ -411,10 +411,10 @@ export component MusicSearchScreen inherits Rectangle {
         y: 196px + i * 62px;
         width: 412px;
         height: 56px;
-        border-radius: 18px;
+        border-radius: Theme.r-control;
         opacity: (root.active-chip == 0 || root.active-chip == 1 || root.active-chip == 2) ? 1.0 : 0.35;
-        background: root.pressed-song == i ? Theme.fg.with-alpha(0.14)
-            : root.active-song == i ? Theme.fg.with-alpha(0.08)
+        background: root.pressed-song == i ? Theme.surface-raised
+            : root.active-song == i ? Theme.surface
             : transparent;
         animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
         animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }

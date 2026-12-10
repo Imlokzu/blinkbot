@@ -203,12 +203,12 @@ export component VideoHomeScreen inherits Rectangle {
 
             Text {
                 x: 62px;
-                y: 4px;
+                y: 6px;
                 text: @tr("video-home" => "Video");
                 font-family: "Inter";
-                font-size: 32px;
+                font-size: 28px;
                 font-weight: 600;
-                letter-spacing: -1.2px;
+                letter-spacing: -0.8px;
                 color: Theme.fg;
             }
 
@@ -267,7 +267,7 @@ export component VideoHomeScreen inherits Rectangle {
                 x: 0;
                 y: 0;
                 height: 44px;
-                spacing: 8px;
+                spacing: Theme.gap;
 
                 chip0 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-home" => "All"); active: root.active-chip == 0; }
                 chip1 := VideoChip { chip-height: 44px; sliding-pill: true; label: @tr("video-home" => "Subscriptions"); active: root.active-chip == 1; }
@@ -316,7 +316,7 @@ export component VideoHomeScreen inherits Rectangle {
                 y: 56px + i * 56px;
                 width: 304px;
                 height: 52px;
-                border-radius: 18px;
+                border-radius: Theme.r-control;
                 background: transparent;
 
                 Text {

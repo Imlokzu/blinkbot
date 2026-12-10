@@ -158,7 +158,7 @@ export component QueueScreen inherits Rectangle {
         y: 96px;
         width: 720px;
         height: 56px;
-        radius: 22px;
+        radius: Theme.r-control;
         depth: false;
         plate: root.plate;
     }
@@ -172,8 +172,8 @@ export component QueueScreen inherits Rectangle {
         y: 96px + i * 62px - (lifted ? 1px : 0px);
         width: lifted ? 732px : 720px;
         height: lifted ? 58px : 56px;
-        border-radius: 22px;
-        background: lifted ? Theme.fg.with-alpha(0.08) : transparent;
+        border-radius: Theme.r-control;
+        background: lifted ? Theme.surface-raised : transparent;
 
         if !is-now: MusicIcon {
             x: 10px;
@@ -269,8 +269,8 @@ export component QueueScreen inherits Rectangle {
         y: 96px + slot * 62px - (lifted ? 1px : 0px);
         width: lifted ? 732px : 720px;
         height: lifted ? 58px : 56px;
-        border-radius: 22px;
-        background: lifted ? Theme.fg.with-alpha(0.08) : transparent;
+        border-radius: Theme.r-control;
+        background: lifted ? Theme.surface-raised : transparent;
 
         animate y {
             duration: Motion.snappy;

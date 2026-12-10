@@ -245,11 +245,9 @@ export component VideoFlatButton inherits Rectangle {
     }
 
     border-radius: root.height / 2;
-    background: root.pressed ? VideoTheme.surface2
-        : root.active ? Theme.fg.with-alpha(0.16)
-        : VideoTheme.surface;
+    background: (root.pressed || root.active) ? VideoTheme.surface2 : VideoTheme.surface;
     border-width: root.active ? 1px : 0px;
-    border-color: root.active ? Theme.fg.with-alpha(0.45) : transparent;
+    border-color: root.active ? Theme.fg-muted : transparent;
     animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
     if root.has-icon && root.label == "": VideoIcon {

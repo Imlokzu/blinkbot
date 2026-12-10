@@ -69,7 +69,7 @@ component RailButton inherits Rectangle {
     // the time and must not carry a bright disc.
     in property <bool> here: false;
     in property <bool> enabled: true;
-    in property <length> radius: 16px;
+    in property <length> radius: Theme.r-control;
     callback clicked();
 
     border-radius: root.radius;
@@ -104,7 +104,7 @@ component RailRow inherits RailButton {
     in property <bool> on: false;
     width: 224px;
     height: 56px;
-    radius: 18px;
+    radius: Theme.r-control;
     active: root.on;
 
     Path {
@@ -462,8 +462,8 @@ export component Rail inherits Rectangle {
         width: root.rail-w;
         height: root.height;
         background: RailTheme.panel;
-        border-top-left-radius: 28px;
-        border-bottom-left-radius: 28px;
+        border-top-left-radius: Theme.r-card;
+        border-bottom-left-radius: Theme.r-card;
         // Fixed size, so Slint blurs this shadow once and reuses it while
         // the panel slides.
         drop-shadow-color: transparent;
@@ -689,7 +689,7 @@ export component Rail inherits Rectangle {
                 y: 0;
                 width: 220px;
                 height: 56px;
-                radius: 31px;
+                radius: Theme.r-card;
                 active: root.talking;
                 border-width: root.talking ? 0 : 1px;
                 border-color: RailTheme.rim;

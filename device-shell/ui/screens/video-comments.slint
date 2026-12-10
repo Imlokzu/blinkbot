@@ -208,7 +208,7 @@ export component VideoCommentsScreen inherits Rectangle {
             x: min(196px, 396px - 20px - self.preferred-width);
             y: 16px;
             height: 56px;
-            spacing: 8px;
+            spacing: Theme.gap;
 
             chip-top := VideoChip { chip-height: 56px; sliding-pill: true; label: @tr("video-comments" => "Top"); active: root.sort-idx == 0; }
             chip-new := VideoChip { chip-height: 56px; sliding-pill: true; label: @tr("video-comments" => "Newest"); active: root.sort-idx == 1; }
@@ -245,8 +245,8 @@ export component VideoCommentsScreen inherits Rectangle {
             y: 66px + slot * 98px;
             width: 364px;
             height: 92px;
-            border-radius: 16px;
-            background: root.pressed-row == slot ? Theme.fg.with-alpha(0.08) : transparent;
+            border-radius: Theme.r-control;
+            background: root.pressed-row == slot ? VideoTheme.surface2 : transparent;
 
             animate y { duration: Motion.standard; easing: Motion.ease-standard; }
             animate background { duration: Motion.micro; easing: Motion.ease-snappy; }

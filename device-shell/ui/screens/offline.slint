@@ -121,7 +121,7 @@ export component OfflineScreen inherits Rectangle {
                 width: 560px;
                 height: 40px;
                 alignment: center;
-                spacing: 8px;
+                spacing: Theme.gap;
 
                 for item in [
                     @tr("offline" => "Clock"),
@@ -132,7 +132,9 @@ export component OfflineScreen inherits Rectangle {
                     width: cap-lbl.preferred-width + 28px;
                     height: 40px;
                     border-radius: 20px;
-                    background: Theme.fg.with-alpha(0.08);
+                    background: Theme.surface-raised;
+                    border-width: 1px;
+                    border-color: Theme.keyline;
 
                     cap-lbl := Text {
                         x: 0;
@@ -178,7 +180,7 @@ export component OfflineScreen inherits Rectangle {
                     height: 100%;
                     viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24;
                     fill: transparent;
-                    stroke: Theme.on-solid.with-alpha(0.28);
+                    stroke: Theme.fg-faint;
                     stroke-width: 2.6px;
                     MoveTo { x: 12; y: 2; }
                     ArcTo { radius-x: 10; radius-y: 10; sweep: true; large-arc: true; x: 12; y: 22; }
@@ -220,7 +222,7 @@ export component OfflineScreen inherits Rectangle {
                 has-icon: true;
                 icon: AppsIconKind.wifi;
                 label: @tr("offline" => "Wi-Fi settings");
-                font-size: 16px;
+                font-size: 17px;
             }
         }
     }

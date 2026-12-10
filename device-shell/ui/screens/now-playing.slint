@@ -79,7 +79,9 @@ export component NowPlayingScreen inherits Rectangle {
         width: 220px;
         height: 28px;
         border-radius: 14px;
-        background: Theme.fg.with-alpha(0.14);
+        background: Theme.surface-raised;
+        border-width: 1px;
+        border-color: Theme.keyline;
 
         Text {
             width: 100%;
@@ -347,7 +349,7 @@ export component NowPlayingScreen inherits Rectangle {
             width: 352px;
             height: 58px;
             border-radius: 16px;
-            background: is-current ? Theme.fg.with-alpha(0.12) : transparent;
+            background: is-current ? Theme.surface-raised : transparent;
 
             MusicArt {
                 x: 8px;
@@ -414,7 +416,7 @@ export component NowPlayingScreen inherits Rectangle {
             width: 352px;
             height: 58px;
             border-radius: 16px;
-            background: is-current ? Theme.fg.with-alpha(0.12) : transparent;
+            background: is-current ? Theme.surface-raised : transparent;
 
             MusicArt {
                 x: 8px;
@@ -471,7 +473,7 @@ export component NowPlayingScreen inherits Rectangle {
         y: 0;
         width: Theme.design-w;
         height: Theme.design-h;
-        background: Theme.dark ? #0a0a0b : #ffffff;
+        background: Theme.canvas;
 
         Text {
             x: 40px;

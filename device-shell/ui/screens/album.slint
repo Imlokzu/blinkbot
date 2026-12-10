@@ -205,7 +205,7 @@ export component AlbumScreen inherits Rectangle {
         y: 40px + root.active-track * 58px;
         width: 464px;
         height: 54px;
-        radius: 20px;
+        radius: Theme.r-control;
         visible: !root.ytm-mode || (root.has-tracks && root.is-this-album);
         depth: false;
         plate: root.plate;
@@ -237,8 +237,8 @@ export component AlbumScreen inherits Rectangle {
         y: 40px + i * 58px;
         width: 464px;
         height: 54px;
-        border-radius: 20px;
-        background: root.pressed-track == i ? Theme.fg.with-alpha(0.10) : transparent;
+        border-radius: Theme.r-control;
+        background: root.pressed-track == i ? Theme.surface-raised : transparent;
         animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
         if current: Rectangle {
@@ -282,7 +282,7 @@ export component AlbumScreen inherits Rectangle {
             y: 54px;
             width: 412px;
             height: 1px;
-            background: Theme.fg.with-alpha(0.08);
+            background: Theme.keyline;
         }
 
         Text {
@@ -327,8 +327,8 @@ export component AlbumScreen inherits Rectangle {
         y: 40px + i * 58px;
         width: 464px;
         height: 54px;
-        border-radius: 20px;
-        background: root.pressed-track == i ? Theme.fg.with-alpha(0.10) : transparent;
+        border-radius: Theme.r-control;
+        background: root.pressed-track == i ? Theme.surface-raised : transparent;
         animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
         if current: Rectangle {
@@ -372,7 +372,7 @@ export component AlbumScreen inherits Rectangle {
             y: 54px;
             width: 412px;
             height: 1px;
-            background: Theme.fg.with-alpha(0.08);
+            background: Theme.keyline;
         }
 
         Text {

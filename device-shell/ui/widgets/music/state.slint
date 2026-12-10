@@ -63,7 +63,7 @@ export global MusicState {
     in-out property <bool> liked: false;
 
     // Live YouTube Music models populated by src/youtube/mod.rs.
-    in-out property <string> ytm-search-query: "nils frahm";
+    in-out property <string> ytm-search-query: @tr("music-search" => "nils frahm");
     in-out property <[MusicTrackModel]> ytm-continue;
     in-out property <[MusicAlbumModel]> ytm-mixes;
     in-out property <[MusicTrackModel]> ytm-search-tracks;

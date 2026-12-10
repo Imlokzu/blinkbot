@@ -38,11 +38,14 @@ export component BackButton inherits IconButton { path: "M15 18l-6-6 6-6"; }
 export component ScreenHeader inherits Rectangle {
     in property <string> title;
     height: 56px;
-    BackButton { }
+    // Pin left: without x/y Slint centres the child, which drew the button
+    // over the middle of the title (Store, Shopping list).
+    BackButton { x: 0px; y: (parent.height - self.height) / 2; }
     Text {
         x: 72px; width: max(0px, parent.width - 72px); height: parent.height;
         text: root.title; color: Theme.fg;
-        font-family: "Inter"; font-size: 26px; font-weight: 600;
+        font-family: "Inter"; font-size: 28px; font-weight: 600;
+        letter-spacing: -0.8px;
         vertical-alignment: center; overflow: elide;
     }
 }

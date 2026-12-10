@@ -78,8 +78,8 @@ export global VideoState {
     in-out property <bool> playing: false;
     in-out property <string> current-vid: "t5-NlTpmOhw";
     in-out property <string> current-cid: "UCXrBsphhnDzaUnVr4Nt4DpA";
-    in-out property <string> current-title: "Beautiful mountain systems of the Carpathians. 4k Video.";
-    in-out property <string> current-channel: "space to live";
+    in-out property <string> current-title: @tr("video-watch" => "Beautiful mountain systems of the Carpathians. 4k Video.");
+    in-out property <string> current-channel: @tr("video-watch" => "space to live");
     in-out property <string> current-views-text: "";
     in-out property <string> current-subs-text: "";
     in-out property <string> current-description: "";
@@ -149,7 +149,7 @@ export global VideoState {
     in-out property <[VideoCardModel]> feed-items;
 
     // Search
-    in-out property <string> search-query: "lviv walking tour";
+    in-out property <string> search-query: @tr("video-search" => "lviv walking tour");
     in-out property <bool> search-loading: false;
     in-out property <[VideoCardModel]> search-videos;
     in-out property <[ChannelItemModel]> search-channels;

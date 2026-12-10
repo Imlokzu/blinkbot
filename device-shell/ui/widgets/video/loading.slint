@@ -63,7 +63,7 @@ export component VideoLoadingSurface inherits Rectangle {
 
 export component VideoQualityToast inherits Rectangle {
     width: 240px; height: 42px; border-radius: 21px;
-    background: #141416e6; border-width: 1px; border-color: #ffffff20;
+    background: #15171c; border-width: 1px; border-color: #292c33;
     visible: VideoState.quality-unavailable;
     Timer {
         interval: 3500ms; running: VideoState.quality-unavailable;
@@ -72,6 +72,6 @@ export component VideoQualityToast inherits Rectangle {
     Text {
         width: 100%; height: 100%; horizontal-alignment: center; vertical-alignment: center;
         text: @tr("video-player" => "Quality unavailable");
-        font-family: "Inter"; font-size: 15px; color: #ffffffdc;
+        font-family: "Inter"; font-size: 15px; color: #ffffff;
     }
 }

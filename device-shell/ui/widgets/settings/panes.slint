@@ -572,7 +572,7 @@ export component SettingsPrivacyPane inherits Rectangle {
                 font-family: "Inter";
                 font-size: 15px;
                 font-weight: 500;
-                color: SettingsState.mic-on ? Theme.on-solid.with-alpha(0.7) : Theme.fg-muted;
+                color: SettingsState.mic-on ? (Theme.dark ? #555b67 : #b0b3bd) : Theme.fg-muted;
                 overflow: elide;
             }
         }
@@ -660,9 +660,9 @@ export component SettingsPrivacyPane inherits Rectangle {
             width: 388px;
             text: @tr("settings-privacy" => "What I remember");
             font-family: "Inter";
-            font-size: 26px;
+            font-size: 28px;
             font-weight: 600;
-            letter-spacing: -0.6px;
+            letter-spacing: -0.8px;
             color: Theme.fg;
             overflow: elide;
         }
@@ -693,7 +693,7 @@ export component SettingsPrivacyPane inherits Rectangle {
             y: 118px + i * 68px;
             width: 444px;
             height: 58px;
-            radius: 20px;
+            radius: Theme.r-control;
             depth: false;
             plate: root.plate;
             opacity: (!fact.deleted && SettingsState.memory-facts > 0) ? 1.0 : 0.0;
@@ -1164,7 +1164,7 @@ export component SettingsAboutPane inherits Rectangle {
             width: 108px;
             height: 6px;
             border-radius: 3px;
-            background: Theme.fg.with-alpha(0.15);
+            background: Theme.keyline;
 
             Rectangle {
                 x: 0;

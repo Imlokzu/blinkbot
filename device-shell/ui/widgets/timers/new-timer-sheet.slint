@@ -65,7 +65,9 @@ export component NewTimerSheet inherits Rectangle {
             width: 48px;
             height: 48px;
             border-radius: 24px;
-            background: Theme.fg.with-alpha(0.08);
+            background: Theme.surface-raised;
+            border-width: 1px;
+            border-color: Theme.keyline;
             Icon {
                 x: 12px;
                 y: 12px;
@@ -123,7 +125,7 @@ export component NewTimerSheet inherits Rectangle {
             y: 268px;
             width: 64px;
             height: 64px;
-            radius: 22px;
+            radius: Theme.r-control;
             depth: false;
             plate: root.plate;
             transform-scale: root.flash-btn == (10 + i) && !Motion.reduced-motion ? 0.95 : 1.0;

@@ -385,7 +385,7 @@ export component VideoWatchScreen inherits Rectangle {
             width: 304px;
             height: 85px;
             visible: r < 4;
-            border-radius: 14px;
+            border-radius: Theme.r-control;
             background: root.pressed-next == r ? VideoTheme.surface : transparent;
             transform-scale: root.pressed-next == r && !Motion.reduced-motion ? 0.97 : 1.0;
 
