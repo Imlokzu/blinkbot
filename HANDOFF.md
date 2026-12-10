@@ -12,6 +12,8 @@ The malformed-token screen test now sets its own dummy Clerk issuer instead
 of depending on local auth configuration. Process-cleanup tests distinguish
 dead Linux zombies from running children, including in containers whose PID 1
 does not promptly reap orphans. Application behavior is unchanged.
+Child PIDs are published atomically in the process-test server, including
+a delayed-write regression, so busy runners cannot read an empty PID file.
 
 ## 2026-12-07 — Seamless video quality handover
 

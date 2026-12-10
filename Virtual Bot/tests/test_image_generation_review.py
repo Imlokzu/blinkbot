@@ -92,7 +92,13 @@ for line in sys.stdin:
                 os.close(0)
                 os.close(1)
                 os.close(2)
-                Path(settings['child']).write_text(str(os.getpid()))
+                child_file = Path(settings['child'])
+                pending = child_file.with_suffix('.tmp')
+                pending.touch()
+                time.sleep(settings.get('pid_write_delay', 0))
+                pending.write_text(str(os.getpid()))
+                # Readers use existence as readiness, so publish a complete PID.
+                pending.replace(child_file)
                 while True:
                     time.sleep(1)
         continue
@@ -229,10 +235,13 @@ async def wait_until(predicate):
 
 
 @pytest.mark.parametrize('leader_exits_first', [False, True])
-def test_cleanup_kills_children_even_after_the_leader_exits(monkeypatch, tmp_path, leader_exits_first):
+@pytest.mark.parametrize('pid_write_delay', [0, 0.05])
+def test_cleanup_kills_children_even_after_the_leader_exits(
+    monkeypatch, tmp_path, leader_exits_first, pid_write_delay
+):
     """A child ignoring TERM must not outlive a completed image request."""
     child_file = tmp_path / 'child.pid'
-    install_server(monkeypatch, tmp_path, child=str(child_file))
+    install_server(monkeypatch, tmp_path, child=str(child_file), pid_write_delay=pid_write_delay)
 
     async def scenario():
         child_pid = None
