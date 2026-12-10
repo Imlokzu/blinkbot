@@ -210,14 +210,8 @@ export component LauncherClock inherits Rectangle {
     if root.style == 18: AgendaLedger { width: parent.width; height: parent.height; digits: root.h0 + root.h1 + ":" + root.m0 + root.m1; metadata: root.under; ink: root.ink; }
     if root.style == 19: PerspectiveBeam { width: parent.width; height: parent.height; digits: root.h0 + root.h1 + ":" + root.m0 + root.m1; metadata: root.under; ink: root.ink; }
 
-    // An original molten loop sits behind transparent outline numerals.
+    // Emblem: transparent numerals with no decorative halo or loop behind them.
     if root.style == 0: Rectangle {
-        Image {
-            x: 0px; y: -24px; width: 520px; height: 260px;
-            source: ClockFaceState.dark ? @image-url("assets/clock-faces/emblem-dark.png") : @image-url("assets/clock-faces/emblem-light.png");
-            opacity: ClockFaceState.night ? 0.24 : (ClockFaceState.dark ? 0.65 : 0.30);
-            image-fit: fill;
-        }
         for digit[i] in [root.h0, root.h1, root.m0, root.m1]: FaceDigit {
             x: i < 2 ? i * 120px : 280px + (i - 2) * 120px; y: 0px; width: 120px; height: 200px;
             ink: root.ink; kind: 2; c: digit;

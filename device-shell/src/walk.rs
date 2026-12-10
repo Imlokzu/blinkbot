@@ -1339,13 +1339,12 @@ mod tests {
             edge_back(&ui);
             assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
 
-            // Face widget -> Face page -> cancel button -> Home.
+            // The default third card is the next alarm, not the mini face.
             tap(&ui, 600.0, 387.0);
             advance_ms(800, true);
-            assert!((ui.get_page_x() + 800.0).abs() < 1.0);
-            tap(&ui, 244.0, 416.0);
-            advance_ms(800, true);
-            assert!(ui.get_page_x().abs() < 1.0);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Alarm);
+            edge_back(&ui);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
         });
     }
 
@@ -1397,7 +1396,10 @@ mod tests {
             assert_eq!(launcher.get_background(), 10);
 
             real_tap(&ui, 526.0, 328.0);
-            // Exercise four cards, including the narrow face, before reordering.
+            // Exercise four cards by adding the narrow face from the tray.
+            // The default alarm card uses the available space, so scroll to the
+            // narrow face instead of adding another full-width widget.
+            real_drag(&ui, 580.0, 400.0, 316.0, 400.0);
             real_tap(&ui, 636.0, 400.0);
             assert_eq!(launcher.get_widgets().row_count(), 4);
             real_drag(&ui, 222.0, 295.0, 430.0, 295.0);
@@ -1408,7 +1410,10 @@ mod tests {
             // Remove weather at its corner, then restore it from the tray.
             real_tap(&ui, 257.0, 214.0);
             assert_eq!(launcher.get_widgets().row_count(), 3);
-            real_tap(&ui, 240.0, 400.0);
+            // Adding the face moved the tray to its slot; bring Weather back
+            // to the center before selecting it again.
+            real_drag(&ui, 316.0, 400.0, 712.0, 400.0);
+            real_tap(&ui, 372.0, 400.0);
             assert!(launcher.get_widgets().iter().any(|w| w.kind == 1));
 
             real_tap(&ui, 90.0, 40.0);

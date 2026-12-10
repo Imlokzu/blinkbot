@@ -342,22 +342,14 @@ pub fn format_compact_count(count: u64) -> String {
     }
 }
 
-/// A view count in Ukrainian words: `1 перегляд`, `2 перегляди`,
-/// `5,1 млн переглядів`. Zero means the count is unknown, so nothing shows.
+/// Format a non-zero view count without a language-specific label.
+/// Zero means the count is unknown, so nothing shows.
 pub fn format_views(count: u64) -> String {
     if count == 0 {
-        return String::new();
-    }
-    let word = if count % 100 >= 11 && count % 100 <= 14 {
-        "переглядів"
+        String::new()
     } else {
-        match count % 10 {
-            1 => "перегляд",
-            2..=4 => "перегляди",
-            _ => "переглядів",
-        }
-    };
-    format!("{} {word}", format_compact_count(count))
+        format_compact_count(count)
+    }
 }
 
 /// A subscriber count in Ukrainian words (`1 підписник`, `2 підписники`,
@@ -399,13 +391,14 @@ mod tests {
     }
 
     #[test]
-    fn pluralizes_views_and_subscribers_in_ukrainian() {
+    fn formats_view_counts_without_an_inline_language_label() {
         assert_eq!(format_views(0), "");
-        assert_eq!(format_views(1), "1 перегляд");
-        assert_eq!(format_views(3), "3 перегляди");
-        assert_eq!(format_views(5_100_000), "5,1 млн переглядів");
-        assert_eq!(format_views(21), "21 перегляд");
-        assert_eq!(format_views(114), "114 переглядів");
+        assert_eq!(format_views(114), "114");
+        assert_eq!(format_views(5_100_000), "5,1 млн");
+    }
+
+    #[test]
+    fn pluralizes_subscribers_in_ukrainian() {
         assert_eq!(format_subscribers(2), "2 підписники");
         assert_eq!(format_subscribers(11), "11 підписників");
     }

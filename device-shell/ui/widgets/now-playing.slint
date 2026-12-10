@@ -53,7 +53,7 @@ export component NowPlayingWidget inherits WidgetCard {
     Text {
         x: root.compact ? 14px : 112px; y: root.compact ? 70px : 22px;
         width: root.compact ? root.width - 28px : root.width - 128px;
-        text: root.has-track ? root.title : @tr("home" => "Ready when you are");
+        text: root.has-track ? root.title : @tr("home" => "No track");
         font-family: "Inter"; font-size: root.compact ? 15px : 19px; font-weight: 600;
         letter-spacing: -0.3px;
         color: Theme.fg;
@@ -64,7 +64,7 @@ export component NowPlayingWidget inherits WidgetCard {
         visible: !root.compact;
         x: 112px; y: 49px;
         width: 116px; height: 21px;
-        text: root.has-track ? root.artist : @tr("home" => "Choose something to play");
+        text: root.has-track ? root.artist : @tr("home" => "Tap to play");
         font-family: "Inter"; font-size: 15px; font-weight: 500;
         color: Theme.fg-muted;
         overflow: elide;
@@ -97,7 +97,7 @@ export component NowPlayingWidget inherits WidgetCard {
         }
     }
 
-    if !root.has-track && !root.compact: Text {
+    if root.has-track && !root.compact: Text {
         x: 112px; y: 78px; width: 112px; height: 20px;
         text: @tr("home" => "Music");
         font-family: "Inter"; font-size: 15px; font-weight: 500;

@@ -18,12 +18,12 @@ msgid "Pasta"
 msgstr "Паста"
 
 msgctxt "home"
-msgid "Ready when you are"
-msgstr "Готовий до роботи"
+msgid "No track"
+msgstr "Немає треку"
 
 msgctxt "home"
-msgid "Choose something to play"
-msgstr "Оберіть, що відтворити"
+msgid "Tap to play"
+msgstr "Увімкніть музику"
 
 msgctxt "home"
 msgid "Music"
@@ -3363,3 +3363,9 @@ msgstr "Час для себе"
 msgctxt "custom-clocks"
 msgid "Alarms and timers appear here"
 msgstr "Тут з’являться будильники й таймери"
+
+
+# --- video ---
+msgctxt "video"
+msgid "views"
+msgstr "переглядів"

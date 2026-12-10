@@ -243,7 +243,9 @@ export component VideoWatchScreen inherits Rectangle {
             x: 52px;
             y: 80px;
             width: 200px;
-            text: VideoState.current-views-text != "" ? VideoState.current-views-text : VideoState.current-subs-text;
+            text: VideoState.current-views-text != ""
+                ? VideoState.current-views-text + " " + @tr("video" => "views")
+                : VideoState.current-subs-text;
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
