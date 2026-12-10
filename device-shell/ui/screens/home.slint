@@ -522,7 +522,16 @@ export component HomeScreen inherits Rectangle {
             && x < min(root.content-w - 28px, root.content-w / 2 + half-w)
             && y >= max(40px, top) && y < min(root.widget-y, top + clock.height * scale)
     }
+    public pure function widget-row-hit(x: length, y: length) -> bool {
+        !Launcher.editing && x >= root.row-gutter && x < root.content-w - root.row-gutter
+            && y >= root.widget-y && y < root.widget-y + (root.monument ? 72px : 114px)
+    }
     public function dragged(phase: int, x0: length, y0: length, x: length, y: length) {
+        if phase == 2 && root.widget-row-hit(x0, y0)
+            && y0 - y >= 40px && y0 - y > abs(x - x0) * 1.3 {
+            root.navigate(Route.apps);
+            return;
+        }
         if phase == 2 && !Launcher.editing && root.clock-hit(x0, y0)
             && abs(x - x0) >= 40px && abs(x - x0) > abs(y - y0) * 1.3 {
             Launcher.clock-style = mod(Launcher.clock-style + (x < x0 ? 1 : Launcher.clock-styles - 1), Launcher.clock-styles);

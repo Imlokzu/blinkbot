@@ -1348,6 +1348,24 @@ mod tests {
     }
 
     #[test]
+    fn headless_home_widget_swipe_opens_apps_without_losing_taps() {
+        run_on_large_stack(|| {
+            let (ui, _app) = make_app();
+            real_drag(&ui, 476.0, 387.0, 476.0, 220.0);
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Apps);
+            edge_back(&ui);
+            real_tap(&ui, 476.0, 387.0);
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Weather);
+            edge_back(&ui);
+            // Downward drags are not drawer gestures.
+            real_drag(&ui, 476.0, 350.0, 476.0, 430.0);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
+        });
+    }
+
+    #[test]
     fn headless_home_pager_and_widgets() {
         run_on_large_stack(|| {
             let (ui, _app) = make_app();

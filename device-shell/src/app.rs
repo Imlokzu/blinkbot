@@ -859,6 +859,7 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
                 if kind == 0 {
                     st.nav.overlay_open = ui.invoke_has_overlay();
                     st.nav.home_clock_drag = ui.invoke_home_clock_hit(x, y);
+                    st.nav.home_widget_drag = ui.invoke_home_widget_row_hit(x, y);
                 }
                 let effect = st.nav.pointer(ev);
                 st.apply(effect);
