@@ -3529,3 +3529,43 @@ msgstr "Очистити"
 msgctxt "rail-recents"
 msgid "Open an app to switch back here."
 msgstr "Відкрийте застосунок, щоб повернутися до нього звідси."
+
+msgctxt "weather"
+msgid "Weather"
+msgstr "Погода"
+
+msgctxt "weather"
+msgid "Cloudy"
+msgstr "Хмарно"
+
+msgctxt "weather"
+msgid "Wind 4 m/s"
+msgstr "Вітер 4 м/с"
+
+msgctxt "weather"
+msgid "Humidity 86%"
+msgstr "Вологість 86%"
+
+msgctxt "weather"
+msgid "Now"
+msgstr "Зараз"
+
+msgctxt "weather"
+msgid "Tomorrow"
+msgstr "Завтра"
+
+msgctxt "weather"
+msgid "Saturday"
+msgstr "Субота"
+
+msgctxt "weather"
+msgid "Sunday"
+msgstr "Неділя"
+
+msgctxt "weather"
+msgid "Monday"
+msgstr "Понеділок"
+
+msgctxt "weather"
+msgid "Feels like {}"
+msgstr "Відчувається як {}"
