@@ -54,7 +54,7 @@ const ROW_MARGIN: f32 = 48.0;
 
 /// What the file holds: the clock style, the background, and the row.
 #[derive(Clone, Debug, PartialEq)]
-struct Layout {
+pub struct Layout {
     clock: i32,
     colors: [i32; 12],
     variants: [i32; 12],
@@ -431,7 +431,8 @@ pub fn wire(ui: &AppWindow) {
             if from >= widgets.len() || to >= widgets.len() || from == to {
                 return;
             }
-            widgets.swap(from, to);
+            let moved = widgets.remove(from);
+            widgets.insert(to, moved);
             let items: Vec<HomeWidget> = widgets
                 .iter()
                 .map(|(kind, wide)| HomeWidget {

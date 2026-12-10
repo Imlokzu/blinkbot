@@ -1,5 +1,5 @@
 import { Theme } from "../theme.slint";
-import { GlassPanel } from "../glass.slint";
+import { WidgetCard } from "cards.slint";
 import { MusicIcon, MusicIconKind } from "music/icon.slint";
 import { MediaCover } from "music/media-cover.slint";
 import { Media } from "../media.slint";
@@ -14,53 +14,47 @@ import { AppLogos, AppMark } from "music/app-logo.slint";
 // (any player, not only our own Music), the progress and the same
 // play/pause, and it goes through `Media`, the merged "now playing" of the
 // device, so our own app and an MPRIS player look alike here.
-export component NowPlayingWidget inherits GlassPanel {
+export component NowPlayingWidget inherits WidgetCard {
     in property <string> title;
     in property <string> artist;
     in property <float> progress;   // 0..1
     width: 288px;
     height: 114px;
     property <bool> compact: root.width < 240px;
+    property <bool> has-track: root.title != "";
 
-    // Pre-sized 80x80 cover art with static shadow and subtle inner rim.
+    // Pre-sized 80x80 cover art with crisp opaque inner rim.
     Rectangle {
         x: root.compact ? 14px : 16px; y: root.compact ? 14px : 17px;
         width: root.compact ? 52px : 80px; height: self.width;
         border-radius: 18px;
-        drop-shadow-color: Theme.shadow;
-        drop-shadow-blur: 16px;
-        drop-shadow-offset-y: 6px;
         background: Theme.dark ? #161618 : #d8d8d6;
 
-        Rectangle {
-            width: 100%;
-            height: 100%;
-            border-radius: 18px;
-            clip: true;
-
-            // The cover of what is actually playing: a fixed picture here
-            // showed one album's art under another track's title.
+        if root.has-track: Rectangle {
+            width: 100%; height: 100%; border-radius: 18px; clip: true;
             MediaCover {
                 width: 100%; height: 100%; radius: 18px;
                 cover-id: Media.cover-id;
                 has-art: Media.has-art; art: Media.art;
             }
-
             Rectangle {
-                width: 100%;
-                height: 100%;
-                border-radius: 18px;
+                width: 100%; height: 100%; border-radius: 18px;
                 border-width: 1px;
-                border-color: Theme.fg.with-alpha(Theme.dark ? 0.12 : 0.08);
+                border-color: Theme.dark ? #2c2c34 : #cfcfd6;
             }
+        }
+        if !root.has-track: Rectangle {
+            x: (parent.width - 24px) / 2; y: (parent.height - 24px) / 2;
+            width: 24px; height: 24px;
+            MusicIcon { width: 24px; height: 24px; kind: MusicIconKind.music; color: Theme.dark ? #dedee4 : #37383d; }
         }
     }
 
     Text {
-        x: root.compact ? 14px : 112px; y: root.compact ? 70px : 24px;
+        x: root.compact ? 14px : 112px; y: root.compact ? 70px : 22px;
         width: root.compact ? root.width - 28px : root.width - 128px;
-        text: root.title;
-        font-family: "Inter"; font-size: root.compact ? 15px : 20px; font-weight: 600;
+        text: root.has-track ? root.title : @tr("home" => "Ready when you are");
+        font-family: "Inter"; font-size: root.compact ? 15px : 19px; font-weight: 600;
         letter-spacing: -0.3px;
         color: Theme.fg;
         overflow: elide;
@@ -68,9 +62,9 @@ export component NowPlayingWidget inherits GlassPanel {
 
     Text {
         visible: !root.compact;
-        x: 112px; y: 52px;
-        width: 100px;
-        text: root.artist;
+        x: 112px; y: 49px;
+        width: 116px; height: 21px;
+        text: root.has-track ? root.artist : @tr("home" => "Choose something to play");
         font-family: "Inter"; font-size: 15px; font-weight: 500;
         color: Theme.fg-muted;
         overflow: elide;
@@ -81,21 +75,19 @@ export component NowPlayingWidget inherits GlassPanel {
     // card's bottom, where the whole 112 px fits "YouTube Music" (our Music
     // app's own name is translated, a service's own name is not).
     Rectangle {
-        x: root.compact ? 48px : 68px;
-        y: root.compact ? 48px : 73px;
+        x: 68px; y: 73px;
         width: 20px; height: 20px;
         border-radius: 10px;
         background: Theme.dark ? #0b0c0e : #f7f6f2;
         border-width: 1px;
-        border-color: Theme.fg.with-alpha(0.12);
-        visible: AppLogos.has(Media.app);
+        border-color: Theme.dark ? #2c2c34 : #cfcfd6;
+        visible: root.has-track && AppLogos.has(Media.app);
         AppMark { x: 2px; y: 2px; size: 16px; app: Media.app; }
     }
-    Rectangle {
-        x: root.compact ? 14px : 112px; y: root.compact ? 98px : 72px;
-        width: root.compact ? root.width - 28px : root.width - 192px; height: 4px;
+    if root.has-track: Rectangle {
+        x: 112px; y: 75px; width: root.width - 192px; height: 4px;
         border-radius: 2px;
-        background: Theme.fg-faint;
+        background: Theme.dark ? #27272e : #dcdce2;
         Rectangle {
             x: 0; y: 0;
             height: 100%;
@@ -105,15 +97,11 @@ export component NowPlayingWidget inherits GlassPanel {
         }
     }
 
-    Text {
-        visible: !root.compact;
-        x: 112px;
-        y: 82px;
-        width: 112px;
-        text: Media.app-label();
+    if !root.has-track && !root.compact: Text {
+        x: 112px; y: 78px; width: 112px; height: 20px;
+        text: @tr("home" => "Music");
         font-family: "Inter"; font-size: 15px; font-weight: 500;
-        color: Theme.fg-muted;
-        overflow: elide;
+        color: Theme.fg-muted; overflow: elide;
     }
 
     // Play disc: flat solid circle with optically centered filled play
@@ -122,9 +110,6 @@ export component NowPlayingWidget inherits GlassPanel {
         x: root.width - (root.compact ? 58px : 64px); y: root.compact ? 18px : 64px;
         width: root.compact ? 44px : 48px; height: self.width;
         border-radius: self.width / 2;
-        drop-shadow-color: Theme.shadow;
-        drop-shadow-blur: 14px;
-        drop-shadow-offset-y: 6px;
         background: Theme.solid;
 
         MusicIcon {

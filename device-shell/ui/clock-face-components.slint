@@ -3,15 +3,23 @@ import { Motion } from "motion.slint";
 import { Shell } from "shell.slint";
 import { Route } from "routes.slint";
 import { Chrome } from "chrome.slint";
+import { Device } from "device.slint";
 import { ClockArt } from "clock-art.slint";
 
 // Night and ambient have instant minute swaps, even when accessibility motion is on.
+// Night dimming modulates opaque inks directly against #000000 so the clock
+// renders without an offscreen opacity layer.
 export global ClockFaceState {
     out property <bool> night: Shell.route == Route.night_clock;
     out property <bool> dark: Theme.dark || self.night;
     out property <bool> still: Motion.reduced-motion || self.night || Chrome.ambient;
-    out property <color> ink: self.dark ? #f2f3f5 : #141518;
-    out property <color> secondary: self.dark ? #ccd0d7 : #454a52;
+    out property <float> night-gain: 0.36 + 0.44 * clamp(Device.sunrise, 0, 1);
+    out property <color> ink: self.night
+        ? Colors.rgb(round(242 * self.night-gain), round(243 * self.night-gain), round(245 * self.night-gain))
+        : (self.dark ? #f2f3f5 : #141518);
+    out property <color> secondary: self.night
+        ? Colors.rgb(round(204 * self.night-gain), round(208 * self.night-gain), round(215 * self.night-gain))
+        : (self.dark ? #ccd0d7 : #454a52);
 }
 
 // Cached independent glyphs: two layers only during a real minute change.

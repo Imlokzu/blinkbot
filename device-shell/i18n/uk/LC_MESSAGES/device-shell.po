@@ -17,6 +17,18 @@ msgctxt "home"
 msgid "Pasta"
 msgstr "Паста"
 
+msgctxt "home"
+msgid "Ready when you are"
+msgstr "Готовий до роботи"
+
+msgctxt "home"
+msgid "Choose something to play"
+msgstr "Оберіть, що відтворити"
+
+msgctxt "home"
+msgid "Music"
+msgstr "Музика"
+
 # --- face ---
 msgctxt "face"
 msgid "LISTENING"
@@ -3277,3 +3289,8 @@ msgstr "Ваша музика тут"
 msgctxt "control-center"
 msgid "Make room for what matters.\nAdd controls with +."
 msgstr "Залиште лише потрібне.\nДодайте плитки кнопкою +."
+
+# --- home (date-line fallback) ---
+msgctxt "home"
+msgid "Thursday, 4 December"
+msgstr "Четвер, 4 грудня"

@@ -1,12 +1,24 @@
-// The launcher's three remaining Home widgets: the next alarm, the day, and
-// the shopping list. Same 156x114 glass card as the weather and the timer,
-// so the widget row is one rhythm whatever the owner arranges.
+// The shared solid AMOLED card base and the launcher's three remaining Home
+// widgets (next alarm, day, shopping list), matching the weather and timer
+// card rhythm without translucent glass.
 
 import { Theme } from "../theme.slint";
-import { GlassPanel } from "../glass.slint";
+
+// Solid opaque AMOLED surface shared by every Home widget. Keeps an optional
+// `plate` property so callers do not break during screen migrations.
+export component WidgetCard inherits Rectangle {
+    in property <image> plate;
+    in property <length> radius: Theme.r-widget;
+    border-radius: root.radius;
+    background: Theme.dark ? #121216 : #f4f4f6;
+    border-width: 1px;
+    border-color: Theme.dark ? #27272e : #dcdce2;
+    clip: true;
+    @children
+}
 
 // Next alarm: when it rings and whether it is armed.
-export component AlarmWidget inherits GlassPanel {
+export component AlarmWidget inherits WidgetCard {
     in property <string> time: "07:00";
     in property <string> sub: @tr("home" => "Tomorrow");
     width: 156px;
@@ -15,25 +27,30 @@ export component AlarmWidget inherits GlassPanel {
     Text {
         x: 18px;
         y: 16px;
+        width: root.width - 36px;
         text: @tr("home" => "Alarm");
         font-family: "Inter";
         font-size: 15px;
         font-weight: 500;
         color: Theme.fg-muted;
+        overflow: elide;
     }
     Text {
         x: 18px;
         y: 40px;
+        width: root.width - 36px;
         text: root.time;
         font-family: "Inter";
         font-size: 34px;
         font-weight: 300;
         letter-spacing: -1px;
         color: Theme.fg;
+        overflow: elide;
     }
     Text {
         x: 18px;
         y: 84px;
+        width: root.width - 36px;
         text: root.sub;
         font-family: "Inter";
         font-size: 15px;
@@ -44,7 +61,7 @@ export component AlarmWidget inherits GlassPanel {
 }
 
 // The day: what is next, so the morning glance answers "what now".
-export component DayWidget inherits GlassPanel {
+export component DayWidget inherits WidgetCard {
     in property <string> eyebrow: @tr("home" => "Today");
     in property <string> next: "10:30";
     in property <string> when: @tr("home" => "Standup");
@@ -54,6 +71,7 @@ export component DayWidget inherits GlassPanel {
     Text {
         x: 18px;
         y: 16px;
+        width: root.width - 36px;
         text: root.eyebrow;
         font-family: "Inter";
         font-size: 15px;
@@ -64,7 +82,7 @@ export component DayWidget inherits GlassPanel {
     Text {
         x: 18px;
         y: 40px;
-        width: 120px;
+        width: root.width - 36px;
         text: root.next;
         font-family: "Inter";
         font-size: 25px;
@@ -76,7 +94,7 @@ export component DayWidget inherits GlassPanel {
     Text {
         x: 18px;
         y: 84px;
-        width: 120px;
+        width: root.width - 36px;
         text: root.when;
         font-family: "Inter";
         font-size: 15px;
@@ -87,7 +105,7 @@ export component DayWidget inherits GlassPanel {
 }
 
 // The shopping list: how much is left, and the next thing to pick up.
-export component ShoppingWidget inherits GlassPanel {
+export component ShoppingWidget inherits WidgetCard {
     in property <string> next: @tr("home" => "Milk");
     in property <string> left: @tr("home" => "3 of 8 left");
     width: 156px;
@@ -96,16 +114,18 @@ export component ShoppingWidget inherits GlassPanel {
     Text {
         x: 18px;
         y: 16px;
+        width: root.width - 36px;
         text: @tr("home" => "Shopping");
         font-family: "Inter";
         font-size: 15px;
         font-weight: 500;
         color: Theme.fg-muted;
+        overflow: elide;
     }
     Text {
         x: 18px;
         y: 40px;
-        width: 120px;
+        width: root.width - 36px;
         text: root.next;
         font-family: "Inter";
         font-size: 25px;
@@ -117,6 +137,7 @@ export component ShoppingWidget inherits GlassPanel {
     Text {
         x: 18px;
         y: 84px;
+        width: root.width - 36px;
         text: root.left;
         font-family: "Inter";
         font-size: 15px;

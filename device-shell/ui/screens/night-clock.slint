@@ -35,17 +35,18 @@ export component NightClockScreen inherits Rectangle {
 
     background: #000000;
 
-    // Keep the existing night luminance/sunrise policy, without changing geometry.
+    // Keep the existing night luminance/sunrise policy using opaque pre-dimmed
+    // AMOLED tones on #000000 (no offscreen opacity layer), centered across
+    // any canvas width.
     LauncherClock {
-        x: (Theme.design-w - self.width) / 2;
+        x: (root.width - self.width) / 2;
         y: 100px;
         transform-origin: { x: self.width / 2, y: 0px };
-        transform-scale: Launcher.clock-style == 2 ? 0.68 : 1;
+        transform-scale: (Launcher.clock-style == 2 ? 0.68 : 1) * (root.width / Theme.design-w);
         style: Launcher.clock-style;
         h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
         hour: HomeData.hour; minute: HomeData.minute; second: 0;
         under: "";
-        opacity: 0.36 + 0.44 * clamp(Device.sunrise, 0, 1);
     }
 
     // The date line, or — for 3 s after the first wake tap — "tap again to
@@ -54,36 +55,30 @@ export component NightClockScreen inherits Rectangle {
     if root.hint: Text {
         x: 0px;
         y: 331px;
-        width: Theme.design-w;
+        width: root.width;
         text: @tr("night-clock" => "Tap again to leave");
         horizontal-alignment: center;
         font-family: "Inter";
         font-size: 17px;
         font-weight: 500;
-        color: #ffffff;
-        opacity: 0.36;
-
-        animate opacity {
-            duration: Motion.snappy;
-            easing: Motion.ease-standard;
-        }
+        color: #5c5c60;
     }
     if !root.hint: Text {
         x: 0px;
         y: 330px;
-        width: Theme.design-w;
+        width: root.width;
         text: HomeData.date-line;
         horizontal-alignment: center;
         font-family: "Inter";
         font-size: 22px;
         letter-spacing: 1px;
         font-weight: 500;
-        color: #ffffff42;
+        color: #424246;
     }
 
     // The next alarm from the real alarm store (nothing when it is off).
     if Device.next-alarm != "": Path {
-        x: 350px;
+        x: root.width / 2 - 50px;
         y: 370px;
         width: 26px;
         height: 26px;
@@ -92,21 +87,21 @@ export component NightClockScreen inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         fill: transparent;
-        stroke: #ffffff4a;
+        stroke: #4a4a4e;
         stroke-width: 1.6px;
         stroke-line-cap: round;
         stroke-line-join: round;
         commands: "M12 21a8 8 0 1 0 0-16a8 8 0 1 0 0 16z M12 9v4l2 2 M5 3L2 6 M22 6l-3-3";
     }
     if Device.next-alarm != "": Text {
-        x: 386px;
+        x: root.width / 2 - 14px;
         y: 367px;
         width: 160px;
         text: Device.next-alarm;
         font-family: "Inter";
         font-size: 23px;
         font-weight: 500;
-        color: #ffffff4a;
+        color: #4a4a4e;
     }
 
     // The running timer that ends first (Device.soonest), if any: one
@@ -114,7 +109,7 @@ export component NightClockScreen inherits Rectangle {
     // renders a row per timer and only the soonest one shows.
     for t[i] in Device.timers: Path {
         visible: i == Device.soonest;
-        x: 352px;
+        x: root.width / 2 - 48px;
         y: 402px;
         width: 22px;
         height: 22px;
@@ -123,7 +118,7 @@ export component NightClockScreen inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         fill: transparent;
-        stroke: #ffffff40;
+        stroke: #404044;
         stroke-width: 1.6px;
         stroke-line-cap: round;
         stroke-line-join: round;
@@ -131,32 +126,32 @@ export component NightClockScreen inherits Rectangle {
     }
     for t[i] in Device.timers: Text {
         visible: i == Device.soonest;
-        x: 386px;
+        x: root.width / 2 - 14px;
         y: 400px;
         width: 160px;
         text: t.left;
         font-family: "Inter";
         font-size: 20px;
         font-weight: 500;
-        color: #ffffff3d;
+        color: #3d3d41;
     }
 
     // Closed sleeping eye dashes (MOTION.md: blinks stop).
     Rectangle {
-        x: 375px;
+        x: root.width / 2 - 25px;
         y: 440px;
         width: 18px;
         height: 4px;
         border-radius: 2px;
-        background: #ffffff26;
+        background: #262629;
     }
     Rectangle {
-        x: 407px;
+        x: root.width / 2 + 7px;
         y: 440px;
         width: 18px;
         height: 4px;
         border-radius: 2px;
-        background: #ffffff26;
+        background: #262629;
     }
 
     // Arrives as an 800 ms slow fade out of black (MOTION §4 Night clock):

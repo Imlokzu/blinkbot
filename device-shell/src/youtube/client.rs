@@ -166,6 +166,29 @@ pub struct YoutubeClient {
     cookie_status: CookieStatus,
 }
 
+/// Resolves the "All" home feed without calling InnerTube's deprecated `FEtrending`
+/// endpoint (which fails with HTTP 400 Invalid Argument): prefers the signed-in
+/// subscription/home feed when non-empty and falls back to the curated home search.
+async fn resolve_all_home_feed<FSub, FutSub, FHome, FutHome>(
+    signed_in: bool,
+    subscription_feed: FSub,
+    home_feed: FHome,
+) -> Result<Vec<VideoItemData>, String>
+where
+    FSub: FnOnce() -> FutSub,
+    FutSub: std::future::Future<Output = Result<Vec<VideoItemData>, String>>,
+    FHome: FnOnce() -> FutHome,
+    FutHome: std::future::Future<Output = Result<Vec<VideoItemData>, String>>,
+{
+    if signed_in
+        && let Ok(items) = subscription_feed().await
+        && !items.is_empty()
+    {
+        return Ok(items);
+    }
+    home_feed().await
+}
+
 impl YoutubeClient {
     pub fn new(storage_dir: &Path) -> Result<Self, String> {
         let _ = std::fs::create_dir_all(storage_dir);
@@ -229,17 +252,22 @@ impl YoutubeClient {
     pub async fn fetch_home_feed(&self, category: FeedCategory) -> Result<Vec<VideoItemData>, String> {
         let q = self.rp.query();
         match category {
-            FeedCategory::All => match diagnostics::observe("innertube_trending", "", async {
-                q.trending().await.map_err(|e| format!("InnerTube trending: {e}"))
-            }).await {
-                Ok(items) if !items.is_empty() => {
-                    return Ok(items.iter().take(16).map(map_video_item).collect());
-                }
-                _ => {
-                    // Fallback to curated science/tech/nature search if trending is empty.
-                    return self.search_videos_query("science documentary 4k", None).await;
-                }
-            },
+            FeedCategory::All => {
+                return resolve_all_home_feed(
+                    self.is_signed_in(),
+                    || async {
+                        let feed = q
+                            .clone()
+                            .authenticated()
+                            .subscription_feed()
+                            .await
+                            .map_err(|e| format!("InnerTube subscription feed: {e}"))?;
+                        Ok(feed.items.iter().take(16).map(map_video_item).collect())
+                    },
+                    || self.search_videos_query("science documentary 4k", None),
+                )
+                .await;
+            }
             FeedCategory::Subscriptions => {
                 if self.is_signed_in()
                     && let Ok(feed) = q.clone().authenticated().subscription_feed().await
@@ -933,5 +961,84 @@ pub fn save_prefs(prefs: &super::types::VideoPrefs) {
         if std::fs::write(&tmp, json).is_ok() {
             let _ = std::fs::rename(&tmp, &path);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_video(id: &str) -> VideoItemData {
+        VideoItemData {
+            id: id.to_owned(),
+            title: format!("Video {id}"),
+            channel_id: "UCtest".to_owned(),
+            channel_name: "Test".to_owned(),
+            view_count: Some(100),
+            duration_secs: 60,
+            duration_text: "1:00".to_owned(),
+            thumb_url: String::new(),
+            avatar_url: String::new(),
+            is_short: false,
+            is_live: false,
+            is_4k: false,
+            watched_progress: F32Wrap(0.0),
+        }
+    }
+
+    #[test]
+    fn all_feed_uses_subscription_feed_when_signed_in_and_falls_back_to_home() {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let before_seq = diagnostics::sequence();
+
+        rt.block_on(async {
+            // Signed in with non-empty subscription feed returns it directly.
+            let res = resolve_all_home_feed(
+                true,
+                || async { Ok(vec![sample_video("sub1")]) },
+                || async { Ok(vec![sample_video("home1")]) },
+            )
+            .await
+            .unwrap();
+            assert_eq!(res.len(), 1);
+            assert_eq!(res[0].id, "sub1");
+
+            // Signed in with empty or failing subscription feed falls back to home feed.
+            let res = resolve_all_home_feed(
+                true,
+                || async { Err("auth error".to_owned()) },
+                || async { Ok(vec![sample_video("home2")]) },
+            )
+            .await
+            .unwrap();
+            assert_eq!(res[0].id, "home2");
+
+            let res = resolve_all_home_feed(
+                true,
+                || async { Ok(Vec::new()) },
+                || async { Ok(vec![sample_video("home3")]) },
+            )
+            .await
+            .unwrap();
+            assert_eq!(res[0].id, "home3");
+
+            // Signed out skips subscription feed and resolves home feed directly.
+            let res = resolve_all_home_feed(
+                false,
+                || async { panic!("must not query authenticated feed when signed out") },
+                || async { Ok(vec![sample_video("home4")]) },
+            )
+            .await
+            .unwrap();
+            assert_eq!(res[0].id, "home4");
+        });
+
+        let trending_errors = diagnostics::recent()
+            .into_iter()
+            .any(|e| e.sequence > before_seq && e.operation == "innertube_trending");
+        assert!(!trending_errors, "must not record innertube_trending errors");
     }
 }
