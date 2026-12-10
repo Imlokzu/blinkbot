@@ -209,6 +209,46 @@ fn headless_wide_controls_drag_continuously_and_leave_edge_back_available() {
 }
 
 #[test]
+fn headless_now_playing_sliders_update_before_release_and_clamp() {
+    // Finger-style drags (timed steps, like `drag`) on the Now Playing
+    // scrubber (x 380..760, y 229) and volume bar (x 416..760, y ~420):
+    // the value follows the finger before release and clamps past the ends.
+    fn move_to(ui: &AppWindow, from: (f32, f32), to: (f32, f32)) {
+        for step in 1..=10 {
+            advance(16);
+            let t = step as f32 / 10.0;
+            ui.window().dispatch_event(WindowEvent::PointerMoved {
+                position: LogicalPosition::new(from.0 + (to.0 - from.0) * t, from.1 + (to.1 - from.1) * t),
+            });
+        }
+    }
+    run(|ui| {
+        let music = ui.global::<crate::MusicState<'_>>();
+        music.set_yt_source(false);
+        music.set_track_title("Pointer fixture".into());
+        music.set_duration_secs(240);
+        ui.invoke_navigate(Route::NowPlaying);
+        settle(800);
+        down(&ui, 420., 232.);
+        move_to(&ui, (420., 232.), (665., 232.));
+        // Window pixels map through the dock's fit scale, so only require that
+        // the value moved with the finger before release, not an exact level.
+        let mid = music.get_progress();
+        assert!(mid > 0.4 && mid < 0.99, "progress mid-drag {mid}");
+        move_to(&ui, (665., 232.), (790., 232.));
+        up(&ui, 790., 232.);
+        assert!(music.get_progress() > 0.99, "progress {}", music.get_progress());
+        down(&ui, 450., 420.);
+        move_to(&ui, (450., 420.), (674., 420.));
+        let mid = music.get_volume();
+        assert!(mid > 0.4 && mid < 0.99, "volume mid-drag {mid}");
+        move_to(&ui, (674., 420.), (390., 420.));
+        up(&ui, 390., 420.);
+        assert!(music.get_volume() < 0.01, "volume {}", music.get_volume());
+    });
+}
+
+#[test]
 fn headless_back_closes_settings_modal_before_popping_history() {
     run(|ui| {
         ui.invoke_navigate(Route::SettingsPrivacy);
