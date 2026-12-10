@@ -1818,7 +1818,7 @@ msgstr "Підписано"
 
 msgctxt "video-watch"
 msgid "Summarize"
-msgstr "Переказати"
+msgstr "Стисло"
 
 msgctxt "video-watch"
 msgid "UP NEXT"

@@ -1,4 +1,3 @@
-import { BackButton } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
 import { Motion, Reveal } from "../motion.slint";
 import { Shell, Navigator } from "../shell.slint";
@@ -47,7 +46,6 @@ export component VideoWatchScreen inherits Rectangle {
 
     background: VideoTheme.bg;
 
-    BackButton { x: 0px; y: 0px; }
 
     Reveal {
         x: 40px;
@@ -315,11 +313,21 @@ export component VideoWatchScreen inherits Rectangle {
         }
     }
 
+    // Back sits over the picture's top-left corner as an overlay disc,
+    // mirroring the comments disc at the top-right (same 12 px inset); at x 0 it hung half off the screen edge.
+    back-disc := VideoOverlayIcon {
+        x: 52px;
+        y: 44px;
+        size: 44px;
+        weight: 2.0px;
+        kind: VideoIconKind.back;
+    }
+
     // Comments live over the picture's top right, so the action row below
     // keeps the four 56 px pills of the design.
     comments-disc := VideoOverlayIcon {
-        x: 340px;
-        y: 68px;
+        x: 384px;
+        y: 44px;
         size: 44px;
         weight: 2.0px;
         kind: VideoIconKind.comment;
@@ -433,13 +441,13 @@ export component VideoWatchScreen inherits Rectangle {
     }
 
     public function tapped(x: length, y: length) {
-        if x < 56px && y < 56px { root.back(); return; }
+        if x >= 40px && x < 108px && y >= 32px && y < 100px { back-disc.pulse(); root.back(); return; }
         if VideoState.playback-failed && x >= 140px && x < 340px && y >= 164px && y < 216px {
             // "Try again" over the plate: ask mpv once more.
             VideoState.play-current(VideoState.audio-only);
             return;
         }
-        if x >= 340px && x < 384px && y >= 68px && y < 112px {
+        if x >= 372px && x < 440px && y >= 32px && y < 100px {
             comments-disc.pulse();
             VideoState.load-comments(0);
             Navigator.go(Route.video_comments);

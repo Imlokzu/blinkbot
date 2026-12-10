@@ -52,7 +52,9 @@ export component VideoSummaryScreen inherits Rectangle {
         shown: Shell.on-screen(Route.video_summary);
         order: 0;
 
-        ScreenHeader { width: 104px; title: ""; }
+        // Pinned at the Reveal origin: unpositioned, Slint centred it in the
+        // 360 px row, over the duration/channel line (tap zone is x 40..96).
+        ScreenHeader { x: 0px; y: 0px; width: 56px; title: ""; }
 
         Text {
             x: 120px;

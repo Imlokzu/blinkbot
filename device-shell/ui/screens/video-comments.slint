@@ -190,9 +190,9 @@ export component VideoCommentsScreen inherits Rectangle {
         }
 
         Rectangle {
-            x: sort-row.x + (root.sort-idx == 0 ? chip-top.x : chip-new.x);
+            x: sort-row.x + chip-top.x;
             y: sort-row.y;
-            width: root.sort-idx == 0 ? chip-top.width : chip-new.width;
+            width: chip-top.width;
             height: sort-row.height;
             border-radius: self.height / 2;
             background: Theme.solid;
@@ -205,13 +205,15 @@ export component VideoCommentsScreen inherits Rectangle {
 
         sort-row := HorizontalLayout {
             width: self.preferred-width;
-            x: min(196px, 396px - 20px - self.preferred-width);
+            // Ends 12 px left of the back button (x 320), so the two never overlap.
+            x: 396px - 20px - 56px - 12px - self.preferred-width;
             y: 16px;
             height: 56px;
             spacing: Theme.gap;
 
-            chip-top := VideoChip { chip-height: 56px; sliding-pill: true; label: @tr("video-comments" => "Top"); active: root.sort-idx == 0; }
-            chip-new := VideoChip { chip-height: 56px; sliding-pill: true; label: @tr("video-comments" => "Newest"); active: root.sort-idx == 1; }
+            // One chip that toggles the order: two chips plus the title and the
+            // back button did not fit the 396 px panel in Ukrainian.
+            chip-top := VideoChip { chip-height: 56px; sliding-pill: true; label: root.sort-idx == 0 ? @tr("video-comments" => "Top") : @tr("video-comments" => "Newest"); active: true; }
         }
 
         if VideoState.comments-loading && (root.sort-idx == 0 ? VideoState.comments-top.length : VideoState.comments-newest.length) == 0: Text {
@@ -350,13 +352,8 @@ export component VideoCommentsScreen inherits Rectangle {
         if x >= 684px && x < 740px && y >= 32px && y < 88px {
             root.back();
         } else if y >= 24px && y < 80px && x >= sort-x && x < sort-x + sort-row.width {
-            if x < sort-x + chip-top.x + chip-top.width {
-                chip-top.pulse();
-                root.sort-idx = 0;
-            } else {
-                chip-new.pulse();
-                root.sort-idx = 1;
-            }
+            chip-top.pulse();
+            root.sort-idx = root.sort-idx == 0 ? 1 : 0;
             root.page = 0;
             VideoState.load-comments(root.sort-idx);
         } else if x >= 388px && x < 736px && y >= 360px && y < 448px {
