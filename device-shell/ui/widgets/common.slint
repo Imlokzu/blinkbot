@@ -68,7 +68,9 @@ export component ChoiceChip inherits Rectangle {
     in property <length> chip-height: 40px;
     property <bool> flashing: false;
     height: root.chip-height;
-    width: max(56px, label-text.preferred-width + 28px);
+    // Tall (finger-sized) chips keep a pill shape even with a short label
+    // like "Top"; at 56 px a 56 px minimum would draw a circle.
+    width: max(root.chip-height >= 56px ? 96px : 56px, label-text.preferred-width + 28px);
     border-radius: root.chip-height / 2;
     background: root.sliding-pill ? transparent : (root.active ? Theme.solid : Theme.surface-raised);
     border-width: root.sliding-pill || root.active ? 0px : 1px;

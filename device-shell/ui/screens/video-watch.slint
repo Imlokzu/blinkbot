@@ -271,7 +271,7 @@ export component VideoWatchScreen inherits Rectangle {
         like-btn := VideoFlatButton {
             x: 0;
             y: 112px;
-            width: 92px;
+            width: 84px;
             height: 56px;
             icon: VideoIconKind.thumbsup;
             // A count shows only when it is known: the icon alone otherwise.
@@ -281,9 +281,9 @@ export component VideoWatchScreen inherits Rectangle {
         }
 
         dislike-btn := VideoFlatButton {
-            x: 100px;
+            x: 92px;
             y: 112px;
-            width: 92px;
+            width: 84px;
             height: 56px;
             icon: VideoIconKind.thumbsdown;
             label: VideoState.has-dislikes && VideoState.show-dislikes
@@ -294,9 +294,9 @@ export component VideoWatchScreen inherits Rectangle {
         }
 
         sum-btn := VideoFlatButton {
-            x: 200px;
+            x: 184px;
             y: 112px;
-            width: 124px;
+            width: 140px;
             height: 56px;
             icon: VideoIconKind.sparkle;
             label: @tr("video-watch" => "Summarize");
@@ -469,15 +469,15 @@ export component VideoWatchScreen inherits Rectangle {
             sub-btn.pulse();
             VideoState.subscribed = !VideoState.subscribed;
         } else if y >= 382px && y < 440px {
-            if x >= 40px && x < 132px {
+            if x >= 40px && x < 124px {
                 like-btn.pulse();
                 VideoState.liked = !VideoState.liked;
                 if VideoState.liked { VideoState.disliked = false; }
-            } else if x >= 140px && x < 232px {
+            } else if x >= 132px && x < 216px {
                 dislike-btn.pulse();
                 VideoState.disliked = !VideoState.disliked;
                 if VideoState.disliked { VideoState.liked = false; }
-            } else if x >= 240px && x < 364px {
+            } else if x >= 224px && x < 364px {
                 sum-btn.pulse();
                 Navigator.go(Route.video_summary);
             } else if x >= 372px && x < 428px {
