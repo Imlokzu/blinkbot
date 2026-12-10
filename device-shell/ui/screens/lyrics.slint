@@ -1,4 +1,5 @@
 import { Theme } from "../theme.slint";
+import { SkeletonBlock } from "../widgets/skeleton.slint";
 import { Motion } from "../motion.slint";
 import { MusicArt } from "../widgets/music/art.slint";
 import { MusicBackdropScrim, MusicGlassButton } from "../widgets/music/controls.slint";
@@ -153,11 +154,20 @@ export component LyricsScreen inherits Rectangle {
         height: 308px;
         clip: true;
 
-        if root.ytm-mode && MusicState.ytm-lyrics.length == 0: Text {
+        // While lyrics load, five centred bars stand in for the lines.
+        for i in (root.ytm-mode && MusicState.ytm-lyrics.length == 0 && MusicState.ytm-loading) ? 5 : 0: SkeletonBlock {
+            width: i == 2 ? 460px : (i == 1 || i == 3) ? 380px : 300px;
+            height: i == 2 ? 26px : 20px;
+            radius: self.height / 2;
+            x: (parent.width - self.width) / 2;
+            y: 44px + i * 52px;
+        }
+
+        if root.ytm-mode && MusicState.ytm-lyrics.length == 0 && !MusicState.ytm-loading: Text {
             x: 0;
             y: 120px;
             width: parent.width;
-            text: MusicState.ytm-loading ? @tr("lyrics" => "Loading lyrics...") : @tr("lyrics" => "No lyrics available");
+            text: @tr("lyrics" => "No lyrics available");
             horizontal-alignment: center;
             font-family: "Inter";
             font-size: 24px;

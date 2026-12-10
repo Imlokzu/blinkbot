@@ -1,4 +1,5 @@
 import { Theme } from "../theme.slint";
+import { SkeletonBlock, SkeletonCard } from "../widgets/skeleton.slint";
 import { Motion, Reveal } from "../motion.slint";
 import { Shell, Navigator } from "../shell.slint";
 import { Route } from "../routes.slint";
@@ -112,7 +113,18 @@ export component VideoHomeScreen inherits Rectangle {
             height: parent.height;
             clip: true;
 
-            if root.item-count == 0: Rectangle {
+            if root.item-count == 0 && VideoState.feed-loading: SkeletonCard {
+                x: 40px;
+                y: 28px;
+                card-width: (parent.width - 96px) / 2;
+            }
+            if root.item-count == 0 && VideoState.feed-loading: SkeletonCard {
+                x: 56px + (parent.width - 96px) / 2;
+                y: 28px;
+                card-width: (parent.width - 96px) / 2;
+            }
+
+            if root.item-count == 0 && !VideoState.feed-loading: Rectangle {
                 x: 40px;
                 y: 28px;
                 width: parent.width - 80px;
@@ -124,9 +136,7 @@ export component VideoHomeScreen inherits Rectangle {
                     x: 24px;
                     y: 44px;
                     width: parent.width - 48px;
-                    text: VideoState.feed-loading
-                        ? @tr("video-home" => "Loading videos...")
-                        : (VideoState.feed-status != "" ? VideoState.feed-status : @tr("video-home" => "No videos loaded yet."));
+                    text: VideoState.feed-status != "" ? VideoState.feed-status : @tr("video-home" => "No videos loaded yet.");
                     horizontal-alignment: center;
                     font-family: "Inter";
                     font-size: 20px;
