@@ -1,0 +1,30 @@
+import "fonts/Anton-Regular.ttf";
+import { ClockFaceState } from "clock-face-components.slint";
+import { CustomClockHands, CustomClockPalette } from "clock-custom-shared.slint";
+
+export component BigNumAnalog inherits Rectangle {
+    in property <int> hour;
+    in property <int> minute;
+    in property <int> second;
+    in property <color> ink: ClockFaceState.ink;
+    background: CustomClockPalette.canvas;
+    dial := Rectangle {
+        // A 240px dial leaves a clear 20px radial gap around the hands.
+        // The hands stay on a centered 200px layer, so their pivot remains
+        // centered while each numeral sits outside the hand sweep.
+        x: (parent.width - 240px) / 2; y: 0px;
+        width: 240px; height: 212px;
+        for numeral[i] in ["12", "3", "6", "9"]: Text {
+            x: i == 0 || i == 2 ? (parent.width - 76px) / 2 : i == 1 ? parent.width - 76px : 0px;
+            y: i == 0 ? 0px : i == 2 ? parent.height - 76px : (parent.height - 76px) / 2;
+            width: 76px; height: 76px;
+            text: numeral; font-family: "Anton"; font-size: 52px;
+            horizontal-alignment: center; vertical-alignment: center;
+            color: root.ink;
+        }
+        CustomClockHands {
+            x: 20px; y: 6px; width: 200px; height: 200px;
+            hour: root.hour; minute: root.minute; second: root.second; ink: root.ink;
+        }
+    }
+}

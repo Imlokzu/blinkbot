@@ -1,0 +1,20 @@
+import { ClockFaceState } from "clock-face-components.slint";
+import { CustomClockPalette, CustomDigitalTime, ClockLabel } from "clock-custom-shared.slint";
+
+// Weather does not yet publish solar times. Never imply that a decorative
+// sine wave is measured solar elevation: the fallback is an explicit day rail.
+export component SolarHorizon inherits Rectangle {
+    in property <string> digits;
+    in property <int> hour;
+    in property <int> minute;
+    in property <color> ink: ClockFaceState.ink;
+    background: CustomClockPalette.canvas;
+    CustomDigitalTime { x: 20px; y: 0px; width: parent.width - 40px; height: 140px; digits: root.digits; ink: root.ink; size: 116px; }
+    Rectangle { x: 20px; y: 146px; width: parent.width - 40px; height: 2px; background: CustomClockPalette.rule; }
+    // Elapsed local day, not invented sunrise/sunset or an estimated sun dot.
+    Rectangle { x: 20px; y: 146px; width: (parent.width - 40px) * (root.hour * 60 + root.minute) / 1440; height: 2px; background: root.ink; }
+    Rectangle { x: 14px + (parent.width - 40px) * (root.hour * 60 + root.minute) / 1440; y: 141px; width: 12px; height: 12px; border-radius: 6px; background: root.ink; }
+    ClockLabel { x: 20px; y: 169px; width: 54px; height: 28px; text: "00:00"; }
+    ClockLabel { x: 80px; y: 169px; width: parent.width - 160px; height: 28px; text: @tr("custom-clocks" => "Local day · solar times unavailable"); horizontal-alignment: center; font-size: 15px; }
+    ClockLabel { x: parent.width - 74px; y: 169px; width: 54px; height: 28px; text: "24:00"; horizontal-alignment: right; }
+}

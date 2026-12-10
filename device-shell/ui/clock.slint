@@ -4,6 +4,14 @@ import { Motion } from "motion.slint";
 import { ClockFaceState, FaceDigit, TransitDigit } from "clock-face-components.slint";
 import { ClockOptions } from "clock-options.slint";
 import { Chrome } from "chrome.slint";
+import { BigNumAnalog } from "clock-bignum.slint";
+import { SplitDialTelemetry } from "clock-split-dial.slint";
+import { ContourEdge } from "clock-contour-edge.slint";
+import { MonoGiantHour } from "clock-mono-giant.slint";
+import { FluxBlock } from "clock-flux-block.slint";
+import { SolarHorizon } from "clock-solar-horizon.slint";
+import { AgendaLedger } from "clock-agenda-ledger.slint";
+import { PerspectiveBeam } from "clock-perspective-beam.slint";
 
 
 // One digit of the segmented face: seven bars, on or off. The bars are the
@@ -164,7 +172,7 @@ global MetalBrush {
             : @linear-gradient(180deg, #4a4a50 0%, #0b0b0c 55%, #3a3a40 100%));
 }
 
-// Twelve stable persisted slots; Monument alone owns a taller 660x312 frame.
+// Twenty stable persisted slots; Monument alone owns a taller 660x312 frame.
 // Photo backgrounds remain visible through outline counters and strip gaps.
 export component LauncherClock inherits Rectangle {
     // 0 emblem, 1 quiet, 2 monument, 3 segment, 4 italic sweep,
@@ -180,8 +188,10 @@ export component LauncherClock inherits Rectangle {
     property <int> color-index: ClockOptions.colors[root.style];
     property <int> variant: ClockOptions.variants[root.style];
     property <color> base-ink: ClockOptions.ink(root.color-index, ClockFaceState.dark);
+    // Night: appended faces (12+) use the shared night ink; legacy faces dim by gain.
     property <color> ink: ClockFaceState.night
-        ? Colors.rgb(round(base-ink.red * ClockFaceState.night-gain), round(base-ink.green * ClockFaceState.night-gain), round(base-ink.blue * ClockFaceState.night-gain))
+        ? (root.style >= 12 ? ClockFaceState.ink
+            : Colors.rgb(round(base-ink.red * ClockFaceState.night-gain), round(base-ink.green * ClockFaceState.night-gain), round(base-ink.blue * ClockFaceState.night-gain)))
         : base-ink;
     property <brush> material: root.color-index == 2 ? MetalBrush.fill : root.ink;
     // Date and weather, printed under the segmented face.
@@ -189,6 +199,16 @@ export component LauncherClock inherits Rectangle {
 
     width: root.style == 2 ? 660px : 520px;
     height: root.style == 2 ? 312px : 212px;
+
+    // Slots 12–19 are appended, never inserted among persisted legacy faces.
+    if root.style == 12: BigNumAnalog { width: parent.width; height: parent.height; hour: root.hour; minute: root.minute; second: root.second; ink: root.ink; }
+    if root.style == 13: SplitDialTelemetry { width: parent.width; height: parent.height; hour: root.hour; minute: root.minute; second: root.second; metadata: root.under; ink: root.ink; }
+    if root.style == 14: ContourEdge { width: parent.width; height: parent.height; hour: root.hour; minute: root.minute; second: root.second; ink: root.ink; }
+    if root.style == 15: MonoGiantHour { width: parent.width; height: parent.height; hour: root.hour; minute: root.minute; second: root.second; minutes: root.m0 + root.m1; ink: root.ink; }
+    if root.style == 16: FluxBlock { width: parent.width; height: parent.height; digits: [root.h0, root.h1, root.m0, root.m1]; minute: root.minute; second: root.second; ink: root.ink; }
+    if root.style == 17: SolarHorizon { width: parent.width; height: parent.height; digits: root.h0 + root.h1 + ":" + root.m0 + root.m1; hour: root.hour; minute: root.minute; ink: root.ink; }
+    if root.style == 18: AgendaLedger { width: parent.width; height: parent.height; digits: root.h0 + root.h1 + ":" + root.m0 + root.m1; metadata: root.under; ink: root.ink; }
+    if root.style == 19: PerspectiveBeam { width: parent.width; height: parent.height; digits: root.h0 + root.h1 + ":" + root.m0 + root.m1; metadata: root.under; ink: root.ink; }
 
     // An original molten loop sits behind transparent outline numerals.
     if root.style == 0: Rectangle {
