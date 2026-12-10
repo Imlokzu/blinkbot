@@ -144,9 +144,8 @@ export component ControlCenter inherits Rectangle {
         triggered => { root.jiggle = !root.jiggle; }
     }
 
-    GlassPanel { width: 100%; height: 100%; radius: 34px; plate: root.plate; depth: false; }
-    Rectangle { border-radius: 34px; background: Theme.surface; }
-    Rectangle { x: 280px; y: 10px; width: 48px; height: 4px; border-radius: 2px; background: Theme.fg.with-alpha(0.18); }
+    GlassPanel { width: 100%; height: 100%; radius: Theme.r-card; plate: root.plate; depth: false; }
+    Rectangle { x: 280px; y: 10px; width: 48px; height: 4px; border-radius: 2px; background: Theme.keyline; }
 
     if !Controls.editing: Text {
         x: 30px; y: 30px; width: 450px; height: 34px;
@@ -155,7 +154,7 @@ export component ControlCenter inherits Rectangle {
         letter-spacing: -0.8px; color: Theme.fg;
     }
     if !Controls.editing: CenterButton {
-        x: 526px; y: 26px; width: 52px; height: 44px;
+        x: 500px; y: 26px; width: 78px; height: 44px;
         label: @tr("control-center" => "Edit");
     }
     if Controls.editing: CenterButton { x: 26px; y: 26px; width: 100px; height: 44px; label: @tr("control-center" => "Cancel"); }
@@ -238,17 +237,17 @@ export component ControlCenter inherits Rectangle {
                 font-family: "Inter"; font-size: 15px; color: Theme.fg-muted; overflow: elide;
             }
             Text {
-                x: 14px; y: 79px; width: 184px; height: 24px;
+                x: 14px; y: 75px; width: 184px; height: 22px;
                 text: Media.present ? Media.title : @tr("control-center" => "Nothing playing");
                 font-family: "Inter"; font-size: 18px; font-weight: 600; color: Theme.fg; overflow: elide;
             }
             Text {
-                x: 14px; y: 103px; width: 184px; height: 20px;
+                x: 14px; y: 98px; width: 184px; height: 20px;
                 text: Media.present ? Media.artist : @tr("control-center" => "Your music, here");
                 font-family: "Inter"; font-size: 15px; color: Theme.fg-muted; overflow: elide;
             }
             for button in 3: Rectangle {
-                x: 22px + button * 62px; y: 122px; width: 44px; height: 44px;
+                x: 22px + button * 62px; y: 128px; width: 44px; height: 44px;
                 border-radius: 22px; background: button == 1 ? Theme.solid : Theme.fg.with-alpha(0.07);
                 opacity: Media.present ? 1 : 0.4;
                 MusicIcon { x: 12px; y: 12px; width: 20px; height: 20px;
@@ -303,7 +302,8 @@ export component ControlCenter inherits Rectangle {
         for kind in 9: Rectangle {
             x: 14px + mod(kind, 3) * 184px; y: 14px + floor(kind / 3) * 108px;
             width: 176px; height: 100px; border-radius: 20px;
-            background: Controls.has(kind) ? Theme.fg.with-alpha(0.03) : Theme.fg.with-alpha(0.09);
+            background: Controls.has(kind) ? Theme.surface : Theme.surface-raised;
+            border-width: 1px; border-color: Theme.keyline;
             opacity: Controls.has(kind) ? 0.35 : 1;
             ControlGlyph { x: 14px; y: 13px; kind: kind; }
             Text { x: 14px; y: 51px; width: 148px; height: 38px; text: Controls.label(kind);
@@ -358,7 +358,7 @@ export component ControlCenter inherits Rectangle {
             if root.moved || root.held { return; }
             let x = self.mouse-x; let y = self.mouse-y;
             if y >= 20px && y < 76px {
-                if !Controls.editing && x >= 522px { Controls.begin(); }
+                if !Controls.editing && x >= 496px { Controls.begin(); }
                 else if Controls.editing && x < 126px { Controls.cancel(); }
                 else if Controls.editing && x >= 486px { Controls.done(); }
                 else if Controls.editing && x >= 420px { Controls.tray = !Controls.tray; }
@@ -380,7 +380,7 @@ export component ControlCenter inherits Rectangle {
                 if tx >= tile.columns * 112px - 56px && ty < 56px { Controls.remove(index); }
             } else if tile.kind == 1 || tile.kind == 2 { root.slider(index, y, true); }
             else if tile.kind == 0 && Media.present {
-                if ty >= 116px && ty < 172px {
+                if ty >= 122px && ty < 174px {
                     if tx >= 16px && tx < 72px { Media.previous(); }
                     else if tx >= 78px && tx < 134px { Media.play-pause(); }
                     else if tx >= 140px && tx < 196px { Media.next(); }

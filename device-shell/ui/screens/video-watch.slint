@@ -62,7 +62,7 @@ export component VideoWatchScreen inherits Rectangle {
             y: 0;
             width: 400px;
             height: 225px;
-            radius: 24px;
+            radius: Theme.r-card;
             vid: VideoState.current-vid;
             img: VideoState.current-thumb;
             has-img: VideoState.has-current-thumb;
@@ -72,7 +72,7 @@ export component VideoWatchScreen inherits Rectangle {
         if VideoState.has-video-frame && !VideoState.audio-only: Rectangle {
             width: 400px;
             height: 225px;
-            border-radius: 24px;
+            border-radius: Theme.r-card;
             clip: true;
             background: #000000;
             Image {
@@ -83,7 +83,7 @@ export component VideoWatchScreen inherits Rectangle {
             }
         }
         if VideoState.loading && !VideoState.has-video-frame && !VideoState.playback-failed: VideoLoadingSurface {
-            width: 400px; height: 225px; border-radius: 24px; compact: true;
+            width: 400px; height: 225px; border-radius: Theme.r-card; compact: true;
         }
         if VideoState.buffering && VideoState.has-video-frame && !VideoState.audio-only: VideoProgressRing {
             x: 183px; y: 95px; width: 34px; height: 34px;
@@ -162,7 +162,7 @@ export component VideoWatchScreen inherits Rectangle {
             y: 0;
             width: 400px;
             height: 225px;
-            border-radius: 24px;
+            border-radius: Theme.r-card;
             background: #000000a6;
 
             Text {

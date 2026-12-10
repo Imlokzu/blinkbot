@@ -1,14 +1,12 @@
 import { BackButton } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
-import { FrostPlate } from "../glass.slint";
 
 // The actual controls are the single ControlCenter in widgets/quick-menu.slint,
 // above the window gesture layer. This route supplies only its backdrop.
 export component ControlsScreen inherits Rectangle {
     in property <image> plate;
     callback back();
-    FrostPlate { width: 100%; height: 100%; plate: root.plate; }
-    Rectangle { background: Theme.canvas; }
+    background: Theme.canvas;
     BackButton { x: 4px; y: 16px; }
     public function tapped(x: length, y: length) {
         if x >= 4px && x < 60px && y >= 16px && y < 72px { root.back(); }

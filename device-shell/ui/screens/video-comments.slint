@@ -126,7 +126,7 @@ export component VideoCommentsScreen inherits Rectangle {
             y: 0;
             width: 300px;
             height: 148px;
-            border-radius: 24px;
+            border-radius: Theme.r-card;
             background: VideoTheme.surface;
 
             Rectangle {
@@ -164,7 +164,7 @@ export component VideoCommentsScreen inherits Rectangle {
         y: 24px;
         width: 396px;
         height: 432px;
-        border-radius: 32px;
+        border-radius: Theme.r-card;
         background: VideoTheme.surface;
         opacity: root.on-screen ? 1.0 : 0.0;
         visible: self.opacity > 0.01;

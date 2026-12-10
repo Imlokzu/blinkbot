@@ -3393,3 +3393,94 @@ msgstr "Сплю"
 msgctxt "face"
 msgid "Bot"
 msgstr "Бот"
+
+# --- rail ---
+msgctxt "rail"
+msgid "  ·  Wi-Fi"
+msgstr "  ·  Wi-Fi"
+
+# --- music sample catalog ---
+msgctxt "music"
+msgid "Paper Wing"
+msgstr "Паперове крило"
+
+msgctxt "music"
+msgid "Lighter Than Air"
+msgstr "Легше за повітря"
+
+msgctxt "music"
+msgid "Soft Pedals"
+msgstr "М’які педалі"
+
+msgctxt "music"
+msgid "Amber & Felt"
+msgstr "Бурштин і фетр"
+
+msgctxt "music"
+msgid "Harbour Fog"
+msgstr "Гаванський туман"
+
+msgctxt "music"
+msgid "Cold Fjord"
+msgstr "Холодний фіорд"
+
+msgctxt "music"
+msgid "Offset Print"
+msgstr "Офсетний відбиток"
+
+msgctxt "music"
+msgid "Two Circles"
+msgstr "Два кола"
+
+msgctxt "music"
+msgid "Concrete Echoes"
+msgstr "Бетонна луна"
+
+msgctxt "music"
+msgid "North Stairwell"
+msgstr "Північні сходи"
+
+msgctxt "music"
+msgid "Still Clearing"
+msgstr "Тиха галявина"
+
+msgctxt "music"
+msgid "Moss & Cedar"
+msgstr "Мох і кедр"
+
+msgctxt "music"
+msgid "Before the Bell"
+msgstr "До дзвінка"
+
+msgctxt "music"
+msgid "October Study"
+msgstr "Жовтневий етюд"
+
+msgctxt "music"
+msgid "Wood & Wire"
+msgstr "Дерево і струна"
+
+msgctxt "music"
+msgid "Tea at Four"
+msgstr "Чай о четвертій"
+
+msgctxt "music"
+msgid "Low Resonance"
+msgstr "Низький резонанс"
+
+msgctxt "music"
+msgid "Last Chord"
+msgstr "Останній акорд"
+
+msgctxt "music"
+msgid "North Light"
+msgstr "Північне світло"
+
+msgctxt "music"
+msgid "Quiet Stairs"
+msgstr "Тихі сходи"
+
+msgctxt "music"
+msgid "Forest Study"
+msgstr "Лісовий етюд"
+

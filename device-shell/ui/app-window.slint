@@ -12,7 +12,6 @@ import { Launcher, LauncherBackdrop, Wallpapers } from "launcher.slint";
 import { Chrome } from "chrome.slint";
 import { Media } from "media.slint";
 import { BackdropLayer } from "backdrop.slint";
-import { FrostPlate } from "glass.slint";
 import { StatusBar } from "status-bar.slint";
 import { Router } from "router.slint";
 import { HomeScreen, HomeData } from "screens/home.slint";
@@ -216,13 +215,12 @@ export component AppWindow inherits Window {
 
         // The listening scrim fades in with the swipe progress instead of
         // sliding in with a hard edge (MOTION: scrim 0 -> 1 with the
-        // transition). It is window-anchored, like every plate.
-        if root.progress > 0.001 && !root.covered: FrostPlate {
+        // transition).
+        if root.progress > 0.001 && !root.covered: Rectangle {
             width: Theme.design-w;
             height: Theme.design-h;
             opacity: root.progress;
-            // The listening frost over the wallpaper actually on screen.
-            plate: Wallpapers.frost(Launcher.scene);
+            background: Theme.canvas;
         }
 
         face-page := FaceScreen {
@@ -242,13 +240,12 @@ export component AppWindow inherits Window {
             opacity: 0.35 * (1 - root.push-t);
         }
 
-        // The sheet's soft left edge: a 32 px gradient instead of a live
-        // 30 px blur of an 800x480 shadow (MOTION-PASS §3).
+        // Crisp 1 px keyline edge on the sliding sheet (AMOLED: no alpha haze).
         if root.sheet-on && !root.covered && !Motion.reduced-motion: Rectangle {
-            x: root.sheet-x - 32px;
-            width: 32px;
+            x: root.sheet-x - 1px;
+            width: 1px;
             height: Theme.design-h;
-            background: @linear-gradient(90deg, #00000000 0%, #0000004d 100%);
+            background: Theme.keyline;
         }
 
         // Pushed screens: an opaque sheet of backdrop + content sliding in

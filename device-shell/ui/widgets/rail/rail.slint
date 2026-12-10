@@ -508,7 +508,7 @@ export component Rail inherits Rectangle {
                 x: 6px;
                 width: parent.width - 12px;
                 horizontal-alignment: center;
-                text: RailData.battery + "%" + (SettingsState.wifi-on ? "  ·  Wi-Fi" : "");
+                text: RailData.battery + "%" + (SettingsState.wifi-on ? @tr("rail" => "  ·  Wi-Fi") : "");
                 font-size: 15px;
                 font-weight: 500;
                 color: RailTheme.ink-muted;

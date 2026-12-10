@@ -19,7 +19,7 @@ export component AlbumScreen inherits Rectangle {
     property <bool> has-tracks: MusicState.album-tracks.length > 0;
     property <bool> is-this-album: root.ytm-mode
         ? (MusicState.album-title != "" && MusicState.track-album == MusicState.album-title)
-        : (MusicState.track-album == "Amber & Felt");
+        : (MusicState.track-album == @tr("music" => "Amber & Felt"));
     property <int> active-track: root.ytm-mode
         ? root.local-track
         : (root.is-this-album ? clamp(MusicState.track-index, 0, 6) : root.local-track);
@@ -56,19 +56,19 @@ export component AlbumScreen inherits Rectangle {
                 press-timer.running = true;
             }
             if idx == 0 {
-                MusicState.select-track(0, "Before the Bell", "Marek Sadowski", "Amber & Felt", "1:58", 118, 1, 0);
+                MusicState.select-track(0, @tr("music" => "Before the Bell"), "Marek Sadowski", @tr("music" => "Amber & Felt"), "1:58", 118, 1, 0);
             } else if idx == 1 {
-                MusicState.select-track(1, "Soft Pedals", "Marek Sadowski", "Amber & Felt", "4:36", 276, 1, 0);
+                MusicState.select-track(1, @tr("music" => "Soft Pedals"), "Marek Sadowski", @tr("music" => "Amber & Felt"), "4:36", 276, 1, 0);
             } else if idx == 2 {
-                MusicState.select-track(2, "October Study", "Marek Sadowski", "Amber & Felt", "3:52", 232, 1, 0);
+                MusicState.select-track(2, @tr("music" => "October Study"), "Marek Sadowski", @tr("music" => "Amber & Felt"), "3:52", 232, 1, 0);
             } else if idx == 3 {
-                MusicState.select-track(3, "Wood & Wire", "Marek Sadowski", "Amber & Felt", "5:14", 314, 1, 0);
+                MusicState.select-track(3, @tr("music" => "Wood & Wire"), "Marek Sadowski", @tr("music" => "Amber & Felt"), "5:14", 314, 1, 0);
             } else if idx == 4 {
-                MusicState.select-track(4, "Tea at Four", "Marek Sadowski", "Amber & Felt", "3:28", 208, 1, 0);
+                MusicState.select-track(4, @tr("music" => "Tea at Four"), "Marek Sadowski", @tr("music" => "Amber & Felt"), "3:28", 208, 1, 0);
             } else if idx == 5 {
-                MusicState.select-track(5, "Low Resonance", "Marek Sadowski", "Amber & Felt", "4:45", 285, 1, 0);
+                MusicState.select-track(5, @tr("music" => "Low Resonance"), "Marek Sadowski", @tr("music" => "Amber & Felt"), "4:45", 285, 1, 0);
             } else if idx == 6 {
-                MusicState.select-track(6, "Last Chord", "Marek Sadowski", "Amber & Felt", "6:12", 372, 1, 0);
+                MusicState.select-track(6, @tr("music" => "Last Chord"), "Marek Sadowski", @tr("music" => "Amber & Felt"), "6:12", 372, 1, 0);
             }
         }
     }
@@ -105,7 +105,7 @@ export component AlbumScreen inherits Rectangle {
         width: 232px;
         text: root.ytm-mode
             ? (MusicState.album-title != "" ? MusicState.album-title : @tr("album" => "Album"))
-            : "Amber & Felt";
+            : @tr("music" => "Amber & Felt");
         font-family: "Inter";
         font-size: 28px;
         font-weight: 600;
@@ -311,13 +311,13 @@ export component AlbumScreen inherits Rectangle {
     }
 
     for row[i] in [
-        { name: "Before the Bell", dur: "1:58" },
-        { name: "Soft Pedals", dur: "4:36" },
-        { name: "October Study", dur: "3:52" },
-        { name: "Wood & Wire", dur: "5:14" },
-        { name: "Tea at Four", dur: "3:28" },
-        { name: "Low Resonance", dur: "4:45" },
-        { name: "Last Chord", dur: "6:12" },
+        { name: @tr("music" => "Before the Bell"), dur: "1:58" },
+        { name: @tr("music" => "Soft Pedals"), dur: "4:36" },
+        { name: @tr("music" => "October Study"), dur: "3:52" },
+        { name: @tr("music" => "Wood & Wire"), dur: "5:14" },
+        { name: @tr("music" => "Tea at Four"), dur: "3:28" },
+        { name: @tr("music" => "Low Resonance"), dur: "4:45" },
+        { name: @tr("music" => "Last Chord"), dur: "6:12" },
     ]: Rectangle {
         property <bool> current: i == root.active-track;
 

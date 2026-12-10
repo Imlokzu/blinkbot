@@ -81,13 +81,13 @@ export component MusicSearchScreen inherits Rectangle {
                 press-timer.running = true;
             }
             if idx == 0 {
-                MusicState.select-track(3, "Soft Pedals", "Marek Sadowski", "Amber & Felt", "4:36", 276, 1, 0);
+                MusicState.select-track(3, @tr("music" => "Soft Pedals"), "Marek Sadowski", @tr("music" => "Amber & Felt"), "4:36", 276, 1, 0);
             } else if idx == 1 {
-                MusicState.select-track(4, "North Light", "Marek Sadowski", "Cold Fjord", "4:18", 258, 2, 0);
+                MusicState.select-track(4, @tr("music" => "North Light"), "Marek Sadowski", @tr("music" => "Cold Fjord"), "4:18", 258, 2, 0);
             } else if idx == 2 {
-                MusicState.select-track(6, "Quiet Stairs", "Marek Sadowski", "North Stairwell", "5:12", 312, 6, 0);
+                MusicState.select-track(6, @tr("music" => "Quiet Stairs"), "Marek Sadowski", @tr("music" => "North Stairwell"), "5:12", 312, 6, 0);
             } else if idx == 3 {
-                MusicState.select-track(7, "Forest Study", "Marek Sadowski", "Moss & Cedar", "6:08", 368, 7, 0);
+                MusicState.select-track(7, @tr("music" => "Forest Study"), "Marek Sadowski", @tr("music" => "Moss & Cedar"), "6:08", 368, 7, 0);
             }
         }
     }
@@ -192,7 +192,7 @@ export component MusicSearchScreen inherits Rectangle {
         y: 164px;
         width: 300px;
         height: 284px;
-        radius: 32px;
+        radius: Theme.r-card;
         depth: true;
         plate: root.plate;
         opacity: (root.active-chip == 0 || root.active-chip == 3) ? 1.0 : 0.35;
@@ -401,10 +401,10 @@ export component MusicSearchScreen inherits Rectangle {
     }
 
     for row[i] in [
-        { name: "Soft Pedals", album: "Amber & Felt", dur: "4:36", cover: 1 },
-        { name: "North Light", album: "Cold Fjord", dur: "4:18", cover: 2 },
-        { name: "Quiet Stairs", album: "North Stairwell", dur: "5:12", cover: 6 },
-        { name: "Forest Study", album: "Moss & Cedar", dur: "6:08", cover: 7 },
+        { name: @tr("music" => "Soft Pedals"), album: @tr("music" => "Amber & Felt"), dur: "4:36", cover: 1 },
+        { name: @tr("music" => "North Light"), album: @tr("music" => "Cold Fjord"), dur: "4:18", cover: 2 },
+        { name: @tr("music" => "Quiet Stairs"), album: @tr("music" => "North Stairwell"), dur: "5:12", cover: 6 },
+        { name: @tr("music" => "Forest Study"), album: @tr("music" => "Moss & Cedar"), dur: "6:08", cover: 7 },
     ]: Rectangle {
         visible: !MusicState.yt-source && MusicState.ytm-search-tracks.length == 0;
         x: 356px;
@@ -524,13 +524,13 @@ export component MusicSearchScreen inherits Rectangle {
                 let top = MusicState.ytm-search-tracks[0];
                 MusicState.play-ytm-track(top.id, top.title, top.artists, top.album, top.duration-secs, top.cover-url);
                 root.top-playing = true;
-            } else if MusicState.track-title == "Soft Pedals" {
+            } else if MusicState.track-title == @tr("music" => "Soft Pedals") {
                 if root.top-playing || !MusicState.playing {
                     MusicState.toggle-play();
                 }
                 root.top-playing = MusicState.playing;
             } else {
-                MusicState.select-track(3, "Soft Pedals", "Marek Sadowski", "Amber & Felt", "4:36", 276, 1, 0);
+                MusicState.select-track(3, @tr("music" => "Soft Pedals"), "Marek Sadowski", @tr("music" => "Amber & Felt"), "4:36", 276, 1, 0);
                 root.top-playing = true;
             }
         } else if x >= 356px && x < 768px && y >= 196px && y < 196px + 4 * 62px {

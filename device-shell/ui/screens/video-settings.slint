@@ -3,7 +3,7 @@ import { Motion, Reveal } from "../motion.slint";
 import { Shell } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { VideoAssets } from "../widgets/video/assets.slint";
-import { VideoState } from "../widgets/video/state.slint";
+import { VideoTheme, VideoState } from "../widgets/video/state.slint";
 import { SettingsState } from "../widgets/settings/state.slint";
 import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
 import { VideoSwitch } from "../widgets/video/controls.slint";
@@ -156,21 +156,23 @@ export component VideoSettingsScreen inherits Rectangle {
             y: 0;
             width: 368px;
             height: 456px;
-            border-radius: 28px;
-            background: #1c1c1f;
-            drop-shadow-color: #00000099;
+            border-radius: Theme.r-card;
+            background: VideoTheme.surface;
+            drop-shadow-color: Theme.shadow;
             drop-shadow-blur: 40px;
             drop-shadow-offset-y: 16px;
         }
 
-        // Settings sheet (368x352 at x=392, y=32, r=28).
+        // Settings sheet (368x456 at x=392, y=12).
         Rectangle {
             x: 0;
             y: 0;
             width: 368px;
             height: 456px;
-            border-radius: 28px;
-            background: #1c1c1f;
+            border-radius: Theme.r-card;
+            background: VideoTheme.surface;
+            border-width: 1px;
+            border-color: VideoTheme.hairline;
             clip: true;
 
         // Main settings page.
@@ -198,7 +200,7 @@ export component VideoSettingsScreen inherits Rectangle {
                 font-family: "Inter";
                 font-size: 19px;
                 font-weight: 600;
-                color: #ffffff;
+                color: Theme.fg;
             }
 
             for row[i] in [
@@ -254,7 +256,7 @@ export component VideoSettingsScreen inherits Rectangle {
                 y: 60px + i * 56px;
                 width: 368px;
                 height: 50px;
-                background: root.pressed-row == i ? #ffffff18 : transparent;
+                background: root.pressed-row == i ? VideoTheme.surface2 : transparent;
                 animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
                 Text {
@@ -265,13 +267,13 @@ export component VideoSettingsScreen inherits Rectangle {
                     font-family: "Inter";
                     font-size: 17px;
                     font-weight: 500;
-                    color: #ffffff;
+                    color: Theme.fg;
                     overflow: elide;
                 }
 
                 if i == 0 && VideoState.switching-quality: Rectangle {
                     x: 16px; y: 22px; width: 270px; height: 26px;
-                    border-radius: 13px; background: #ffffff0d;
+                    border-radius: 13px; background: VideoTheme.surface2;
                 }
                 Text {
                     x: 24px;
@@ -281,7 +283,7 @@ export component VideoSettingsScreen inherits Rectangle {
                     font-family: "Inter";
                     font-size: 15px;
                     font-weight: 500;
-                    color: #ffffffa8;
+                    color: Theme.fg-muted;
                     overflow: elide;
                 }
                 if i == 0 && VideoState.switching-quality: VideoProgressRing {
@@ -292,7 +294,7 @@ export component VideoSettingsScreen inherits Rectangle {
                     x: 328px;
                     y: 8px;
                     kind: VideoIconKind.chevron;
-                    color: #ffffffa8;
+                    color: Theme.fg-muted;
                     weight: 1.8px;
                 }
 
@@ -307,7 +309,7 @@ export component VideoSettingsScreen inherits Rectangle {
                     y: 50px;
                     width: 320px;
                     height: 1px;
-                    background: #ffffff1f;
+                    background: VideoTheme.hairline;
                 }
             }
         }
@@ -336,14 +338,14 @@ export component VideoSettingsScreen inherits Rectangle {
                 width: 36px;
                 height: 36px;
                 border-radius: 18px;
-                background: root.sub-back-pressed ? #ffffff24 : transparent;
+                background: root.sub-back-pressed ? VideoTheme.surface2 : transparent;
                 animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
                 VideoIcon {
                     x: 6px;
                     y: 6px;
                     kind: VideoIconKind.back;
-                    color: #ffffff;
+                    color: Theme.fg;
                     weight: 2.0px;
                 }
             }
@@ -358,7 +360,7 @@ export component VideoSettingsScreen inherits Rectangle {
                 font-family: "Inter";
                 font-size: 19px;
                 font-weight: 600;
-                color: #ffffff;
+                color: Theme.fg;
             }
 
             if root.sub-page == 1: Rectangle {
@@ -372,7 +374,7 @@ export component VideoSettingsScreen inherits Rectangle {
                     y: i * 56px;
                     width: 368px;
                     height: 52px;
-                    background: root.pressed-sub == i ? #ffffff18 : transparent;
+                    background: root.pressed-sub == i ? VideoTheme.surface2 : transparent;
                     animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
                     Text {
@@ -382,14 +384,14 @@ export component VideoSettingsScreen inherits Rectangle {
                         font-family: "Inter";
                         font-size: 17px;
                         font-weight: VideoState.quality-idx == i ? 600 : 500;
-                        color: VideoState.quality-idx == i ? #ffffff : #ffffffa8;
+                        color: VideoState.quality-idx == i ? Theme.fg : Theme.fg-muted;
                     }
 
                     if VideoState.quality-idx == i: VideoIcon {
                         x: 320px;
                         y: 14px;
                         kind: VideoIconKind.check;
-                        color: #ffffff;
+                        color: Theme.fg;
                         weight: 2.2px;
                     }
 
@@ -398,7 +400,7 @@ export component VideoSettingsScreen inherits Rectangle {
                         y: 51px;
                         width: 320px;
                         height: 1px;
-                        background: #ffffff1f;
+                        background: VideoTheme.hairline;
                     }
                 }
             }
@@ -414,7 +416,7 @@ export component VideoSettingsScreen inherits Rectangle {
                     y: i * 56px;
                     width: 368px;
                     height: 56px;
-                    background: root.pressed-sub == i ? #ffffff18 : transparent;
+                    background: root.pressed-sub == i ? VideoTheme.surface2 : transparent;
                     animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
                     Text {
@@ -424,14 +426,14 @@ export component VideoSettingsScreen inherits Rectangle {
                         font-family: "Inter";
                         font-size: 17px;
                         font-weight: VideoState.speed-idx == i ? 600 : 500;
-                        color: VideoState.speed-idx == i ? #ffffff : #ffffffa8;
+                        color: VideoState.speed-idx == i ? Theme.fg : Theme.fg-muted;
                     }
 
                     if VideoState.speed-idx == i: VideoIcon {
                         x: 320px;
                         y: 13px;
                         kind: VideoIconKind.check;
-                        color: #ffffff;
+                        color: Theme.fg;
                         weight: 2.2px;
                     }
 
@@ -440,7 +442,7 @@ export component VideoSettingsScreen inherits Rectangle {
                         y: 49px;
                         width: 320px;
                         height: 1px;
-                        background: #ffffff1f;
+                        background: VideoTheme.hairline;
                     }
                 }
             }
@@ -461,7 +463,7 @@ export component VideoSettingsScreen inherits Rectangle {
                     y: i * 56px;
                     width: 368px;
                     height: 52px;
-                    background: root.pressed-sub == i ? #ffffff18 : transparent;
+                    background: root.pressed-sub == i ? VideoTheme.surface2 : transparent;
                     animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
 
                     Text {
@@ -472,7 +474,7 @@ export component VideoSettingsScreen inherits Rectangle {
                         font-family: "Inter";
                         font-size: 17px;
                         font-weight: VideoState.subtitle-idx == i ? 600 : 500;
-                        color: VideoState.subtitle-idx == i ? #ffffff : #ffffffa8;
+                        color: VideoState.subtitle-idx == i ? Theme.fg : Theme.fg-muted;
                         overflow: elide;
                     }
 
@@ -480,7 +482,7 @@ export component VideoSettingsScreen inherits Rectangle {
                         x: 320px;
                         y: 14px;
                         kind: VideoIconKind.check;
-                        color: #ffffff;
+                        color: Theme.fg;
                         weight: 2.2px;
                     }
 
@@ -489,7 +491,7 @@ export component VideoSettingsScreen inherits Rectangle {
                         y: 51px;
                         width: 320px;
                         height: 1px;
-                        background: #ffffff1f;
+                        background: VideoTheme.hairline;
                     }
                 }
             }
@@ -498,13 +500,13 @@ export component VideoSettingsScreen inherits Rectangle {
                 y: 62px; width: 368px; height: 280px;
                 for opt[i] in [@tr("video-settings" => "Safari"), @tr("video-settings" => "Firefox"), @tr("video-settings" => "Zen"), @tr("video-settings" => "None")]: Rectangle {
                     y: i * 56px; width: 368px; height: 56px;
-                    background: VideoState.cookie-browser == i ? #ffffff18 : transparent;
+                    background: VideoState.cookie-browser == i ? VideoTheme.surface2 : transparent;
                     Text {
                         x: 24px; width: 280px; height: 56px; vertical-alignment: center;
-                        text: opt; font-family: "Inter"; font-size: 17px; color: #fff;
+                        text: opt; font-family: "Inter"; font-size: 17px; color: Theme.fg;
                     }
                     if VideoState.cookie-browser == i: VideoIcon {
-                        x: 320px; y: 16px; kind: VideoIconKind.check; color: #fff;
+                        x: 320px; y: 16px; kind: VideoIconKind.check; color: Theme.fg;
                     }
                 }
             }
@@ -514,8 +516,9 @@ export component VideoSettingsScreen inherits Rectangle {
 
     if root.sub-page == 4: Rectangle {
         x: 24px; y: 24px; width: 752px; height: 432px;
-        background: Theme.dark ? #1c1c1f : #ffffff;
-        border-radius: 24px;
+        background: VideoTheme.surface;
+        border-width: 1px; border-color: VideoTheme.hairline;
+        border-radius: Theme.r-card;
         Text {
             x: 24px; y: 16px; width: 550px; height: 28px;
             text: @tr("youtube-diagnostics" => "Diagnostics");
@@ -534,7 +537,7 @@ export component VideoSettingsScreen inherits Rectangle {
         ]: Text {
             x: 24px; y: 62px + i * 26px; width: 704px; height: 24px;
             text: line; overflow: elide;
-            font-family: "Inter"; font-size: 14px; color: Theme.fg-muted;
+            font-family: "Inter"; font-size: 15px; color: Theme.fg-muted;
         }
         Text {
             x: 24px; y: 146px; width: 704px; height: 24px;
@@ -546,7 +549,7 @@ export component VideoSettingsScreen inherits Rectangle {
             x: 24px; y: 178px + (i - root.event-page * 5) * 36px;
             width: 704px; height: 30px;
             text: event; overflow: elide;
-            font-family: "Inter"; font-size: 13px; color: Theme.fg-muted;
+            font-family: "Inter"; font-size: 15px; color: Theme.fg-muted;
         }
         if YoutubeDiagnostics.events.length == 0: Text {
             x: 24px; y: 180px; text: @tr("youtube-diagnostics" => "No events yet");
@@ -554,7 +557,8 @@ export component VideoSettingsScreen inherits Rectangle {
         }
         for label[i] in [@tr("youtube-diagnostics" => "Back"), @tr("youtube-diagnostics" => "Newer"), @tr("youtube-diagnostics" => "Older")]: Rectangle {
             x: 24px + i * 236px; y: 366px; width: 220px; height: 48px;
-            border-radius: 14px; background: Theme.fg.with-alpha(0.08);
+            border-radius: 14px; background: VideoTheme.surface2;
+            border-width: 1px; border-color: VideoTheme.hairline;
             Text {
                 width: 100%; height: 100%; text: label;
                 horizontal-alignment: center; vertical-alignment: center;

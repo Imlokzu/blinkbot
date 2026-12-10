@@ -65,15 +65,15 @@ export component QueueScreen inherits Rectangle {
         if item == 0 {
             MusicState.select-track(0, @tr("queue" => "Night Tram"), "Solomiia Veres", @tr("music" => "Rain on Glass"), "3:48", 228, 4, 1);
         } else if item == 1 {
-            MusicState.select-track(1, "Paper Wing", "Hanna Koval", "Lighter Than Air", "3:36", 216, 8, 2);
+            MusicState.select-track(1, @tr("music" => "Paper Wing"), "Hanna Koval", @tr("music" => "Lighter Than Air"), "3:36", 216, 8, 2);
         } else if item == 2 {
             MusicState.select-track(2, @tr("queue" => "Golden Field"), "Orest Melnyk", @tr("music" => "Late August"), "4:04", 244, 5, 3);
         } else if item == 3 {
-            MusicState.select-track(3, "Soft Pedals", "Marek Sadowski", "Amber & Felt", "4:36", 276, 1, 0);
+            MusicState.select-track(3, @tr("music" => "Soft Pedals"), "Marek Sadowski", @tr("music" => "Amber & Felt"), "4:36", 276, 1, 0);
         } else if item == 4 {
-            MusicState.select-track(4, "Harbour Fog", "Astrid Holm", "Cold Fjord", "4:18", 258, 2, 0);
+            MusicState.select-track(4, @tr("music" => "Harbour Fog"), "Astrid Holm", @tr("music" => "Cold Fjord"), "4:18", 258, 2, 0);
         } else if item == 5 {
-            MusicState.select-track(6, "Concrete Echoes", "Klara Novak", "North Stairwell", "5:12", 312, 6, 0);
+            MusicState.select-track(6, @tr("music" => "Concrete Echoes"), "Klara Novak", @tr("music" => "North Stairwell"), "5:12", 312, 6, 0);
         }
     }
 
@@ -248,11 +248,11 @@ export component QueueScreen inherits Rectangle {
 
     for row[i] in [
         { name: @tr("queue" => "Night Tram"), artist: "Solomiia Veres", dur: "3:48", cover: 4 },
-        { name: "Paper Wing", artist: "Hanna Koval", dur: "3:36", cover: 8 },
+        { name: @tr("music" => "Paper Wing"), artist: "Hanna Koval", dur: "3:36", cover: 8 },
         { name: @tr("queue" => "Golden Field"), artist: "Orest Melnyk", dur: "4:04", cover: 5 },
-        { name: "Soft Pedals", artist: "Marek Sadowski", dur: "4:36", cover: 1 },
-        { name: "Harbour Fog", artist: "Astrid Holm", dur: "4:18", cover: 2 },
-        { name: "Concrete Echoes", artist: "Klara Novak", dur: "5:12", cover: 6 },
+        { name: @tr("music" => "Soft Pedals"), artist: "Marek Sadowski", dur: "4:36", cover: 1 },
+        { name: @tr("music" => "Harbour Fog"), artist: "Astrid Holm", dur: "4:18", cover: 2 },
+        { name: @tr("music" => "Concrete Echoes"), artist: "Klara Novak", dur: "5:12", cover: 6 },
     ]: Rectangle {
         property <int> slot: i == 0 ? root.pos0
             : i == 1 ? root.pos1

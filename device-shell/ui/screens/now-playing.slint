@@ -64,7 +64,7 @@ export component NowPlayingScreen inherits Rectangle {
         y: 72px;
         width: 300px;
         height: 300px;
-        radius: 34px;
+        radius: Theme.r-card;
         cover-id: MusicState.cover-id;
         has-cover-img: MusicState.yt-source && MusicState.has-current-cover;
         cover-img: MusicState.current-cover;
@@ -400,10 +400,10 @@ export component NowPlayingScreen inherits Rectangle {
 
         for item[i] in [
             { idx: 0, name: @tr("music" => "Night Tram"), artist: "Solomiia Veres", dur: "3:48", cover: 4 },
-            { idx: 1, name: "Paper Wing", artist: "Hanna Koval", dur: "3:36", cover: 8 },
+            { idx: 1, name: @tr("music" => "Paper Wing"), artist: "Hanna Koval", dur: "3:36", cover: 8 },
             { idx: 2, name: @tr("music" => "Golden Field"), artist: "Orest Melnyk", dur: "4:04", cover: 5 },
-            { idx: 3, name: "Soft Pedals", artist: "Marek Sadowski", dur: "4:36", cover: 1 },
-            { idx: 4, name: "Harbour Fog", artist: "Astrid Holm", dur: "4:18", cover: 2 },
+            { idx: 3, name: @tr("music" => "Soft Pedals"), artist: "Marek Sadowski", dur: "4:36", cover: 1 },
+            { idx: 4, name: @tr("music" => "Harbour Fog"), artist: "Astrid Holm", dur: "4:18", cover: 2 },
         ]: Rectangle {
             property <bool> is-current: MusicState.track-index == item.idx;
 
@@ -520,7 +520,7 @@ export component NowPlayingScreen inherits Rectangle {
                 y: 0;
                 width: 168px;
                 height: 168px;
-                radius: 26px;
+                radius: Theme.r-card;
                 cover-id: mix.cover-id;
                 has-cover-img: mix.has-cover;
                 cover-img: mix.cover;
@@ -532,7 +532,7 @@ export component NowPlayingScreen inherits Rectangle {
                 y: 0;
                 width: 168px;
                 height: 168px;
-                border-radius: 26px;
+                border-radius: Theme.r-card;
                 background: root.pressed-mix == i ? Theme.fg.with-alpha(0.18) : transparent;
                 animate background { duration: Motion.micro; easing: Motion.ease-snappy; }
             }

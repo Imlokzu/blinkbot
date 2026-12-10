@@ -44,7 +44,7 @@ export component NewTimerSheet inherits Rectangle {
         y: 54px;
         width: 620px;
         height: 372px;
-        radius: 32px;
+        radius: Theme.r-card;
         plate: root.plate;
 
         Text {
@@ -81,7 +81,7 @@ export component NewTimerSheet inherits Rectangle {
             y: 84px + floor(i / 3) * 84px;
             width: 180px;
             height: 70px;
-            radius: 24px;
+            radius: Theme.r-widget;
             depth: false;
             plate: root.plate;
             transform-scale: root.flash-btn == i && !Motion.reduced-motion ? 0.96 : 1.0;
@@ -94,7 +94,7 @@ export component NewTimerSheet inherits Rectangle {
             Rectangle {
                 width: 100%;
                 height: 100%;
-                border-radius: 24px;
+                border-radius: Theme.r-widget;
                 background: Theme.fg;
                 opacity: root.flash-btn == i ? 0.14 : 0.0;
             }

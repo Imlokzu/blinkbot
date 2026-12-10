@@ -1,3 +1,4 @@
+import { Theme } from "theme.slint";
 import { ClockFaceState } from "clock-face-components.slint";
 import { Device } from "device.slint";
 import { CustomClockHands, CustomClockPalette, ClockLabel } from "clock-custom-shared.slint";
@@ -21,7 +22,7 @@ export component SplitDialTelemetry inherits Rectangle {
     Rectangle { x: 236px; y: 22px; width: 1px; height: parent.height - 44px; background: CustomClockPalette.rule; }
     Rectangle {
         x: 256px; y: 12px; width: parent.width - 272px; height: parent.height - 24px;
-        border-radius: 24px; background: CustomClockPalette.card;
+        border-radius: Theme.r-card; background: CustomClockPalette.card;
         border-width: 1px; border-color: CustomClockPalette.rule;
         ClockLabel { x: 20px; y: 14px; width: parent.width - 40px; height: 32px; text: root.metadata != "" ? root.metadata : @tr("custom-clocks" => "Today at a glance"); }
         ClockLabel { x: 20px; y: 56px; width: parent.width - 40px; height: 23px; text: Device.soonest >= 0 ? @tr("custom-clocks" => "Active timer") : @tr("custom-clocks" => "Next alarm"); }

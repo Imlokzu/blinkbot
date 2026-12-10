@@ -1,3 +1,4 @@
+import { Theme } from "theme.slint";
 import { ClockFaceState } from "clock-face-components.slint";
 import { Device } from "device.slint";
 import { CustomClockPalette, CustomDigitalTime, ClockLabel } from "clock-custom-shared.slint";
@@ -10,7 +11,7 @@ export component AgendaLedger inherits Rectangle {
     if ClockFaceState.night: CustomDigitalTime { width: parent.width; height: parent.height; digits: root.digits; ink: root.ink; size: 112px; weight: 600; }
     if !ClockFaceState.night: Rectangle {
         x: 12px; y: 6px; width: parent.width - 24px; height: parent.height - 12px;
-        border-radius: 24px; background: CustomClockPalette.card;
+        border-radius: Theme.r-card; background: CustomClockPalette.card;
         border-width: 1px; border-color: CustomClockPalette.rule;
         CustomDigitalTime { x: 18px; y: 8px; width: 186px; height: 60px; digits: root.digits; ink: root.ink; size: 48px; weight: 600; }
         ClockLabel { x: 222px; y: 14px; width: parent.width - 242px; height: 48px; text: root.metadata != "" ? root.metadata : @tr("custom-clocks" => "Today at a glance"); horizontal-alignment: right; wrap: word-wrap; }

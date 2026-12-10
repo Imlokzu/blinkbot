@@ -517,7 +517,7 @@ export component SettingsPrivacyPane inherits Rectangle {
             GlassPanel {
                 width: 444px;
                 height: 92px;
-                radius: 24px;
+                radius: Theme.r-card;
                 depth: false;
                 plate: root.plate;
                 opacity: SettingsState.mic-on ? 0.0 : 1.0;
@@ -531,7 +531,7 @@ export component SettingsPrivacyPane inherits Rectangle {
             Rectangle {
                 width: 444px;
                 height: 92px;
-                border-radius: 24px;
+                border-radius: Theme.r-card;
                 clip: true;
                 background: Theme.solid;
                 opacity: SettingsState.mic-on ? 1.0 : 0.0;
@@ -1108,7 +1108,7 @@ export component SettingsAboutPane inherits Rectangle {
         y: 86px;
         width: 444px;
         height: 96px;
-        radius: 24px;
+        radius: Theme.r-card;
         depth: false;
         plate: root.plate;
 
