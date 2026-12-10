@@ -109,6 +109,14 @@ it's nothing".
   bottom-right, channel avatar + title + "channel · 1.2M views · 3 days" under it).
   Rows: Continue watching, Subscriptions, Recommended. Row 2 may run off the right
   edge to hint scrolling. Every video has its own still, never the same image twice.
+- **Fill the 1280x720 canvas.** Content spans the full width (48-64 px margins),
+  nothing huddles in the top-left corner. Home: hero still about 740x416 on the
+  left with its title/meta and a big play beside or under it, a second column or
+  the first row filling the right; thumbnails >= 280 px wide; a row runs off the
+  right edge. Owner on a corner-huddled Home: "empty". If more than a third of
+  the frame is plain backdrop on a catalogue screen, it is unfinished.
+- Channels and people always have a face: avatar = a cropped picture, never a
+  plain coloured circle.
 - **Watching overlay** (after a tap): bottom scrim (black 0 -> 70% over the lower
   40%), not a side panel. Title 34 px, then channel avatar 40 px + name + subscriber
   count, views · date. Slider full overlay width minus 64 px margins is allowed
