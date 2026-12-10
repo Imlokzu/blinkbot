@@ -186,8 +186,9 @@ export component ControlCenter inherits Rectangle {
             property <float> level: tile.kind == 1 ? Device.brightness : SettingsState.volume;
             Rectangle {
                 y: parent.height * (1 - parent.level); height: parent.height * parent.level; width: 100%;
+                // Keep the level fill flat and readable in both themes. Do not
+                // add a highlight or metal gradient to an interactive control.
                 background: Theme.solid;
-                Rectangle { x: 7px; y: 5px; width: parent.width - 14px; height: 1px; background: #ffffff73; }
             }
             // Tick marks remain legible on both the opaque track and fill.
             for tick in 9: Rectangle {
@@ -260,12 +261,24 @@ export component ControlCenter inherits Rectangle {
         font-family: "Inter"; font-size: 20px; color: Theme.fg-muted;
     }
 
-    if !Controls.editing: Text {
-        x: 30px; y: 422px; width: parent.width - 60px; height: 20px;
-        text: Controls.label(3) + " · " + SettingsState.output-name(SettingsState.output-idx)
-            + " · " + round(Device.brightness * 100) + "%";
-        font-family: "Inter"; font-size: 15px; color: Theme.fg-muted;
-        overflow: elide;
+    if !Controls.editing: Rectangle {
+        x: 30px; y: 416px; width: parent.width - 60px; height: 34px;
+        border-radius: 17px;
+        background: Theme.surface-raised;
+        border-width: 1px; border-color: Theme.keyline;
+        Text {
+            x: 16px; y: 7px; width: 330px; height: 20px;
+            text: Controls.label(3) + " · " + SettingsState.output-name(SettingsState.output-idx);
+            font-family: "Inter"; font-size: 15px; font-weight: 500; color: Theme.fg-muted;
+            overflow: elide;
+        }
+        Text {
+            x: 360px; y: 7px; width: 164px; height: 20px;
+            text: @tr("control-center" => "Brightness") + " " + round(Device.brightness * 100) + "%";
+            horizontal-alignment: right;
+            font-family: "Inter"; font-size: 15px; font-weight: 500; color: Theme.fg-muted;
+            overflow: elide;
+        }
     }
 
     // The tray covers the grid, not the toolbar. Only missing tiles can be added.

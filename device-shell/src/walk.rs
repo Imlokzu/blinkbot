@@ -1235,19 +1235,27 @@ mod tests {
         run_on_large_stack(|| {
             let (ui, _app) = make_app();
             let route = |ui: &AppWindow| ui.global::<Shell<'_>>().get_route();
-            // Panel at x 652..800 (148 px). Button centres (rail.slint):
-            // Back (717, 81), Home (775, 81); shortcuts Settings (691, 144),
-            // Controls (761, 144), Wi-Fi (691, 206), Night clock (761, 206),
-            // Timers (691, 268), Apps (761, 268). The way in is a leftward
-            // drag that starts at x 790, y 147: inside the dock (between its
-            // Home button and the divider, so no dock button takes the press)
-            // while the dock shows, and inside the 30 px edge strip on the
-            // screens where the dock steps aside (the night clock).
-            const APPS: (f32, f32) = (761.0, 268.0);
-            let open = |ui: &AppWindow| real_drag(ui, 790.0, 147.0, 600.0, 147.0);
+            // Dock at x 744..800 (56 px). Button centres (rail.slint):
+            // Back (772, 68), Home (772, 128), Settings (772, 196),
+            // Controls (772, 256), Apps (772, 316), and the bot (772, 380).
+            // The full panel is 240 px wide at x 560..800; its shortcut
+            // centres are Settings (622, 144), Controls (738, 144),
+            // Wi-Fi (622, 204), Night clock (738, 204), Timers (622, 264),
+            // Apps (738, 264). The way in is the 14 px dock-edge strip at
+            // x 730..744, below the dock buttons.
+            const APPS: (f32, f32) = (738.0, 264.0);
+            let open = |ui: &AppWindow| {
+                // Dock-on pages use the 14 px strip; immersive pages (notably
+                // Night clock) expose the standard 30 px right-edge strip.
+                if route(ui) == Route::NightClock {
+                    real_drag(ui, 790.0, 147.0, 600.0, 147.0);
+                } else {
+                    real_drag(ui, 737.0, 440.0, 560.0, 440.0);
+                }
+            };
 
-            // Closed: tapping where the Apps shortcut would be does nothing.
-            real_tap(&ui, APPS.0, APPS.1);
+            // Closed: tapping the empty space below the dock shortcuts does nothing.
+            real_tap(&ui, 772.0, 440.0);
             assert_eq!(route(&ui), Route::None);
 
             // Edge swipe right-to-left opens the rail; Apps opens Apps.
@@ -1259,15 +1267,15 @@ mod tests {
             // From Apps, Settings pushes over it; Back returns to Apps (the
             // back stack), and Back again goes Home.
             open(&ui);
-            real_tap(&ui, 691.0, 144.0);
+            real_tap(&ui, 622.0, 144.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::SettingsWifi);
             open(&ui);
-            real_tap(&ui, 717.0, 81.0);
+            real_tap(&ui, 644.0, 82.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::Apps);
             open(&ui);
-            real_tap(&ui, 717.0, 81.0);
+            real_tap(&ui, 644.0, 82.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::None);
 
@@ -1284,9 +1292,9 @@ mod tests {
 
             // The other navigation shortcuts.
             for (x, y, want) in [
-                (761.0, 144.0, Route::Controls),
-                (761.0, 206.0, Route::NightClock),
-                (691.0, 268.0, Route::Timers),
+                (738.0, 144.0, Route::Controls),
+                (738.0, 204.0, Route::NightClock),
+                (622.0, 264.0, Route::Timers),
             ] {
                 open(&ui);
                 real_tap(&ui, x, y);
@@ -1296,7 +1304,7 @@ mod tests {
 
             // Home clears the whole stack in one tap.
             open(&ui);
-            real_tap(&ui, 775.0, 81.0);
+            real_tap(&ui, 716.0, 82.0);
             advance_ms(800, true);
             assert_eq!(route(&ui), Route::None);
         });

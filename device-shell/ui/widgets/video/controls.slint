@@ -1,4 +1,4 @@
-import { ToggleSwitch } from "../common.slint";
+import { ChoiceChip, ToggleSwitch } from "../common.slint";
 import { Theme } from "../../theme.slint";
 import { Motion } from "../../motion.slint";
 import { VideoIcon, VideoIconKind } from "icon.slint";
@@ -384,68 +384,7 @@ export component VideoSolidButton inherits Rectangle {
 }
 
 // Flat / solid filter chip for video feeds and search.
-export component VideoChip inherits Rectangle {
-    in property <string> label;
-    in property <bool> active: false;
-    in property <length> chip-height: 40px;
-    in property <bool> sliding-pill: false;
-
-    property <bool> pressed: false;
-
-    press-timer := Timer {
-        interval: 90ms;
-        running: false;
-        triggered => {
-            self.running = false;
-            root.pressed = false;
-        }
-    }
-
-    public function pulse() {
-        if !Motion.reduced-motion {
-            root.pressed = true;
-            press-timer.running = true;
-        }
-    }
-
-    height: root.chip-height;
-    width: max(50px, lbl.preferred-width + 28px);
-    transform-scale: root.pressed && !Motion.reduced-motion ? 0.96 : 1.0;
-    animate transform-scale { duration: Motion.micro; easing: Motion.ease-snappy; }
-
-    Rectangle {
-        width: parent.width;
-        height: parent.height;
-        border-radius: parent.height / 2;
-        background: VideoTheme.surface;
-        opacity: root.active ? 0.0 : 1.0;
-        visible: self.opacity > 0.01;
-        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
-    }
-
-    if !root.sliding-pill: Rectangle {
-        width: parent.width;
-        height: parent.height;
-        border-radius: parent.height / 2;
-        clip: true;
-        background: Theme.solid;
-        opacity: root.active ? 1.0 : 0.0;
-        visible: self.opacity > 0.01;
-        animate opacity { duration: Motion.snappy; easing: Motion.ease-snappy; }
-    }
-
-    lbl := Text {
-        x: (parent.width - self.width) / 2;
-        y: 0;
-        height: parent.height;
-        text: root.label;
-        vertical-alignment: center;
-        font-family: "Inter";
-        font-size: 15px;
-        font-weight: root.active ? 600 : 500;
-        color: root.active ? Theme.on-solid : Theme.fg;
-        animate color { duration: Motion.snappy; easing: Motion.ease-snappy; }
-    }
+export component VideoChip inherits ChoiceChip {
 }
 
 // Flat search pill with a solid voice mic button on the right.

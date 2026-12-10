@@ -4,12 +4,11 @@ import { GlassPanel, FrostPlate } from "../../glass.slint";
 import { Launcher, Wallpapers } from "../../launcher.slint";
 import { MusicIcon, MusicIconKind } from "icon.slint";
 
-// Pre-blurred backdrop + dimmed scrim used behind all music screens (Tier A/B).
-// Keeps the blur anchored to the window during edge-back swipes.
+// Opaque, theme-aware canvas behind music screens.
 export component MusicBackdropScrim inherits Rectangle {
     in property <image> plate;
     in property <float> scrim-alpha: 0.5;
-    width: parent.width; height: parent.height;
+    width: 100%; height: 100%;
     background: Theme.canvas;
 }
 

@@ -1,3 +1,4 @@
+import { BackButton } from "../widgets/common.slint";
 import { Theme } from "../theme.slint";
 import { FrostPlate } from "../glass.slint";
 
@@ -8,4 +9,8 @@ export component ControlsScreen inherits Rectangle {
     callback back();
     FrostPlate { width: 100%; height: 100%; plate: root.plate; }
     Rectangle { background: Theme.canvas; }
+    BackButton { x: 4px; y: 16px; }
+    public function tapped(x: length, y: length) {
+        if x >= 4px && x < 60px && y >= 16px && y < 72px { root.back(); }
+    }
 }
