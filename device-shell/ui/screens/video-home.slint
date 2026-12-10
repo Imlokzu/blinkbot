@@ -133,6 +133,7 @@ export component VideoHomeScreen inherits Rectangle {
                     has-avatar: item.has-avatar;
                     title: item.title;
                     meta-text: item.meta;
+                    views-text: item.views;
                     duration-text: item.duration;
                     show-meta: floor(i / 2) != root.row-offset + 1 || root.row-offset > 0;
                     pressed: root.pressed-card == i;

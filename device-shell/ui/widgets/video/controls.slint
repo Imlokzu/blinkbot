@@ -148,6 +148,7 @@ export component VideoCard inherits Rectangle {
     in property <bool> has-avatar: false;
     in property <string> title;
     in property <string> meta-text;
+    in property <string> views-text;
     in property <string> duration-text;
     in property <bool> show-meta: true;
     in property <bool> pressed: false;
@@ -206,7 +207,7 @@ export component VideoCard inherits Rectangle {
         x: 48px;
         y: root.thumb-h + 56px;
         width: root.card-width - 48px;
-        text: root.meta-text;
+        text: root.meta-text + (root.views-text != "" ? " · " + root.views-text + " " + @tr("video" => "views") : "");
         font-family: "Inter";
         font-size: 15px;
         font-weight: 500;

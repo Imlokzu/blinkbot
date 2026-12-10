@@ -82,7 +82,7 @@ impl Default for Layout {
             variants: [0; 12],
             background: DARK_DEFAULT,
             background_light: LIGHT_DEFAULT,
-            widgets: vec![(0, true), (1, false), (4, false)],
+            widgets: vec![(0, true), (1, false), (3, false)],
         }
     }
 }
@@ -513,7 +513,7 @@ mod tests {
         assert_eq!(layout.clock, 0);
         assert_eq!(layout.background, 9, "dark: the ridges photo");
         assert_eq!(layout.background_light, 12, "light: the mist photo");
-        assert_eq!(layout.widgets, vec![(0, true), (1, false), (4, false)]);
+        assert_eq!(layout.widgets, vec![(0, true), (1, false), (3, false)]);
         assert!(fits(&layout.widgets, 744.0), "the default row fits the dock");
     }
 

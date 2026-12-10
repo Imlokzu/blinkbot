@@ -18,12 +18,12 @@ msgid "Pasta"
 msgstr "Паста"
 
 msgctxt "home"
-msgid "Ready when you are"
-msgstr "Готовий до роботи"
+msgid "No track"
+msgstr "Немає треку"
 
 msgctxt "home"
-msgid "Choose something to play"
-msgstr "Оберіть, що відтворити"
+msgid "Tap to play"
+msgstr "Увімкніть музику"
 
 msgctxt "home"
 msgid "Music"
@@ -3294,3 +3294,8 @@ msgstr "Залиште лише потрібне.\nДодайте плитки �
 msgctxt "home"
 msgid "Thursday, 4 December"
 msgstr "Четвер, 4 грудня"
+
+# --- video ---
+msgctxt "video"
+msgid "views"
+msgstr "переглядів"

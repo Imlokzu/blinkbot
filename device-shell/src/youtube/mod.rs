@@ -2290,15 +2290,11 @@ fn build_video_card_model(items: &[VideoItemData]) -> ModelRc<VideoCardModel> {
         .map(|it| {
             // A card without a channel says nothing about views: a bare count
             // is not a card (design review 2).
-            let meta = if it.channel_name.is_empty() {
+            let meta = it.channel_name.clone();
+            let views = if it.channel_name.is_empty() {
                 String::new()
             } else {
-                match it.view_count {
-                    Some(v) if v > 0 => {
-                        format!("{} · {}", it.channel_name, format_views(v))
-                    }
-                    _ => it.channel_name.clone(),
-                }
+                it.view_count.map(format_views).unwrap_or_default()
             };
             VideoCardModel {
                 vid: SharedString::from(it.id.as_str()),
@@ -2306,6 +2302,7 @@ fn build_video_card_model(items: &[VideoItemData]) -> ModelRc<VideoCardModel> {
                 title: SharedString::from(it.title.as_str()),
                 channel: SharedString::from(it.channel_name.as_str()),
                 meta: SharedString::from(meta.as_str()),
+                views: SharedString::from(views.as_str()),
                 duration: SharedString::from(it.duration_text.as_str()),
                 duration_secs: it.duration_secs as i32,
                 thumb: Image::default(),

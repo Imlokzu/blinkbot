@@ -101,7 +101,8 @@ export component VideoCommentsScreen inherits Rectangle {
             x: 0;
             y: 230px;
             width: 300px;
-            text: VideoState.current-channel + (VideoState.current-views-text != "" ? " · " + VideoState.current-views-text : "");
+            text: VideoState.current-channel + (VideoState.current-views-text != ""
+                ? " · " + VideoState.current-views-text + " " + @tr("video" => "views") : "");
             font-family: "Inter";
             font-size: 15px;
             font-weight: 500;
