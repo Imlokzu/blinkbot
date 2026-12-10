@@ -193,6 +193,10 @@ export component HomeScreen inherits Rectangle {
                 h0: HomeData.h0; h1: HomeData.h1; m0: HomeData.m0; m1: HomeData.m1;
                 hour: HomeData.hour; minute: HomeData.minute; second: HomeData.second;
                 under: HomeData.date-line + "  ·  " + HomeData.weather-temp;
+                weather-temp: HomeData.weather-temp;
+                weather-text: @tr("home" => "Cloudy") + "  ·  " + HomeData.weather-range;
+                event-time: HomeData.day-next;
+                event-title: HomeData.day-when;
                 opacity: self.active ? 1 : 0;
                 transform-scale: self.active || Motion.reduced-motion ? 1 : 0.94;
                 visible: self.opacity > 0.001;

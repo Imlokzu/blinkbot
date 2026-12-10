@@ -185,6 +185,11 @@ export component LauncherClock inherits Rectangle {
     in property <int> hour: 14;
     in property <int> minute: 32;
     in property <int> second: 0;
+    // Glance data for the split face's info card (Home passes HomeData).
+    in property <string> weather-temp;
+    in property <string> weather-text;
+    in property <string> event-time;
+    in property <string> event-title;
     property <int> color-index: ClockOptions.colors[root.style];
     property <int> variant: ClockOptions.variants[root.style];
     property <color> base-ink: ClockOptions.ink(root.color-index, ClockFaceState.dark);
@@ -202,7 +207,7 @@ export component LauncherClock inherits Rectangle {
 
     // Slots 12–19 are appended, never inserted among persisted legacy faces.
     if root.style == 12: BigNumAnalog { width: parent.width; height: parent.height; hour: root.hour; minute: root.minute; second: root.second; ink: root.ink; }
-    if root.style == 13: SplitDialTelemetry { width: parent.width; height: parent.height; hour: root.hour; minute: root.minute; second: root.second; metadata: root.under; ink: root.ink; }
+    if root.style == 13: SplitDialTelemetry { width: parent.width; height: parent.height; hour: root.hour; minute: root.minute; second: root.second; metadata: root.under; ink: root.ink; weather-temp: root.weather-temp; weather-text: root.weather-text; event-time: root.event-time; event-title: root.event-title; }
     if root.style == 14: ContourEdge { width: parent.width; height: parent.height; hour: root.hour; minute: root.minute; second: root.second; ink: root.ink; }
     if root.style == 15: MonoGiantHour { width: parent.width; height: parent.height; hour: root.hour; minute: root.minute; second: root.second; minutes: root.m0 + root.m1; ink: root.ink; }
     if root.style == 16: FluxBlock { width: parent.width; height: parent.height; digits: [root.h0, root.h1, root.m0, root.m1]; minute: root.minute; second: root.second; ink: root.ink; }

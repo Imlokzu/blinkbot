@@ -3569,3 +3569,11 @@ msgstr "Понеділок"
 msgctxt "weather"
 msgid "Feels like {}"
 msgstr "Відчувається як {}"
+
+msgctxt "custom-clocks"
+msgid "Weather"
+msgstr "Погода"
+
+msgctxt "custom-clocks"
+msgid "Next up"
+msgstr "Далі"

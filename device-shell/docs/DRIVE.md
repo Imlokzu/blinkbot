@@ -14,6 +14,13 @@ each command the app settles, a screenshot is saved as
 Screenshot pixels are tap coordinates: what you see at (x, y) is what
 `tap x y` presses.
 
+> **Use a scratch config.** The app loads and saves the launcher (clock face,
+> widgets) in `$XDG_CONFIG_HOME/blink`, which defaults to the owner's
+> `~/.config/blink`. A swipe on the clock during a drive run changes the
+> owner's saved face. Run drives with a throwaway directory:
+> `XDG_CONFIG_HOME=/Volumes/Builds/tmp/drive-cfg device-shell --drive ...`
+> (seed `drive-cfg/blink/launcher.json` to pick a starting face).
+
 ```bash
 B=/Volumes/Builds/claude-bot/shell/target-lead/release/device-shell
 printf 'tap 180 390\nback\nrail\nstate\nquit\n' | $B --lang uk --drive /tmp/run1
