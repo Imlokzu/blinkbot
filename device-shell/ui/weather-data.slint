@@ -1,3 +1,5 @@
+import { Theme } from "theme.slint";
+
 // Weather model shared by the Weather screen, Home and the clocks.
 // Rust (src/weather.rs) fills it from Open-Meteo; the defaults are a demo
 // forecast (Lviv in December) for screenshots and for the first seconds
@@ -51,4 +53,24 @@ export global WeatherData {
             : day == 5 ? @tr("weather" => "Saturday")
             : @tr("weather" => "Sunday");
     }
+}
+
+// Stroke glyphs in the shell's icon style (24 px grid, round caps).
+export component WeatherGlyph inherits Path {
+    in property <int> kind;
+    in property <color> ink: Theme.fg;
+    in property <length> weight: 1.8px;
+    width: 24px; height: 24px;
+    viewbox-width: 24; viewbox-height: 24;
+    fill: transparent; stroke: root.ink; stroke-width: root.weight;
+    stroke-line-cap: round; stroke-line-join: round;
+    commands: root.kind == 0
+        ? "M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4"
+        : root.kind == 2
+        ? "M16 13V5a2 2 0 0 0 0 0 M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3 M8 19v2 M8 13v2 M16 19v2 M12 21v2 M12 15v2"
+        : root.kind == 3
+        ? "M20 17.6A5 5 0 0 0 18 8h-1.3A8 8 0 1 0 4 16.3 M8 16h.01 M8 20h.01 M12 18h.01 M12 22h.01 M16 16h.01 M16 20h.01"
+        : root.kind == 4
+        ? "M12 2v2 M4.9 4.9l1.4 1.4 M20 12h2 M19.1 4.9l-1.4 1.4 M15.9 13A4 4 0 0 0 8.6 9.4 M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6z"
+        : "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z";
 }
