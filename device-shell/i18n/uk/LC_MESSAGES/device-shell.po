@@ -3597,3 +3597,23 @@ msgstr "Підписки ще не завантажено. Перевірте з
 msgctxt "video-subs"
 msgid "Nothing new today from your channels."
 msgstr "Сьогодні нових відео з ваших каналів немає."
+
+msgctxt "video-library"
+msgid "Nothing to continue"
+msgstr "Немає що продовжити"
+
+msgctxt "video-library"
+msgid "No playlists yet"
+msgstr "Плейлистів поки немає"
+
+msgctxt "video-library"
+msgid "Playlists are not synced"
+msgstr "Плейлисти не синхронізовано"
+
+msgctxt "video-library"
+msgid "Save a video to start one."
+msgstr "Збережіть відео, щоб почати плейлист."
+
+msgctxt "video-library"
+msgid "Sign in under Settings › Accounts to bring them here."
+msgstr "Увійдіть у Параметри › Облікові записи, щоб вони зʼявились тут."
