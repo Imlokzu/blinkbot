@@ -10,7 +10,7 @@ export component SplitDialTelemetry inherits Rectangle {
     in property <int> second;
     in property <string> metadata;
     in property <color> ink: ClockFaceState.ink;
-    background: CustomClockPalette.canvas;
+    // Transparent root: the face sits on the Home wallpaper like the legacy faces.
     Rectangle {
         x: 16px; y: (parent.height - 200px) / 2; width: 200px; height: 200px;
         for i in 60: Rectangle {

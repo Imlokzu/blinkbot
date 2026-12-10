@@ -7,7 +7,7 @@ export component BigNumAnalog inherits Rectangle {
     in property <int> minute;
     in property <int> second;
     in property <color> ink: ClockFaceState.ink;
-    background: CustomClockPalette.canvas;
+    // Transparent root: the face sits on the Home wallpaper like the legacy faces.
     dial := Rectangle {
         // A 240px dial leaves a clear 20px radial gap around the hands.
         // The hands stay on a centered 200px layer, so their pivot remains

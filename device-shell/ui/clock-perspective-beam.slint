@@ -5,7 +5,7 @@ export component PerspectiveBeam inherits Rectangle {
     in property <string> digits;
     in property <string> metadata;
     in property <color> ink: ClockFaceState.ink;
-    background: CustomClockPalette.canvas;
+    // Transparent root: the face sits on the Home wallpaper like the legacy faces.
     if !ClockFaceState.night: Path {
         width: parent.width; height: parent.height;
         viewbox-width: 520; viewbox-height: 212;

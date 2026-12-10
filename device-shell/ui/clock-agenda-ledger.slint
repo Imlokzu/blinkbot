@@ -7,7 +7,7 @@ export component AgendaLedger inherits Rectangle {
     in property <string> digits;
     in property <string> metadata;
     in property <color> ink: ClockFaceState.ink;
-    background: CustomClockPalette.canvas;
+    // Transparent root: the face sits on the Home wallpaper like the legacy faces.
     if ClockFaceState.night: CustomDigitalTime { width: parent.width; height: parent.height; digits: root.digits; ink: root.ink; size: 112px; weight: 600; }
     if !ClockFaceState.night: Rectangle {
         x: 12px; y: 6px; width: parent.width - 24px; height: parent.height - 12px;

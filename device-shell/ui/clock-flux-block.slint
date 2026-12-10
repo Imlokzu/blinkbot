@@ -20,7 +20,7 @@ export component FluxBlock inherits Rectangle {
     in property <int> second;
     in property <color> ink: ClockFaceState.ink;
     property <float> level: ClockFaceState.night ? 0 : ClockFaceState.still ? root.minute / 60 : root.second / 60;
-    background: CustomClockPalette.canvas;
+    // Transparent root: the face sits on the Home wallpaper like the legacy faces.
     Rectangle {
         x: (parent.width - 224px) / 2; y: (parent.height - 204px) / 2;
         width: 224px; height: 204px; border-radius: 18px;

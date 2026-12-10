@@ -8,7 +8,7 @@ export component MonoGiantHour inherits Rectangle {
     in property <int> second;
     in property <string> minutes;
     in property <color> ink: ClockFaceState.ink;
-    background: CustomClockPalette.canvas;
+    // Transparent root: the face sits on the Home wallpaper like the legacy faces.
     Text {
         x: (parent.width - 280px) / 2; y: -24px; width: 280px; height: 240px;
         text: mod(root.hour, 12) == 0 ? 12 : mod(root.hour, 12);

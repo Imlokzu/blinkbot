@@ -8,7 +8,7 @@ export component ContourEdge inherits Rectangle {
     in property <int> minute;
     in property <int> second;
     in property <color> ink: ClockFaceState.ink;
-    background: CustomClockPalette.canvas;
+    // Transparent root: the face sits on the Home wallpaper like the legacy faces.
     // Symmetric perimeter anchors stretch with the containing clock stage.
     for number[i] in [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]: Text {
         property <bool> active: mod(number, 12) == mod(root.hour, 12);
@@ -17,7 +17,7 @@ export component ContourEdge inherits Rectangle {
         width: 64px; height: 60px;
         text: number; font-family: "Anton"; font-size: self.active ? 46px : 38px;
         horizontal-alignment: center; vertical-alignment: center;
-        color: self.active ? root.ink : ClockFaceState.dark ? #2e323a : #c4c2bc;
+        color: self.active ? root.ink : CustomClockPalette.secondary;  // legible on the wallpaper, not only on black
         animate color { duration: ClockFaceState.still ? 0ms : Motion.standard; }
     }
     CustomClockHands { x: (parent.width - 200px) / 2; y: (parent.height - 200px) / 2; hour: root.hour; minute: root.minute; second: root.second; seconds: false; ink: root.ink; }
