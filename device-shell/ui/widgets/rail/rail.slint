@@ -145,17 +145,20 @@ component RailShortcut inherits RailButton {
     in property <bool> on: false;
     width: 108px; height: 56px;
     active: root.on;
+    // Icon above the caption: side by side left only 68 px for the word, so
+    // long Ukrainian labels ("Налаштування", "Керування") split mid-word.
     Path {
-        x: 10px; y: 18px; width: 20px; height: 20px;
+        x: 10px; y: 7px; width: 20px; height: 20px;
         viewbox-width: 24; viewbox-height: 24; commands: root.icon;
         fill: transparent; stroke: root.on ? Theme.on-solid : Theme.fg;
         stroke-width: 2px; stroke-line-cap: round; stroke-line-join: round;
     }
     Text {
-        x: 36px; width: parent.width - 40px; height: parent.height;
+        x: 10px; y: 29px; width: parent.width - 14px; height: 20px;
         text: root.label; font-size: 15px; font-weight: 500;
+        letter-spacing: -0.2px;
         color: root.on ? Theme.on-solid : Theme.fg;
-        vertical-alignment: center; wrap: word-wrap; overflow: elide;
+        vertical-alignment: center; wrap: no-wrap; overflow: elide;
     }
 }
 

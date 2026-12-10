@@ -2234,7 +2234,7 @@ msgstr "та сьогодні поле належить нам."
 # --- rail (shortcuts, motion pass) ---
 msgctxt "rail"
 msgid "Settings"
-msgstr "Налаштування"
+msgstr "Параметри"
 
 msgctxt "rail"
 msgid "Controls"
