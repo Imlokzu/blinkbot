@@ -131,6 +131,8 @@ pub struct Nav {
     /// edge swipe pops instead of closing the whole sheet.
     pub has_history: bool,
     pub overlay_open: bool,
+    /// Home's clock claims horizontal drags before the pager does.
+    pub home_clock_drag: bool,
 }
 
 impl Default for Nav {
@@ -155,6 +157,7 @@ impl Nav {
             swap_goal: 0.0,
             has_history: false,
             overlay_open: false,
+            home_clock_drag: false,
         }
     }
 
@@ -322,6 +325,9 @@ impl Nav {
                             // the screen (sliders), not to navigation.
                             Drag::Content { x0: x, y0: y }
                         }
+                    }
+                    Axis::Horizontal if self.page == 0 && self.home_clock_drag => {
+                        Drag::Content { x0: x, y0: y }
                     }
                     Axis::Horizontal => Drag::Pager {
                         origin: self.pager.pos,

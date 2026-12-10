@@ -175,11 +175,18 @@ export component AppWindow inherits Window {
         }
     }
 
+    public pure function home-clock-hit(x: length, y: length) -> bool {
+        Shell.route == Route.none && abs(root.page-x) < 1px && !Chrome.quick-open
+            && home.clock-hit(x - root.page-x, y)
+    }
+
     dragged(phase, x0, y0, x, y) => {
         if Shell.route != Route.none {
             router.dragged(phase, (x0 - root.push-x) / root.fit, (y0 - Theme.design-h / 2) / root.fit + Theme.design-h / 2, (x - root.push-x) / root.fit, (y - Theme.design-h / 2) / root.fit + Theme.design-h / 2);
         } else if root.progress >= 0.5 {
             face-page.dragged(phase, x0 - root.page-x - Theme.design-w, y0, x - root.page-x - Theme.design-w, y);
+        } else {
+            home.dragged(phase, x0 - root.page-x, y0, x - root.page-x, y);
         }
     }
 
