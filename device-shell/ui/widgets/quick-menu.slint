@@ -30,7 +30,9 @@ export component QuickMenu inherits Rectangle {
         root.pos = 0; Chrome.quick-open = false;
     }
     if root.shown && !root.screen: Rectangle {
-        background: #000000; opacity: root.pos * 0.6;
+        // AMOLED: an opaque canvas that fades in with the sheet, instead of
+        // a 60% black veil that left the Home screen hazy behind it.
+        background: Theme.canvas; opacity: root.pos;
         TouchArea { clicked => { root.close(); } }
     }
     center := ControlCenter {
