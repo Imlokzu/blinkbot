@@ -20,8 +20,18 @@ export component AgendaLedger inherits Rectangle {
             property <bool> alarm-row: !self.timer-row && i == min(Device.timers.length, 3) && Device.next-alarm != "";
             visible: self.timer-row || self.alarm-row;
             x: 20px; y: 80px + i * 34px; width: parent.width - 40px; height: 34px;
-            ClockLabel { width: 94px; height: parent.height; text: parent.timer-row ? Device.timers[i].left : Device.next-alarm; color: root.ink; }
-            ClockLabel { x: 104px; width: parent.width - 104px; height: parent.height; font-weight: 600; text: parent.timer-row ? (Device.timers[i].label != "" ? Device.timers[i].label : @tr("custom-clocks" => "Timer")) : @tr("custom-clocks" => "Next alarm"); color: root.ink; }
+            // Keep the fixed time column on the right so long labels can only
+            // elide into their own space, never collide with the time.
+            ClockLabel {
+                width: parent.width - 110px; height: parent.height;
+                text: parent.timer-row ? (Device.timers[i].label != "" ? Device.timers[i].label : @tr("custom-clocks" => "Timer")) : @tr("custom-clocks" => "Next alarm");
+                color: root.ink; overflow: elide;
+            }
+            ClockLabel {
+                x: parent.width - 94px; width: 94px; height: parent.height;
+                text: parent.timer-row ? Device.timers[i].left : Device.next-alarm;
+                horizontal-alignment: right; color: root.ink; overflow: elide;
+            }
         }
         if Device.timers.length == 0 && Device.next-alarm == "": Rectangle {
             x: 20px; y: 88px; width: parent.width - 40px; height: 92px;
