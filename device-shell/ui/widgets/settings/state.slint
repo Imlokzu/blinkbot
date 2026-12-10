@@ -16,6 +16,9 @@ export global SettingsState {
     in-out property <bool> quiet-hours: true;
     in-out property <bool> touch-sounds: false;
     in-out property <int> output-idx: 0;        // 0=Bot speaker, 1=Bluetooth, 2=USB-C DAC
+    // Idle screen while music plays: 0=always the clock, 1=cover view first
+    // (default), 2=keep the view the user last picked.
+    in-out property <int> music-display: 1;
 
     // Display
     in-out property <int> theme-mode: 0;        // 0=Auto, 1=Light, 2=Dark

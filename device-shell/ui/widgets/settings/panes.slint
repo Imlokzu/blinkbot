@@ -152,7 +152,7 @@ export component SettingsSoundPane inherits Rectangle {
 
     SettingsSlider {
         x: 0;
-        y: 86px;
+        y: 80px;
         plate: root.plate;
         label: @tr("settings-sound" => "Volume");
         icon: SettingsIconKind.volume;
@@ -162,7 +162,7 @@ export component SettingsSoundPane inherits Rectangle {
 
     SettingsSlider {
         x: 0;
-        y: 164px;
+        y: 154px;
         plate: root.plate;
         label: @tr("settings-sound" => "Alarm");
         icon: SettingsIconKind.alarm;
@@ -172,7 +172,7 @@ export component SettingsSoundPane inherits Rectangle {
 
     row-quiet := SettingsRow {
         x: 0;
-        y: 242px;
+        y: 228px;
         plate: root.plate;
         label: @tr("settings-sound" => "Quiet hours");
         sub: @tr("settings-sound" => "23:00 to 07:00 — alarm only");
@@ -182,7 +182,7 @@ export component SettingsSoundPane inherits Rectangle {
 
     row-touch := SettingsRow {
         x: 0;
-        y: 308px;
+        y: 290px;
         plate: root.plate;
         label: @tr("settings-sound" => "Touch sounds");
         kind: SettingsRowKind.toggle;
@@ -191,13 +191,26 @@ export component SettingsSoundPane inherits Rectangle {
 
     row-output := SettingsRow {
         x: 0;
-        y: 374px;
+        y: 352px;
         plate: root.plate;
         label: @tr("settings-sound" => "Output");
         kind: SettingsRowKind.chevron;
         value: SettingsState.output-idx == 0 ? @tr("settings-sound" => "Bot speaker")
             : SettingsState.output-idx == 1 ? @tr("settings-sound" => "Bluetooth")
             : @tr("settings-sound" => "USB-C DAC");
+    }
+
+    // What the idle (ambient) screen does while music plays (YaOS/BORK
+    // "music player" policy). Gaps above are 4 px so this fourth row fits.
+    row-music := SettingsRow {
+        x: 0;
+        y: 414px;
+        plate: root.plate;
+        label: @tr("settings-sound" => "Music when idle");
+        kind: SettingsRowKind.chevron;
+        value: SettingsState.music-display == 0 ? @tr("settings-sound" => "Always clock")
+            : SettingsState.music-display == 1 ? @tr("settings-sound" => "Cover first")
+            : @tr("settings-sound" => "Last view");
     }
 
     // -1 none, 0 volume, 1 alarm volume.
@@ -207,9 +220,9 @@ export component SettingsSoundPane inherits Rectangle {
         let lx0 = x0;
         let lx = x;
         if phase == 0 {
-            if y0 >= 86px && y0 < 156px && lx0 >= 58px && lx0 <= 422px {
+            if y0 >= 80px && y0 < 150px && lx0 >= 58px && lx0 <= 422px {
                 root.drag-slider = 0;
-            } else if y0 >= 164px && y0 < 234px && lx0 >= 58px && lx0 <= 422px {
+            } else if y0 >= 154px && y0 < 224px && lx0 >= 58px && lx0 <= 422px {
                 root.drag-slider = 1;
             } else {
                 root.drag-slider = -1;
@@ -236,20 +249,23 @@ export component SettingsSoundPane inherits Rectangle {
     }
 
     public function tapped(lx: length, ly: length) {
-        if ly >= 86px && ly < 156px {
+        if ly >= 80px && ly < 150px {
             SettingsState.volume = clamp((lx - 58px) / 364px, 0.0, 1.0);
-        } else if ly >= 164px && ly < 234px {
+        } else if ly >= 154px && ly < 224px {
             SettingsState.alarm-volume = clamp((lx - 58px) / 364px, 0.0, 1.0);
-        } else if ly >= 242px && ly < 300px {
+        } else if ly >= 228px && ly < 286px {
             row-quiet.pulse();
             SettingsState.quiet-hours = !SettingsState.quiet-hours;
             Hud.show(SettingsState.quiet-hours ? HudKind.quiet-on : HudKind.quiet-off, 0, "");
-        } else if ly >= 308px && ly < 366px {
+        } else if ly >= 290px && ly < 348px {
             row-touch.pulse();
             SettingsState.touch-sounds = !SettingsState.touch-sounds;
-        } else if ly >= 374px && ly < 432px {
+        } else if ly >= 352px && ly < 410px {
             row-output.pulse();
             SettingsState.output-idx = mod(SettingsState.output-idx + 1, 3);
+        } else if ly >= 414px && ly < 472px {
+            row-music.pulse();
+            SettingsState.music-display = mod(SettingsState.music-display + 1, 3);
         }
     }
 }

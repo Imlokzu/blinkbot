@@ -3500,3 +3500,19 @@ msgctxt "video-channel"
 msgid "Improbable Matter"
 msgstr "Неймовірна матерія"
 
+
+msgctxt "settings-sound"
+msgid "Music when idle"
+msgstr "Музика у спокої"
+
+msgctxt "settings-sound"
+msgid "Always clock"
+msgstr "Завжди годинник"
+
+msgctxt "settings-sound"
+msgid "Cover first"
+msgstr "Спершу обкладинка"
+
+msgctxt "settings-sound"
+msgid "Last view"
+msgstr "Останній вигляд"
