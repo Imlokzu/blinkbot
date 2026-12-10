@@ -3577,3 +3577,23 @@ msgstr "Погода"
 msgctxt "custom-clocks"
 msgid "Next up"
 msgstr "Далі"
+
+msgctxt "music-search"
+msgid "Try another name or say it aloud."
+msgstr "Спробуйте іншу назву або скажіть уголос."
+
+msgctxt "video-search"
+msgid "Nothing found"
+msgstr "Нічого не знайдено"
+
+msgctxt "video-search"
+msgid "Try other words, or check the connection."
+msgstr "Спробуйте інші слова або перевірте зʼєднання."
+
+msgctxt "video-subs"
+msgid "No subscriptions loaded yet. Check the connection, or subscribe to a channel from any video."
+msgstr "Підписки ще не завантажено. Перевірте зʼєднання або підпишіться на канал з будь-якого відео."
+
+msgctxt "video-subs"
+msgid "Nothing new today from your channels."
+msgstr "Сьогодні нових відео з ваших каналів немає."

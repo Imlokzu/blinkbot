@@ -157,6 +157,40 @@ export component VideoSearchScreen inherits Rectangle {
             color: Theme.fg-muted;
         }
 
+        // Finished with nothing for the active tab: say so instead of a blank pane.
+        if !VideoState.search-loading
+            && VideoState.search-query != ""
+            && (root.active-chip == 1 ? root.channels.length == 0
+                : root.active-chip == 2 ? root.playlists.length == 0
+                : root.videos.length == 0): Rectangle {
+            x: 0;
+            y: 84px;
+            width: 736px;
+            height: 64px;
+
+            Text {
+                y: 0px;
+                width: parent.width;
+                text: @tr("video-search" => "Nothing found");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 20px;
+                font-weight: 600;
+                color: Theme.fg;
+            }
+
+            Text {
+                y: 34px;
+                width: parent.width;
+                text: @tr("video-search" => "Try other words, or check the connection.");
+                horizontal-alignment: center;
+                font-family: "Inter";
+                font-size: 15px;
+                font-weight: 500;
+                color: Theme.fg-muted;
+            }
+        }
+
         for ch[r] in root.channels: Rectangle {
             x: 0;
             y: r * 102px;

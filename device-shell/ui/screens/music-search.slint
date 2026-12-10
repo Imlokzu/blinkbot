@@ -227,7 +227,7 @@ export component MusicSearchScreen inherits Rectangle {
             y: 178px;
             width: 252px;
             text: (MusicState.yt-source || MusicState.ytm-search-tracks.length > 0)
-                ? (MusicState.ytm-search-tracks.length > 0 ? MusicState.ytm-search-tracks[0].title : @tr("music-search" => "No results"))
+                ? (MusicState.ytm-search-tracks.length > 0 ? MusicState.ytm-search-tracks[0].title : (MusicState.ytm-loading ? @tr("music-search" => "Searching...") : @tr("music-search" => "No results")))
                 : "Marek Sadowski";
             font-family: "Inter";
             font-size: 24px;
@@ -242,7 +242,7 @@ export component MusicSearchScreen inherits Rectangle {
             y: 214px;
             width: 252px;
             text: (MusicState.yt-source || MusicState.ytm-search-tracks.length > 0)
-                ? (MusicState.ytm-search-tracks.length > 0 ? MusicState.ytm-search-tracks[0].artists : (MusicState.ytm-loading ? @tr("music-search" => "Searching...") : ""))
+                ? (MusicState.ytm-search-tracks.length > 0 ? MusicState.ytm-search-tracks[0].artists : (MusicState.ytm-loading ? "" : @tr("music-search" => "Try another name or say it aloud.")))
                 : @tr("music-search" => "Artist · 480K listeners");
             font-family: "Inter";
             font-size: 15px;

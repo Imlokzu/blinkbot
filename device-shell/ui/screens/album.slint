@@ -219,8 +219,9 @@ export component AlbumScreen inherits Rectangle {
     // No album opened yet in YouTube Music mode: say where albums come from.
     if root.ytm-mode && !root.has-tracks: Text {
         x: 296px;
-        y: 44px;
+        y: 150px;
         width: 464px;
+        horizontal-alignment: center;
         text: @tr("album" => "Open a mix or a search result to see an album.");
         font-family: "Inter";
         font-size: 16px;
