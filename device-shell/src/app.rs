@@ -821,6 +821,9 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
     }
     let timers = Rc::new(Timers::new());
     let youtube = crate::youtube::wire(ui);
+    if opt.screenshot.is_none() {
+        crate::weather::wire(ui);
+    }
     let ui_weak = ui.as_weak();
     // The universal player, before any screen is shown, so the Now Bar and
     // the ambient screen have their track from the first frame.

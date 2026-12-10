@@ -1,0 +1,54 @@
+// Weather model shared by the Weather screen, Home and the clocks.
+// Rust (src/weather.rs) fills it from Open-Meteo; the defaults are a demo
+// forecast (Lviv in December) for screenshots and for the first seconds
+// before the first fetch lands.
+
+// `kind`: 0 clear, 1 cloudy, 2 rain, 3 snow, 4 partly cloudy.
+// `time` "" means the current hour (shown as "Now").
+export struct WeatherHour { time: string, temp: string, kind: int }
+// `day`: 0 Monday .. 6 Sunday, -1 tomorrow.
+export struct WeatherDay { day: int, high: string, low: string, kind: int }
+
+export global WeatherData {
+    in property <bool> live: false;
+    in property <int> kind: 1;
+    in property <string> feels-like: "−1°";
+    in property <int> wind-ms: 4;
+    in property <int> humidity-pct: 86;
+    in property <[WeatherHour]> hourly: [
+        { time: "", temp: "3°", kind: 1 },
+        { time: "15:00", temp: "3°", kind: 1 },
+        { time: "16:00", temp: "2°", kind: 4 },
+        { time: "17:00", temp: "1°", kind: 1 },
+        { time: "18:00", temp: "1°", kind: 2 },
+        { time: "19:00", temp: "0°", kind: 2 },
+        { time: "20:00", temp: "−1°", kind: 3 },
+    ];
+    in property <[WeatherDay]> days: [
+        { day: -1, high: "+2°", low: "−3°", kind: 3 },
+        { day: 5, high: "+1°", low: "−4°", kind: 4 },
+        { day: 6, high: "+3°", low: "−2°", kind: 0 },
+        { day: 0, high: "+4°", low: "0°", kind: 2 },
+    ];
+
+    out property <string> condition: self.condition-of(self.kind);
+
+    public pure function condition-of(kind: int) -> string {
+        return kind == 0 ? @tr("weather" => "Clear")
+            : kind == 2 ? @tr("weather" => "Rain")
+            : kind == 3 ? @tr("weather" => "Snow")
+            : kind == 4 ? @tr("weather" => "Partly cloudy")
+            : @tr("weather" => "Cloudy");
+    }
+
+    public pure function day-name(day: int) -> string {
+        return day == -1 ? @tr("weather" => "Tomorrow")
+            : day == 0 ? @tr("weather" => "Monday")
+            : day == 1 ? @tr("weather" => "Tuesday")
+            : day == 2 ? @tr("weather" => "Wednesday")
+            : day == 3 ? @tr("weather" => "Thursday")
+            : day == 4 ? @tr("weather" => "Friday")
+            : day == 5 ? @tr("weather" => "Saturday")
+            : @tr("weather" => "Sunday");
+    }
+}

@@ -5,36 +5,8 @@ import { Route } from "../routes.slint";
 import { ScreenHeader } from "../widgets/common.slint";
 import { HomeData } from "home.slint";
 
-// One hour of the forecast strip. `kind`: 0 clear, 1 cloudy, 2 rain,
-// 3 snow, 4 partly cloudy (see WeatherGlyph).
-export struct WeatherHour { time: string, temp: string, kind: int }
-// One day of the outlook list.
-export struct WeatherDay { day: string, high: string, low: string, kind: int }
-
-// Demo forecast until Rust feeds a live one: Lviv in December, so the screen
-// shows believable content on the Mac and in screenshots.
-export global WeatherData {
-    in property <string> condition: @tr("weather" => "Cloudy");
-    in property <string> feels-like: "−1°";
-    in property <string> wind: @tr("weather" => "Wind 4 m/s");
-    in property <string> humidity: @tr("weather" => "Humidity 86%");
-    in property <int> kind: 1;
-    in property <[WeatherHour]> hourly: [
-        { time: @tr("weather" => "Now"), temp: "3°", kind: 1 },
-        { time: "15:00", temp: "3°", kind: 1 },
-        { time: "16:00", temp: "2°", kind: 4 },
-        { time: "17:00", temp: "1°", kind: 1 },
-        { time: "18:00", temp: "1°", kind: 2 },
-        { time: "19:00", temp: "0°", kind: 2 },
-        { time: "20:00", temp: "−1°", kind: 3 },
-    ];
-    in property <[WeatherDay]> days: [
-        { day: @tr("weather" => "Tomorrow"), high: "+2°", low: "−3°", kind: 3 },
-        { day: @tr("weather" => "Saturday"), high: "+1°", low: "−4°", kind: 4 },
-        { day: @tr("weather" => "Sunday"), high: "+3°", low: "−2°", kind: 0 },
-        { day: @tr("weather" => "Monday"), high: "+4°", low: "0°", kind: 2 },
-    ];
-}
+import { WeatherData, WeatherHour, WeatherDay } from "../weather-data.slint";
+export { WeatherData, WeatherHour, WeatherDay }
 
 // Stroke glyphs in the shell's icon style (24 px grid, round caps).
 component WeatherGlyph inherits Path {
@@ -124,13 +96,13 @@ export component WeatherScreen inherits Rectangle {
             Rectangle { x: 24px; y: 170px; width: parent.width - 48px; height: 1px; background: Theme.keyline; }
             Text {
                 x: 24px; y: 182px; width: (parent.width - 48px) / 2; height: 22px;
-                text: WeatherData.wind; overflow: elide;
+                text: @tr("weather" => "Wind {} m/s", WeatherData.wind-ms); overflow: elide;
                 font-family: "Inter"; font-size: 15px; font-weight: 500;
                 color: Theme.fg-muted;
             }
             Text {
                 x: parent.width / 2; y: 182px; width: (parent.width - 48px) / 2; height: 22px;
-                text: WeatherData.humidity; overflow: elide;
+                text: @tr("weather" => "Humidity {}%", WeatherData.humidity-pct); overflow: elide;
                 horizontal-alignment: right;
                 font-family: "Inter"; font-size: 15px; font-weight: 500;
                 color: Theme.fg-muted;
@@ -152,7 +124,7 @@ export component WeatherScreen inherits Rectangle {
                 if i > 0: Rectangle { y: 0px; height: 1px; background: Theme.keyline; }
                 Text {
                     x: 0px; width: 130px; height: parent.height;
-                    text: d.day; vertical-alignment: center; overflow: elide;
+                    text: WeatherData.day-name(d.day); vertical-alignment: center; overflow: elide;
                     font-family: "Inter"; font-size: 17px; font-weight: 500;
                     color: Theme.fg;
                 }
@@ -186,7 +158,7 @@ export component WeatherScreen inherits Rectangle {
             border-width: 1px; border-color: Theme.keyline;
             Text {
                 y: 14px; width: parent.width; height: 22px;
-                text: h.time; horizontal-alignment: center;
+                text: h.time == "" ? @tr("weather" => "Now") : h.time; horizontal-alignment: center;
                 font-family: "Inter"; font-size: 15px; font-weight: i == 0 ? 600 : 500;
                 color: i == 0 ? Theme.fg : Theme.fg-muted;
             }

@@ -3617,3 +3617,43 @@ msgstr "Збережіть відео, щоб почати плейлист."
 msgctxt "video-library"
 msgid "Sign in under Settings › Accounts to bring them here."
 msgstr "Увійдіть у Параметри › Облікові записи, щоб вони зʼявились тут."
+
+msgctxt "weather"
+msgid "Clear"
+msgstr "Ясно"
+
+msgctxt "weather"
+msgid "Rain"
+msgstr "Дощ"
+
+msgctxt "weather"
+msgid "Snow"
+msgstr "Сніг"
+
+msgctxt "weather"
+msgid "Partly cloudy"
+msgstr "Мінлива хмарність"
+
+msgctxt "weather"
+msgid "Tuesday"
+msgstr "Вівторок"
+
+msgctxt "weather"
+msgid "Wednesday"
+msgstr "Середа"
+
+msgctxt "weather"
+msgid "Thursday"
+msgstr "Четвер"
+
+msgctxt "weather"
+msgid "Friday"
+msgstr "Пʼятниця"
+
+msgctxt "weather"
+msgid "Wind {} m/s"
+msgstr "Вітер {} м/с"
+
+msgctxt "weather"
+msgid "Humidity {}%"
+msgstr "Вологість {}%"
