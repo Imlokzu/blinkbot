@@ -13,8 +13,8 @@ picture; controls appear only after a touch.
 ## References - look before you draw
 
 `refs/` next to this file holds 640x360 shots. **Before writing any code, open
-`refs/_good-sheet.jpg` and `refs/_bad-sheet.jpg`** (all refs on two labelled
-sheets), and look at them again before you call the work done. Open a single
+`refs/_good-sheet.jpg`, `refs/_glass-sheet.jpg` and `refs/_bad-sheet.jpg`** (all
+refs on three labelled sheets), and look at them again before you call the work done. Open a single
 `refs/*.jpg` only when you need detail: dozens of images in one context can make
 the model stop mid-task. The `good-*` set is what the owner approved; the
 `bad-*` set is what he rejected.
@@ -29,6 +29,7 @@ If your screen looks closer to a `bad-*` than to a `good-*`, start it over.
 | `good-08-ux-targets` | The UX sheet: green hit areas, white icon boxes, px + mm. |
 | `good-09-lyrics-page`, `good-10-swiping-to-lyrics` | Recipe C: second page = big typography, mini header, page dots; the swipe in between. |
 | `good-11-weather-light-rain`, `good-12-weather-clear-evening` | One giant number dissolving into the photo, one word under it. |
+| `glass-01..04` (`_glass-sheet.jpg`) | **Our glass material**: frosted panels over the content - controls over the clock, a message banner, the Up next column beside the video, the bot's summary panel. Take the material only (see "Our glass" below); the nav rail and status bar in these old frames are rejected. |
 | `bad-01-old-now-playing` | Rejected: nav rail, status bar, pill buttons, circles behind controls, volume row, small labels. |
 | `bad-02-old-video-home` | Rejected: tab pills, header search, wordmark, 6 small cards with tiny grey meta. "Generic streaming app". |
 | `bad-03-old-video-comments`, `bad-04-old-video-settings` | Rejected: grey panels, chevron rows, dividers, small type. |
@@ -125,6 +126,38 @@ it's nothing".
 - **Watching (no touch) is its own state**: the video full-bleed and nothing else
   but a 3 px progress hairline at the bottom. No title, no glyphs, no scrim. If
   your "watching" and "controls" frames look alike, one of them is wrong.
+
+- **The full video set** (do all of them unless told otherwise): Home, Watching
+  (no touch), Controls, Scrubbing, Watch page (video smaller + Up next glass
+  column), Up next, Comments, **Summary** (the bot's own short summary of the
+  video with timestamps - our feature, not YouTube's), Playback options,
+  Subscriptions (row of big channel avatars, a dot = new upload, today's new
+  videos), Channel (banner fading into the page, avatar, name, videos), Library
+  (continue watching with progress lines, playlists as stacks, one the bot keeps),
+  Voice search listening, Search results, Shorts, UX sheet.
+
+### Our glass
+
+The device's surfaces are **frosted glass over the content**, not grey cards and
+not bare text on a sharp picture. In FigCraft: `kit.G(x, y, w, h, r=34,
+tint='#FFFFFF1A', blur=48, edge='#FFFFFF2E', children=[...])` - a frame with
+`backgroundBlur` 48, a 10% white tint and a hairline rim. For a full-screen
+frost (options, second pages over video) put a frame over the still with
+`fill='#00000080'` and `effects=[{'type': 'backgroundBlur', 'radius': 40-50}]`.
+Radii: 30 for small tiles, 34-36 for cards and sheets. See `_glass-sheet.jpg`.
+
+### Our icons
+
+Use the device's own icon set, not ad-hoc shapes: `kit.I(name, x, y, size,
+color)` draws a stroke glyph from `/Volumes/Builds/tmp/fc/icons.json` (24-unit
+grid, round caps). Names: wifi, battery, mic, cloud, rain, timer, moon, volume,
+mute, sun, dnd, close, play, pause, music, prev, next, alarm, wifi_off, note,
+list, radio, focus, home, bag, convert, calendar, sliders, plus, stop, search,
+shuffle, repeat, grip, back, chevron, rewind, forward, captions, check,
+backspace, bookmark, sparkle, shield, globe, info, screen, thumbsup, thumbsdown,
+comment, share, chevron_up, chevron_down. Size >= 28 px on screen, white at
+85-100%. The only exceptions are the big transport glyphs (rule 6: filled, round
+joins) and skip-with-number glyphs, drawn as vectors.
 
 ### Text over pictures (applies to every screen)
 
