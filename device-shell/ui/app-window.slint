@@ -6,6 +6,8 @@ import "assets/fonts/Inter-Medium.ttf";
 import "assets/fonts/Inter-SemiBold.ttf";
 import { Theme } from "theme.slint";
 import { Motion } from "motion.slint";
+import { RecentApps } from "widgets/rail/recents.slint";
+export { RecentApps }
 import { Shell, Navigator } from "shell.slint";
 import { Route } from "routes.slint";
 import { Launcher, LauncherBackdrop, Wallpapers } from "launcher.slint";
@@ -178,6 +180,11 @@ export component AppWindow inherits Window {
     public pure function home-clock-hit(x: length, y: length) -> bool {
         Shell.route == Route.none && abs(root.page-x) < 1px && !Chrome.quick-open
             && home.clock-hit(x - root.page-x, y)
+    }
+
+    public pure function home-widget-row-hit(x: length, y: length) -> bool {
+        Shell.route == Route.none && abs(root.page-x) < 1px && !Chrome.quick-open
+            && home.widget-row-hit(x - root.page-x, y)
     }
 
     dragged(phase, x0, y0, x, y) => {

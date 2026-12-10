@@ -33,6 +33,7 @@ import { HomeData } from "../../screens/home.slint";
 import { Icon, IconKind } from "../../icon.slint";
 import { Reveal } from "../../motion.slint";
 import { SettingsState } from "../settings/state.slint";
+import { RecentAppsPanel } from "recents.slint";
 
 export global RailData {
     in property <int> battery: 87;
@@ -425,8 +426,7 @@ export component Rail inherits Rectangle {
     if root.pos > 0.001 || root.dragging: Rectangle {
         width: root.width;
         height: root.height;
-        background: #000000;
-        opacity: 0.3 * root.pos;
+        background: Theme.canvas;
 
         TouchArea {
             enabled: root.pos > 0.05;
@@ -450,6 +450,15 @@ export component Rail inherits Rectangle {
                 }
             }
         }
+    }
+
+    // A solid companion column preserves all existing rail shortcut positions.
+    RecentAppsPanel {
+        x: panel.x - self.width - Theme.gap;
+        y: 8px; width: min(280px, root.width - root.rail-w - Theme.gap * 2);
+        height: root.height - 16px;
+        visible: root.shown;
+        navigate(r) => { root.go(r); }
     }
 
     // ---- the panel ----------------------------------------------------

@@ -133,6 +133,8 @@ pub struct Nav {
     pub overlay_open: bool,
     /// Home's clock claims horizontal drags before the pager does.
     pub home_clock_drag: bool,
+    /// Home's widget row claims vertical drags to open the app drawer.
+    pub home_widget_drag: bool,
 }
 
 impl Default for Nav {
@@ -158,6 +160,7 @@ impl Nav {
             has_history: false,
             overlay_open: false,
             home_clock_drag: false,
+            home_widget_drag: false,
         }
     }
 
@@ -336,6 +339,9 @@ impl Nav {
                     // The system vertical edge: up from the bottom goes
                     // Home from anywhere. Every other vertical drag
                     // swallows (the top edge belongs to another branch).
+                    Axis::Vertical if !self.route_open && self.page == 0 && self.home_widget_drag => {
+                        Drag::Content { x0: x, y0: y }
+                    }
                     Axis::Vertical if y >= PAGE_H - EDGE_BOTTOM => Drag::EdgeHome { y0: y },
                     // Vertical drags over a pushed screen are the screen's
                     // (alarm wheels, lists, scrolling). On the pager they

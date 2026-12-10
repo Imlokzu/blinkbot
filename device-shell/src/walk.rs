@@ -1288,7 +1288,7 @@ mod tests {
 
             // Open, then tap outside: closed, and the tap does not reach Home.
             open(&ui);
-            real_tap(&ui, 300.0, 240.0);
+            real_tap(&ui, 180.0, 240.0);
             real_tap(&ui, APPS.0, APPS.1);
             assert_eq!(route(&ui), Route::None);
 
@@ -1344,6 +1344,61 @@ mod tests {
             real_tap(&ui, 738.0, 264.0);
             advance_ms(800, true);
             assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Apps);
+        });
+    }
+
+    #[test]
+    fn headless_home_widget_swipe_opens_apps_without_losing_taps() {
+        run_on_large_stack(|| {
+            let (ui, _app) = make_app();
+            real_drag(&ui, 476.0, 387.0, 476.0, 220.0);
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Apps);
+            edge_back(&ui);
+            real_tap(&ui, 476.0, 387.0);
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Weather);
+            edge_back(&ui);
+            // Downward drags are not drawer gestures.
+            real_drag(&ui, 476.0, 350.0, 476.0, 430.0);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::None);
+        });
+    }
+
+    #[test]
+    fn headless_recent_apps_records_resumes_and_clears_without_losing_back() {
+        run_on_large_stack(|| {
+            use slint::Model;
+            let (ui, _app) = make_app();
+            let recents = || ui.global::<crate::RecentApps<'_>>().get_routes().iter().collect::<Vec<_>>();
+            for route in [Route::Music, Route::Weather, Route::Timers, Route::ShoppingList, Route::Converter] {
+                ui.invoke_navigate(route);
+                advance_ms(800, true);
+            }
+            assert_eq!(recents(), vec![Route::Converter, Route::ShoppingList, Route::Timers, Route::Weather]);
+            ui.invoke_navigate(Route::None);
+            advance_ms(800, true);
+            assert_eq!(recents().len(), 4, "Home preserves recent apps");
+            real_drag(&ui, 737.0, 440.0, 560.0, 440.0);
+            // The companion column spans x=268..548; second card resumes Shopping.
+            real_tap(&ui, 400.0, 254.0);
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::ShoppingList);
+            assert_eq!(recents()[0], Route::ShoppingList);
+            real_drag(&ui, 737.0, 440.0, 560.0, 440.0);
+            real_tap(&ui, 400.0, 100.0);
+            assert!(recents().is_empty());
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::ShoppingList);
+            real_tap(&ui, 180.0, 200.0); // Dismiss outside both columns.
+            ui.invoke_navigate(Route::Music);
+            ui.invoke_navigate(Route::Queue);
+            advance_ms(800, true);
+            assert_eq!(recents(), vec![Route::Queue], "one card per app family");
+            ui.global::<crate::RecentApps<'_>>().invoke_clear();
+            ui.invoke_back();
+            advance_ms(800, true);
+            assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Music);
+            assert_eq!(recents(), vec![Route::Music], "back visits are recorded too");
         });
     }
 
