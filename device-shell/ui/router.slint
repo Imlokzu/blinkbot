@@ -1,3 +1,4 @@
+import { VideoState } from "widgets/video/state.slint";
 import { Theme } from "theme.slint";
 import { SettingsState } from "widgets/settings/state.slint";
 import { YoutubeDiagnostics, YoutubeFailureNotice } from "widgets/video/diagnostics.slint";
@@ -69,8 +70,11 @@ export component Router inherits Rectangle {
         : Shell.route == Route.album ? YoutubeDiagnostics.newer(12, 11)
         : Shell.route == Route.now_playing || Shell.route == Route.queue ? 12
         : Shell.route == Route.lyrics ? YoutubeDiagnostics.newer(12, 13) : -1;
+    // A failed refresh over a feed that is already on screen keeps the feed
+    // and stays quiet (like YouTube's own app); the bar is for empty screens.
     property <bool> has-issue: root.issue-index >= 0 && YoutubeDiagnostics.issues.length > root.issue-index
-        && YoutubeDiagnostics.issues[root.issue-index].category != "";
+        && YoutubeDiagnostics.issues[root.issue-index].category != ""
+        && !(Shell.route == Route.video_subscriptions && VideoState.subs-videos.length > 0);
     property <bool> swapping: Shell.under != Route.none;
     // Route active when the tap arrived. A screen handler may navigate while
     // dispatching; later checks must not then hit the destination screen with
@@ -193,9 +197,9 @@ export component Router inherits Rectangle {
 
     public function tapped(x: length, y: length) {
         root.tap-route = Shell.route;
-        if root.has-issue && x >= 32px && x < 768px && y >= 350px && y < 450px {
+        if root.has-issue && x >= 32px && x < 768px && y >= 408px && y < 472px {
             if YoutubeDiagnostics.issues[root.issue-index].category != "lyrics_not_found"
-                && x >= 628px && x < 752px && y >= 372px && y < 428px {
+                && x >= 636px && x < 760px && y >= 408px && y < 472px {
                 YoutubeDiagnostics.retry(root.issue-index);
             }
             return;
@@ -622,7 +626,7 @@ export component Router inherits Rectangle {
     }
 
     if root.has-issue: YoutubeFailureNotice {
-        x: 32px; y: 350px; z: 4;
+        x: 32px; y: 408px; z: 4;
         category: YoutubeDiagnostics.issues[root.issue-index].category;
         detail: YoutubeDiagnostics.issues[root.issue-index].detail;
     }
