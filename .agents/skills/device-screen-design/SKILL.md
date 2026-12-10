@@ -10,6 +10,28 @@ touched with a thumb. It is an **ambient instrument**, not a shrunken tablet. Mo
 of the time nobody touches it, so the default state of every screen is a calm
 picture; controls appear only after a touch.
 
+## References - look before you draw
+
+`refs/` next to this file holds 640x360 shots. **Open every image with your image
+viewer before writing any code**, and again before you call the work done. The
+`good-*` set is what the owner approved; the `bad-*` set is what he rejected.
+If your screen looks closer to a `bad-*` than to a `good-*`, start it over.
+
+| File | What to take from it |
+|---|---|
+| `good-01-ambient-magenta`, `good-02-ambient-sunset` | Recipe A: cover left, gradient clock, title + artist, hairline. Background = the cover blurred. Nothing else. |
+| `good-03-ambient-cover-is-screen` | Variant: the picture is the whole screen, one huge number, two small words. |
+| `good-04-light-columns` | Variant: light columns in the cover colour, giant title running off both edges. |
+| `good-05-controls-magenta`, `good-06-controls-sunset-paused` | Recipe B: same screen, clock smaller, short soft slider under the text column, three bare glyphs. Compare with 01/02: the *only* difference is the controls. |
+| `good-08-ux-targets` | The UX sheet: green hit areas, white icon boxes, px + mm. |
+| `good-09-lyrics-page`, `good-10-swiping-to-lyrics` | Recipe C: second page = big typography, mini header, page dots; the swipe in between. |
+| `good-11-weather-light-rain`, `good-12-weather-clear-evening` | One giant number dissolving into the photo, one word under it. |
+| `bad-01-old-now-playing` | Rejected: nav rail, status bar, pill buttons, circles behind controls, volume row, small labels. |
+| `bad-02-old-video-home` | Rejected: tab pills, header search, wordmark, 6 small cards with tiny grey meta. "Generic streaming app". |
+| `bad-03-old-video-comments`, `bad-04-old-video-settings` | Rejected: grey panels, chevron rows, dividers, small type. |
+| `bad-05-v3-watching-same-as-controls` | Rejected: the "watching" frame is identical to the "controls" frame. Watching must have no controls at all. |
+| `bad-06-v3-up-next-text-on-busy-still`, `bad-07-v3-comments-text-on-busy-still` | Rejected: text laid straight on a sharp, busy video still; unreadable. |
+
 ## Screen facts
 
 | | |
@@ -97,6 +119,24 @@ it's nothing".
   title + channel + like/comment counts on the right.
 - Scrubbing on video shows a thumbnail preview frame above the finger with the
   time under it.
+- **Watching (no touch) is its own state**: the video full-bleed and nothing else
+  but a 3 px progress hairline at the bottom. No title, no glyphs, no scrim. If
+  your "watching" and "controls" frames look alike, one of them is wrong.
+
+### Text over pictures (applies to every screen)
+
+- Never put text on a sharp, detailed still. Behind any text block the picture is
+  either **blurred (layerBlur >= 60) and dimmed to <= 45% brightness**, or covered
+  by a scrim that fades from black 0% to >= 70% under the text. Second pages over
+  video (Up next, Comments, options) use the blurred, dimmed still for the whole
+  screen, like the lyrics page in `good-09`.
+- Text must stay readable from 1.5 m: white >= 85% alpha for titles, >= 60% for
+  meta, and no text over the bright part of an image.
+- **Titles are one line.** Measure the width before placing (Onest width at 100 px
+  x size / 100); if it does not fit, shorten the invented title or end it with
+  "..." - never let it wrap into the meta line or the next card.
+- All thumbnails in one row look like one feed: similar exposure and warmth. No
+  near-black or off-palette outlier.
 
 ## When this skill is silent: do NOT fall back to the generic app template
 
@@ -183,7 +223,17 @@ FigCraft is driven over MCP with a small Python kit:
 ## Review loop (do not skip)
 
 1. Build, then screenshot each frame (`Doc().shot([id], path, scale=0.5)`).
-2. **Look at the screenshots yourself.** Check: one hero? anything from the banned
-   list? text overlapping or clipped? controls centred under the slider? tint only
-   where the colour sits behind? targets >= 96 px?
-3. Fix and rebuild until the check passes. Report what you changed and why.
+2. **Open every screenshot with your image viewer and look at it.** Writing the
+   PNG is not looking at it. A report that says "I did not visually verify" means
+   the work is not finished.
+3. For each frame write one line in your report: what the hero is, and the result
+   of each check - one hero? anything from the banned list? text over a sharp
+   still? any title wrapping, overlapping or clipped? any text under 18 px?
+   controls centred under the slider? tint only where the colour sits behind?
+   targets >= 96 px?
+4. Compare frames that should differ (watching vs controls, idle vs scrubbing):
+   if two screenshots are byte-identical or look the same, fix it.
+5. Put your contact sheet next to `refs/good-*` and ask: would it sit in that set
+   without standing out? If not, fix it.
+6. Fix and rebuild until every check passes. Keep old versions beside the new
+   ones. Report what you changed and why.
