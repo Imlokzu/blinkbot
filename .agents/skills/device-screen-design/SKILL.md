@@ -1,0 +1,133 @@
+---
+name: device-screen-design
+description: Design a screen for the bot's 5-inch 1280x720 device (player, weather, clock, timer, podcast, radio, any "now showing" surface) in the approved ambient style - one hero, colour taken from the content, bare Apple-clean controls, real touch targets - and build it as editable FigCraft frames. Use when asked to design, redesign or mock up a device screen, make "a screen like the player/weather", or add a UX sheet with touch targets.
+---
+
+# Device screen design
+
+The device is a kitchen/desk speaker with a 5" landscape screen, seen from 1-2 m,
+touched with a thumb. It is an **ambient instrument**, not a shrunken tablet. Most
+of the time nobody touches it, so the default state of every screen is a calm
+picture; controls appear only after a touch.
+
+## Screen facts
+
+| | |
+|---|---|
+| Canvas | 1280 x 720 px, landscape, no system chrome |
+| Density | ~294 ppi, **1 mm = 11.6 px** |
+| Viewing | 1-2 m away, glanced at, rarely studied |
+| Font | **Onest** (installed). Big numbers weight 500 (Medium), titles 600-700, secondary 500 |
+
+## The owner's rules (learned the hard way)
+
+1. **One hero per screen.** One big thing (a number, a cover, a clock), one or two
+   words of support. If you do not know where to look, the screen failed.
+2. **Nothing the user did not ask for.** No sidebar / nav rail, no status bar, no
+   city name ("I know where I live"), no "feels like / gusts", no "swipe up" hints,
+   no labels explaining the UI. Secondary data lives on a second page.
+3. **Big and majestic beats small and precise.** The hero image may bleed off the
+   screen edges. A cloud too small to overflow the frame looks cheap.
+4. **Colour comes from the content** (album cover, sky photo), never decoration.
+   Gradients stay within one hue family; blue->purple "AI glow" is banned.
+5. **Big numbers dissolve into the picture**: vertical gradient fill - top = the
+   colour that is actually behind the number (e.g. `#FF9C00` over a sunset), middle
+   white at ~70% alpha, bottom fades to transparent. **Only tint when that colour
+   really sits behind the glyphs**; over a mismatched background (blue sky, dark
+   storm) use plain white -> transparent. Medium weight, so the gradient reads.
+6. **Clean like Apple.** Controls are bare filled glyphs: no circles, no plates, no
+   glass pills behind buttons. Rounded corners on triangles (stroke in the fill
+   colour, round join).
+7. **Bars are short and soft**, never full-screen-width: a progress/scrub bar sits
+   under the text column it belongs to, 6 px tall, no thumb knob, played part
+   bright, remaining part dim and fading out toward its end.
+
+## Layout recipes
+
+### A. Ambient (no touch) - the default state
+- Background: the cover/photo itself, scaled huge, `layerBlur` ~160, opacity ~0.75,
+  over a dark base of the same hue, plus a light dim and a soft vignette.
+- Hero left: cover 460 x 460 at (88, 130), corner radius 44, soft drop shadow.
+- Right column from x = 616: clock 230 px (gradient rule), title 62 px/600 white,
+  artist 62 px/500 at 50% alpha.
+- A 3 px hairline of progress at the bottom (y = 690). Zero buttons.
+- Variants that stay within the rule: cover centred with light columns of the
+  cover colour behind it and a giant one-line title that runs off both edges; or
+  the photo as the whole screen with a huge centred number.
+
+### B. With controls (after a tap, hides again after a few seconds)
+- Same as A, clock shrinks to 120 px; title/artist 52 px.
+- Slider at y = 446 under the text column, 520 px wide (see rule 7); elapsed and
+  remaining time 18 px at 50% alpha under its ends.
+- Transport row at y = 528, centred under the slider: previous, play/pause, next.
+  Glyphs ~50 x 32 (skip) and ~42 x 52 (pause), white, 130 px apart.
+- One small secondary action may sit at the end of the row (e.g. lyrics bubble
+  32 x 30 at 70% alpha). Never more than one.
+
+### C. Second page (lyrics, details, forecast)
+- Swipe left/right to switch; two page dots centred at the bottom (y = 682):
+  active = 22 x 8 pill, inactive = 8 x 8 dot at 35% alpha; mid-swipe the pill
+  stretches across both dots.
+- Mini header top-left: 64 px cover + title + artist small. The toggle that opened
+  the page sits top-right, filled when active.
+- Content is typographic: current item large and bold (64 px), neighbours 40 px,
+  dimmer and increasingly blurred the further they are from the current one.
+
+## UX rules (touch)
+
+- **Touch target >= 96 px tall (8.3 mm)**, wider than tall; Apple's 44 pt is ~7 mm
+  (81 px) here, so 96 px is the floor. The glyph is much smaller than its target:
+  e.g. skip glyph 50 x 32 inside a 128 x 96 target.
+- Slider: the whole 72 px tall strip is draggable, not the 6 px line.
+- **Scrubbing**: while held, the bar grows 6 -> 14 px in 150 ms (ease-out), the
+  played part gets a soft white glow, time labels grow to 22 px and full white so
+  the value under the thumb is readable. The finger may drift +-36 px vertically
+  and keep scrubbing.
+- Tap on an ambient screen = transient feedback (big pause glyph over the cover,
+  fades in 0.6 s) + controls appear. Voice does everything else.
+- Every set of screens ships a **UX sheet**: a copy of the screen, dimmed ~20%,
+  with each hit area outlined in green `#5EE39A` (fill at ~12%), a thin white box
+  around the drawn icon, and the size in px and mm next to each target.
+
+## Motion
+
+- Precipitation, particles and fast movement carry **motion blur** (bake it into
+  the image layer: FigCraft has no motion-blur effect).
+- Page swipe: content moves with horizontal motion blur proportional to speed;
+  the outgoing page dims to ~55%.
+- Light columns pulse to the beat; long titles scroll left, never wrap.
+
+## Building it in FigCraft
+
+FigCraft is driven over MCP with a small Python kit:
+
+```
+/Volumes/Builds/tmp/fc/fcmcp.py   MCP client: FC().tool(name, args), FC().rpc(...)
+/Volumes/Builds/tmp/fc/kit.py     T (text), R (rect), E (ellipse), BOX (frame), GRAD (gradient rect),
+                                  IMG (image placeholder, file in gen/), I (Lucide icon), SCREEN, Doc
+/Volumes/Builds/tmp/fc/gen/*_sq.jpg   square covers you may use
+/Volumes/Builds/tmp/fc/venv/bin/python  the interpreter to use
+```
+
+- Set `kit.FONT = 'Onest'` before building nodes.
+- **Work headless** so you never touch the owner's open window: run with
+  `FC_HEADLESS=<your output dir>`; open or create your own `.figcraft` file there
+  (`Doc().f.tool('open_file', {'path': ...})` for an existing file, or
+  `run_command file.new`), then `Doc().page(name)`, `Doc().build(node, x, y)`,
+  `Doc().save()`.
+- Effects go in `props`: `effects: [{'type': 'layerBlur', 'radius': 160}]`,
+  `[{'type': 'dropShadow', 'color': '#00000073', 'offset': [0, 28], 'radius': 70}]`.
+  Gradient text: remove `fill` and set `props['fills'] = [{'type': 'linearGradient',
+  'from': [0.5, 0], 'to': [0.5, 1], 'stops': [{'position': .., 'color': '#RRGGBBAA'}]}]`.
+- Vector glyphs: `{'type': 'vector', 'path': 'M0 0 L40 24 L0 48 Z', 'x':.., 'y':..,
+  'props': {'fill': '#FFF', 'stroke': '#FFF', 'strokeWeight': 5, 'strokeJoin': 'round'}}`.
+- Lay frames out on a grid (x step 1400, y step 840) and name every frame and
+  layer in plain English.
+
+## Review loop (do not skip)
+
+1. Build, then screenshot each frame (`Doc().shot([id], path, scale=0.5)`).
+2. **Look at the screenshots yourself.** Check: one hero? anything from the banned
+   list? text overlapping or clipped? controls centred under the slider? tint only
+   where the colour sits behind? targets >= 96 px?
+3. Fix and rebuild until the check passes. Report what you changed and why.
