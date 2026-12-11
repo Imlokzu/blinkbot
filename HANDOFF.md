@@ -1,5 +1,20 @@
 # HANDOFF — Blink (сесія 2026-07-26, Claude Code / Fable 5)
 
+## 2026-12-09 — Virtual Bot pytest CI
+
+`.github/workflows/virtual-bot-tests.yml` runs the host suite on Python 3.12
+for pull requests and pushes to main that touch `Virtual Bot/**` or the workflow.
+It installs `requirements.txt` plus pytest and runs
+`PYTHONPATH=. python -m pytest tests/ -q` from `Virtual Bot`.
+No service credentials or audio devices are required.
+
+The malformed-token screen test now sets its own dummy Clerk issuer instead
+of depending on local auth configuration. Process-cleanup tests distinguish
+dead Linux zombies from running children, including in containers whose PID 1
+does not promptly reap orphans. Application behavior is unchanged.
+Child PIDs are published atomically in the process-test server, including
+a delayed-write regression, so busy runners cannot read an empty PID file.
+
 ## 2026-12-07 — Seamless video quality handover
 
 Quality selection now resolves with a clone of the active YouTube client,
