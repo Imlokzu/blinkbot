@@ -31,16 +31,20 @@ jobs:
   release-android:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: false
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
+          problem-matcher: true
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Keep caching on the MIT-licensed provider instead of enhanced caching.
+          cache-provider: basic
 
       - name: Resolve version
         id: version
