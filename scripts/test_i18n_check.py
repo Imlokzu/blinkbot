@@ -130,6 +130,29 @@ STRINGS = {
 
 
 class TestDebt(unittest.TestCase):
+    def test_generated_asset_directories_are_ignored(self):
+        for directory in (
+            "Virtual Bot/static/dash/assets/",
+            "mobile-app/shared/src/commonMain/composeResources/files/workspace-editor/assets/",
+        ):
+            for bundle in ("index-Ab12Cd.js", "drawing/chunk-Ef34Gh.js", "index-Ab12Cd.css"):
+                with self.subTest(path=directory + bundle):
+                    self.assertTrue(i18n_check.is_catalog_or_ignored(directory + bundle))
+
+    def test_source_and_neighboring_assets_are_not_ignored(self):
+        for path in (
+            "Virtual Bot/dashboard/src/App.tsx",
+            "Virtual Bot/static/dash/index.html",
+            "Virtual Bot/static/dash/assets-extra/index.js",
+            "Virtual Bot/static/screen/office-i18n.js",
+            "mobile-app/editor-web/src/CodeEditor.tsx",
+            "mobile-app/shared/src/commonMain/composeResources/files/workspace-editor/index.html",
+            "mobile-app/shared/src/commonMain/composeResources/files/workspace-editor/assets-extra/index.js",
+            "reports/assets/index-Ab12Cd.js",
+        ):
+            with self.subTest(path=path):
+                self.assertFalse(i18n_check.is_catalog_or_ignored(path))
+
     def test_count_debt_python(self):
         source = '''
 """
