@@ -27,6 +27,7 @@ import { ScreenOff } from "widgets/night/screen-off.slint";
 import { NowBar } from "widgets/now-bar.slint";
 import { QuickMenu } from "widgets/quick-menu.slint";
 import { AmbientScreen } from "screens/ambient.slint";
+import { RedesignSurface } from "redesign/surface.slint";
 
 // Globals Rust writes. One re-export per screen data global.
 export { Theme, Shell, Navigator, HomeData, Route, Launcher, Media, Chrome }
@@ -53,6 +54,17 @@ export component AppWindow inherits Window {
     in property <length> page-x: 0px;          // 0 = Home, -800 = Face
     in property <length> push-x: 800px;        // 0 = pushed screen fully in
     in property <bool> reduced-motion: false;
+    in property <bool> redesign-enabled: false;
+    in property <bool> redesign-preview: false;
+    in property <bool> redesign-intro: false;
+    in property <int> redesign-index: 1;
+    in property <image> redesign-cover-halo;
+    in property <bool> redesign-has-cover-halo: false;
+    callback redesign-tap(length, length);
+    callback redesign-drag(length, length, length, length);
+    callback redesign-back();
+    callback redesign-home();
+
     // Bench only (src/bench.rs): dirty the whole canvas every frame so the
     // software renderer repaints everything, like the GL renderer on the Pi.
     in property <bool> bench-full-repaint: false;
@@ -88,10 +100,11 @@ export component AppWindow inherits Window {
     }
 
     title: "device-shell";
+    icon: @image-url("redesign/assets/brand/turn.svg");
     // Preferred, not fixed: a fixed width/height pins the window at 800x480
     // and the canvas could never scale to the 1280x720 panel.
-    preferred-width: 800px;
-    preferred-height: 480px;
+    preferred-width: root.redesign-enabled ? 1280px : 800px;
+    preferred-height: root.redesign-enabled ? 720px : 480px;
     background: black;
 
     // Rust sets reduced-motion on the window; the Motion global (not
@@ -143,8 +156,7 @@ export component AppWindow inherits Window {
     property <bool> player-screen: Shell.route == Route.controls || Shell.route == Route.now_playing
         || Shell.route == Route.lyrics || Shell.route == Route.queue
         || Shell.route == Route.album || Shell.route == Route.music
-        || Shell.route == Route.music_search || Shell.route == Route.video_player
-        || Shell.route == Route.video_shorts;
+        || Shell.route == Route.music_search || Shell.route == Route.video_player;
     property <bool> bar-on: Media.present && Shell.route != Route.none
         && !root.player-screen && !root.on-face && !Chrome.ambient
         && !Chrome.quick-open;
@@ -200,6 +212,7 @@ export component AppWindow inherits Window {
 
 
     canvas := Rectangle {
+        visible: !root.redesign-enabled;
         width: Theme.design-w;
         height: Theme.design-h;
         x: 0px;
@@ -377,4 +390,18 @@ export component AppWindow inherits Window {
             background: mod(animation-tick() / 1ms, 2) < 1 ? #00000000 : #00000001;
         }
     }
+    if root.redesign-enabled: RedesignSurface {
+        width: root.width;
+        height: root.height;
+        page: root.redesign-index;
+        preview: root.redesign-preview;
+        intro: root.redesign-intro;
+        quiet-motion: root.reduced-motion;
+        cover-halo: root.redesign-cover-halo;
+        has-cover-halo: root.redesign-has-cover-halo;
+        activate(x, y) => { root.redesign-tap(x, y); }
+        gesture(x0, y0, x, y) => { root.redesign-drag(x0, y0, x, y); }
+        back => { root.redesign-back(); }
+    }
+
 }

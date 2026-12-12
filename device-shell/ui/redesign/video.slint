@@ -1,0 +1,680 @@
+// Native speaker video client. The shared router owns all gestures.
+// Preview fixtures are kept separate from live models and decoder output.
+import { VideoState, VideoCardModel } from "../widgets/video/state.slint";
+import { VideoProgressRing, VideoQualityToast } from "../widgets/video/loading.slint";
+
+component VText inherits Text {
+    font-family: "Onest";
+    horizontal-alignment: left;
+    font-size: 22px;
+    font-weight: 600;
+    color: #fff;
+    vertical-alignment: center;
+    height: self.font-size * 1.24;
+    overflow: elide;
+    wrap: no-wrap;
+}
+
+component VPhoto inherits Rectangle {
+    in property <image> src;
+    clip: true;
+    background: #1c1c1e;
+    Image { width: 100%; height: 100%; image-fit: cover; source: root.src; }
+}
+
+component Portrait inherits VPhoto {
+    width: 36px;
+    height: self.width;
+    border-radius: self.width / 2;
+}
+
+component Glyph inherits Path {
+    width: 28px;
+    height: self.width;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    stroke-line-join: round;
+    stroke-line-cap: round;
+    stroke-width: self.width / 12;
+    stroke: #fff;
+    fill: transparent;
+}
+
+component Mark inherits Rectangle {
+    width: 56px; height: 40px;
+    background: #ff0033; border-radius: self.height * 0.28;
+    Path {
+        x: parent.width * 0.39; y: parent.height * 0.29;
+        width: parent.height * 0.36; height: parent.height * 0.42;
+        viewbox-width: 14; viewbox-height: 16;
+        commands: "M0 0 L14 8 L0 16 Z"; fill: #fff; stroke: #fff; stroke-width: 1px;
+    }
+}
+
+component VideoLine inherits Rectangle {
+    in property <float> fraction;
+    in property <bool> handle;
+    private property <length> elapsed: self.width * clamp(root.fraction, 0, 1);
+    background: #ffffff4d;
+    border-radius: self.height / 2;
+    Rectangle { x: 0px; width: root.elapsed; height: parent.height; border-radius: parent.border-radius; background: #ff0033; }
+    if root.handle: Rectangle {
+        x: root.elapsed - 10px; y: (parent.height - 20px) / 2;
+        width: 20px; height: 20px; background: #ff0033; border-radius: 10px;
+    }
+}
+
+component Thumbnail inherits Rectangle {
+    in property <image> src;
+    in property <string> duration;
+    in property <float> progress;
+    in property <bool> selected;
+    in property <bool> large-label;
+    border-radius: root.large-label ? 20px : 22px;
+    if root.selected: Rectangle {
+        x: -4px; y: -4px; width: parent.width + 8px; height: parent.height + 8px;
+        border-width: 4px; border-color: #fff; border-radius: parent.border-radius + 4px;
+    }
+    Rectangle {
+        width: 100%; height: 100%; clip: true; border-radius: root.border-radius;
+        background: #1c1c1e;
+        Image { width: 100%; height: 100%; image-fit: cover; source: root.src; }
+        if root.duration != "": Rectangle {
+            width: badge.preferred-width + (root.large-label ? 24px : 20px);
+            height: root.large-label ? 34px : 30px;
+            x: parent.width - self.width - (root.large-label ? 14px : 12px);
+            y: parent.height - self.height - (root.large-label ? 14px : 12px);
+            background: root.large-label ? #000000d9 : #000000a6; border-radius: 10px;
+            badge := VText {
+                width: 100%; height: 100%; horizontal-alignment: center;
+                font-size: root.large-label ? 20px : 18px; text: root.duration;
+            }
+        }
+        if root.progress > 0: VideoLine {
+            x: 0px; y: parent.height - self.height; width: 100%; height: root.large-label ? 6px : 5px;
+            fraction: root.progress;
+        }
+    }
+}
+
+// One card layout drives the feed, related videos, search, channel,
+// subscriptions and history. No fixture is substituted for a missing live row.
+component VideoTile inherits Rectangle {
+    in property <int> page;
+    in property <int> slot;
+    in property <bool> sample;
+    in property <VideoCardModel> item;
+    in property <image> still;
+    in property <image> face;
+    in property <string> heading;
+    in property <string> description;
+    in property <string> stamp;
+    in property <float> elapsed;
+    private property <bool> feed: root.page == 1;
+    private property <bool> history: root.page == 11;
+    private property <bool> subs: root.page == 10;
+    private property <length> dx: root.feed ? 50px : root.history ? 82px : root.subs ? 0px : 2px;
+    x: root.feed ? 120px + mod(root.slot, 3) * 388px : 56px + root.slot * (root.page == 9 ? 300px : 400px);
+    y: root.feed ? 92px + floor(root.slot / 3) * 311px : root.page == 4 ? 457px :
+       root.page == 8 ? 393px : root.page == 9 ? 483px : root.subs ? 382px : 120px;
+    width: root.feed ? 360px : root.page == 9 ? 272px : root.history ? 740px : 368px;
+    height: root.history ? 552px : 304px;
+
+    cover := Thumbnail {
+        x: 0px; y: 0px; width: 100%; height: root.feed ? 203px : root.page == 9 ? 153px : root.history ? 416px : 207px;
+        src: root.sample ? root.still : root.item.has-thumb ? root.item.thumb : @image-url("");
+        duration: root.page == 4 ? "" : root.sample ? root.stamp : root.item.duration;
+        progress: root.sample ? root.elapsed : root.item.progress;
+        large-label: root.subs || root.history; selected: root.slot == 0;
+    }
+    if root.feed || root.history: Portrait {
+        x: 0px; y: cover.height + (root.history ? 34px : 16px); width: root.history ? 64px : 36px;
+        src: root.sample ? root.face : root.item.has-avatar ? root.item.avatar : @image-url("");
+    }
+    VText {
+        x: root.dx; y: cover.height + (root.history ? 26px : root.subs ? 13px : root.page == 4 ? 12px : 14px);
+        width: parent.width - self.x; font-weight: 700;
+        font-size: root.history ? 40px : root.subs ? 34px : 22px;
+        letter-spacing: root.history ? -1px : root.subs ? -0.9px : 0px;
+        text: root.sample ? root.heading : root.item.title;
+    }
+    if root.page != 4 && root.page != 9: VText {
+        x: root.dx; y: cover.height + (root.history ? 82px : root.subs ? 60px : root.feed ? 46px : 44px);
+        width: parent.width - self.x; font-size: root.history || root.subs ? 22px : 18px; font-weight: 500;
+        color: #ffffffa6;
+        text: root.sample ? root.description : root.item.meta != "" ? root.item.meta : root.item.channel;
+    }
+}
+
+component FilterChip inherits Rectangle {
+    in property <string> name;
+    in property <bool> active;
+    in property <bool> overlay;
+    height: 44px; width: label.preferred-width + 44px; border-radius: 12px;
+    background: root.active ? #fff : root.overlay ? #ffffff26 : #ffffff1a;
+    label := VText { width: 100%; height: 100%; font-size: 20px; color: root.active ? #0b0b0d : #fff; text: root.name; horizontal-alignment: center; }
+}
+
+component SkipTen inherits Rectangle {
+    in property <bool> forward;
+    width: 64px; height: 64px;
+    Path {
+        width: 64px; height: 64px; viewbox-width: 64; viewbox-height: 64;
+        commands: root.forward ? "M32 8 A24 24 0 1 0 52.8 20" : "M32 8 A24 24 0 1 1 11.2 20";
+        stroke: #fff; stroke-width: 4.5px; stroke-line-cap: round; fill: transparent;
+    }
+    Path {
+        width: 64px; height: 64px; viewbox-width: 64; viewbox-height: 64;
+        commands: root.forward ? "M43 8 L31 0 L31 16 Z" : "M21 8 L33 0 L33 16 Z";
+        stroke: #fff; stroke-width: 2px; fill: #fff;
+    }
+    VText { x: 0px; y: 20px; width: 64px; horizontal-alignment: center; font-size: 21px; font-weight: 700; text: @tr("video-redesign" => "10"); }
+}
+
+component TargetArea inherits Rectangle {
+    background: #5ee39a1f; border-width: 2px; border-color: #5ee39a; border-radius: 14px;
+}
+
+component TargetLabel inherits Rectangle {
+    in property <string> caption;
+    height: 36px; border-radius: 8px; background: #000000e0;
+    VText { width: 100%; height: 100%; font-size: 20px; color: #5ee39a; text: root.caption; horizontal-alignment: center; }
+}
+
+export component VideoRedesign inherits Rectangle {
+    in property <int> state: 1;
+    in property <bool> preview: false;
+    width: 1280px; height: 720px; clip: true;
+    background: root.state == 1 ? #0f0f0f : #000;
+    private property <bool> controls: root.state == 3 || root.state == 15;
+    private property <bool> watching: root.state == 2 || root.controls;
+    private property <bool> playback: (root.state >= 2 && root.state <= 7) || root.state == 13 || root.state == 15;
+    private property <float> position: root.preview ? (root.state == 13 ? 504 / 1122.0 : root.state == 2 ? 0.34 : 0.33) : clamp(VideoState.progress, 0, 1);
+    private property <int> seconds: round(root.position * VideoState.duration-secs);
+    private property <string> video-title: root.preview ? @tr("video-redesign" => "The first pull") : VideoState.current-title;
+    private property <string> channel: root.preview ? @tr("video-redesign" => "Platen Room") : VideoState.current-channel;
+    private property <image> surface: root.preview ? @image-url("assets/video/press.jpg") : VideoState.has-video-frame && !VideoState.audio-only ? VideoState.video-frame :
+        VideoState.has-current-thumb ? VideoState.current-thumb : @image-url("");
+
+    if root.playback: Image {
+        width: 100%; height: 100%;
+        source: root.surface;
+        image-fit: !root.preview && VideoState.has-video-frame ? contain : cover;
+        opacity: !root.preview && VideoState.audio-only ? 0.25 : root.watching || root.state == 13 ? 1 : 0.9;
+    }
+    if root.state == 8 || root.state == 9 || root.state == 12: Image {
+        width: 100%; height: 100%; image-fit: cover;
+        source: root.state == 12 ? @image-url("assets/video/reef-glow.jpg") : root.state == 8 ? @image-url("assets/video/reef.jpg") :
+            !root.preview && VideoState.has-channel-banner ? VideoState.channel-banner : @image-url("assets/video/press2.jpg");
+        opacity: root.state == 12 ? 1 : root.state == 8 ? 0.75 : 0.85;
+    }
+    if root.controls || root.state == 4 || root.state == 6 || root.state == 8: Rectangle {
+        x: 0px; y: 0px; width: 100%;
+        height: root.controls ? 170px : root.state == 4 ? 190px : root.state == 6 ? 200px : 260px;
+        background: @linear-gradient(180deg, (root.state == 4 ? #0000008c : root.state == 8 ? #000000b3 : #00000099) 0%, #00000000 100%);
+    }
+    if root.state == 5 || root.state == 9: Rectangle {
+        x: 0px; y: 0px; width: 760px; height: 100%;
+        background: @linear-gradient(90deg, (root.state == 5 ? #000000c7 : #000000b3) 0%, #00000000 100%);
+    }
+    if root.controls || root.state == 4 || (root.state >= 6 && root.state <= 9): Rectangle {
+        x: 0px; y: parent.height - self.height; width: 100%;
+        height: root.controls ? 260px : root.state == 4 ? 360px : root.state == 9 ? 380px : 420px;
+        background: @linear-gradient(180deg, #00000000 0%, (root.controls ? #000000b3 : root.state == 6 ? #000000e0 : root.state == 7 ? #000000e6 : #000000d9) 100%);
+    }
+
+    // Home rail and filter rows.
+    if root.state == 1: Rectangle {
+        Mark { x: 24px; y: 28px; }
+        Rectangle { x: 20px; y: 172px; width: 64px; height: 64px; border-radius: 20px; background: #ffffff1f; }
+        Glyph { x: 38px; y: 110px; stroke: #ffffffa6; commands: "M11 19a8 8 0 1 0 0-16a8 8 0 1 0 0 16z M21 21l-4.35-4.35"; }
+        Glyph { x: 38px; y: 190px; commands: "M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10"; }
+        Glyph { x: 38px; y: 270px; stroke: #ffffffa6; commands: "M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01"; }
+        Glyph { x: 38px; y: 350px; stroke: #ffffffa6; commands: "M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"; }
+        Portrait { x: 30px; y: 644px; width: 44px; src: @image-url("assets/video/a.jpg"); }
+        HorizontalLayout {
+            x: 120px; y: 28px; spacing: 12px; height: 44px;
+            alignment: start;
+            for topic[index] in [@tr("video-redesign" => "All"), @tr("video-redesign" => "Printmaking"), @tr("video-redesign" => "Music"), @tr("video-redesign" => "Live"), @tr("video-redesign" => "Travel"), @tr("video-redesign" => "Cooking"), @tr("video-redesign" => "Nature")]: FilterChip {
+                name: topic; active: index == 0;
+            }
+        }
+    }
+
+    if root.state == 2: VideoLine { x: 0px; y: 716px; width: 100%; height: 4px; fraction: root.position; }
+    if root.controls: Rectangle {
+        VText { x: 56px; y: 40px; width: 940px; font-size: 30px; font-weight: 700; text: root.video-title; }
+        VText { x: 57px; y: 80px; width: 900px; font-size: 20px; font-weight: 500; color: #ffffffb3; text: root.channel; }
+        Glyph { x: 1132px; y: 46px; width: 32px; commands: "M3 5h18v14H3z M7 15h4 M15 15h2 M7 11h2 M13 11h4"; }
+        Glyph { x: 1192px; y: 46px; width: 32px; commands: "M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6"; }
+        SkipTen { x: 426px; y: 328px; }
+        if root.preview || VideoState.playing: Rectangle {
+            x: 596px; y: 316px; width: 88px; height: 88px;
+            for offset in [12px, 49px]: Rectangle { x: offset; y: 0px; width: 26.4px; height: 88px; background: #fff; border-radius: 6px; }
+        }
+        if !root.preview && !VideoState.playing: Path {
+            x: 608px; y: 316px; width: 76px; height: 88px; fill: #fff;
+            viewbox-width: 76; viewbox-height: 88; commands: "M0 0 L76 44 L0 88 Z";
+        }
+        SkipTen { x: 790px; y: 328px; forward: true; }
+        VideoLine { x: 56px; y: 648px; width: 1168px; height: 6px; fraction: root.position; handle: true; }
+        VText {
+            x: 56px; y: root.state == 15 ? 689px : 664px; width: 320px; font-size: 20px; font-weight: 500; color: #ffffffcc;
+            text: root.preview ? @tr("video-redesign" => "6:08") : VideoState.format-time(root.seconds);
+        }
+        VText {
+            x: 898px; y: root.state == 15 ? 689px : 664px; width: 320px; horizontal-alignment: right; font-size: 20px; font-weight: 500; color: #ffffffcc;
+            text: root.preview ? @tr("video-redesign" => "-12:34") : @tr("video-redesign" => "-{}", VideoState.format-time(max(0, VideoState.duration-secs - root.seconds)));
+        }
+    }
+
+    if !root.preview && root.watching: Rectangle {
+        if VideoState.loading || VideoState.buffering: VideoProgressRing { x: 618px; y: 190px; }
+        if VideoState.playback-failed: VText {
+            x: 80px; y: 205px; width: 1120px; font-size: 28px; horizontal-alignment: center;
+            text: VideoState.playback-needs-mpv ? @tr("video-redesign" => "Playback requires mpv") : @tr("video-redesign" => "Unable to play this video");
+        }
+        if VideoState.captions-on && VideoState.subtitle-text != "": Rectangle {
+            x: 132px; y: 500px; width: 1016px; height: 96px; border-radius: 12px; background: #000000b3;
+            VText { x: 18px; width: 980px; height: 96px; font-size: 30px; horizontal-alignment: center; wrap: word-wrap; text: VideoState.subtitle-text; }
+        }
+        if VideoState.quality-unavailable: VideoQualityToast { x: 520px; y: 122px; }
+    }
+
+    if root.state == 4: Rectangle {
+        VText { x: 56px; y: 40px; width: 838px; font-size: 40px; font-weight: 700; text: root.video-title; }
+        Portrait { x: 56px; y: 100px; src: root.preview ? @image-url("assets/video/a.jpg") : VideoState.has-current-avatar ? VideoState.current-avatar : @image-url(""); }
+        info := VText {
+            x: 102px; y: 106px; width: min(568px, self.preferred-width + 2px); font-size: 20px; font-weight: 500; color: #ffffffb3;
+            text: root.preview ? @tr("video-redesign" => "Platen Room · 84K views") : VideoState.current-views-text == "" ? root.channel :
+                @tr("video-redesign" => "{} · {}", root.channel, VideoState.current-views-text);
+        }
+        Rectangle {
+            x: info.x + info.width + 22px; y: 96px; width: max(130px, follow.preferred-width + 22px); height: 44px; border-radius: 22px; background: #fff;
+            follow := VText { width: 100%; height: 100%; horizontal-alignment: center; font-size: 20px; font-weight: 700; color: #0b0b0d; text: !root.preview && VideoState.subscribed ? @tr("video-redesign" => "Subscribed") : @tr("video-redesign" => "Subscribe"); }
+        }
+        Rectangle {
+            x: 956px; y: 44px; width: 196px; height: 56px; border-radius: 28px; background: #ffffff26;
+            Glyph { x: 22px; y: 14px; commands: "M7 10v12 M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"; }
+            VText { x: 60px; y: 14px; width: 68px; text: root.preview ? @tr("video-redesign" => "2.4K") : VideoState.likes-text; }
+            Rectangle { x: 130px; y: 12px; width: 2px; height: 32px; background: #ffffff59; }
+            Glyph { x: 148px; y: 16px; commands: "M17 14V2 M9 18.12L10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z"; }
+        }
+        Rectangle {
+            x: 1168px; y: 44px; width: 56px; height: 56px; border-radius: 28px; background: #ffffff26;
+            Glyph { x: 14px; y: 13px; commands: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8 M16 6l-4-4-4 4 M12 2v13"; }
+        }
+        VText { x: 58px; y: 415px; font-weight: 700; text: @tr("video-redesign" => "Up next"); }
+    }
+
+    if root.state == 5: Rectangle {
+        header := VText { x: 56px; y: 56px; font-size: 40px; font-weight: 700; text: @tr("video-redesign" => "Comments"); }
+        VText { x: header.x + header.width + 16px; y: 68px; font-size: 24px; color: #ffffffa6; text: root.preview ? @tr("video-redesign" => "312") : ""; }
+        for index in 2: Rectangle {
+            x: 56px; y: 176px + index * 220px; width: 690px; height: 185px;
+            visible: root.preview || VideoState.comments-top.length > index;
+            if root.preview: Portrait { x: 0px; y: 0px; width: 52px; src: index == 0 ? @image-url("assets/video/b.jpg") : @image-url("assets/video/c.jpg"); }
+            if !root.preview && VideoState.comments-top.length > index: Rectangle {
+                x: 0px; y: 0px; width: 52px; height: 52px; border-radius: 26px; background: #343437;
+                VText { width: 100%; height: 100%; horizontal-alignment: center; text: VideoState.comments-top[index].initial; }
+            }
+            author := VText {
+                x: 70px; y: 2px; width: min(324px, self.preferred-width + 3px); font-weight: 700;
+                text: root.preview ? (index == 0 ? @tr("video-redesign" => "June Rill") : @tr("video-redesign" => "Milo Chen")) :
+                    VideoState.comments-top.length > index ? VideoState.comments-top[index].author : "";
+            }
+            VText {
+                x: author.x + author.width + 9px; y: 4px; width: 230px; font-size: 18px; font-weight: 500; color: #ffffff73;
+                text: root.preview ? (index == 0 ? @tr("video-redesign" => "2 h") : @tr("video-redesign" => "1 d")) : VideoState.comments-top.length > index ? VideoState.comments-top[index].published : "";
+            }
+            VText {
+                x: 70px; y: 40px; width: 560px; height: 72px; wrap: word-wrap; font-size: 26px; font-weight: 500;
+                text: root.preview ? (index == 0 ? @tr("video-redesign" => "That pause before the paper lifts -\nI held my breath too.") : @tr("video-redesign" => "The sound is half of the story.\nNo music needed.")) :
+                    VideoState.comments-top.length > index ? VideoState.comments-top[index].body : "";
+            }
+            Glyph { x: 70px; y: 126px; stroke: #ffffffa6; commands: "M7 10v12 M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"; }
+            VText {
+                x: 110px; y: 128px; font-size: 18px; color: #ffffffa6;
+                text: root.preview ? (index == 0 ? @tr("video-redesign" => "248") : @tr("video-redesign" => "136")) : VideoState.comments-top.length > index ? "" + VideoState.comments-top[index].likes : "";
+            }
+        }
+        if !root.preview && VideoState.comments-top.length == 0: VText {
+            x: 56px; y: 176px; text: VideoState.comments-loading ? @tr("video-redesign" => "Loading comments…") : @tr("video-redesign" => "No comments available");
+        }
+    }
+
+    if root.state == 6: Rectangle {
+        Glyph { x: 56px; y: 52px; width: 32px; stroke: #ffd9a8; commands: "M12 3l1.9 5.8L20 10.7l-5.6 2.4L12 21l-2.4-7.9L4 10.7l6.1-1.9z"; }
+        VText { x: 102px; y: 46px; font-size: 40px; font-weight: 700; text: root.preview ? @tr("video-redesign" => "In short") : @tr("video-redesign" => "Overview"); }
+        VText { x: 104px; y: 98px; width: 924px; font-size: 20px; font-weight: 500; color: #ffd9a8; text: root.preview ? @tr("video-redesign" => "written by your bot from the video") : root.video-title; }
+        if !root.preview: VText {
+            x: 56px; y: 290px; width: 1168px; height: 146px; font-size: 26px; wrap: word-wrap;
+            text: VideoState.current-description == "" && VideoState.chapters.length == 0 ? @tr("video-redesign" => "No description available") : VideoState.current-description;
+        }
+        for index in 3: Rectangle {
+            x: 56px + index * 405.33px; y: 460px; width: 357px; height: 152px;
+            visible: root.preview || VideoState.chapters.length > index;
+            VText {
+                x: 0px; y: 0px; font-size: 20px; font-weight: 700; color: #ffd9a8;
+                text: root.preview ? (index == 0 ? @tr("video-redesign" => "0:42") : index == 1 ? @tr("video-redesign" => "4:18") : @tr("video-redesign" => "8:24")) : VideoState.chapters.length > index ? VideoState.chapters[index].time-text : "";
+            }
+            VText {
+                x: 0px; y: 34px; width: 357px; font-size: 32px; font-weight: 700;
+                text: root.preview ? (index == 0 ? @tr("video-redesign" => "Thin ink") : index == 1 ? @tr("video-redesign" => "One slow pass") : @tr("video-redesign" => "The reveal")) : VideoState.chapters.length > index ? VideoState.chapters[index].title : "";
+            }
+            if root.preview: VText {
+                x: 0px; y: 88px; width: 357px; height: 64px; wrap: word-wrap; font-weight: 500; color: #ffffffa6;
+                text: (index == 0 ? @tr("video-redesign" => "An even film keeps\nthe fine lines clear.") : index == 1 ? @tr("video-redesign" => "Pressure moves\nevery small mark.") : @tr("video-redesign" => "Lift from a corner,\nlet it settle."));
+            }
+        }
+        if root.preview || VideoState.chapters.length > 0: Rectangle {
+            x: 56px; y: 632px; width: jump.preferred-width + 108px; height: 64px; border-radius: 32px; background: #fff;
+            Glyph { x: 30px; y: 18px; commands: "M7 4l13 8-13 8z"; stroke: #0b0b0d; }
+            jump := VText { x: 72px; y: 17px; font-size: 24px; font-weight: 700; color: #0b0b0d;
+                text: root.preview ? @tr("video-redesign" => "Play from 0:42") : VideoState.chapters.length > 0 ? @tr("video-redesign" => "Play from {}", VideoState.chapters[0].time-text) : ""; }
+        }
+    }
+
+    if root.state == 7: Rectangle {
+        VText { x: 56px; y: 390px; font-weight: 700; color: #ffffffb3; text: @tr("video-redesign" => "Playback"); }
+        for title[column] in [@tr("video-redesign" => "Speed"), @tr("video-redesign" => "Quality"), @tr("video-redesign" => "Captions")]: Rectangle {
+            x: 56px + column * 389.333px; y: 440px; width: 380px; height: 260px;
+            VText { x: 0px; y: 0px; font-size: 20px; color: #ffffffb3; text: title; }
+            for row in 3: Rectangle {
+                x: 0px; y: 40px + row * 60px; width: parent.width; height: 52px;
+                property <bool> current: root.preview ? (column == 1 ? row == 0 : row == 1) :
+                    column == 0 ? (row == 0 ? VideoState.speed-idx == 0 : row == 1 ? VideoState.speed-idx == 1 : VideoState.speed-idx >= 2) :
+                    column == 1 ? (row == 2 ? VideoState.quality-idx >= 2 : row == VideoState.quality-idx) :
+                    row == 0 ? !VideoState.captions-on : row == 1 ? VideoState.subtitle-idx == 2 : VideoState.subtitle-idx < 2;
+                option := VText {
+                    x: 0px; y: 0px; font-size: parent.current ? 36px : 28px; font-weight: parent.current ? 700 : 500;
+                    color: parent.current ? #fff : #ffffff73;
+                    text: column == 0 ? (row == 0 ? @tr("video-redesign" => "0.75×") : row == 1 ? @tr("video-redesign" => "Normal") : parent.current && !root.preview ? VideoState.speed-label() : @tr("video-redesign" => "1.5×")) :
+                        column == 1 ? (row == 0 ? @tr("video-redesign" => "Auto") : root.preview ? (row == 1 ? @tr("video-redesign" => "1080p") : @tr("video-redesign" => "720p")) :
+                            row == 1 ? @tr("video-redesign" => "720p") : VideoState.quality-idx == 3 ? @tr("video-redesign" => "360p") : @tr("video-redesign" => "480p")) :
+                        row == 0 ? @tr("video-redesign" => "Off") : row == 1 ? @tr("video-redesign" => "English") : @tr("video-redesign" => "Ukrainian");
+                }
+                if current: Glyph { x: option.width + 18px; y: 8px; commands: "M20 6L9 17l-5-5"; }
+            }
+        }
+    }
+
+    if root.state == 8: Rectangle {
+        Mark { x: 56px; y: 50px; width: 42.6px; height: 30px; }
+        VText { x: 106.6px; y: 47px; font-size: 28px; font-weight: 700; letter-spacing: -1px; text: @tr("video-redesign" => "YouTube"); }
+        Glyph { x: 262px; y: 52px; width: 34px; commands: "M11 19a8 8 0 1 0 0-16a8 8 0 1 0 0 16z M21 21l-4.35-4.35"; stroke: #ffffffa6; }
+        VText { x: 310px; y: 42px; width: 794px; font-size: 40px; font-weight: 700; text: root.preview ? @tr("video-redesign" => "quiet videos about the sea") : VideoState.search-query; }
+        Rectangle {
+            x: 1160px; y: 36px; width: 64px; height: 64px; border-radius: 32px;
+            border-width: 1px; border-color: #ffffff38; background: #1c1c1e8c;
+            Glyph { x: 17px; y: 17px; width: 30px; commands: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3"; }
+        }
+        HorizontalLayout {
+            x: 56px; y: 130px; height: 44px; spacing: 12px; alignment: start;
+            for topic[index] in [@tr("video-redesign" => "All"), @tr("video-redesign" => "Videos"), @tr("video-redesign" => "Channels"), @tr("video-redesign" => "Live")]: FilterChip {
+                name: topic; active: index == 0; overlay: true;
+            }
+        }
+    }
+
+    if root.state == 9: Rectangle {
+        Portrait {
+            x: 56px; y: 64px; width: 96px;
+            src: root.preview ? @image-url("assets/video/a.jpg") : VideoState.has-channel-avatar ? VideoState.channel-avatar : @image-url("");
+        }
+        VText { x: 56px; y: 184px; width: 906px; font-size: 56px; font-weight: 700; text: root.preview ? @tr("video-redesign" => "Platen Room") : VideoState.channel-name; }
+        VText { x: 58px; y: 256px; width: 880px; font-weight: 500; color: #ffffffb3; text: root.preview ? @tr("video-redesign" => "@platenroom · 128K subscribers · 42 videos") : VideoState.channel-sub-text; }
+        Rectangle {
+            x: 56px; y: 310px; width: subscribed.preferred-width + 108px; height: 64px; background: #fff; border-radius: 32px;
+            Glyph { x: 30px; y: 18px; commands: root.preview || VideoState.subscribed ? "M20 6L9 17l-5-5" : "M12 5v14 M5 12h14"; stroke: #0b0b0d; }
+            subscribed := VText { x: 72px; y: 17px; font-size: 24px; font-weight: 700; color: #0b0b0d; text: root.preview || VideoState.subscribed ? @tr("video-redesign" => "Subscribed") : @tr("video-redesign" => "Subscribe"); }
+        }
+        HorizontalLayout {
+            x: 56px; y: 410px; spacing: 40px; height: 37px; alignment: start;
+            for tab[index] in [@tr("video-redesign" => "Videos"), @tr("video-redesign" => "Playlists"), @tr("video-redesign" => "Community")]: Rectangle {
+                width: caption.preferred-width; height: 37px;
+                caption := VText { x: 0px; y: 0px; text: tab; font-weight: index == 0 ? 700 : 600; color: index == 0 ? #fff : #ffffff8c; }
+                if index == 0: Rectangle { x: 0px; y: 34px; width: parent.width; height: 3px; border-radius: 1.5px; background: #fff; }
+            }
+        }
+    }
+
+    if root.state == 10: Rectangle {
+        VText { x: 56px; y: 38px; font-size: 48px; font-weight: 700; letter-spacing: -1.3px; text: @tr("video-redesign" => "Subscriptions"); }
+        for index in 3: Rectangle {
+            x: 56px + 400px * index; y: 109px; width: 368px; height: 190px;
+            visible: root.preview || VideoState.subs-channels.length > index;
+            Portrait {
+                x: 114px; y: 0px; width: 140px;
+                src: root.preview ? (index == 0 ? @image-url("assets/video/a.jpg") : index == 1 ? @image-url("assets/video/b.jpg") : @image-url("assets/video/c.jpg")) :
+                    VideoState.subs-channels.length > index ? VideoState.subs-channels[index].avatar : @image-url("");
+            }
+            property <bool> unread: root.preview ? index < 2 : VideoState.subs-channels.length > index && VideoState.subs-channels[index].has-new;
+            VText {
+                x: 0px; y: 152px; width: 368px; font-size: 26px; horizontal-alignment: center;
+                color: parent.unread ? #fff : #ffffffb3;
+                text: root.preview ? (index == 0 ? @tr("video-redesign" => "Platen Room") : index == 1 ? @tr("video-redesign" => "Fold Studio") : @tr("video-redesign" => "North Water")) :
+                    VideoState.subs-channels.length > index ? VideoState.subs-channels[index].name : "";
+            }
+            if unread: Rectangle {
+                x: 220px; y: 103px; width: 30px; height: 30px; border-radius: 15px;
+                background: #ff0033; border-width: 5px; border-color: #000;
+            }
+        }
+        VText { x: 56px; y: 316px; font-size: 36px; font-weight: 700; letter-spacing: -1px; text: root.preview ? @tr("video-redesign" => "Today") : @tr("video-redesign" => "Latest"); }
+    }
+
+    if root.state == 11: Rectangle {
+        VText { x: 56px; y: 36px; font-size: 48px; font-weight: 700; letter-spacing: -1.3px; text: @tr("video-redesign" => "History"); }
+        VText { x: 856px; y: 36px; font-size: 48px; font-weight: 700; letter-spacing: -1.3px; text: @tr("video-redesign" => "Playlists"); }
+        for index in 2: Rectangle {
+            x: 856px; y: 102px + index * 305px; width: 336px; height: 296px;
+            visible: root.preview || VideoState.library-playlists.length > index;
+            Rectangle { x: 28px; y: 0px; width: 280px; height: 160px; border-radius: 16px; background: #ffffff29; }
+            Rectangle { x: 14px; y: 9px; width: 308px; height: 160px; border-radius: 16px; background: #ffffff4d; }
+            VPhoto {
+                x: 0px; y: 18px; width: 336px; height: 189px; border-radius: 20px;
+                src: root.preview ? (index == 0 ? @image-url("assets/video/snow.jpg") : @image-url("assets/video/bike.jpg")) :
+                    VideoState.library-playlists.length > index ? VideoState.library-playlists[index].thumb : @image-url("");
+            }
+            if root.preview && index == 0: Glyph { x: 0px; y: 222px; width: 30px; commands: "M12 3l1.9 5.8L20 10.7l-5.6 2.4L12 21l-2.4-7.9L4 10.7l6.1-1.9z"; }
+            VText {
+                x: root.preview && index == 0 ? 42px : 0px; y: 215px; width: 336px - self.x; font-size: 34px; font-weight: 700;
+                text: root.preview ? (index == 0 ? @tr("video-redesign" => "Quiet evenings") : @tr("video-redesign" => "Watch later")) :
+                    VideoState.library-playlists.length > index ? VideoState.library-playlists[index].title : "";
+            }
+            VText {
+                x: 0px; y: 258px; width: 336px; font-size: 20px; font-weight: 500; color: #ffffffa6;
+                text: root.preview ? (index == 0 ? @tr("video-redesign" => "8 videos  ·  Kept by your bot") : @tr("video-redesign" => "12 videos")) :
+                    VideoState.library-playlists.length > index ? VideoState.library-playlists[index].subtitle : "";
+            }
+        }
+    }
+
+    if root.state == 12: Rectangle {
+        background: @linear-gradient(180deg, #00000088 0%, #00000022 50%, #000000ee 100%);
+        Rectangle {
+            x: 220px; y: 0px; width: 840px; height: 494px;
+            background: @radial-gradient(circle, #2083ab4d 0%, #2083ab00 75%);
+        }
+        for offset in [523px, 679px]: Rectangle {
+            x: offset; y: 157px; width: 78px; height: 180px; border-radius: 39px;
+            background: #fff; drop-shadow-color: #ffffff40; drop-shadow-blur: 24px;
+        }
+        VText {
+            x: 56px; y: 421px; width: 1168px; horizontal-alignment: center; font-size: 60px; letter-spacing: -1.62px;
+            text: root.preview ? @tr("video-redesign" => "quiet videos about the sea") : VideoState.search-query;
+        }
+    }
+
+    if root.state == 13: Rectangle {
+        background: #00000033;
+        property <length> tip: 56px + root.position * 1168px;
+        property <length> cx: clamp(self.tip, 240px, 1040px);
+        Rectangle { x: 0px; y: 220px; width: 100%; height: 500px; background: @linear-gradient(180deg, #00000000 0%, #000 100%); }
+        Rectangle {
+            x: parent.cx - 187px; y: 330px; width: 374px; height: 213px; background: #fff; border-radius: 21px;
+            VPhoto { x: 3px; y: 3px; width: 368px; height: 207px; border-radius: 18px; src: root.preview ? @image-url("assets/video/press2.jpg") : root.surface; }
+        }
+        VText {
+            x: parent.cx - 90px; y: 554px; width: 180px; font-size: 32px; font-weight: 700; horizontal-alignment: center;
+            text: root.preview ? @tr("video-redesign" => "8:24") : VideoState.format-time(root.seconds);
+        }
+        Rectangle { x: 56px; y: 644px; width: 1168px; height: 14px; border-radius: 7px; background: #ffffff4d; }
+        Rectangle { x: 56px; y: 644px; width: parent.tip - 56px; height: 14px; border-radius: 7px; background: #ff0033; drop-shadow-blur: 18px; drop-shadow-color: #ffffff59; }
+        VText { x: 56px; y: 668px; font-weight: 500; text: @tr("video-redesign" => "0:00"); }
+        VText { x: 1030px; y: 668px; width: 194px; horizontal-alignment: right; font-weight: 500; text: root.preview ? @tr("video-redesign" => "18:42") : VideoState.format-time(VideoState.duration-secs); }
+    }
+
+    if root.state == 14: Rectangle {
+        VText { x: 56px; y: 106px; width: 1168px; horizontal-alignment: center; font-size: 56px; font-weight: 700; letter-spacing: -1.5px; text: @tr("video-redesign" => "Who’s watching?"); }
+        for name[index] in [@tr("video-redesign" => "Olek"), @tr("video-redesign" => "June"), @tr("video-redesign" => "Milo")]: Rectangle {
+            x: 188px + index * 320px; y: 237px; width: 264px; height: 352px;
+            if index == 0: Rectangle { x: -12px; y: -12px; width: 288px; height: 288px; border-radius: 144px; border-width: 4px; border-color: #fff; }
+            Portrait { x: 0px; y: 0px; width: 264px; src: index == 0 ? @image-url("assets/video/a.jpg") : index == 1 ? @image-url("assets/video/b.jpg") : @image-url("assets/video/e.jpg"); }
+            VText { x: 0px; y: 294px; width: 264px; horizontal-alignment: center; font-size: 36px; font-weight: index == 0 ? 700 : 500; color: index == 0 ? #fff : #ffffffb3; text: name; }
+        }
+    }
+
+    if root.state == 15: Rectangle {
+        background: #00000033;
+        Rectangle {
+            x: 38px; y: 142px; width: 512px; height: 102px; border-radius: 14px; background: #000000cc;
+            VText { x: 18px; y: 3px; font-size: 38px; font-weight: 700; letter-spacing: -1px; text: @tr("video-redesign" => "Touch targets"); }
+            VText { x: 18px; y: 56px; font-weight: 500; color: #ffffffe6; text: @tr("video-redesign" => "Green: hit area      White: glyph or track"); }
+        }
+        for index in 2: TargetArea {
+            x: 1082px + 96px * index; y: 14px; width: 96px; height: 96px;
+            Rectangle { x: index == 0 ? 50px : 14px; y: 32px; width: 32px; height: 32px; border-width: 1px; border-color: #fff; }
+        }
+        TargetLabel { x: 860px; y: 122px; width: 396px; caption: @tr("video-redesign" => "Each 96 × 96 px  ·  8.3 × 8.3 mm"); }
+        for index in 3: TargetArea {
+            x: 388px + index * 182px; y: 304px; width: 140px; height: 112px;
+            Rectangle { x: 38px; y: index == 1 ? 12px : 24px; width: 64px; height: index == 1 ? 88px : 64px; border-width: 1px; border-color: #fff; }
+        }
+        TargetLabel { x: 376px; y: 444px; width: 528px; caption: @tr("video-redesign" => "Each 140 × 112 px  ·  12.1 × 9.7 mm"); }
+        TargetArea {
+            x: 56px; y: 615px; width: 1168px; height: 72px;
+            Rectangle { x: 0px; y: 33px; width: 1168px; height: 6px; border-width: 1px; border-color: #fff; }
+        }
+        TargetLabel { x: 354px; y: 558px; width: 572px; caption: @tr("video-redesign" => "1168 × 72 px  ·  100.7 × 6.2 mm  ·  ±36 px drift"); }
+    }
+
+    // Limit live delegates, not just visibility, so large feeds only instantiate
+    // the artwork and labels in the current viewport.
+    private property <[VideoCardModel]> items: root.state == 1 ? VideoState.feed-items :
+        root.state == 4 ? VideoState.up-next : root.state == 8 ? VideoState.search-videos :
+        root.state == 9 ? VideoState.channel-videos : root.state == 10 ? VideoState.subs-videos : VideoState.library-continue;
+    private property <int> capacity: root.state == 1 ? 6 : root.state == 9 ? 4 : root.state == 11 ? 1 :
+        root.state == 4 || root.state == 8 || root.state == 10 ? 3 : 0;
+    if !root.preview && root.capacity > 0: Rectangle {
+        for index in min(root.capacity, root.items.length): VideoTile {
+            page: root.state; slot: index; item: root.items[index];
+        }
+        if root.items.length == 0: VText {
+            x: 56px; y: root.state == 1 || root.state == 11 ? 264px : 498px;
+            width: root.state == 11 ? 740px : 1168px; font-size: 26px; horizontal-alignment: center;
+            text: root.state == 1 && VideoState.feed-status != "" ? VideoState.feed-status :
+                ((root.state == 1 && VideoState.feed-loading) || (root.state == 4 && VideoState.up-next-loading) ||
+                (root.state == 8 && VideoState.search-loading) || (root.state == 9 && VideoState.channel-loading) ||
+                (root.state == 10 && VideoState.subs-loading)) ? @tr("video-redesign" => "Loading videos…") :
+                root.state == 4 && VideoState.up-next-failed ? @tr("video-redesign" => "Unable to load related videos") :
+                root.state == 11 ? @tr("video-redesign" => "No watch history") : @tr("video-redesign" => "No videos available");
+        }
+    }
+
+    // Design fixtures: raw artwork only. Labels, duration chips, progress and
+    // focus outlines are all rendered by the same component as live content.
+    if root.preview && root.state == 1: Rectangle {
+        VideoTile {
+            page: 1; slot: 0; sample: true; still: @image-url("assets/video/press.jpg"); face: @image-url("assets/video/a.jpg"); elapsed: 0.66;
+            heading: @tr("video-redesign" => "The first pull"); description: @tr("video-redesign" => "Platen Room · 128K views"); stamp: @tr("video-redesign" => "18:42");
+        }
+        VideoTile {
+            page: 1; slot: 1; sample: true; still: @image-url("assets/video/kayak.jpg"); face: @image-url("assets/video/c.jpg");
+            heading: @tr("video-redesign" => "Glacier dawn at the edge"); description: @tr("video-redesign" => "North Water · 84K views"); stamp: @tr("video-redesign" => "18:40");
+        }
+        VideoTile {
+            page: 1; slot: 2; sample: true; still: @image-url("assets/video/city.jpg"); face: @image-url("assets/video/d.jpg");
+            heading: @tr("video-redesign" => "Last tram home"); description: @tr("video-redesign" => "Night Lines · 1.2M views"); stamp: @tr("video-redesign" => "14:02");
+        }
+        VideoTile {
+            page: 1; slot: 3; sample: true; still: @image-url("assets/video/lamp.jpg"); face: @image-url("assets/video/b.jpg");
+            heading: @tr("video-redesign" => "A little light"); description: @tr("video-redesign" => "Fold Studio · 52K views"); stamp: @tr("video-redesign" => "12:08");
+        }
+        VideoTile {
+            page: 1; slot: 4; sample: true; still: @image-url("assets/video/reef.jpg"); face: @image-url("assets/video/c.jpg");
+            heading: @tr("video-redesign" => "Under the shelf"); description: @tr("video-redesign" => "Blue Hour · 310K views"); stamp: @tr("video-redesign" => "27:16");
+        }
+        VideoTile {
+            page: 1; slot: 5; sample: true; still: @image-url("assets/video/bread.jpg"); face: @image-url("assets/video/a.jpg");
+            heading: @tr("video-redesign" => "Linocut bread"); description: @tr("video-redesign" => "Platen Room · 41K views"); stamp: @tr("video-redesign" => "6:30");
+        }
+    }
+    if root.preview && root.state == 4: Rectangle {
+        VideoTile {
+            page: 4; slot: 0; sample: true; still: @image-url("assets/video/lamp.jpg");
+            heading: @tr("video-redesign" => "A little light");
+        }
+        VideoTile {
+            page: 4; slot: 1; sample: true; still: @image-url("assets/video/kayak.jpg");
+            heading: @tr("video-redesign" => "Glacier dawn");
+        }
+        VideoTile {
+            page: 4; slot: 2; sample: true; still: @image-url("assets/video/city.jpg");
+            heading: @tr("video-redesign" => "Last tram");
+        }
+    }
+    if root.preview && root.state == 8: Rectangle {
+        VideoTile {
+            page: 8; slot: 0; sample: true; still: @image-url("assets/video/kayak.jpg");
+            heading: @tr("video-redesign" => "Glacier dawn"); description: @tr("video-redesign" => "North Water · 84K views"); stamp: @tr("video-redesign" => "18:40");
+        }
+        VideoTile {
+            page: 8; slot: 1; sample: true; still: @image-url("assets/video/snow.jpg");
+            heading: @tr("video-redesign" => "Snowbound"); description: @tr("video-redesign" => "Quiet North · 31K views"); stamp: @tr("video-redesign" => "31:05");
+        }
+        VideoTile {
+            page: 8; slot: 2; sample: true; still: @image-url("assets/video/market.jpg");
+            heading: @tr("video-redesign" => "Morning catch"); description: @tr("video-redesign" => "Harbour Days · 12K views"); stamp: @tr("video-redesign" => "9:41");
+        }
+    }
+    if root.preview && root.state == 9: Rectangle {
+        VideoTile {
+            page: 9; slot: 0; sample: true; still: @image-url("assets/video/press.jpg");
+            heading: @tr("video-redesign" => "The first pull"); stamp: @tr("video-redesign" => "18:42");
+        }
+        VideoTile {
+            page: 9; slot: 1; sample: true; still: @image-url("assets/video/lamp.jpg");
+            heading: @tr("video-redesign" => "Paper light"); stamp: @tr("video-redesign" => "9:54");
+        }
+        VideoTile {
+            page: 9; slot: 2; sample: true; still: @image-url("assets/video/bread.jpg");
+            heading: @tr("video-redesign" => "Linocut bread"); stamp: @tr("video-redesign" => "6:30");
+        }
+        VideoTile {
+            page: 9; slot: 3; sample: true; still: @image-url("assets/video/bowl.jpg");
+            heading: @tr("video-redesign" => "Clay and ink"); stamp: @tr("video-redesign" => "11:20");
+        }
+    }
+    if root.preview && root.state == 10: Rectangle {
+        VideoTile {
+            page: 10; slot: 0; sample: true; still: @image-url("assets/video/bowl.jpg");
+            heading: @tr("video-redesign" => "Clay and ink"); description: @tr("video-redesign" => "Platen Room  ·  2h ago"); stamp: @tr("video-redesign" => "11:20");
+        }
+        VideoTile {
+            page: 10; slot: 1; sample: true; still: @image-url("assets/video/lamp.jpg");
+            heading: @tr("video-redesign" => "A little light"); description: @tr("video-redesign" => "Fold Studio  ·  3h ago"); stamp: @tr("video-redesign" => "12:08");
+        }
+        VideoTile {
+            page: 10; slot: 2; sample: true; still: @image-url("assets/video/kayak.jpg");
+            heading: @tr("video-redesign" => "Glacier dawn"); description: @tr("video-redesign" => "North Water  ·  5h ago"); stamp: @tr("video-redesign" => "18:40");
+        }
+    }
+    if root.preview && root.state == 11: Rectangle {
+        VideoTile {
+            page: 11; slot: 0; sample: true; still: @image-url("assets/video/press.jpg"); face: @image-url("assets/video/a.jpg"); elapsed: 0.328;
+            heading: @tr("video-redesign" => "The first pull"); description: @tr("video-redesign" => "Platen Room  ·  12 min left"); stamp: @tr("video-redesign" => "18:42");
+        }
+    }
+}

@@ -1640,27 +1640,6 @@ msgctxt "video-settings"
 msgid "Video settings"
 msgstr "Налаштування відео"
 
-# --- video-shorts ---
-msgctxt "video-shorts"
-msgid "Comments"
-msgstr "Коментарі"
-
-msgctxt "video-shorts"
-msgid "Like"
-msgstr "Подобається"
-
-msgctxt "video-shorts"
-msgid "Not for me"
-msgstr "Не моє"
-
-msgctxt "video-shorts"
-msgid "SHORTS"
-msgstr "SHORTS"
-
-msgctxt "video-shorts"
-msgid "Share"
-msgstr "Поділитися"
-
 # --- video-subs ---
 msgctxt "video-subs"
 msgid "19K"
@@ -3665,3 +3644,2051 @@ msgstr "Відео поки немає. Перевірте зʼєднання а
 msgctxt "video-channel"
 msgid "This channel has no public playlists."
 msgstr "У цього каналу немає публічних плейлистів."
+
+# --- system ---
+
+msgctxt "system"
+msgid "+1 min"
+msgstr "+1 хв"
+
+msgctxt "system"
+msgid "+8°"
+msgstr "+8°"
+
+msgctxt "system"
+msgid "02:47"
+msgstr "02:47"
+
+msgctxt "system"
+msgid "07:00"
+msgstr "07:00"
+
+msgctxt "system"
+msgid "07:42"
+msgstr "07:42"
+
+msgctxt "system"
+msgid "1 mm = 11.6 px"
+msgstr "1 мм = 11,6 пкс"
+
+msgctxt "system"
+msgid "12:15"
+msgstr "12:15"
+
+msgctxt "system"
+msgid "14.1 × 8.3 mm"
+msgstr "14,1 × 8,3 мм"
+
+msgctxt "system"
+msgid "164 × 96 px"
+msgstr "164 × 96 пкс"
+
+msgctxt "system"
+msgid "19:42"
+msgstr "19:42"
+
+msgctxt "system"
+msgid "20:30"
+msgstr "20:30"
+
+msgctxt "system"
+msgid "24:30"
+msgstr "24:30"
+
+msgctxt "system"
+msgid "Alarms, timers and saved music still work."
+msgstr "Будильники, таймери та збережена музика працюють."
+
+msgctxt "system"
+msgid "Asleep"
+msgstr "Сплю"
+
+msgctxt "system"
+msgid "Back"
+msgstr "Назад"
+
+msgctxt "system"
+msgid "Brightness"
+msgstr "Яскравість"
+
+msgctxt "system"
+msgid "Cafe Light"
+msgstr "Cafe Light"
+
+msgctxt "system"
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgctxt "system"
+msgid "Checking the forecast"
+msgstr "Перевіряю прогноз"
+
+msgctxt "system"
+msgid "Confused"
+msgstr "Не розумію"
+
+msgctxt "system"
+msgid "Dinner with Lea"
+msgstr "Вечеря з Леєю"
+
+msgctxt "system"
+msgid "Do not disturb"
+msgstr "Не турбувати"
+
+msgctxt "system"
+msgid "Done"
+msgstr "Готово"
+
+msgctxt "system"
+msgid "Enter code instead"
+msgstr "Ввести код вручну"
+
+msgctxt "system"
+msgid "Face states"
+msgstr "Вирази обличчя"
+
+msgctxt "system"
+msgid "Feels like {}"
+msgstr "Відчувається як {}"
+
+msgctxt "system"
+msgid "Garlic bread"
+msgstr "Часниковий хліб"
+
+msgctxt "system"
+msgid "Get started"
+msgstr "Почати"
+
+msgctxt "system"
+msgid "Happy"
+msgstr "Радію"
+
+msgctxt "system"
+msgid "Hi, I’m Blink."
+msgstr "Привіт, я Blink."
+
+msgctxt "system"
+msgid "Hit area"
+msgstr "Зона дотику"
+
+msgctxt "system"
+msgid "Home 5G"
+msgstr "Home 5G"
+
+msgctxt "system"
+msgid "Hourly forecast"
+msgstr "Щогодини"
+
+msgctxt "system"
+msgid "I didn’t hear a question."
+msgstr "Я не почув запитання."
+
+msgctxt "system"
+msgid "Icon grid · 48 px"
+msgstr "Сітка іконок · 48 пкс"
+
+msgctxt "system"
+msgid "Idle"
+msgstr "Чекаю"
+
+msgctxt "system"
+msgid "In about 20 minutes."
+msgstr "Десь за 20 хвилин."
+
+msgctxt "system"
+msgid "It should clear"
+msgstr "Розвидниться"
+
+msgctxt "system"
+msgid "Lea"
+msgstr "Лея"
+
+msgctxt "system"
+msgid "Let’s connect your phone."
+msgstr "Під’єднаймо телефон."
+
+msgctxt "system"
+msgid "Light rain"
+msgstr "Невеликий дощ"
+
+msgctxt "system"
+msgid "Light rain until then."
+msgstr "Доти трохи дощитиме."
+
+msgctxt "system"
+msgid "Listening"
+msgstr "Слухаю"
+
+msgctxt "system"
+msgid "Mic muted"
+msgstr "Мікрофон вимкнено"
+
+msgctxt "system"
+msgid "Neighbors_2.4"
+msgstr "Neighbors_2.4"
+
+msgctxt "system"
+msgid "No messages"
+msgstr "Немає повідомлень"
+
+msgctxt "system"
+msgid "No timers running"
+msgstr "Немає активних таймерів"
+
+msgctxt "system"
+msgid "Off"
+msgstr "Вимкнено"
+
+msgctxt "system"
+msgid "On"
+msgstr "Увімкнено"
+
+msgctxt "system"
+msgid "One moment"
+msgstr "Одну мить"
+
+msgctxt "system"
+msgid "Pair your phone"
+msgstr "Під’єднай телефон"
+
+msgctxt "system"
+msgid "Pairing is unavailable."
+msgstr "З’єднання недоступне."
+
+msgctxt "system"
+msgid "Pasta"
+msgstr "Паста"
+
+msgctxt "system"
+msgid "Quick controls"
+msgstr "Швидкі налаштування"
+
+msgctxt "system"
+msgid "Rain until 20:00"
+msgstr "Дощ до 20:00"
+
+msgctxt "system"
+msgid "Reply"
+msgstr "Відповісти"
+
+msgctxt "system"
+msgid "Return the books"
+msgstr "Повернути книжки"
+
+msgctxt "system"
+msgid "Roast tomatoes"
+msgstr "Запечені помідори"
+
+msgctxt "system"
+msgid "Saturday, 12 December"
+msgstr "Субота, 12 грудня"
+
+msgctxt "system"
+msgid "Scan this code in the Blink app."
+msgstr "Скануй код у застосунку Blink."
+
+msgctxt "system"
+msgid "See you at half past eight?"
+msgstr "Зустрінемось о пів на дев’яту?"
+
+msgctxt "system"
+msgid "Slide to stop"
+msgstr "Проведи, щоб вимкнути"
+
+msgctxt "system"
+msgid "Snooze 10 min"
+msgstr "Ще 10 хв"
+
+msgctxt "system"
+msgid "Snooze 9 min"
+msgstr "Ще 9 хв"
+
+msgctxt "system"
+msgid "Speaking"
+msgstr "Говорю"
+
+msgctxt "system"
+msgid "Start 5 min"
+msgstr "Запустити на 5 хв"
+
+msgctxt "system"
+msgid "The rain should stop by 20:00."
+msgstr "Дощ має скінчитися до 20:00."
+
+msgctxt "system"
+msgid "Thinking"
+msgstr "Думаю"
+
+msgctxt "system"
+msgid "Time’s up"
+msgstr "Час вийшов"
+
+msgctxt "system"
+msgid "Tomorrow, 09:00"
+msgstr "Завтра, 09:00"
+
+msgctxt "system"
+msgid "Touch targets"
+msgstr "Зони дотику"
+
+msgctxt "system"
+msgid "Try again"
+msgstr "Повторити"
+
+msgctxt "system"
+msgid "Try asking a question."
+msgstr "Спробуй поставити запитання."
+
+msgctxt "system"
+msgid "Try saying “Blink, set a timer for five minutes.”"
+msgstr "Скажи: «Blink, постав таймер на п’ять хвилин»."
+
+msgctxt "system"
+msgid "Volume"
+msgstr "Гучність"
+
+msgctxt "system"
+msgid "When will the rain stop?"
+msgstr "Коли скінчиться дощ?"
+
+msgctxt "system"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgctxt "system"
+msgid "Wi-Fi settings"
+msgstr "Налаштування Wi-Fi"
+
+msgctxt "system"
+msgid "You’re connected."
+msgstr "З’єднання є."
+
+msgctxt "system"
+msgid "You’re offline"
+msgstr "Немає інтернету"
+
+msgctxt "system"
+msgid "up by 20:00."
+msgstr "до 20:00."
+
+msgctxt "system"
+msgid "{}%"
+msgstr "{}%"
+
+# --- music-v2 ---
+msgctxt "music-v2"
+msgid "12:35"
+msgstr "12:35"
+
+msgctxt "music-v2"
+msgid "Let It Happen"
+msgstr "Let It Happen"
+
+msgctxt "music-v2"
+msgid "Tame Impala"
+msgstr "Tame Impala"
+
+msgctxt "music-v2"
+msgid "Billie Eilish"
+msgstr "Billie Eilish"
+
+msgctxt "music-v2"
+msgid "Daft Punk"
+msgstr "Daft Punk"
+
+msgctxt "music-v2"
+msgid "Radiohead"
+msgstr "Radiohead"
+
+msgctxt "music-v2"
+msgid "Nils Frahm"
+msgstr "Nils Frahm"
+
+msgctxt "music-v2"
+msgid "2:54"
+msgstr "2:54"
+
+msgctxt "music-v2"
+msgid "5:12"
+msgstr "5:12"
+
+msgctxt "music-v2"
+msgid "−4:53"
+msgstr "−4:53"
+
+msgctxt "music-v2"
+msgid "−2:35"
+msgstr "−2:35"
+
+msgctxt "music-v2"
+msgid "520 × 72 px   /   44.8 × 6.2 mm"
+msgstr "520 × 72 пкс   /   44,8 × 6,2 мм"
+
+msgctxt "music-v2"
+msgid "128 × 96"
+msgstr "128 × 96"
+
+msgctxt "music-v2"
+msgid "11.0 × 8.3"
+msgstr "11,0 × 8,3"
+
+msgctxt "music-v2"
+msgid "108 × 96"
+msgstr "108 × 96"
+
+msgctxt "music-v2"
+msgid "9.3 × 8.3"
+msgstr "9,3 × 8,3"
+
+msgctxt "music-v2"
+msgid "Touch targets"
+msgstr "Зони дотику"
+
+msgctxt "music-v2"
+msgid "Pixels  /  millimetres"
+msgstr "Пікселі  /  міліметри"
+
+msgctxt "music-v2"
+msgid "Swipe above the transport to change page."
+msgstr "Гортайте над кнопками відтворення."
+
+msgctxt "music-v2"
+msgid "All this running around"
+msgstr "Уся ця метушня"
+
+msgctxt "music-v2"
+msgid "Trying to cover"
+msgstr "Намагаюсь сховати"
+
+msgctxt "music-v2"
+msgid "Lyrics unavailable"
+msgstr "Тексту немає"
+
+msgctxt "music-v2"
+msgid "my shadow"
+msgstr "свою тінь"
+
+msgctxt "music-v2"
+msgid "Currents"
+msgstr "Currents"
+
+msgctxt "music-v2"
+msgid "7:47"
+msgstr "7:47"
+
+msgctxt "music-v2"
+msgid "2"
+msgstr "2"
+
+msgctxt "music-v2"
+msgid "Nangs"
+msgstr "Nangs"
+
+msgctxt "music-v2"
+msgid "1:47"
+msgstr "1:47"
+
+msgctxt "music-v2"
+msgid "3"
+msgstr "3"
+
+msgctxt "music-v2"
+msgid "The Moment"
+msgstr "The Moment"
+
+msgctxt "music-v2"
+msgid "4:15"
+msgstr "4:15"
+
+msgctxt "music-v2"
+msgid "4"
+msgstr "4"
+
+msgctxt "music-v2"
+msgid "Yes I’m Changing"
+msgstr "Yes I’m Changing"
+
+msgctxt "music-v2"
+msgid "4:30"
+msgstr "4:30"
+
+msgctxt "music-v2"
+msgid "5"
+msgstr "5"
+
+msgctxt "music-v2"
+msgid "Eventually"
+msgstr "Eventually"
+
+msgctxt "music-v2"
+msgid "5:18"
+msgstr "5:18"
+
+msgctxt "music-v2"
+msgid "Up next"
+msgstr "Далі"
+
+msgctxt "music-v2"
+msgid "BIRDS OF A FEATHER"
+msgstr "BIRDS OF A FEATHER"
+
+msgctxt "music-v2"
+msgid "Instant Crush"
+msgstr "Instant Crush"
+
+msgctxt "music-v2"
+msgid "Weird Fishes/Arpeggi"
+msgstr "Weird Fishes/Arpeggi"
+
+msgctxt "music-v2"
+msgid "The Slow Rush"
+msgstr "The Slow Rush"
+
+msgctxt "music-v2"
+msgid "2020"
+msgstr "2020"
+
+msgctxt "music-v2"
+msgid "Lonerism"
+msgstr "Lonerism"
+
+msgctxt "music-v2"
+msgid "2012"
+msgstr "2012"
+
+msgctxt "music-v2"
+msgid "InnerSpeaker"
+msgstr "InnerSpeaker"
+
+msgctxt "music-v2"
+msgid "2010"
+msgstr "2010"
+
+msgctxt "music-v2"
+msgid "Live"
+msgstr "Наживо"
+
+msgctxt "music-v2"
+msgid "BBC Radio 6 Music"
+msgstr "BBC Radio 6 Music"
+
+msgctxt "music-v2"
+msgid "Mutual Slump"
+msgstr "Mutual Slump"
+
+msgctxt "music-v2"
+msgid "Song Exploder"
+msgstr "Song Exploder"
+
+msgctxt "music-v2"
+msgid "5:39"
+msgstr "5:39"
+
+msgctxt "music-v2"
+msgid "8:20"
+msgstr "8:20"
+
+msgctxt "music-v2"
+msgid "−10:23"
+msgstr "−10:23"
+
+msgctxt "music-v2"
+msgid "−7:42"
+msgstr "−7:42"
+
+msgctxt "music-v2"
+msgid "Play on"
+msgstr "Відтворити на"
+
+msgctxt "music-v2"
+msgid "This speaker"
+msgstr "Ця колонка"
+
+msgctxt "music-v2"
+msgid "Kitchen"
+msgstr "Кухня"
+
+msgctxt "music-v2"
+msgid "Living room TV"
+msgstr "ТВ у вітальні"
+
+msgctxt "music-v2"
+msgid "“Play Tame Impala”"
+msgstr "«Увімкни Tame Impala»"
+
+msgctxt "music-v2"
+msgid "Radiolab"
+msgstr "Radiolab"
+
+msgctxt "music-v2"
+msgid "99% Invisible"
+msgstr "99% Invisible"
+
+msgctxt "music-v2"
+msgid "The Daily"
+msgstr "The Daily"
+
+msgctxt "music-v2"
+msgid "20k Hertz"
+msgstr "20k Hertz"
+
+msgctxt "music-v2"
+msgid "Hrishikesh Hirway"
+msgstr "Hrishikesh Hirway"
+
+msgctxt "music-v2"
+msgid "Follow"
+msgstr "Стежити"
+
+msgctxt "music-v2"
+msgid "My Full Name"
+msgstr "My Full Name"
+
+msgctxt "music-v2"
+msgid "9 Dec   ·   24 min"
+msgstr "9 груд.   ·   24 хв"
+
+msgctxt "music-v2"
+msgid "I Just Play a Part"
+msgstr "I Just Play a Part"
+
+msgctxt "music-v2"
+msgid "25 Nov   ·   27 min"
+msgstr "25 лист.   ·   27 хв"
+
+msgctxt "music-v2"
+msgid "Your Ghost Again"
+msgstr "Your Ghost Again"
+
+msgctxt "music-v2"
+msgid "11 Nov   ·   29 min"
+msgstr "11 лист.   ·   29 хв"
+
+msgctxt "music-v2"
+msgid "14 Oct   ·   10 min left"
+msgstr "14 жовт.   ·   Ще 10 хв"
+
+msgctxt "music-v2"
+msgid "14 Oct   ·   16 min"
+msgstr "14 жовт.   ·   16 хв"
+
+msgctxt "music-v2"
+msgid "DJ Shadow"
+msgstr "DJ Shadow"
+
+msgctxt "music-v2"
+msgid "How a stack of records became"
+msgstr "Як цілий стос платівок став"
+
+msgctxt "music-v2"
+msgid "a single beat on Endtroducing."
+msgstr "одним бітом на Endtroducing."
+
+msgctxt "music-v2"
+msgid "Resume"
+msgstr "Продовжити"
+
+msgctxt "music-v2"
+msgid "10 min left"
+msgstr "Ще 10 хв"
+
+msgctxt "music-v2"
+msgid "Chapters"
+msgstr "Розділи"
+
+msgctxt "music-v2"
+msgid "0:00"
+msgstr "0:00"
+
+msgctxt "music-v2"
+msgid "The record shop"
+msgstr "Крамниця платівок"
+
+msgctxt "music-v2"
+msgid "2:10"
+msgstr "2:10"
+
+msgctxt "music-v2"
+msgid "Building the break"
+msgstr "Створення брейку"
+
+msgctxt "music-v2"
+msgid "5:02"
+msgstr "5:02"
+
+msgctxt "music-v2"
+msgid "Sampling Björk"
+msgstr "Семпли Björk"
+
+msgctxt "music-v2"
+msgid "8:45"
+msgstr "8:45"
+
+msgctxt "music-v2"
+msgid "The final arrangement"
+msgstr "Фінальне аранжування"
+
+msgctxt "music-v2"
+msgid "and I liked the idea of taking"
+msgstr "мені сподобалась ідея взяти"
+
+msgctxt "music-v2"
+msgid "what is kind of an obvious"
+msgstr "доволі очевидний семпл"
+
+msgctxt "music-v2"
+msgid "sample, and putting my own"
+msgstr "і переосмислити його"
+
+msgctxt "music-v2"
+msgid "spin on it."
+msgstr "по-своєму."
+
+msgctxt "music-v2"
+msgid "In short"
+msgstr "Коротко"
+
+msgctxt "music-v2"
+msgid "DJ Shadow builds a new beat from old records."
+msgstr "DJ Shadow створює новий біт зі старих платівок."
+
+msgctxt "music-v2"
+msgid "Digging for vinyl"
+msgstr "Пошук вінілу"
+
+msgctxt "music-v2"
+msgid "A shop in Sacramento"
+msgstr "Крамниця в Сакраменто"
+
+msgctxt "music-v2"
+msgid "Rebuilding drums"
+msgstr "Нові барабани"
+
+msgctxt "music-v2"
+msgid "Different hits, one beat"
+msgstr "Різні удари, один біт"
+
+msgctxt "music-v2"
+msgid "Borrowing Björk"
+msgstr "Голос Björk"
+
+msgctxt "music-v2"
+msgid "A familiar voice"
+msgstr "Знайомий голос"
+
+msgctxt "music-v2"
+msgid "Colors"
+msgstr "Colors"
+
+msgctxt "music-v2"
+msgid "The Pool and the Stream"
+msgstr "The Pool and the Stream"
+
+msgctxt "music-v2"
+msgid "The Sound of Silence"
+msgstr "The Sound of Silence"
+
+msgctxt "music-v2"
+msgid "Twenty Thousand Hertz"
+msgstr "Twenty Thousand Hertz"
+
+msgctxt "music-v2"
+msgid "Playback speed"
+msgstr "Швидкість"
+
+msgctxt "music-v2"
+msgid "0.8×"
+msgstr "0,8×"
+
+msgctxt "music-v2"
+msgid "1×"
+msgstr "1×"
+
+msgctxt "music-v2"
+msgid "1.2×"
+msgstr "1,2×"
+
+msgctxt "music-v2"
+msgid "1.5×"
+msgstr "1,5×"
+
+msgctxt "music-v2"
+msgid "Downloads"
+msgstr "Завантаження"
+
+msgctxt "music-v2"
+msgid "3 episodes   ·   62 MB"
+msgstr "3 епізоди   ·   62 МБ"
+
+msgctxt "music-v2"
+msgid "31 min"
+msgstr "31 хв"
+
+msgctxt "music-v2"
+msgid "1 hr 2 min"
+msgstr "1 год 2 хв"
+
+msgctxt "music-v2"
+msgid "“Podcasts about sound”"
+msgstr "«Подкасти про звук»"
+
+msgctxt "music-v2"
+msgid "Podcasts about sound"
+msgstr "Подкасти про звук"
+
+msgctxt "music-v2"
+msgid "Dallas Taylor"
+msgstr "Dallas Taylor"
+
+msgctxt "music-v2"
+msgid "WNYC Studios"
+msgstr "WNYC Studios"
+
+msgctxt "music-v2"
+msgid "Roman Mars"
+msgstr "Roman Mars"
+
+msgctxt "music-v2"
+msgid "Sleep timer"
+msgstr "Таймер сну"
+
+msgctxt "music-v2"
+msgid "Off"
+msgstr "Вимкнено"
+
+msgctxt "music-v2"
+msgid "15 minutes"
+msgstr "15 хвилин"
+
+msgctxt "music-v2"
+msgid "30 minutes"
+msgstr "30 хвилин"
+
+msgctxt "music-v2"
+msgid "End of episode"
+msgstr "До кінця епізоду"
+
+# --- video-redesign ---
+msgctxt "video-redesign"
+msgid "10"
+msgstr "10"
+
+msgctxt "video-redesign"
+msgid "The first pull"
+msgstr "Перший відбиток"
+
+msgctxt "video-redesign"
+msgid "Platen Room"
+msgstr "Platen Room"
+
+msgctxt "video-redesign"
+msgid "All"
+msgstr "Усі"
+
+msgctxt "video-redesign"
+msgid "Printmaking"
+msgstr "Гравюра"
+
+msgctxt "video-redesign"
+msgid "Music"
+msgstr "Музика"
+
+msgctxt "video-redesign"
+msgid "Live"
+msgstr "Наживо"
+
+msgctxt "video-redesign"
+msgid "Travel"
+msgstr "Подорожі"
+
+msgctxt "video-redesign"
+msgid "Cooking"
+msgstr "Кулінарія"
+
+msgctxt "video-redesign"
+msgid "Nature"
+msgstr "Природа"
+
+msgctxt "video-redesign"
+msgid "6:08"
+msgstr "6:08"
+
+msgctxt "video-redesign"
+msgid "-12:34"
+msgstr "-12:34"
+
+msgctxt "video-redesign"
+msgid "-{}"
+msgstr "-{}"
+
+msgctxt "video-redesign"
+msgid "Playback requires mpv"
+msgstr "Для відтворення потрібен mpv"
+
+msgctxt "video-redesign"
+msgid "Unable to play this video"
+msgstr "Не вдалося відтворити відео"
+
+msgctxt "video-redesign"
+msgid "Platen Room · 84K views"
+msgstr "Platen Room · 84 тис. переглядів"
+
+msgctxt "video-redesign"
+msgid "{} · {}"
+msgstr "{} · {}"
+
+msgctxt "video-redesign"
+msgid "Subscribed"
+msgstr "Підписано"
+
+msgctxt "video-redesign"
+msgid "Subscribe"
+msgstr "Підписатися"
+
+msgctxt "video-redesign"
+msgid "2.4K"
+msgstr "2,4 тис."
+
+msgctxt "video-redesign"
+msgid "Up next"
+msgstr "Далі"
+
+msgctxt "video-redesign"
+msgid "Comments"
+msgstr "Коментарі"
+
+msgctxt "video-redesign"
+msgid "312"
+msgstr "312"
+
+msgctxt "video-redesign"
+msgid "June Rill"
+msgstr "Джун Рілл"
+
+msgctxt "video-redesign"
+msgid "Milo Chen"
+msgstr "Майло Чен"
+
+msgctxt "video-redesign"
+msgid "2 h"
+msgstr "2 год"
+
+msgctxt "video-redesign"
+msgid "1 d"
+msgstr "1 дн."
+
+msgctxt "video-redesign"
+msgid "That pause before the paper lifts -\nI held my breath too."
+msgstr "Пауза перед тим, як підняти папір…\nЯ теж затамувала подих."
+
+msgctxt "video-redesign"
+msgid "The sound is half of the story.\nNo music needed."
+msgstr "Звук розповідає половину історії.\nМузика не потрібна."
+
+msgctxt "video-redesign"
+msgid "248"
+msgstr "248"
+
+msgctxt "video-redesign"
+msgid "136"
+msgstr "136"
+
+msgctxt "video-redesign"
+msgid "Loading comments…"
+msgstr "Завантаження коментарів…"
+
+msgctxt "video-redesign"
+msgid "No comments available"
+msgstr "Немає коментарів"
+
+msgctxt "video-redesign"
+msgid "In short"
+msgstr "Коротко"
+
+msgctxt "video-redesign"
+msgid "Overview"
+msgstr "Огляд"
+
+msgctxt "video-redesign"
+msgid "written by your bot from the video"
+msgstr "ваш бот підсумував відео"
+
+msgctxt "video-redesign"
+msgid "No description available"
+msgstr "Немає опису"
+
+msgctxt "video-redesign"
+msgid "0:42"
+msgstr "0:42"
+
+msgctxt "video-redesign"
+msgid "4:18"
+msgstr "4:18"
+
+msgctxt "video-redesign"
+msgid "8:24"
+msgstr "8:24"
+
+msgctxt "video-redesign"
+msgid "Thin ink"
+msgstr "Тонкий шар фарби"
+
+msgctxt "video-redesign"
+msgid "One slow pass"
+msgstr "Один плавний рух"
+
+msgctxt "video-redesign"
+msgid "The reveal"
+msgstr "Результат"
+
+msgctxt "video-redesign"
+msgid "An even film keeps\nthe fine lines clear."
+msgstr "Рівномірний шар зберігає\nчіткість тонких ліній."
+
+msgctxt "video-redesign"
+msgid "Pressure moves\nevery small mark."
+msgstr "Тиск переносить\nкожну риску."
+
+msgctxt "video-redesign"
+msgid "Lift from a corner,\nlet it settle."
+msgstr "Підніміть за кутик,\nдайте паперу лягти."
+
+msgctxt "video-redesign"
+msgid "Play from 0:42"
+msgstr "Почати з 0:42"
+
+msgctxt "video-redesign"
+msgid "Play from {}"
+msgstr "Почати з {}"
+
+msgctxt "video-redesign"
+msgid "Playback"
+msgstr "Відтворення"
+
+msgctxt "video-redesign"
+msgid "Speed"
+msgstr "Швидкість"
+
+msgctxt "video-redesign"
+msgid "Quality"
+msgstr "Якість"
+
+msgctxt "video-redesign"
+msgid "Captions"
+msgstr "Субтитри"
+
+msgctxt "video-redesign"
+msgid "0.75×"
+msgstr "0.75×"
+
+msgctxt "video-redesign"
+msgid "Normal"
+msgstr "Звичайна"
+
+msgctxt "video-redesign"
+msgid "1.5×"
+msgstr "1.5×"
+
+msgctxt "video-redesign"
+msgid "Auto"
+msgstr "Авто"
+
+msgctxt "video-redesign"
+msgid "1080p"
+msgstr "1080p"
+
+msgctxt "video-redesign"
+msgid "720p"
+msgstr "720p"
+
+msgctxt "video-redesign"
+msgid "360p"
+msgstr "360p"
+
+msgctxt "video-redesign"
+msgid "480p"
+msgstr "480p"
+
+msgctxt "video-redesign"
+msgid "Off"
+msgstr "Вимкнено"
+
+msgctxt "video-redesign"
+msgid "English"
+msgstr "Англійська"
+
+msgctxt "video-redesign"
+msgid "Ukrainian"
+msgstr "Українська"
+
+msgctxt "video-redesign"
+msgid "YouTube"
+msgstr "YouTube"
+
+msgctxt "video-redesign"
+msgid "quiet videos about the sea"
+msgstr "спокійні відео про море"
+
+msgctxt "video-redesign"
+msgid "Videos"
+msgstr "Відео"
+
+msgctxt "video-redesign"
+msgid "Channels"
+msgstr "Канали"
+
+msgctxt "video-redesign"
+msgid "@platenroom · 128K subscribers · 42 videos"
+msgstr "@platenroom · 128 тис. підписників · 42 відео"
+
+msgctxt "video-redesign"
+msgid "Playlists"
+msgstr "Списки відтворення"
+
+msgctxt "video-redesign"
+msgid "Community"
+msgstr "Спільнота"
+
+msgctxt "video-redesign"
+msgid "Subscriptions"
+msgstr "Підписки"
+
+msgctxt "video-redesign"
+msgid "Fold Studio"
+msgstr "Fold Studio"
+
+msgctxt "video-redesign"
+msgid "North Water"
+msgstr "North Water"
+
+msgctxt "video-redesign"
+msgid "Today"
+msgstr "Сьогодні"
+
+msgctxt "video-redesign"
+msgid "Latest"
+msgstr "Останні"
+
+msgctxt "video-redesign"
+msgid "History"
+msgstr "Історія"
+
+msgctxt "video-redesign"
+msgid "Quiet evenings"
+msgstr "Тихі вечори"
+
+msgctxt "video-redesign"
+msgid "Watch later"
+msgstr "Глянути пізніше"
+
+msgctxt "video-redesign"
+msgid "8 videos  ·  Kept by your bot"
+msgstr "8 відео  ·  Зберіг ваш бот"
+
+msgctxt "video-redesign"
+msgid "12 videos"
+msgstr "12 відео"
+
+msgctxt "video-redesign"
+msgid "0:00"
+msgstr "0:00"
+
+msgctxt "video-redesign"
+msgid "18:42"
+msgstr "18:42"
+
+msgctxt "video-redesign"
+msgid "Who’s watching?"
+msgstr "Хто дивиться?"
+
+msgctxt "video-redesign"
+msgid "Olek"
+msgstr "Олек"
+
+msgctxt "video-redesign"
+msgid "June"
+msgstr "Джун"
+
+msgctxt "video-redesign"
+msgid "Milo"
+msgstr "Майло"
+
+msgctxt "video-redesign"
+msgid "Touch targets"
+msgstr "Зони дотику"
+
+msgctxt "video-redesign"
+msgid "Green: hit area      White: glyph or track"
+msgstr "Зелений: дотик      Білий: значок чи шкала"
+
+msgctxt "video-redesign"
+msgid "Each 96 × 96 px  ·  8.3 × 8.3 mm"
+msgstr "По 96 × 96 пкс  ·  8,3 × 8,3 мм"
+
+msgctxt "video-redesign"
+msgid "Each 140 × 112 px  ·  12.1 × 9.7 mm"
+msgstr "По 140 × 112 пкс  ·  12,1 × 9,7 мм"
+
+msgctxt "video-redesign"
+msgid "1168 × 72 px  ·  100.7 × 6.2 mm  ·  ±36 px drift"
+msgstr "1168 × 72 пкс  ·  100,7 × 6,2 мм  ·  зсув ±36 пкс"
+
+msgctxt "video-redesign"
+msgid "Loading videos…"
+msgstr "Завантаження відео…"
+
+msgctxt "video-redesign"
+msgid "Unable to load related videos"
+msgstr "Не вдалося завантажити схожі відео"
+
+msgctxt "video-redesign"
+msgid "No watch history"
+msgstr "Історія переглядів порожня"
+
+msgctxt "video-redesign"
+msgid "No videos available"
+msgstr "Немає доступних відео"
+
+msgctxt "video-redesign"
+msgid "Platen Room · 128K views"
+msgstr "Platen Room · 128 тис. переглядів"
+
+msgctxt "video-redesign"
+msgid "Glacier dawn at the edge"
+msgstr "Світанок біля льодовика"
+
+msgctxt "video-redesign"
+msgid "North Water · 84K views"
+msgstr "North Water · 84 тис. переглядів"
+
+msgctxt "video-redesign"
+msgid "18:40"
+msgstr "18:40"
+
+msgctxt "video-redesign"
+msgid "Last tram home"
+msgstr "Останній трамвай додому"
+
+msgctxt "video-redesign"
+msgid "Night Lines · 1.2M views"
+msgstr "Night Lines · 1,2 млн переглядів"
+
+msgctxt "video-redesign"
+msgid "14:02"
+msgstr "14:02"
+
+msgctxt "video-redesign"
+msgid "A little light"
+msgstr "Трохи світла"
+
+msgctxt "video-redesign"
+msgid "Fold Studio · 52K views"
+msgstr "Fold Studio · 52 тис. переглядів"
+
+msgctxt "video-redesign"
+msgid "12:08"
+msgstr "12:08"
+
+msgctxt "video-redesign"
+msgid "Under the shelf"
+msgstr "Під шельфом"
+
+msgctxt "video-redesign"
+msgid "Blue Hour · 310K views"
+msgstr "Blue Hour · 310 тис. переглядів"
+
+msgctxt "video-redesign"
+msgid "27:16"
+msgstr "27:16"
+
+msgctxt "video-redesign"
+msgid "Linocut bread"
+msgstr "Хліб на ліногравюрі"
+
+msgctxt "video-redesign"
+msgid "Platen Room · 41K views"
+msgstr "Platen Room · 41 тис. переглядів"
+
+msgctxt "video-redesign"
+msgid "6:30"
+msgstr "6:30"
+
+msgctxt "video-redesign"
+msgid "Glacier dawn"
+msgstr "Світанок на льодовику"
+
+msgctxt "video-redesign"
+msgid "Last tram"
+msgstr "Останній трамвай"
+
+msgctxt "video-redesign"
+msgid "Snowbound"
+msgstr "У сніговому полоні"
+
+msgctxt "video-redesign"
+msgid "Quiet North · 31K views"
+msgstr "Quiet North · 31 тис. переглядів"
+
+msgctxt "video-redesign"
+msgid "31:05"
+msgstr "31:05"
+
+msgctxt "video-redesign"
+msgid "Morning catch"
+msgstr "Ранковий улов"
+
+msgctxt "video-redesign"
+msgid "Harbour Days · 12K views"
+msgstr "Harbour Days · 12 тис. переглядів"
+
+msgctxt "video-redesign"
+msgid "9:41"
+msgstr "9:41"
+
+msgctxt "video-redesign"
+msgid "Paper light"
+msgstr "Паперове світло"
+
+msgctxt "video-redesign"
+msgid "9:54"
+msgstr "9:54"
+
+msgctxt "video-redesign"
+msgid "Clay and ink"
+msgstr "Глина і фарба"
+
+msgctxt "video-redesign"
+msgid "11:20"
+msgstr "11:20"
+
+msgctxt "video-redesign"
+msgid "Platen Room  ·  2h ago"
+msgstr "Platen Room  ·  2 год тому"
+
+msgctxt "video-redesign"
+msgid "Fold Studio  ·  3h ago"
+msgstr "Fold Studio  ·  3 год тому"
+
+msgctxt "video-redesign"
+msgid "North Water  ·  5h ago"
+msgstr "North Water  ·  5 год тому"
+
+msgctxt "video-redesign"
+msgid "Platen Room  ·  12 min left"
+msgstr "Platen Room  ·  ще 12 хв"
+
+msgctxt "apps-redesign"
+msgid "0"
+msgstr "0"
+
+msgctxt "apps-redesign"
+msgid "1"
+msgstr "1"
+
+msgctxt "apps-redesign"
+msgid "2"
+msgstr "2"
+
+msgctxt "apps-redesign"
+msgid "3"
+msgstr "3"
+
+msgctxt "apps-redesign"
+msgid "4"
+msgstr "4"
+
+msgctxt "apps-redesign"
+msgid "5"
+msgstr "5"
+
+msgctxt "apps-redesign"
+msgid "6"
+msgstr "6"
+
+msgctxt "apps-redesign"
+msgid "7"
+msgstr "7"
+
+msgctxt "apps-redesign"
+msgid "8"
+msgstr "8"
+
+msgctxt "apps-redesign"
+msgid "9"
+msgstr "9"
+
+msgctxt "apps-redesign"
+msgid "100"
+msgstr "100"
+
+msgctxt "apps-redesign"
+msgid "Apps"
+msgstr "Програми"
+
+msgctxt "apps-redesign"
+msgid "Shopping"
+msgstr "Покупки"
+
+msgctxt "apps-redesign"
+msgid "Music"
+msgstr "Музика"
+
+msgctxt "apps-redesign"
+msgid "Converter"
+msgstr "Конвертер"
+
+msgctxt "apps-redesign"
+msgid "YouTube"
+msgstr "YouTube"
+
+msgctxt "apps-redesign"
+msgid "Calculator"
+msgstr "Калькулятор"
+
+msgctxt "apps-redesign"
+msgid "Clock"
+msgstr "Годинник"
+
+msgctxt "apps-redesign"
+msgid "Settings"
+msgstr "Параметри"
+
+msgctxt "apps-redesign"
+msgid "Store"
+msgstr "Магазин"
+
+msgctxt "apps-redesign"
+msgid "Touch targets"
+msgstr "Зони дотику"
+
+msgctxt "apps-redesign"
+msgid "5-inch display  ·  11.6 px/mm"
+msgstr "Екран 5 дюймів  ·  11,6 пкс/мм"
+
+msgctxt "apps-redesign"
+msgid "286 × 266 px"
+msgstr "286 × 266 пкс"
+
+msgctxt "apps-redesign"
+msgid "24.7 × 22.9 mm"
+msgstr "24,7 × 22,9 мм"
+
+msgctxt "apps-redesign"
+msgid "Icon 216 × 216"
+msgstr "Значок 216 × 216"
+
+msgctxt "apps-redesign"
+msgid "Icon 170 × 170"
+msgstr "Значок 170 × 170"
+
+msgctxt "apps-redesign"
+msgid "Metronome"
+msgstr "Метроном"
+
+msgctxt "apps-redesign"
+msgid "Keep time from 40 to 208 BPM."
+msgstr "Темп від 40 до 208 уд/хв."
+
+msgctxt "apps-redesign"
+msgid "Get"
+msgstr "Отримати"
+
+msgctxt "apps-redesign"
+msgid "Breathe"
+msgstr "Дихання"
+
+msgctxt "apps-redesign"
+msgid "Guided breathing"
+msgstr "Вправи для дихання"
+
+msgctxt "apps-redesign"
+msgid "Pomodoro"
+msgstr "Помодоро"
+
+msgctxt "apps-redesign"
+msgid "Focus timer"
+msgstr "Таймер уваги"
+
+msgctxt "apps-redesign"
+msgid "Daily checklist"
+msgstr "Справи на день"
+
+msgctxt "apps-redesign"
+msgid "Offline tasks"
+msgstr "Завдання офлайн"
+
+msgctxt "apps-redesign"
+msgid "7.2 KiB  ·  Version 2.0.0"
+msgstr "7,2 КіБ  ·  Версія 2.0.0"
+
+msgctxt "apps-redesign"
+msgid "Keep the beat"
+msgstr "Тримайте ритм"
+
+msgctxt "apps-redesign"
+msgid "Set a tempo or tap it out."
+msgstr "Задайте темп дотиком."
+
+msgctxt "apps-redesign"
+msgid "Works offline. Saves your tempo here."
+msgstr "Працює офлайн. Зберігає темп тут."
+
+msgctxt "apps-redesign"
+msgid "Plays clicks without using the mic."
+msgstr "Відтворює ритм без мікрофона."
+
+msgctxt "apps-redesign"
+msgid "Install"
+msgstr "Установити"
+
+msgctxt "apps-redesign"
+msgid "BPM  ·  Andante"
+msgstr "уд/хв  ·  Анданте"
+
+msgctxt "apps-redesign"
+msgid "Shopping list"
+msgstr "Список покупок"
+
+msgctxt "apps-redesign"
+msgid "Eggs"
+msgstr "Яйця"
+
+msgctxt "apps-redesign"
+msgid "Tomatoes"
+msgstr "Помідори"
+
+msgctxt "apps-redesign"
+msgid "500 g"
+msgstr "500 г"
+
+msgctxt "apps-redesign"
+msgid "Oat milk"
+msgstr "Вівсяне молоко"
+
+msgctxt "apps-redesign"
+msgid "1 L"
+msgstr "1 л"
+
+msgctxt "apps-redesign"
+msgid "Sourdough"
+msgstr "Хліб на заквасці"
+
+msgctxt "apps-redesign"
+msgid "1 loaf"
+msgstr "1 шт."
+
+msgctxt "apps-redesign"
+msgid "Add by voice"
+msgstr "Додати голосом"
+
+msgctxt "apps-redesign"
+msgid "."
+msgstr ","
+
+msgctxt "apps-redesign"
+msgid "Unit converter"
+msgstr "Конвертер одиниць"
+
+msgctxt "apps-redesign"
+msgid "Pounds"
+msgstr "Фунти"
+
+msgctxt "apps-redesign"
+msgid "Kilograms"
+msgstr "Кілограми"
+
+msgctxt "apps-redesign"
+msgid "+24°"
+msgstr "+24°"
+
+msgctxt "apps-redesign"
+msgid "+8°"
+msgstr "+8°"
+
+msgctxt "apps-redesign"
+msgid "Clear"
+msgstr "Ясно"
+
+msgctxt "apps-redesign"
+msgid "Light rain"
+msgstr "Невеликий дощ"
+
+msgctxt "apps-redesign"
+msgid "Sunset at 20:41"
+msgstr "Захід сонця о 20:41"
+
+msgctxt "apps-redesign"
+msgid "This week"
+msgstr "Цього тижня"
+
+msgctxt "apps-redesign"
+msgid "Hourly"
+msgstr "Погодинно"
+
+msgctxt "apps-redesign"
+msgid "Warmer by Sunday"
+msgstr "До неділі потеплішає"
+
+msgctxt "apps-redesign"
+msgid "Rain ends at 16:00"
+msgstr "Дощ до 16:00"
+
+msgctxt "apps-redesign"
+msgid "Today"
+msgstr "Сьогодні"
+
+msgctxt "apps-redesign"
+msgid "Fri"
+msgstr "Пт"
+
+msgctxt "apps-redesign"
+msgid "Sat"
+msgstr "Сб"
+
+msgctxt "apps-redesign"
+msgid "Sun"
+msgstr "Нд"
+
+msgctxt "apps-redesign"
+msgid "Mon"
+msgstr "Пн"
+
+msgctxt "apps-redesign"
+msgid "Tue"
+msgstr "Вт"
+
+msgctxt "apps-redesign"
+msgid "Wed"
+msgstr "Ср"
+
+msgctxt "apps-redesign"
+msgid "Now"
+msgstr "Зараз"
+
+msgctxt "apps-redesign"
+msgid "15:00"
+msgstr "15:00"
+
+msgctxt "apps-redesign"
+msgid "16:00"
+msgstr "16:00"
+
+msgctxt "apps-redesign"
+msgid "17:00"
+msgstr "17:00"
+
+msgctxt "apps-redesign"
+msgid "18:00"
+msgstr "18:00"
+
+msgctxt "apps-redesign"
+msgid "19:00"
+msgstr "19:00"
+
+msgctxt "apps-redesign"
+msgid "20:00"
+msgstr "20:00"
+
+msgctxt "apps-redesign"
+msgid "10°"
+msgstr "10°"
+
+msgctxt "apps-redesign"
+msgid "9°"
+msgstr "9°"
+
+msgctxt "apps-redesign"
+msgid "12°"
+msgstr "12°"
+
+msgctxt "apps-redesign"
+msgid "14°"
+msgstr "14°"
+
+msgctxt "apps-redesign"
+msgid "11°"
+msgstr "11°"
+
+msgctxt "apps-redesign"
+msgid "7°"
+msgstr "7°"
+
+msgctxt "apps-redesign"
+msgid "8°"
+msgstr "8°"
+
+msgctxt "apps-redesign"
+msgid "6°"
+msgstr "6°"
+
+msgctxt "apps-redesign"
+msgid "5°"
+msgstr "5°"
+
+msgctxt "apps-redesign"
+msgid "4°"
+msgstr "4°"
+
+msgctxt "apps-redesign"
+msgid "3°"
+msgstr "3°"
+
+msgctxt "apps-redesign"
+msgid "2°"
+msgstr "2°"
+
+msgctxt "apps-redesign"
+msgid "1°"
+msgstr "1°"
+
+msgctxt "apps-redesign"
+msgid "80%"
+msgstr "80%"
+
+msgctxt "apps-redesign"
+msgid "50%"
+msgstr "50%"
+
+msgctxt "apps-redesign"
+msgid "The first pull"
+msgstr "Перший відбиток"
+
+msgctxt "apps-redesign"
+msgid "Platen Room"
+msgstr "Platen Room"
+
+msgctxt "apps-redesign"
+msgid "Studio"
+msgstr "Студія"
+
+msgctxt "apps-redesign"
+msgid "Off"
+msgstr "Вимк."
+
+msgctxt "apps-redesign"
+msgid "Neighbors_2.4"
+msgstr "Neighbors_2.4"
+
+msgctxt "apps-redesign"
+msgid "Cafe Light"
+msgstr "Cafe Light"
+
+msgctxt "apps-redesign"
+msgid "Home 5G"
+msgstr "Home 5G"
+
+msgctxt "apps-redesign"
+msgid "Mic on"
+msgstr "Мікр. увімк."
+
+msgctxt "apps-redesign"
+msgid "Mic off"
+msgstr "Мікр. вимк."
+
+msgctxt "apps-redesign"
+msgid "Ukrainian"
+msgstr "Українська"
+
+msgctxt "apps-redesign"
+msgid "English"
+msgstr "Англійська"
+
+msgctxt "apps-redesign"
+msgid "On"
+msgstr "Увімк."
+
+msgctxt "apps-redesign"
+msgid "Connected"
+msgstr "Підключено"
+
+msgctxt "apps-redesign"
+msgid "Not connected"
+msgstr "Не підключено"
+
+msgctxt "apps-redesign"
+msgid "Privacy"
+msgstr "Приватність"
+
+msgctxt "apps-redesign"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgctxt "apps-redesign"
+msgid "Accounts"
+msgstr "Облікові записи"
+
+msgctxt "apps-redesign"
+msgid "Sound"
+msgstr "Звук"
+
+msgctxt "apps-redesign"
+msgid "Olena"
+msgstr "Олена"
+
+msgctxt "apps-redesign"
+msgid "Video"
+msgstr "Відео"
+
+msgctxt "apps-redesign"
+msgid "Display"
+msgstr "Екран"
+
+msgctxt "apps-redesign"
+msgid "Auto · 720p"
+msgstr "Авто · 720p"
+
+msgctxt "apps-redesign"
+msgid "Automatic"
+msgstr "Автоматично"
+
+msgctxt "apps-redesign"
+msgid "About"
+msgstr "Про пристрій"
+
+msgctxt "apps-redesign"
+msgid "Voice"
+msgstr "Голос"
+
+msgctxt "apps-redesign"
+msgid "Blink"
+msgstr "Blink"
+
+msgctxt "apps-redesign"
+msgid "Connected  ·  Strong signal"
+msgstr "Підключено  ·  Сильний сигнал"
+
+msgctxt "apps-redesign"
+msgid "Home"
+msgstr "Дім"
+
+msgctxt "apps-redesign"
+msgid "Saved"
+msgstr "Збережено"
+
+msgctxt "apps-redesign"
+msgid "Other network"
+msgstr "Інша мережа"
+
+msgctxt "apps-redesign"
+msgid "Enter a network name"
+msgstr "Введіть назву мережі"
+
+msgctxt "apps-redesign"
+msgid "Turn Wi-Fi off"
+msgstr "Вимкнути Wi-Fi"
+
+msgctxt "apps-redesign"
+msgid "Turn Wi-Fi on"
+msgstr "Увімкнути Wi-Fi"
+
+msgctxt "apps-redesign"
+msgid "Disconnect from Studio"
+msgstr "Відключитися від Студії"
+
+msgctxt "apps-redesign"
+msgid "Volume"
+msgstr "Гучність"
+
+msgctxt "apps-redesign"
+msgid "Brightness"
+msgstr "Яскравість"
+
+msgctxt "apps-redesign"
+msgid "Night volume"
+msgstr "Нічна гучність"
+
+msgctxt "apps-redesign"
+msgid "25% after 22:00"
+msgstr "25% після 22:00"
+
+msgctxt "apps-redesign"
+msgid "Alarm sound"
+msgstr "Звук будильника"
+
+msgctxt "apps-redesign"
+msgid "Sunrise chimes"
+msgstr "Ранкові дзвіночки"
+
+msgctxt "apps-redesign"
+msgid "Touch sounds"
+msgstr "Звуки дотику"
+
+msgctxt "apps-redesign"
+msgid "Auto brightness"
+msgstr "Автояскравість"
+
+msgctxt "apps-redesign"
+msgid "Night clock"
+msgstr "Нічний годинник"
+
+msgctxt "apps-redesign"
+msgid "22:00 to 07:00"
+msgstr "З 22:00 до 07:00"
+
+msgctxt "apps-redesign"
+msgid "Reduce motion"
+msgstr "Менше руху"
+
+msgctxt "apps-redesign"
+msgid "“Blink”"
+msgstr "«Blink»"
+
+msgctxt "apps-redesign"
+msgid "“Hey, bot”"
+msgstr "«Гей, бот»"
+
+msgctxt "apps-redesign"
+msgid "Button only"
+msgstr "Лише кнопка"
+
+msgctxt "apps-redesign"
+msgid "Wake word"
+msgstr "Слово активації"
+
+msgctxt "apps-redesign"
+msgid "Oksana · Ukrainian"
+msgstr "Оксана · Українська"
+
+msgctxt "apps-redesign"
+msgid "Oksana"
+msgstr "Оксана"
+
+msgctxt "apps-redesign"
+msgid "Taras"
+msgstr "Тарас"
+
+msgctxt "apps-redesign"
+msgid "Emma"
+msgstr "Емма"
+
+msgctxt "apps-redesign"
+msgid "Show answers"
+msgstr "Показувати відповіді"
+
+msgctxt "apps-redesign"
+msgid "Follow-up listening"
+msgstr "Слухати далі"
+
+msgctxt "apps-redesign"
+msgid "8 seconds"
+msgstr "8 секунд"
+
+msgctxt "apps-redesign"
+msgid "Use the top button to mute."
+msgstr "Вимкніть кнопкою зверху."
+
+msgctxt "apps-redesign"
+msgid "Use the top button to unmute."
+msgstr "Увімкніть кнопкою зверху."
+
+msgctxt "apps-redesign"
+msgid "Voice history"
+msgstr "Історія голосу"
+
+msgctxt "apps-redesign"
+msgid "Keep for 7 days"
+msgstr "Зберігати 7 днів"
+
+msgctxt "apps-redesign"
+msgid "Keep for 30 days"
+msgstr "Зберігати 30 днів"
+
+msgctxt "apps-redesign"
+msgid "Saved memories"
+msgstr "Збережені спогади"
+
+msgctxt "apps-redesign"
+msgid "Review what Blink remembers"
+msgstr "Що пам’ятає Blink"
+
+msgctxt "apps-redesign"
+msgid "Delete my data"
+msgstr "Видалити мої дані"
+
+msgctxt "apps-redesign"
+msgid "Review before deleting"
+msgstr "Переглянути перед видаленням"
+
+msgctxt "apps-redesign"
+msgid "Linked accounts"
+msgstr "Пов’язані записи"
+
+msgctxt "apps-redesign"
+msgid "Telegram"
+msgstr "Telegram"
+
+msgctxt "apps-redesign"
+msgid "Calendar"
+msgstr "Календар"
+
+msgctxt "apps-redesign"
+msgid "2 calendars"
+msgstr "2 календарі"
+
+msgctxt "apps-redesign"
+msgid "Quality"
+msgstr "Якість"
+
+msgctxt "apps-redesign"
+msgid "Auto · up to 720p"
+msgstr "Авто · до 720p"
+
+msgctxt "apps-redesign"
+msgid "Captions"
+msgstr "Субтитри"
+
+msgctxt "apps-redesign"
+msgid "Skip sponsors"
+msgstr "Пропускати рекламу"
+
+msgctxt "apps-redesign"
+msgid "Autoplay"
+msgstr "Автовідтворення"
+
+msgctxt "apps-redesign"
+msgid "5-inch display · 1280 × 720"
+msgstr "Екран 5 дюймів · 1280 × 720"
+
+msgctxt "apps-redesign"
+msgid "12 of 64 GB used"
+msgstr "Зайнято 12 із 64 ГБ"
+
+msgctxt "apps-redesign"
+msgid "Software"
+msgstr "Програми"
+
+msgctxt "apps-redesign"
+msgid "Version 0.5.0"
+msgstr "Версія 0.5.0"
+
+msgctxt "apps-redesign"
+msgid "Network"
+msgstr "Мережа"
+
+msgctxt "apps-redesign"
+msgid "blink.local"
+msgstr "blink.local"
+
+msgctxt "apps-redesign"
+msgid "Restart"
+msgstr "Перезапуск"
+
+msgctxt "apps-redesign"
+msgid "Confirm on the next screen"
+msgstr "Підтвердьте на наступному екрані"
+
+msgctxt "apps-redesign"
+msgid "{}%"
+msgstr "{}%"
+
+msgctxt "apps-redesign"
+msgid "{} left"
+msgstr "Залишилось: {}"
+
+msgctxt "system"
+msgid "Setup status"
+msgstr "Стан налаштування"
+
+msgctxt "system"
+msgid "No phone connection is available."
+msgstr "З’єднання з телефоном недоступне."

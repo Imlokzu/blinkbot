@@ -157,7 +157,10 @@ mod tests {
             .and_hms_opt(0, 7, 45)
             .unwrap();
         let parts = format_datetime(&dt, Lang::Uk);
-        assert_eq!((parts.h0, parts.h1, parts.m0, parts.m1), ("0", "0", "0", "7"));
+        assert_eq!(
+            (parts.h0, parts.h1, parts.m0, parts.m1),
+            ("0", "0", "0", "7")
+        );
         assert_eq!(parts.date_line, "Пʼятниця, 4 грудня");
     }
 
@@ -168,7 +171,10 @@ mod tests {
             .and_hms_opt(23, 59, 59)
             .unwrap();
         let parts = format_datetime(&dt, Lang::En);
-        assert_eq!((parts.h0, parts.h1, parts.m0, parts.m1), ("2", "3", "5", "9"));
+        assert_eq!(
+            (parts.h0, parts.h1, parts.m0, parts.m1),
+            ("2", "3", "5", "9")
+        );
         assert_eq!(parts.date_line, "Saturday, 31 January");
     }
 }

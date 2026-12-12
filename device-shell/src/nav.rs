@@ -339,7 +339,9 @@ impl Nav {
                     // The system vertical edge: up from the bottom goes
                     // Home from anywhere. Every other vertical drag
                     // swallows (the top edge belongs to another branch).
-                    Axis::Vertical if !self.route_open && self.page == 0 && self.home_widget_drag => {
+                    Axis::Vertical
+                        if !self.route_open && self.page == 0 && self.home_widget_drag =>
+                    {
                         Drag::Content { x0: x, y0: y }
                     }
                     Axis::Vertical if y >= PAGE_H - EDGE_BOTTOM => Drag::EdgeHome { y0: y },

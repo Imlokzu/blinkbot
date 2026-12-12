@@ -16,7 +16,10 @@ use crate::media::mock::{MockSource, SharedMock};
 use crate::media::palette::{self, Palette};
 use crate::media::{self, Cover, Hub, InternalSource, MediaSource};
 use crate::nav::{Effect, Nav};
-use crate::{AppWindow, Chrome, Device, FaceState, HomeData, Media, Navigator, Route, Shell, Theme, VideoState};
+use crate::{
+    AppWindow, Chrome, Device, FaceState, HomeData, Media, Navigator, Route, Shell, Theme,
+    VideoState,
+};
 
 const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 /// After that idle return, the ambient screen takes over (nothing plays: the
@@ -82,7 +85,6 @@ impl ScreenshotTarget {
                 Ok(Self::Route(Route::VideoSubscriptions))
             }
             "video-channel" | "video_channel" => Ok(Self::Route(Route::VideoChannel)),
-            "video-shorts" | "video_shorts" => Ok(Self::Route(Route::VideoShorts)),
             "video-library" | "video_library" => Ok(Self::Route(Route::VideoLibrary)),
             "video-player" | "video_player" => Ok(Self::Route(Route::VideoPlayer)),
             "video-settings" | "video_settings" => Ok(Self::Route(Route::VideoSettings)),
@@ -282,8 +284,10 @@ impl AppMedia {
             return;
         };
         let music = ui.global::<crate::MusicState<'_>>();
-        let live_image = if np.origin == media::Origin::Music && music.get_yt_source()
-            && music.get_has_current_cover() {
+        let live_image = if np.origin == media::Origin::Music
+            && music.get_yt_source()
+            && music.get_has_current_cover()
+        {
             Some(music.get_current_cover())
         } else {
             None
@@ -293,11 +297,17 @@ impl AppMedia {
         if !np.cover.same_art(&paint.cover) || live_image != paint.live_image {
             // Once per track: decode the cover, take its colours, and load
             // the file an MPRIS player named (Slint cannot fetch a URL).
-            paint.palette = if let Some(pixels) = live_image.as_ref().and_then(slint::Image::to_rgba8) {
-                palette::from_pixels(pixels.width(), pixels.height(), pixels.as_bytes(), self.dark)
-            } else {
-                palette::of(&np.cover, self.dark)
-            };
+            paint.palette =
+                if let Some(pixels) = live_image.as_ref().and_then(slint::Image::to_rgba8) {
+                    palette::from_pixels(
+                        pixels.width(),
+                        pixels.height(),
+                        pixels.as_bytes(),
+                        self.dark,
+                    )
+                } else {
+                    palette::of(&np.cover, self.dark)
+                };
             paint.image = live_image.clone().or_else(|| match &np.cover {
                 Cover::File(path) => slint::Image::load_from_path(path).ok(),
                 _ => None,
@@ -459,17 +469,38 @@ impl AppState {
     fn remember_route(&mut self, route: Route) {
         // These are destinations, not resumable apps. Never offer setup, transient
         // errors/messages, or the drawer itself as recent-app cards.
-        if matches!(route, Route::None | Route::Apps | Route::Setup | Route::Message | Route::Offline) {
+        if matches!(
+            route,
+            Route::None | Route::Apps | Route::Setup | Route::Message | Route::Offline
+        ) {
             return;
         }
         // Keep related subpages as a single app, resuming its most recent route.
         let family = |r| match r {
-            Route::Music | Route::NowPlaying | Route::Album | Route::Queue | Route::Lyrics | Route::MusicSearch => Route::Music,
-            Route::VideoHome | Route::VideoSearch | Route::VideoSubscriptions | Route::VideoChannel
-            | Route::VideoShorts | Route::VideoLibrary | Route::VideoPlayer | Route::VideoSettings
-            | Route::VideoWatch | Route::VideoComments | Route::VideoSummary => Route::VideoHome,
-            Route::SettingsWifi | Route::SettingsSound | Route::SettingsDisplay | Route::SettingsVoice
-            | Route::SettingsPrivacy | Route::SettingsAccounts | Route::SettingsVideo | Route::SettingsAbout => Route::SettingsWifi,
+            Route::Music
+            | Route::NowPlaying
+            | Route::Album
+            | Route::Queue
+            | Route::Lyrics
+            | Route::MusicSearch => Route::Music,
+            Route::VideoHome
+            | Route::VideoSearch
+            | Route::VideoSubscriptions
+            | Route::VideoChannel
+            | Route::VideoLibrary
+            | Route::VideoPlayer
+            | Route::VideoSettings
+            | Route::VideoWatch
+            | Route::VideoComments
+            | Route::VideoSummary => Route::VideoHome,
+            Route::SettingsWifi
+            | Route::SettingsSound
+            | Route::SettingsDisplay
+            | Route::SettingsVoice
+            | Route::SettingsPrivacy
+            | Route::SettingsAccounts
+            | Route::SettingsVideo
+            | Route::SettingsAbout => Route::SettingsWifi,
             Route::AppDetail => Route::Store,
             _ => r,
         };
@@ -507,8 +538,13 @@ impl AppState {
                 self.under = Route::None;
             }
             Effect::SwapDone { popped: false } => self.under = Route::None,
-            Effect::None | Effect::Tap { .. } | Effect::Page(_) | Effect::LongPress { .. }
-            | Effect::HomeSwipe | Effect::DismissOverlay | Effect::Drag { .. } => {}
+            Effect::None
+            | Effect::Tap { .. }
+            | Effect::Page(_)
+            | Effect::LongPress { .. }
+            | Effect::HomeSwipe
+            | Effect::DismissOverlay
+            | Effect::Drag { .. } => {}
         }
         self.sync_history();
     }
@@ -685,11 +721,13 @@ fn sync_level_timer(ui_weak: &Weak<AppWindow>, state: &Rc<RefCell<AppState>>, ti
 /// while a finger is still down. Settings is handled by the timer restart on
 /// every pointer event (30 s of real inactivity, never mid-drag).
 fn idle_hold(st: &AppState, ui: &AppWindow) -> bool {
-    if st.pressed || ui.global::<crate::Launcher<'_>>().get_editing()
+    if st.pressed
+        || ui.global::<crate::Launcher<'_>>().get_editing()
         || ui.global::<crate::Controls<'_>>().get_editing()
         || ui.global::<crate::Controls<'_>>().get_interacting()
         || ui.global::<Chrome<'_>>().get_quick_open()
-        || ui.global::<Chrome<'_>>().get_rail_open() {
+        || ui.global::<Chrome<'_>>().get_rail_open()
+    {
         return true;
     }
     let dev = ui.global::<Device<'_>>();
@@ -706,13 +744,15 @@ fn idle_hold(st: &AppState, ui: &AppWindow) -> bool {
 fn schedule_ambient(ui_weak: &Weak<AppWindow>, state: &Rc<RefCell<AppState>>, timers: &Rc<Timers>) {
     let ui_weak = ui_weak.clone();
     let state_weak = Rc::downgrade(state);
-    timers.ambient.start(TimerMode::SingleShot, AMBIENT_TIMEOUT, move || {
-        if let (Some(ui), Some(state)) = (ui_weak.upgrade(), state_weak.upgrade()) {
-            if !idle_hold(&state.borrow(), &ui) {
-                show_ambient(&ui);
+    timers
+        .ambient
+        .start(TimerMode::SingleShot, AMBIENT_TIMEOUT, move || {
+            if let (Some(ui), Some(state)) = (ui_weak.upgrade(), state_weak.upgrade()) {
+                if !idle_hold(&state.borrow(), &ui) {
+                    show_ambient(&ui);
+                }
             }
-        }
-    });
+        });
 }
 
 /// Restarts the 30 s idle-return timer whenever the user is off the Home screen.
@@ -768,6 +808,9 @@ fn refresh_idle_timer(
             };
             sync_spring_timer(&ui_weak_cb, &state_rc, &t);
             schedule_ambient(&ui_weak_cb, &state_rc, &t);
+            if ui.get_redesign_enabled() {
+                ui.invoke_redesign_home();
+            }
         });
 }
 
@@ -935,14 +978,23 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
 
             // Borrow must be dropped before invoke_tapped because Slint routes
             // taps synchronously back into open-face / navigate / cancel / back.
-            if effect == Effect::DismissOverlay { ui.invoke_dismiss_overlay(); }
+            if effect == Effect::DismissOverlay {
+                ui.invoke_dismiss_overlay();
+            }
             if let Effect::Tap { x, y } = effect {
                 ui.invoke_tapped(x, y);
             }
             if let Effect::LongPress { x, y } = effect {
                 ui.invoke_long_pressed(x, y);
             }
-            if let Effect::Drag { phase, x0, y0, x, y } = effect {
+            if let Effect::Drag {
+                phase,
+                x0,
+                y0,
+                x,
+                y,
+            } = effect
+            {
                 ui.invoke_dragged(phase, x0, y0, x, y);
             }
         });
@@ -1026,7 +1078,10 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
         let timers_rc = Rc::clone(&timers);
         let back = move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            if ui.invoke_has_overlay() { ui.invoke_dismiss_overlay(); return; }
+            if ui.invoke_has_overlay() {
+                ui.invoke_dismiss_overlay();
+                return;
+            }
             {
                 let mut st = state_rc.borrow_mut();
                 st.back();
@@ -1180,7 +1235,7 @@ pub fn wire(ui: &AppWindow, opt: &Options) -> AppHandle {
 }
 
 /// Captures the rendered window framebuffer and saves it as an RGBA PNG file.
-fn save_window_snapshot(ui: &AppWindow, path: &Path) -> Result<(), String> {
+pub(crate) fn save_window_snapshot(ui: &AppWindow, path: &Path) -> Result<(), String> {
     if let Some(parent) = path.parent()
         && !parent.as_os_str().is_empty()
     {

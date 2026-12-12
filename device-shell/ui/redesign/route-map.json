@@ -1,0 +1,3916 @@
+{
+  "system-01": {
+    "file": "01-home.png",
+    "hot": [
+      {
+        "x": 564,
+        "y": 75,
+        "w": 152,
+        "h": 96,
+        "to": "system-02",
+        "label": "Talk to Blink"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 564,
+        "h": 96,
+        "to": "system-06",
+        "label": "Swipe down · Quick controls"
+      },
+      {
+        "x": 716,
+        "y": 0,
+        "w": 564,
+        "h": 96,
+        "to": "system-06",
+        "label": "Swipe down · Quick controls"
+      },
+      {
+        "x": 252,
+        "y": 206,
+        "w": 776,
+        "h": 292,
+        "to": "system-08",
+        "label": "Clock · Explore timers"
+      },
+      {
+        "x": 398,
+        "y": 528,
+        "w": 484,
+        "h": 96,
+        "to": "system-11",
+        "label": "Date · Day overview"
+      },
+      {
+        "x": 0,
+        "y": 624,
+        "w": 1280,
+        "h": 96,
+        "to": "apps-01",
+        "label": "Swipe up · Open apps"
+      }
+    ]
+  },
+  "system-02": {
+    "file": "02-listening.png",
+    "hot": [
+      {
+        "x": 535,
+        "y": 532,
+        "w": 210,
+        "h": 96,
+        "to": "system-01",
+        "label": "Cancel"
+      },
+      {
+        "x": 96,
+        "y": 0,
+        "w": 1184,
+        "h": 526,
+        "to": "system-03",
+        "label": "Finish speaking · Check the forecast"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 720,
+        "to": "system-01",
+        "label": "Swipe from left · Back"
+      }
+    ]
+  },
+  "system-03": {
+    "file": "03-thinking.png",
+    "hot": [
+      {
+        "x": 96,
+        "y": 0,
+        "w": 1184,
+        "h": 720,
+        "to": "system-04",
+        "label": "Continue · Hear the answer"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 720,
+        "to": "system-01",
+        "label": "Swipe from left · Back"
+      }
+    ]
+  },
+  "system-04": {
+    "file": "04-answer.png",
+    "hot": [
+      {
+        "x": 96,
+        "y": 250,
+        "w": 1184,
+        "h": 290,
+        "to": "system-05",
+        "label": "Show forecast details"
+      },
+      {
+        "x": 564,
+        "y": 118,
+        "w": 152,
+        "h": 132,
+        "to": "system-02",
+        "label": "Ask another question"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 720,
+        "to": "system-01",
+        "label": "Swipe from left · Back"
+      }
+    ]
+  },
+  "system-05": {
+    "file": "05-rich-answer.png",
+    "hot": [
+      {
+        "x": 70,
+        "y": 520,
+        "w": 320,
+        "h": 96,
+        "to": "apps-09",
+        "label": "Hourly forecast"
+      },
+      {
+        "x": 684,
+        "y": 84,
+        "w": 532,
+        "h": 552,
+        "to": "apps-07",
+        "label": "Weather now"
+      },
+      {
+        "x": 48,
+        "y": 52,
+        "w": 128,
+        "h": 116,
+        "to": "system-02",
+        "label": "Ask another question"
+      },
+      {
+        "x": 0,
+        "y": 624,
+        "w": 680,
+        "h": 96,
+        "to": "system-01",
+        "label": "Dismiss answer · Home"
+      }
+    ]
+  },
+  "system-06": {
+    "file": "06-quick-controls.png",
+    "hot": [
+      {
+        "x": 84,
+        "y": 190,
+        "w": 500,
+        "h": 164,
+        "to": "apps-13",
+        "label": "Wi-Fi settings"
+      },
+      {
+        "x": 84,
+        "y": 404,
+        "w": 500,
+        "h": 164,
+        "to": "system-10",
+        "label": "Do not disturb · Preview night mode"
+      },
+      {
+        "x": 660,
+        "y": 154,
+        "w": 176,
+        "h": 398,
+        "to": "apps-14",
+        "label": "Volume · Open sound settings"
+      },
+      {
+        "x": 938,
+        "y": 154,
+        "w": 176,
+        "h": 398,
+        "to": "apps-15",
+        "label": "Brightness · Open display settings"
+      },
+      {
+        "x": 1090,
+        "y": 35,
+        "w": 152,
+        "h": 96,
+        "to": "system-17",
+        "label": "Assistant · Explore face states"
+      },
+      {
+        "x": 0,
+        "y": 624,
+        "w": 1280,
+        "h": 96,
+        "to": "system-01",
+        "label": "Swipe up · Dismiss"
+      }
+    ]
+  },
+  "system-07": {
+    "file": "07-alarm.png",
+    "hot": [
+      {
+        "x": 126,
+        "y": 510,
+        "w": 580,
+        "h": 108,
+        "to": "system-01",
+        "label": "Slide to stop · Preview dismissal"
+      },
+      {
+        "x": 760,
+        "y": 510,
+        "w": 394,
+        "h": 108,
+        "to": "system-10",
+        "label": "Snooze 9 min · Return to night clock"
+      }
+    ]
+  },
+  "system-08": {
+    "file": "08-timer.png",
+    "hot": [
+      {
+        "x": 408,
+        "y": 68,
+        "w": 464,
+        "h": 464,
+        "to": "system-09",
+        "label": "Show all timers"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 720,
+        "to": "system-01",
+        "label": "Swipe from left · Back"
+      },
+      {
+        "x": 386,
+        "y": 562,
+        "w": 164,
+        "h": 96,
+        "to": "system-18",
+        "label": "Pause · Inspect touch target"
+      },
+      {
+        "x": 558,
+        "y": 562,
+        "w": 164,
+        "h": 96,
+        "to": "system-18",
+        "label": "+1 min · Inspect touch target"
+      },
+      {
+        "x": 730,
+        "y": 562,
+        "w": 164,
+        "h": 96,
+        "to": "system-01",
+        "label": "Stop · Close timer demo"
+      }
+    ]
+  },
+  "system-09": {
+    "file": "09-timers.png",
+    "hot": [
+      {
+        "x": 128,
+        "y": 72,
+        "w": 464,
+        "h": 464,
+        "to": "system-08",
+        "label": "Expand Pasta timer"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 720,
+        "to": "system-01",
+        "label": "Swipe from left · Back"
+      },
+      {
+        "x": 106,
+        "y": 562,
+        "w": 164,
+        "h": 96,
+        "to": "system-18",
+        "label": "Pause · Inspect touch target"
+      },
+      {
+        "x": 278,
+        "y": 562,
+        "w": 164,
+        "h": 96,
+        "to": "system-18",
+        "label": "+1 min · Inspect touch target"
+      },
+      {
+        "x": 450,
+        "y": 562,
+        "w": 164,
+        "h": 96,
+        "to": "system-01",
+        "label": "Stop · Close timer demo"
+      }
+    ]
+  },
+  "system-10": {
+    "file": "10-night.png",
+    "hot": [
+      {
+        "x": 515,
+        "y": 521,
+        "w": 250,
+        "h": 96,
+        "to": "system-07",
+        "label": "07:00 · Preview alarm"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 521,
+        "to": "system-01",
+        "label": "Wake display"
+      }
+    ]
+  },
+  "system-11": {
+    "file": "11-day.png",
+    "hot": [
+      {
+        "x": 60,
+        "y": 162,
+        "w": 560,
+        "h": 486,
+        "to": "system-05",
+        "label": "Weather · Forecast details"
+      },
+      {
+        "x": 710,
+        "y": 217,
+        "w": 506,
+        "h": 139,
+        "to": "system-12",
+        "label": "Dinner with Lea · Preview incoming message"
+      },
+      {
+        "x": 1090,
+        "y": 35,
+        "w": 152,
+        "h": 96,
+        "to": "system-02",
+        "label": "Talk to Blink"
+      },
+      {
+        "x": 64,
+        "y": 32,
+        "w": 800,
+        "h": 96,
+        "to": "system-01",
+        "label": "Date · Return to Home"
+      }
+    ]
+  },
+  "system-12": {
+    "file": "12-message.png",
+    "hot": [
+      {
+        "x": 942,
+        "y": 78,
+        "w": 224,
+        "h": 96,
+        "to": "system-02",
+        "label": "Reply by voice · Preview listening"
+      },
+      {
+        "x": 0,
+        "y": 206,
+        "w": 1280,
+        "h": 514,
+        "to": "system-01",
+        "label": "Dismiss message"
+      }
+    ]
+  },
+  "system-13": {
+    "file": "13-offline.png",
+    "hot": [
+      {
+        "x": 316,
+        "y": 500,
+        "w": 248,
+        "h": 96,
+        "to": "system-01",
+        "label": "Try again · Preview recovery"
+      },
+      {
+        "x": 618,
+        "y": 500,
+        "w": 350,
+        "h": 96,
+        "to": "apps-13",
+        "label": "Wi-Fi settings"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 720,
+        "to": "system-01",
+        "label": "Swipe from left · Back"
+      },
+      {
+        "x": 298,
+        "y": 354,
+        "w": 113,
+        "h": 96,
+        "to": "system-07",
+        "label": "Offline demo · Alarms"
+      },
+      {
+        "x": 429,
+        "y": 354,
+        "w": 102,
+        "h": 96,
+        "to": "system-09",
+        "label": "Offline demo · Timers"
+      },
+      {
+        "x": 613,
+        "y": 354,
+        "w": 204,
+        "h": 96,
+        "to": "music-01",
+        "label": "Offline demo · Saved music"
+      }
+    ]
+  },
+  "system-14": {
+    "file": "14-welcome.png",
+    "hot": [
+      {
+        "x": 480,
+        "y": 514,
+        "w": 320,
+        "h": 96,
+        "to": "system-15",
+        "label": "Get started"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 720,
+        "to": "system-01",
+        "label": "Swipe from left · Back"
+      }
+    ]
+  },
+  "system-15": {
+    "file": "15-pair.png",
+    "hot": [
+      {
+        "x": 72,
+        "y": 442,
+        "w": 382,
+        "h": 96,
+        "to": "system-16",
+        "label": "Enter code instead · Simulate successful pairing"
+      },
+      {
+        "x": 720,
+        "y": 115,
+        "w": 470,
+        "h": 470,
+        "to": "system-16",
+        "label": "QR demo · Simulate successful pairing"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 442,
+        "to": "system-14",
+        "label": "Swipe from left · Welcome"
+      }
+    ]
+  },
+  "system-16": {
+    "file": "16-ready.png",
+    "hot": [
+      {
+        "x": 480,
+        "y": 514,
+        "w": 320,
+        "h": 96,
+        "to": "system-01",
+        "label": "Done"
+      },
+      {
+        "x": 172,
+        "y": 414,
+        "w": 936,
+        "h": 96,
+        "to": "system-08",
+        "label": "Try the example · Preview a running timer"
+      }
+    ]
+  },
+  "system-17": {
+    "file": "17-face-states.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 126,
+        "to": "system-06",
+        "label": "Return to quick controls"
+      },
+      {
+        "x": 65,
+        "y": 156,
+        "w": 254,
+        "h": 211,
+        "to": "system-14",
+        "label": "Idle · Preview welcome"
+      },
+      {
+        "x": 363,
+        "y": 156,
+        "w": 254,
+        "h": 211,
+        "to": "system-02",
+        "label": "Listening"
+      },
+      {
+        "x": 661,
+        "y": 156,
+        "w": 254,
+        "h": 211,
+        "to": "system-03",
+        "label": "Thinking"
+      },
+      {
+        "x": 959,
+        "y": 156,
+        "w": 254,
+        "h": 211,
+        "to": "system-04",
+        "label": "Speaking"
+      },
+      {
+        "x": 65,
+        "y": 402,
+        "w": 254,
+        "h": 211,
+        "to": "system-16",
+        "label": "Happy · Setup complete"
+      },
+      {
+        "x": 363,
+        "y": 402,
+        "w": 254,
+        "h": 211,
+        "to": "system-13",
+        "label": "Confused · Offline"
+      },
+      {
+        "x": 661,
+        "y": 402,
+        "w": 254,
+        "h": 211,
+        "to": "apps-17",
+        "label": "Mic muted · Privacy settings"
+      },
+      {
+        "x": 959,
+        "y": 402,
+        "w": 254,
+        "h": 211,
+        "to": "system-10",
+        "label": "Asleep · Night clock"
+      }
+    ]
+  },
+  "system-18": {
+    "file": "18-targets.png",
+    "hot": [
+      {
+        "x": 408,
+        "y": 39,
+        "w": 464,
+        "h": 464,
+        "to": "system-08",
+        "label": "Return to the timer"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 720,
+        "to": "system-01",
+        "label": "Swipe from left · Back"
+      },
+      {
+        "x": 386,
+        "y": 533,
+        "w": 164,
+        "h": 96,
+        "to": "system-08",
+        "label": "Pause · Return to timer"
+      },
+      {
+        "x": 558,
+        "y": 533,
+        "w": 164,
+        "h": 96,
+        "to": "system-08",
+        "label": "+1 min · Return to timer"
+      },
+      {
+        "x": 730,
+        "y": 533,
+        "w": 164,
+        "h": 96,
+        "to": "system-01",
+        "label": "Stop · Close timer demo"
+      }
+    ]
+  },
+  "music-01": {
+    "file": "01-music-home.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "system-01",
+        "label": "Back · Speaker home"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-14",
+        "label": "Swipe left · Podcasts"
+      },
+      {
+        "x": 48,
+        "y": 0,
+        "w": 1184,
+        "h": 56,
+        "to": "music-11",
+        "label": "Pull down · Voice search"
+      },
+      {
+        "x": 64,
+        "y": 62,
+        "w": 444,
+        "h": 444,
+        "to": "music-05",
+        "label": "Currents · Album"
+      },
+      {
+        "x": 64,
+        "y": 520,
+        "w": 444,
+        "h": 130,
+        "to": "music-02",
+        "label": "Play Let It Happen"
+      },
+      {
+        "x": 48,
+        "y": 666,
+        "w": 1184,
+        "h": 54,
+        "to": "music-06",
+        "label": "Swipe up · Queue"
+      },
+      {
+        "x": 614,
+        "y": 62,
+        "w": 238,
+        "h": 294,
+        "to": "music-06",
+        "label": "Billie Eilish · Up next"
+      },
+      {
+        "x": 934,
+        "y": 62,
+        "w": 238,
+        "h": 294,
+        "to": "music-08",
+        "label": "Daft Punk · Live radio"
+      },
+      {
+        "x": 614,
+        "y": 371,
+        "w": 238,
+        "h": 294,
+        "to": "music-06",
+        "label": "Radiohead · Up next"
+      }
+    ]
+  },
+  "music-02": {
+    "file": "02-ambient.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720,
+        "to": "music-03",
+        "label": "Show controls"
+      }
+    ]
+  },
+  "music-03": {
+    "file": "03-controls.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-01",
+        "label": "Back · Library"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-10",
+        "label": "Swipe left · Play on"
+      },
+      {
+        "x": 88,
+        "y": 130,
+        "w": 460,
+        "h": 460,
+        "to": "music-05",
+        "label": "Album"
+      },
+      {
+        "x": 616,
+        "y": 80,
+        "w": 600,
+        "h": 175,
+        "to": "music-02",
+        "label": "Ambient mode"
+      },
+      {
+        "x": 616,
+        "y": 260,
+        "w": 600,
+        "h": 148,
+        "to": "music-04",
+        "label": "Swipe left · Lyrics"
+      },
+      {
+        "x": 48,
+        "y": 0,
+        "w": 1184,
+        "h": 56,
+        "to": "music-13",
+        "label": "Pull down · Inspect touch targets"
+      },
+      {
+        "x": 616,
+        "y": 413,
+        "w": 520,
+        "h": 72,
+        "to": "music-12",
+        "label": "Scrub timeline"
+      },
+      {
+        "x": 682,
+        "y": 506,
+        "w": 128,
+        "h": 96,
+        "to": "music-05",
+        "label": "Previous · Track list"
+      },
+      {
+        "x": 812,
+        "y": 506,
+        "w": 128,
+        "h": 96,
+        "to": "music-02",
+        "label": "Pause · Ambient preview"
+      },
+      {
+        "x": 952,
+        "y": 506,
+        "w": 108,
+        "h": 96,
+        "to": "music-06",
+        "label": "Next · Queue"
+      },
+      {
+        "x": 1066,
+        "y": 506,
+        "w": 108,
+        "h": 96,
+        "to": "music-04",
+        "label": "Lyrics"
+      },
+      {
+        "x": 48,
+        "y": 624,
+        "w": 520,
+        "h": 96,
+        "to": "music-06",
+        "label": "Swipe up · Queue"
+      },
+      {
+        "x": 568,
+        "y": 624,
+        "w": 144,
+        "h": 96,
+        "to": "music-04",
+        "label": "Lyrics"
+      },
+      {
+        "x": 712,
+        "y": 624,
+        "w": 520,
+        "h": 96,
+        "to": "music-10",
+        "label": "Play on"
+      }
+    ]
+  },
+  "music-04": {
+    "file": "04-lyrics.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-03",
+        "label": "Back · Controls"
+      },
+      {
+        "x": 80,
+        "y": 24,
+        "w": 490,
+        "h": 100,
+        "to": "music-03",
+        "label": "Now playing"
+      },
+      {
+        "x": 1126,
+        "y": 27,
+        "w": 96,
+        "h": 96,
+        "to": "music-03",
+        "label": "Close lyrics"
+      },
+      {
+        "x": 48,
+        "y": 140,
+        "w": 1184,
+        "h": 465,
+        "to": "music-03",
+        "label": "Swipe right · Controls"
+      },
+      {
+        "x": 568,
+        "y": 624,
+        "w": 144,
+        "h": 96,
+        "to": "music-03",
+        "label": "Player page"
+      }
+    ]
+  },
+  "music-05": {
+    "file": "05-album.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-01",
+        "label": "Back · Music"
+      },
+      {
+        "x": 64,
+        "y": 62,
+        "w": 445,
+        "h": 445,
+        "to": "music-01",
+        "label": "Music home"
+      },
+      {
+        "x": 314,
+        "y": 543,
+        "w": 96,
+        "h": 96,
+        "to": "music-02",
+        "label": "Play album"
+      },
+      {
+        "x": 419,
+        "y": 543,
+        "w": 96,
+        "h": 96,
+        "to": "music-06",
+        "label": "Shuffle · Queue preview"
+      },
+      {
+        "x": 566,
+        "y": 64,
+        "w": 650,
+        "h": 108,
+        "to": "music-02",
+        "label": "Play Let It Happen"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-06",
+        "label": "Swipe left · Queue"
+      },
+      {
+        "x": 48,
+        "y": 0,
+        "w": 1184,
+        "h": 56,
+        "to": "music-07",
+        "label": "Pull down · Search Tame Impala"
+      }
+    ]
+  },
+  "music-06": {
+    "file": "06-queue.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-01",
+        "label": "Back · Library"
+      },
+      {
+        "x": 64,
+        "y": 128,
+        "w": 1028,
+        "h": 121,
+        "to": "music-03",
+        "label": "Now playing"
+      },
+      {
+        "x": 1092,
+        "y": 128,
+        "w": 124,
+        "h": 121,
+        "to": "music-02",
+        "label": "Pause · Ambient preview"
+      },
+      {
+        "x": 64,
+        "y": 396,
+        "w": 1028,
+        "h": 121,
+        "to": "music-08",
+        "label": "Instant Crush · Radio"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-10",
+        "label": "Swipe left · Play on"
+      }
+    ]
+  },
+  "music-07": {
+    "file": "07-search.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-01",
+        "label": "Back · Library"
+      },
+      {
+        "x": 64,
+        "y": 144,
+        "w": 392,
+        "h": 518,
+        "to": "music-05",
+        "label": "Currents · Album"
+      },
+      {
+        "x": 48,
+        "y": 0,
+        "w": 1184,
+        "h": 56,
+        "to": "music-11",
+        "label": "Pull down · Voice search"
+      }
+    ]
+  },
+  "music-08": {
+    "file": "08-radio.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-01",
+        "label": "Back · Music"
+      },
+      {
+        "x": 88,
+        "y": 130,
+        "w": 460,
+        "h": 460,
+        "to": "music-06",
+        "label": "Instant Crush · Queue"
+      },
+      {
+        "x": 591,
+        "y": 506,
+        "w": 96,
+        "h": 96,
+        "to": "music-01",
+        "label": "Stop radio · Music"
+      }
+    ]
+  },
+  "music-09": {
+    "file": "09-podcast-player.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-14",
+        "label": "Back · Library"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-23",
+        "label": "Swipe left · Playback speed"
+      },
+      {
+        "x": 88,
+        "y": 130,
+        "w": 460,
+        "h": 460,
+        "to": "music-16",
+        "label": "Episode details"
+      },
+      {
+        "x": 616,
+        "y": 80,
+        "w": 600,
+        "h": 175,
+        "to": "music-17",
+        "label": "Ambient mode"
+      },
+      {
+        "x": 616,
+        "y": 260,
+        "w": 600,
+        "h": 148,
+        "to": "music-20",
+        "label": "Swipe left · Transcript"
+      },
+      {
+        "x": 48,
+        "y": 0,
+        "w": 1184,
+        "h": 56,
+        "to": "music-27",
+        "label": "Pull down · Inspect touch targets"
+      },
+      {
+        "x": 616,
+        "y": 413,
+        "w": 520,
+        "h": 72,
+        "to": "music-18",
+        "label": "Scrub timeline"
+      },
+      {
+        "x": 682,
+        "y": 506,
+        "w": 128,
+        "h": 96,
+        "to": "music-18",
+        "label": "Rewind · Seek preview"
+      },
+      {
+        "x": 812,
+        "y": 506,
+        "w": 128,
+        "h": 96,
+        "to": "music-17",
+        "label": "Pause · Ambient preview"
+      },
+      {
+        "x": 952,
+        "y": 506,
+        "w": 108,
+        "h": 96,
+        "to": "music-18",
+        "label": "Forward · Seek preview"
+      },
+      {
+        "x": 1066,
+        "y": 506,
+        "w": 108,
+        "h": 96,
+        "to": "music-20",
+        "label": "Transcript"
+      },
+      {
+        "x": 48,
+        "y": 624,
+        "w": 520,
+        "h": 96,
+        "to": "music-22",
+        "label": "Swipe up · Queue"
+      },
+      {
+        "x": 568,
+        "y": 624,
+        "w": 144,
+        "h": 96,
+        "to": "music-20",
+        "label": "Transcript"
+      },
+      {
+        "x": 712,
+        "y": 624,
+        "w": 520,
+        "h": 96,
+        "to": "music-23",
+        "label": "Playback options"
+      }
+    ]
+  },
+  "music-10": {
+    "file": "10-outputs.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-03",
+        "label": "Back · Controls"
+      },
+      {
+        "x": 88,
+        "y": 130,
+        "w": 460,
+        "h": 460,
+        "to": "music-03",
+        "label": "Dismiss picker"
+      },
+      {
+        "x": 580,
+        "y": 212,
+        "w": 626,
+        "h": 115,
+        "to": "music-03",
+        "label": "This speaker · Close preview"
+      },
+      {
+        "x": 580,
+        "y": 331,
+        "w": 626,
+        "h": 115,
+        "to": "music-03",
+        "label": "Kitchen · Close preview"
+      },
+      {
+        "x": 580,
+        "y": 450,
+        "w": 626,
+        "h": 115,
+        "to": "music-03",
+        "label": "Living room TV · Close preview"
+      }
+    ]
+  },
+  "music-11": {
+    "file": "11-search-voice.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720,
+        "to": "music-07",
+        "label": "Show voice results"
+      }
+    ]
+  },
+  "music-12": {
+    "file": "12-scrubbing.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-03",
+        "label": "Back · Controls"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-10",
+        "label": "Swipe left · Play on"
+      },
+      {
+        "x": 88,
+        "y": 130,
+        "w": 460,
+        "h": 460,
+        "to": "music-05",
+        "label": "Album"
+      },
+      {
+        "x": 616,
+        "y": 80,
+        "w": 600,
+        "h": 175,
+        "to": "music-03",
+        "label": "Finish seeking"
+      },
+      {
+        "x": 616,
+        "y": 260,
+        "w": 600,
+        "h": 148,
+        "to": "music-04",
+        "label": "Swipe left · Lyrics"
+      },
+      {
+        "x": 48,
+        "y": 0,
+        "w": 1184,
+        "h": 56,
+        "to": "music-13",
+        "label": "Pull down · Inspect touch targets"
+      },
+      {
+        "x": 616,
+        "y": 413,
+        "w": 520,
+        "h": 72,
+        "to": "music-03",
+        "label": "Finish seeking"
+      },
+      {
+        "x": 682,
+        "y": 506,
+        "w": 128,
+        "h": 96,
+        "to": "music-05",
+        "label": "Previous · Track list"
+      },
+      {
+        "x": 812,
+        "y": 506,
+        "w": 128,
+        "h": 96,
+        "to": "music-03",
+        "label": "Return to controls"
+      },
+      {
+        "x": 952,
+        "y": 506,
+        "w": 108,
+        "h": 96,
+        "to": "music-06",
+        "label": "Next · Queue"
+      },
+      {
+        "x": 1066,
+        "y": 506,
+        "w": 108,
+        "h": 96,
+        "to": "music-04",
+        "label": "Lyrics"
+      },
+      {
+        "x": 48,
+        "y": 624,
+        "w": 520,
+        "h": 96,
+        "to": "music-06",
+        "label": "Swipe up · Queue"
+      },
+      {
+        "x": 568,
+        "y": 624,
+        "w": 144,
+        "h": 96,
+        "to": "music-04",
+        "label": "Lyrics"
+      },
+      {
+        "x": 712,
+        "y": 624,
+        "w": 520,
+        "h": 96,
+        "to": "music-10",
+        "label": "Play on"
+      }
+    ]
+  },
+  "music-13": {
+    "file": "13-touch.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-03",
+        "label": "Back · Controls"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-10",
+        "label": "Swipe left · Play on"
+      },
+      {
+        "x": 48,
+        "y": 0,
+        "w": 1184,
+        "h": 413,
+        "to": "music-03",
+        "label": "Close touch guide"
+      },
+      {
+        "x": 616,
+        "y": 413,
+        "w": 520,
+        "h": 72,
+        "to": "music-12",
+        "label": "Scrub timeline"
+      },
+      {
+        "x": 682,
+        "y": 506,
+        "w": 128,
+        "h": 96,
+        "to": "music-05",
+        "label": "Previous · Track list"
+      },
+      {
+        "x": 812,
+        "y": 506,
+        "w": 128,
+        "h": 96,
+        "to": "music-03",
+        "label": "Return to controls"
+      },
+      {
+        "x": 952,
+        "y": 506,
+        "w": 108,
+        "h": 96,
+        "to": "music-06",
+        "label": "Next · Queue"
+      },
+      {
+        "x": 1066,
+        "y": 506,
+        "w": 108,
+        "h": 96,
+        "to": "music-04",
+        "label": "Lyrics"
+      },
+      {
+        "x": 48,
+        "y": 624,
+        "w": 520,
+        "h": 96,
+        "to": "music-06",
+        "label": "Swipe up · Queue"
+      },
+      {
+        "x": 568,
+        "y": 624,
+        "w": 144,
+        "h": 96,
+        "to": "music-04",
+        "label": "Lyrics"
+      },
+      {
+        "x": 712,
+        "y": 624,
+        "w": 520,
+        "h": 96,
+        "to": "music-10",
+        "label": "Play on"
+      }
+    ]
+  },
+  "music-14": {
+    "file": "14-podcast-home.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-01",
+        "label": "Back · Music"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-24",
+        "label": "Swipe left · Downloads"
+      },
+      {
+        "x": 48,
+        "y": 0,
+        "w": 1184,
+        "h": 56,
+        "to": "music-25",
+        "label": "Pull down · Voice search"
+      },
+      {
+        "x": 64,
+        "y": 62,
+        "w": 444,
+        "h": 444,
+        "to": "music-15",
+        "label": "Song Exploder"
+      },
+      {
+        "x": 64,
+        "y": 520,
+        "w": 444,
+        "h": 130,
+        "to": "music-17",
+        "label": "Resume episode"
+      },
+      {
+        "x": 48,
+        "y": 666,
+        "w": 1184,
+        "h": 54,
+        "to": "music-22",
+        "label": "Swipe up · Queue"
+      },
+      {
+        "x": 614,
+        "y": 62,
+        "w": 238,
+        "h": 294,
+        "to": "music-24",
+        "label": "Radiolab · Downloads"
+      },
+      {
+        "x": 934,
+        "y": 62,
+        "w": 238,
+        "h": 294,
+        "to": "music-24",
+        "label": "99% Invisible · Downloads"
+      },
+      {
+        "x": 934,
+        "y": 371,
+        "w": 238,
+        "h": 294,
+        "to": "music-22",
+        "label": "20k Hertz · Up next"
+      }
+    ]
+  },
+  "music-15": {
+    "file": "15-podcast-show.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-14",
+        "label": "Back · Podcasts"
+      },
+      {
+        "x": 64,
+        "y": 62,
+        "w": 407,
+        "h": 407,
+        "to": "music-14",
+        "label": "Podcast home"
+      },
+      {
+        "x": 548,
+        "y": 490,
+        "w": 540,
+        "h": 130,
+        "to": "music-16",
+        "label": "Mutual Slump · Episode details"
+      },
+      {
+        "x": 1088,
+        "y": 490,
+        "w": 111,
+        "h": 130,
+        "to": "music-09",
+        "label": "Mutual Slump · Player"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-22",
+        "label": "Swipe left · Podcast queue"
+      }
+    ]
+  },
+  "music-16": {
+    "file": "16-podcast-episode.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-15",
+        "label": "Back · Song Exploder"
+      },
+      {
+        "x": 64,
+        "y": 64,
+        "w": 420,
+        "h": 420,
+        "to": "music-15",
+        "label": "Show"
+      },
+      {
+        "x": 543,
+        "y": 440,
+        "w": 358,
+        "h": 125,
+        "to": "music-17",
+        "label": "Resume episode"
+      },
+      {
+        "x": 926,
+        "y": 440,
+        "w": 290,
+        "h": 110,
+        "to": "music-19",
+        "label": "Chapters"
+      },
+      {
+        "x": 48,
+        "y": 624,
+        "w": 1184,
+        "h": 96,
+        "to": "music-21",
+        "label": "Swipe up · Episode summary"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-20",
+        "label": "Swipe left · Transcript"
+      }
+    ]
+  },
+  "music-17": {
+    "file": "17-podcast-ambient.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720,
+        "to": "music-09",
+        "label": "Show controls"
+      }
+    ]
+  },
+  "music-18": {
+    "file": "18-podcast-scrubbing.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-09",
+        "label": "Back · Controls"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-23",
+        "label": "Swipe left · Playback speed"
+      },
+      {
+        "x": 88,
+        "y": 130,
+        "w": 460,
+        "h": 460,
+        "to": "music-16",
+        "label": "Episode details"
+      },
+      {
+        "x": 616,
+        "y": 80,
+        "w": 600,
+        "h": 175,
+        "to": "music-09",
+        "label": "Finish seeking"
+      },
+      {
+        "x": 616,
+        "y": 260,
+        "w": 600,
+        "h": 148,
+        "to": "music-20",
+        "label": "Swipe left · Transcript"
+      },
+      {
+        "x": 48,
+        "y": 0,
+        "w": 1184,
+        "h": 56,
+        "to": "music-27",
+        "label": "Pull down · Inspect touch targets"
+      },
+      {
+        "x": 616,
+        "y": 413,
+        "w": 520,
+        "h": 72,
+        "to": "music-09",
+        "label": "Finish seeking"
+      },
+      {
+        "x": 682,
+        "y": 506,
+        "w": 128,
+        "h": 96,
+        "to": "music-09",
+        "label": "Rewind · Seek preview"
+      },
+      {
+        "x": 812,
+        "y": 506,
+        "w": 128,
+        "h": 96,
+        "to": "music-09",
+        "label": "Return to controls"
+      },
+      {
+        "x": 952,
+        "y": 506,
+        "w": 108,
+        "h": 96,
+        "to": "music-09",
+        "label": "Forward · Seek preview"
+      },
+      {
+        "x": 1066,
+        "y": 506,
+        "w": 108,
+        "h": 96,
+        "to": "music-20",
+        "label": "Transcript"
+      },
+      {
+        "x": 48,
+        "y": 624,
+        "w": 520,
+        "h": 96,
+        "to": "music-22",
+        "label": "Swipe up · Queue"
+      },
+      {
+        "x": 568,
+        "y": 624,
+        "w": 144,
+        "h": 96,
+        "to": "music-20",
+        "label": "Transcript"
+      },
+      {
+        "x": 712,
+        "y": 624,
+        "w": 520,
+        "h": 96,
+        "to": "music-23",
+        "label": "Playback options"
+      }
+    ]
+  },
+  "music-19": {
+    "file": "19-podcast-chapters.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-16",
+        "label": "Back · Episode"
+      },
+      {
+        "x": 80,
+        "y": 24,
+        "w": 490,
+        "h": 100,
+        "to": "music-09",
+        "label": "Now playing"
+      },
+      {
+        "x": 1126,
+        "y": 27,
+        "w": 96,
+        "h": 96,
+        "to": "music-16",
+        "label": "Close chapters"
+      },
+      {
+        "x": 64,
+        "y": 141,
+        "w": 1152,
+        "h": 112,
+        "to": "music-18",
+        "label": "Chapter seek preview"
+      },
+      {
+        "x": 64,
+        "y": 260,
+        "w": 1152,
+        "h": 112,
+        "to": "music-18",
+        "label": "Chapter seek preview"
+      },
+      {
+        "x": 64,
+        "y": 379,
+        "w": 1152,
+        "h": 112,
+        "to": "music-09",
+        "label": "Current chapter"
+      },
+      {
+        "x": 64,
+        "y": 498,
+        "w": 1152,
+        "h": 112,
+        "to": "music-18",
+        "label": "Chapter seek preview"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-21",
+        "label": "Swipe left · Summary"
+      }
+    ]
+  },
+  "music-20": {
+    "file": "20-podcast-transcript.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-09",
+        "label": "Back · Controls"
+      },
+      {
+        "x": 80,
+        "y": 24,
+        "w": 490,
+        "h": 100,
+        "to": "music-09",
+        "label": "Now playing"
+      },
+      {
+        "x": 1126,
+        "y": 27,
+        "w": 96,
+        "h": 96,
+        "to": "music-09",
+        "label": "Close transcript"
+      },
+      {
+        "x": 48,
+        "y": 140,
+        "w": 1184,
+        "h": 465,
+        "to": "music-09",
+        "label": "Swipe right · Controls"
+      },
+      {
+        "x": 568,
+        "y": 624,
+        "w": 144,
+        "h": 96,
+        "to": "music-09",
+        "label": "Player page"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-21",
+        "label": "Swipe left · Episode summary"
+      },
+      {
+        "x": 712,
+        "y": 624,
+        "w": 520,
+        "h": 96,
+        "to": "music-21",
+        "label": "Swipe up · Summary"
+      }
+    ]
+  },
+  "music-21": {
+    "file": "21-podcast-summary.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-16",
+        "label": "Back · Episode"
+      },
+      {
+        "x": 64,
+        "y": 409,
+        "w": 365,
+        "h": 183,
+        "to": "music-19",
+        "label": "Open chapter list"
+      },
+      {
+        "x": 462,
+        "y": 409,
+        "w": 365,
+        "h": 183,
+        "to": "music-19",
+        "label": "Open chapter list"
+      },
+      {
+        "x": 860,
+        "y": 409,
+        "w": 365,
+        "h": 183,
+        "to": "music-19",
+        "label": "Open chapter list"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-20",
+        "label": "Swipe left · Transcript"
+      },
+      {
+        "x": 48,
+        "y": 624,
+        "w": 1184,
+        "h": 96,
+        "to": "music-09",
+        "label": "Swipe up · Now playing"
+      }
+    ]
+  },
+  "music-22": {
+    "file": "22-podcast-queue.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-14",
+        "label": "Back · Library"
+      },
+      {
+        "x": 64,
+        "y": 128,
+        "w": 1028,
+        "h": 121,
+        "to": "music-09",
+        "label": "Now playing"
+      },
+      {
+        "x": 1092,
+        "y": 128,
+        "w": 124,
+        "h": 121,
+        "to": "music-17",
+        "label": "Pause · Ambient preview"
+      },
+      {
+        "x": 64,
+        "y": 262,
+        "w": 1028,
+        "h": 121,
+        "to": "music-24",
+        "label": "Find in downloads"
+      },
+      {
+        "x": 64,
+        "y": 396,
+        "w": 1028,
+        "h": 121,
+        "to": "music-24",
+        "label": "Find in downloads"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-24",
+        "label": "Swipe left · Downloads"
+      }
+    ]
+  },
+  "music-23": {
+    "file": "23-podcast-speed.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-09",
+        "label": "Back · Controls"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-28",
+        "label": "Swipe left · Sleep timer"
+      },
+      {
+        "x": 88,
+        "y": 130,
+        "w": 460,
+        "h": 460,
+        "to": "music-09",
+        "label": "Close options"
+      },
+      {
+        "x": 590,
+        "y": 199,
+        "w": 607,
+        "h": 99,
+        "to": "music-09",
+        "label": "0.8× · Close preview"
+      },
+      {
+        "x": 590,
+        "y": 300,
+        "w": 607,
+        "h": 99,
+        "to": "music-09",
+        "label": "1× · Close preview"
+      },
+      {
+        "x": 590,
+        "y": 401,
+        "w": 607,
+        "h": 99,
+        "to": "music-09",
+        "label": "1.2× · Close preview"
+      },
+      {
+        "x": 590,
+        "y": 502,
+        "w": 607,
+        "h": 99,
+        "to": "music-09",
+        "label": "1.5× · Close preview"
+      },
+      {
+        "x": 568,
+        "y": 624,
+        "w": 144,
+        "h": 96,
+        "to": "music-28",
+        "label": "Sleep timer"
+      }
+    ]
+  },
+  "music-24": {
+    "file": "24-podcast-downloads.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-14",
+        "label": "Back · Podcasts"
+      },
+      {
+        "x": 64,
+        "y": 143,
+        "w": 1152,
+        "h": 150,
+        "to": "music-16",
+        "label": "Mutual Slump · Details"
+      },
+      {
+        "x": 64,
+        "y": 321,
+        "w": 1152,
+        "h": 150,
+        "to": "music-22",
+        "label": "99% Invisible · In queue"
+      },
+      {
+        "x": 64,
+        "y": 499,
+        "w": 1152,
+        "h": 150,
+        "to": "music-22",
+        "label": "Radiolab · In queue"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-22",
+        "label": "Swipe left · Queue"
+      }
+    ]
+  },
+  "music-25": {
+    "file": "25-podcast-voice.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720,
+        "to": "music-26",
+        "label": "Show voice results"
+      }
+    ]
+  },
+  "music-26": {
+    "file": "26-podcast-results.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-14",
+        "label": "Back · Library"
+      },
+      {
+        "x": 64,
+        "y": 144,
+        "w": 392,
+        "h": 518,
+        "to": "music-15",
+        "label": "Song Exploder"
+      },
+      {
+        "x": 48,
+        "y": 0,
+        "w": 1184,
+        "h": 56,
+        "to": "music-25",
+        "label": "Pull down · Voice search"
+      },
+      {
+        "x": 531,
+        "y": 145,
+        "w": 680,
+        "h": 148,
+        "to": "music-22",
+        "label": "Find in queue"
+      },
+      {
+        "x": 531,
+        "y": 322,
+        "w": 680,
+        "h": 148,
+        "to": "music-24",
+        "label": "Find in downloads"
+      },
+      {
+        "x": 531,
+        "y": 499,
+        "w": 680,
+        "h": 148,
+        "to": "music-24",
+        "label": "Find in downloads"
+      }
+    ]
+  },
+  "music-27": {
+    "file": "27-podcast-touch.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-09",
+        "label": "Back · Controls"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-23",
+        "label": "Swipe left · Playback speed"
+      },
+      {
+        "x": 48,
+        "y": 0,
+        "w": 1184,
+        "h": 413,
+        "to": "music-09",
+        "label": "Close touch guide"
+      },
+      {
+        "x": 616,
+        "y": 413,
+        "w": 520,
+        "h": 72,
+        "to": "music-18",
+        "label": "Scrub timeline"
+      },
+      {
+        "x": 682,
+        "y": 506,
+        "w": 128,
+        "h": 96,
+        "to": "music-18",
+        "label": "Rewind · Seek preview"
+      },
+      {
+        "x": 812,
+        "y": 506,
+        "w": 128,
+        "h": 96,
+        "to": "music-09",
+        "label": "Return to controls"
+      },
+      {
+        "x": 952,
+        "y": 506,
+        "w": 108,
+        "h": 96,
+        "to": "music-18",
+        "label": "Forward · Seek preview"
+      },
+      {
+        "x": 1066,
+        "y": 506,
+        "w": 108,
+        "h": 96,
+        "to": "music-20",
+        "label": "Transcript"
+      },
+      {
+        "x": 48,
+        "y": 624,
+        "w": 520,
+        "h": 96,
+        "to": "music-22",
+        "label": "Swipe up · Queue"
+      },
+      {
+        "x": 568,
+        "y": 624,
+        "w": 144,
+        "h": 96,
+        "to": "music-20",
+        "label": "Transcript"
+      },
+      {
+        "x": 712,
+        "y": 624,
+        "w": 520,
+        "h": 96,
+        "to": "music-23",
+        "label": "Playback options"
+      }
+    ]
+  },
+  "music-28": {
+    "file": "28-podcast-sleep.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-09",
+        "label": "Back · Controls"
+      },
+      {
+        "x": 1232,
+        "y": 0,
+        "w": 48,
+        "h": 720,
+        "to": "music-23",
+        "label": "Swipe left · Playback speed"
+      },
+      {
+        "x": 88,
+        "y": 130,
+        "w": 460,
+        "h": 460,
+        "to": "music-09",
+        "label": "Close options"
+      },
+      {
+        "x": 590,
+        "y": 199,
+        "w": 607,
+        "h": 99,
+        "to": "music-09",
+        "label": "Off · Close preview"
+      },
+      {
+        "x": 590,
+        "y": 300,
+        "w": 607,
+        "h": 99,
+        "to": "music-09",
+        "label": "15 minutes · Close preview"
+      },
+      {
+        "x": 590,
+        "y": 401,
+        "w": 607,
+        "h": 99,
+        "to": "music-09",
+        "label": "30 minutes · Close preview"
+      },
+      {
+        "x": 590,
+        "y": 502,
+        "w": 607,
+        "h": 99,
+        "to": "music-09",
+        "label": "End of episode · Close preview"
+      },
+      {
+        "x": 568,
+        "y": 624,
+        "w": 144,
+        "h": 96,
+        "to": "music-23",
+        "label": "Playback speed"
+      }
+    ]
+  },
+  "video-01": {
+    "file": "01.png",
+    "hot": [
+      {
+        "x": 24,
+        "y": 28,
+        "w": 56,
+        "h": 40,
+        "to": "system-01",
+        "label": "Exit video to speaker Home"
+      },
+      {
+        "x": 20,
+        "y": 92,
+        "w": 64,
+        "h": 64,
+        "to": "video-12",
+        "label": "Search by voice"
+      },
+      {
+        "x": 20,
+        "y": 252,
+        "w": 64,
+        "h": 64,
+        "to": "video-10",
+        "label": "Subscriptions"
+      },
+      {
+        "x": 20,
+        "y": 332,
+        "w": 64,
+        "h": 64,
+        "to": "video-11",
+        "label": "History and playlists"
+      },
+      {
+        "x": 30,
+        "y": 644,
+        "w": 44,
+        "h": 44,
+        "to": "video-14",
+        "label": "Choose a profile"
+      },
+      {
+        "x": 120,
+        "y": 92,
+        "w": 360,
+        "h": 203,
+        "to": "video-02",
+        "label": "Play The first pull"
+      },
+      {
+        "x": 120,
+        "y": 311,
+        "w": 36,
+        "h": 36,
+        "to": "video-09",
+        "label": "Open channel"
+      },
+      {
+        "x": 170,
+        "y": 309,
+        "w": 310,
+        "h": 59,
+        "to": "video-02",
+        "label": "Play The first pull"
+      },
+      {
+        "x": 508,
+        "y": 92,
+        "w": 360,
+        "h": 203,
+        "to": "video-02",
+        "label": "Play Glacier dawn at the edge • sample player"
+      },
+      {
+        "x": 508,
+        "y": 311,
+        "w": 36,
+        "h": 36,
+        "to": "video-09",
+        "label": "Open channel • sample"
+      },
+      {
+        "x": 558,
+        "y": 309,
+        "w": 310,
+        "h": 59,
+        "to": "video-02",
+        "label": "Play Glacier dawn at the edge • sample player"
+      },
+      {
+        "x": 896,
+        "y": 92,
+        "w": 360,
+        "h": 203,
+        "to": "video-02",
+        "label": "Play Last tram home • sample player"
+      },
+      {
+        "x": 896,
+        "y": 311,
+        "w": 36,
+        "h": 36,
+        "to": "video-09",
+        "label": "Open channel • sample"
+      },
+      {
+        "x": 946,
+        "y": 309,
+        "w": 310,
+        "h": 59,
+        "to": "video-02",
+        "label": "Play Last tram home • sample player"
+      },
+      {
+        "x": 120,
+        "y": 403,
+        "w": 360,
+        "h": 203,
+        "to": "video-02",
+        "label": "Play A little light • sample player"
+      },
+      {
+        "x": 120,
+        "y": 622,
+        "w": 36,
+        "h": 36,
+        "to": "video-09",
+        "label": "Open channel • sample"
+      },
+      {
+        "x": 170,
+        "y": 620,
+        "w": 310,
+        "h": 59,
+        "to": "video-02",
+        "label": "Play A little light • sample player"
+      },
+      {
+        "x": 508,
+        "y": 403,
+        "w": 360,
+        "h": 203,
+        "to": "video-02",
+        "label": "Play Under the shelf • sample player"
+      },
+      {
+        "x": 508,
+        "y": 622,
+        "w": 36,
+        "h": 36,
+        "to": "video-09",
+        "label": "Open channel • sample"
+      },
+      {
+        "x": 558,
+        "y": 620,
+        "w": 310,
+        "h": 59,
+        "to": "video-02",
+        "label": "Play Under the shelf • sample player"
+      },
+      {
+        "x": 896,
+        "y": 403,
+        "w": 360,
+        "h": 203,
+        "to": "video-02",
+        "label": "Play Linocut bread • sample player"
+      },
+      {
+        "x": 896,
+        "y": 622,
+        "w": 36,
+        "h": 36,
+        "to": "video-09",
+        "label": "Open channel • sample"
+      },
+      {
+        "x": 946,
+        "y": 620,
+        "w": 310,
+        "h": 59,
+        "to": "video-02",
+        "label": "Play Linocut bread • sample player"
+      }
+    ]
+  },
+  "video-02": {
+    "file": "02.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 720,
+        "to": "video-03",
+        "label": "Show controls"
+      }
+    ]
+  },
+  "video-03": {
+    "file": "03.png",
+    "hot": [
+      {
+        "x": 1082,
+        "y": 14,
+        "w": 96,
+        "h": 96,
+        "to": "video-07",
+        "label": "Caption options"
+      },
+      {
+        "x": 1178,
+        "y": 14,
+        "w": 96,
+        "h": 96,
+        "to": "video-07",
+        "label": "Playback options"
+      },
+      {
+        "x": 388,
+        "y": 304,
+        "w": 140,
+        "h": 112,
+        "to": "video-13",
+        "label": "Back 10 seconds • seek preview example"
+      },
+      {
+        "x": 570,
+        "y": 304,
+        "w": 140,
+        "h": 112,
+        "to": "video-02",
+        "label": "Hide controls • sample playback"
+      },
+      {
+        "x": 752,
+        "y": 304,
+        "w": 140,
+        "h": 112,
+        "to": "video-13",
+        "label": "Forward 10 seconds • seek preview example"
+      },
+      {
+        "x": 56,
+        "y": 615,
+        "w": 1168,
+        "h": 72,
+        "to": "video-13",
+        "label": "Scrub • preview at 8:24"
+      },
+      {
+        "x": 56,
+        "y": 40,
+        "w": 500,
+        "h": 40,
+        "to": "video-04",
+        "label": "Video details and Up next"
+      },
+      {
+        "x": 57,
+        "y": 80,
+        "w": 300,
+        "h": 35,
+        "to": "video-09",
+        "label": "Platen Room"
+      },
+      {
+        "x": 56,
+        "y": 139,
+        "w": 934,
+        "h": 133,
+        "to": "video-02",
+        "label": "Hide controls"
+      },
+      {
+        "x": 56,
+        "y": 452,
+        "w": 1168,
+        "h": 135,
+        "to": "video-04",
+        "label": "Up next • swipe up"
+      },
+      {
+        "x": 1014,
+        "y": 124,
+        "w": 236,
+        "h": 108,
+        "to": "video-15",
+        "label": "Inspect touch targets • tour shortcut"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 720,
+        "to": "video-01",
+        "label": "Video Home • back gesture"
+      }
+    ]
+  },
+  "video-04": {
+    "file": "04.png",
+    "hot": [
+      {
+        "x": 56,
+        "y": 40,
+        "w": 600,
+        "h": 56,
+        "to": "video-06",
+        "label": "Read the video summary"
+      },
+      {
+        "x": 56,
+        "y": 100,
+        "w": 294,
+        "h": 40,
+        "to": "video-09",
+        "label": "Platen Room"
+      },
+      {
+        "x": 358,
+        "y": 96,
+        "w": 130,
+        "h": 44,
+        "to": "video-10",
+        "label": "View subscriptions • demo"
+      },
+      {
+        "x": 56,
+        "y": 159,
+        "w": 368,
+        "h": 220,
+        "to": "video-05",
+        "label": "Open comments • side gesture"
+      },
+      {
+        "x": 456,
+        "y": 159,
+        "w": 768,
+        "h": 220,
+        "to": "video-03",
+        "label": "Return to player controls"
+      },
+      {
+        "x": 56,
+        "y": 457,
+        "w": 368,
+        "h": 249,
+        "to": "video-02",
+        "label": "Play A little light • sample player"
+      },
+      {
+        "x": 456,
+        "y": 457,
+        "w": 368,
+        "h": 249,
+        "to": "video-02",
+        "label": "Play Glacier dawn • sample player"
+      },
+      {
+        "x": 856,
+        "y": 457,
+        "w": 368,
+        "h": 249,
+        "to": "video-02",
+        "label": "Play Last tram • sample player"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 720,
+        "to": "video-01",
+        "label": "Video Home • back gesture"
+      }
+    ]
+  },
+  "video-05": {
+    "file": "05.png",
+    "hot": [
+      {
+        "x": 700,
+        "y": 0,
+        "w": 580,
+        "h": 720,
+        "to": "video-04",
+        "label": "Dismiss comments"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 720,
+        "to": "video-04",
+        "label": "Back to Up next"
+      }
+    ]
+  },
+  "video-06": {
+    "file": "06.png",
+    "hot": [
+      {
+        "x": 56,
+        "y": 460,
+        "w": 357,
+        "h": 151,
+        "to": "video-02",
+        "label": "Jump to 0:42 • sample playback"
+      },
+      {
+        "x": 461,
+        "y": 460,
+        "w": 357,
+        "h": 151,
+        "to": "video-02",
+        "label": "Jump to 4:18 • sample playback"
+      },
+      {
+        "x": 867,
+        "y": 460,
+        "w": 357,
+        "h": 151,
+        "to": "video-13",
+        "label": "Jump to 8:24 • sample playback"
+      },
+      {
+        "x": 56,
+        "y": 632,
+        "w": 276,
+        "h": 64,
+        "to": "video-02",
+        "label": "Play from 0:42 • sample player"
+      },
+      {
+        "x": 56,
+        "y": 148,
+        "w": 1168,
+        "h": 262,
+        "to": "video-04",
+        "label": "Dismiss summary"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 720,
+        "to": "video-04",
+        "label": "Back to Up next"
+      }
+    ]
+  },
+  "video-07": {
+    "file": "07.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 376,
+        "to": "video-03",
+        "label": "Dismiss playback options"
+      },
+      {
+        "x": 56,
+        "y": 469,
+        "w": 380,
+        "h": 60,
+        "to": "video-03",
+        "label": "0.75× • return to controls (demo only)"
+      },
+      {
+        "x": 56,
+        "y": 529,
+        "w": 380,
+        "h": 60,
+        "to": "video-03",
+        "label": "Normal • return to controls (demo only)"
+      },
+      {
+        "x": 56,
+        "y": 589,
+        "w": 380,
+        "h": 60,
+        "to": "video-03",
+        "label": "1.5× • return to controls (demo only)"
+      },
+      {
+        "x": 445,
+        "y": 469,
+        "w": 380,
+        "h": 60,
+        "to": "video-03",
+        "label": "Auto • return to controls (demo only)"
+      },
+      {
+        "x": 445,
+        "y": 529,
+        "w": 380,
+        "h": 60,
+        "to": "video-03",
+        "label": "1080p • return to controls (demo only)"
+      },
+      {
+        "x": 445,
+        "y": 589,
+        "w": 380,
+        "h": 60,
+        "to": "video-03",
+        "label": "720p • return to controls (demo only)"
+      },
+      {
+        "x": 835,
+        "y": 469,
+        "w": 380,
+        "h": 60,
+        "to": "video-03",
+        "label": "Off • return to controls (demo only)"
+      },
+      {
+        "x": 835,
+        "y": 529,
+        "w": 380,
+        "h": 60,
+        "to": "video-03",
+        "label": "English • return to controls (demo only)"
+      },
+      {
+        "x": 835,
+        "y": 589,
+        "w": 380,
+        "h": 60,
+        "to": "video-03",
+        "label": "Ukrainian • return to controls (demo only)"
+      }
+    ]
+  },
+  "video-08": {
+    "file": "08.png",
+    "hot": [
+      {
+        "x": 56,
+        "y": 50,
+        "w": 175,
+        "h": 48,
+        "to": "video-01",
+        "label": "Video Home"
+      },
+      {
+        "x": 262,
+        "y": 42,
+        "w": 748,
+        "h": 57,
+        "to": "video-12",
+        "label": "Repeat voice search"
+      },
+      {
+        "x": 1160,
+        "y": 36,
+        "w": 64,
+        "h": 64,
+        "to": "video-12",
+        "label": "Voice search"
+      },
+      {
+        "x": 256,
+        "y": 130,
+        "w": 132,
+        "h": 44,
+        "to": "video-09",
+        "label": "Open a sample channel"
+      },
+      {
+        "x": 56,
+        "y": 393,
+        "w": 368,
+        "h": 276,
+        "to": "video-02",
+        "label": "Play Glacier dawn • sample player"
+      },
+      {
+        "x": 456,
+        "y": 393,
+        "w": 368,
+        "h": 276,
+        "to": "video-02",
+        "label": "Play Snowbound • sample player"
+      },
+      {
+        "x": 856,
+        "y": 393,
+        "w": 368,
+        "h": 276,
+        "to": "video-02",
+        "label": "Play Morning catch • sample player"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 720,
+        "to": "video-01",
+        "label": "Video Home • back gesture"
+      }
+    ]
+  },
+  "video-09": {
+    "file": "09.png",
+    "hot": [
+      {
+        "x": 56,
+        "y": 310,
+        "w": 238,
+        "h": 64,
+        "to": "video-10",
+        "label": "View subscriptions"
+      },
+      {
+        "x": 168,
+        "y": 410,
+        "w": 88,
+        "h": 36,
+        "to": "video-11",
+        "label": "Library playlists • sample"
+      },
+      {
+        "x": 56,
+        "y": 483,
+        "w": 272,
+        "h": 199,
+        "to": "video-02",
+        "label": "Play The first pull"
+      },
+      {
+        "x": 356,
+        "y": 483,
+        "w": 272,
+        "h": 199,
+        "to": "video-02",
+        "label": "Play Paper light • sample player"
+      },
+      {
+        "x": 656,
+        "y": 483,
+        "w": 272,
+        "h": 199,
+        "to": "video-02",
+        "label": "Play Linocut bread • sample player"
+      },
+      {
+        "x": 956,
+        "y": 483,
+        "w": 272,
+        "h": 199,
+        "to": "video-02",
+        "label": "Play Clay and ink • sample player"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 720,
+        "to": "video-01",
+        "label": "Video Home • back gesture"
+      }
+    ]
+  },
+  "video-10": {
+    "file": "10.png",
+    "hot": [
+      {
+        "x": 56,
+        "y": 109,
+        "w": 368,
+        "h": 190,
+        "to": "video-09",
+        "label": "Platen Room"
+      },
+      {
+        "x": 56,
+        "y": 382,
+        "w": 368,
+        "h": 297,
+        "to": "video-02",
+        "label": "Play upload • sample player"
+      },
+      {
+        "x": 456,
+        "y": 109,
+        "w": 368,
+        "h": 190,
+        "to": "video-09",
+        "label": "Fold Studio • sample channel"
+      },
+      {
+        "x": 456,
+        "y": 382,
+        "w": 368,
+        "h": 297,
+        "to": "video-02",
+        "label": "Play upload • sample player"
+      },
+      {
+        "x": 856,
+        "y": 109,
+        "w": 368,
+        "h": 190,
+        "to": "video-09",
+        "label": "North Water • sample channel"
+      },
+      {
+        "x": 856,
+        "y": 382,
+        "w": 368,
+        "h": 297,
+        "to": "video-02",
+        "label": "Play upload • sample player"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 720,
+        "to": "video-01",
+        "label": "Video Home • back gesture"
+      }
+    ]
+  },
+  "video-11": {
+    "file": "11.png",
+    "hot": [
+      {
+        "x": 56,
+        "y": 120,
+        "w": 740,
+        "h": 416,
+        "to": "video-02",
+        "label": "Resume The first pull"
+      },
+      {
+        "x": 56,
+        "y": 570,
+        "w": 64,
+        "h": 64,
+        "to": "video-09",
+        "label": "Platen Room"
+      },
+      {
+        "x": 138,
+        "y": 562,
+        "w": 650,
+        "h": 88,
+        "to": "video-02",
+        "label": "Resume The first pull"
+      },
+      {
+        "x": 856,
+        "y": 102,
+        "w": 336,
+        "h": 296,
+        "to": "video-04",
+        "label": "Quiet evenings • sample queue"
+      },
+      {
+        "x": 856,
+        "y": 407,
+        "w": 336,
+        "h": 296,
+        "to": "video-04",
+        "label": "Watch later • sample queue"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 720,
+        "to": "video-01",
+        "label": "Video Home • back gesture"
+      }
+    ]
+  },
+  "video-12": {
+    "file": "12.png",
+    "hot": [
+      {
+        "x": 56,
+        "y": 131,
+        "w": 1168,
+        "h": 389,
+        "to": "video-08",
+        "label": "Finish voice search • show sea videos"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 720,
+        "to": "video-01",
+        "label": "Video Home • back gesture"
+      }
+    ]
+  },
+  "video-13": {
+    "file": "13.png",
+    "hot": [
+      {
+        "x": 397,
+        "y": 333,
+        "w": 368,
+        "h": 264,
+        "to": "video-02",
+        "label": "Release to play • sample player"
+      },
+      {
+        "x": 56,
+        "y": 615,
+        "w": 1168,
+        "h": 72,
+        "to": "video-03",
+        "label": "Release seek rail • controls"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 1280,
+        "h": 300,
+        "to": "video-03",
+        "label": "Cancel preview"
+      }
+    ]
+  },
+  "video-14": {
+    "file": "14.png",
+    "hot": [
+      {
+        "x": 188,
+        "y": 237,
+        "w": 264,
+        "h": 352,
+        "to": "video-01",
+        "label": "Olek • preview Home"
+      },
+      {
+        "x": 508,
+        "y": 237,
+        "w": 264,
+        "h": 352,
+        "to": "video-01",
+        "label": "June • preview Home"
+      },
+      {
+        "x": 828,
+        "y": 237,
+        "w": 264,
+        "h": 352,
+        "to": "video-01",
+        "label": "Milo • preview Home"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 720,
+        "to": "video-01",
+        "label": "Video Home • back gesture"
+      }
+    ]
+  },
+  "video-15": {
+    "file": "15.png",
+    "hot": [
+      {
+        "x": 1082,
+        "y": 14,
+        "w": 96,
+        "h": 96,
+        "to": "video-07",
+        "label": "Caption options"
+      },
+      {
+        "x": 1178,
+        "y": 14,
+        "w": 96,
+        "h": 96,
+        "to": "video-07",
+        "label": "Playback options"
+      },
+      {
+        "x": 388,
+        "y": 304,
+        "w": 140,
+        "h": 112,
+        "to": "video-13",
+        "label": "Back 10 seconds • seek preview example"
+      },
+      {
+        "x": 570,
+        "y": 304,
+        "w": 140,
+        "h": 112,
+        "to": "video-02",
+        "label": "Hide controls • sample playback"
+      },
+      {
+        "x": 752,
+        "y": 304,
+        "w": 140,
+        "h": 112,
+        "to": "video-13",
+        "label": "Forward 10 seconds • seek preview example"
+      },
+      {
+        "x": 56,
+        "y": 615,
+        "w": 1168,
+        "h": 72,
+        "to": "video-13",
+        "label": "Scrub • preview at 8:24"
+      },
+      {
+        "x": 38,
+        "y": 142,
+        "w": 512,
+        "h": 102,
+        "to": "video-03",
+        "label": "Close touch map"
+      },
+      {
+        "x": 376,
+        "y": 444,
+        "w": 528,
+        "h": 36,
+        "to": "video-03",
+        "label": "Return to controls"
+      },
+      {
+        "x": 354,
+        "y": 558,
+        "w": 572,
+        "h": 36,
+        "to": "video-03",
+        "label": "Return to controls"
+      },
+      {
+        "x": 860,
+        "y": 122,
+        "w": 396,
+        "h": 36,
+        "to": "video-03",
+        "label": "Return to controls"
+      }
+    ]
+  },
+  "apps-01": {
+    "file": "01-drawer.png",
+    "hot": [
+      {
+        "x": 54,
+        "y": 180,
+        "w": 286,
+        "h": 266,
+        "to": "music-01",
+        "label": "Music"
+      },
+      {
+        "x": 349,
+        "y": 180,
+        "w": 286,
+        "h": 266,
+        "to": "video-01",
+        "label": "YouTube"
+      },
+      {
+        "x": 644,
+        "y": 180,
+        "w": 286,
+        "h": 266,
+        "to": "system-01",
+        "label": "Clock"
+      },
+      {
+        "x": 939,
+        "y": 180,
+        "w": 286,
+        "h": 266,
+        "to": "apps-03",
+        "label": "Store"
+      },
+      {
+        "x": 560,
+        "y": 624,
+        "w": 160,
+        "h": 96,
+        "to": "apps-02",
+        "label": "More apps"
+      },
+      {
+        "x": 48,
+        "y": 20,
+        "w": 170,
+        "h": 96,
+        "to": "apps-21",
+        "label": "Show drawer touch targets"
+      },
+      {
+        "x": 644,
+        "y": 456,
+        "w": 286,
+        "h": 96,
+        "to": "apps-07",
+        "label": "Preview weather from Clock"
+      }
+    ]
+  },
+  "apps-02": {
+    "file": "02-drawer-tools.png",
+    "hot": [
+      {
+        "x": 54,
+        "y": 180,
+        "w": 286,
+        "h": 266,
+        "to": "apps-05",
+        "label": "Shopping"
+      },
+      {
+        "x": 349,
+        "y": 180,
+        "w": 286,
+        "h": 266,
+        "to": "apps-06",
+        "label": "Converter"
+      },
+      {
+        "x": 939,
+        "y": 180,
+        "w": 286,
+        "h": 266,
+        "to": "apps-11",
+        "label": "Settings"
+      },
+      {
+        "x": 48,
+        "y": 20,
+        "w": 170,
+        "h": 96,
+        "to": "apps-01",
+        "label": "Main apps"
+      },
+      {
+        "x": 560,
+        "y": 624,
+        "w": 160,
+        "h": 96,
+        "to": "apps-01",
+        "label": "Main apps"
+      }
+    ]
+  },
+  "apps-03": {
+    "file": "03-store.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 170,
+        "h": 96,
+        "to": "apps-01",
+        "label": "Back to apps"
+      },
+      {
+        "x": 64,
+        "y": 130,
+        "w": 1152,
+        "h": 340,
+        "to": "apps-04",
+        "label": "Review Metronome"
+      }
+    ]
+  },
+  "apps-04": {
+    "file": "04-app-detail.png",
+    "hot": [
+      {
+        "x": 64,
+        "y": 66,
+        "w": 535,
+        "h": 112,
+        "to": "apps-03",
+        "label": "Back to Store"
+      }
+    ]
+  },
+  "apps-05": {
+    "file": "05-shopping-list.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 350,
+        "h": 96,
+        "to": "apps-02",
+        "label": "Back to tools"
+      },
+      {
+        "x": 765,
+        "y": 429,
+        "w": 420,
+        "h": 111,
+        "to": "system-02",
+        "label": "Preview voice input"
+      }
+    ]
+  },
+  "apps-06": {
+    "file": "06-unit-converter.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 350,
+        "h": 96,
+        "to": "apps-02",
+        "label": "Back to tools"
+      }
+    ]
+  },
+  "apps-07": {
+    "file": "07-weather-now.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 120,
+        "to": "apps-01",
+        "label": "Back to apps"
+      },
+      {
+        "x": 204,
+        "y": 95,
+        "w": 872,
+        "h": 440,
+        "to": "apps-08",
+        "label": "Preview clear evening"
+      },
+      {
+        "x": 430,
+        "y": 540,
+        "w": 420,
+        "h": 112,
+        "to": "apps-09",
+        "label": "Hourly forecast"
+      }
+    ]
+  },
+  "apps-08": {
+    "file": "08-weather-clear.png",
+    "hot": [
+      {
+        "x": 0,
+        "y": 0,
+        "w": 144,
+        "h": 120,
+        "to": "apps-01",
+        "label": "Back to apps"
+      },
+      {
+        "x": 204,
+        "y": 95,
+        "w": 872,
+        "h": 440,
+        "to": "apps-07",
+        "label": "Preview rain"
+      },
+      {
+        "x": 430,
+        "y": 540,
+        "w": 420,
+        "h": 112,
+        "to": "apps-07",
+        "label": "Return to rainy sample"
+      }
+    ]
+  },
+  "apps-09": {
+    "file": "09-weather-hourly.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 300,
+        "h": 96,
+        "to": "apps-07",
+        "label": "Current conditions"
+      },
+      {
+        "x": 560,
+        "y": 624,
+        "w": 160,
+        "h": 96,
+        "to": "apps-10",
+        "label": "Weekly forecast"
+      },
+      {
+        "x": 80,
+        "y": 284,
+        "w": 160,
+        "h": 337,
+        "to": "apps-07",
+        "label": "Weather now"
+      }
+    ]
+  },
+  "apps-10": {
+    "file": "10-weather-week.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 300,
+        "h": 96,
+        "to": "apps-07",
+        "label": "Current conditions"
+      },
+      {
+        "x": 560,
+        "y": 624,
+        "w": 160,
+        "h": 96,
+        "to": "apps-09",
+        "label": "Hourly forecast"
+      },
+      {
+        "x": 80,
+        "y": 284,
+        "w": 160,
+        "h": 337,
+        "to": "apps-09",
+        "label": "Today by hour"
+      }
+    ]
+  },
+  "apps-11": {
+    "file": "11-settings.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 300,
+        "h": 96,
+        "to": "apps-02",
+        "label": "Back to tools"
+      },
+      {
+        "x": 560,
+        "y": 624,
+        "w": 160,
+        "h": 96,
+        "to": "apps-12",
+        "label": "More settings"
+      },
+      {
+        "x": 602,
+        "y": 135,
+        "w": 614,
+        "h": 104,
+        "to": "apps-13",
+        "label": "Wi-Fi"
+      },
+      {
+        "x": 602,
+        "y": 261,
+        "w": 614,
+        "h": 104,
+        "to": "apps-14",
+        "label": "Sound"
+      },
+      {
+        "x": 602,
+        "y": 387,
+        "w": 614,
+        "h": 104,
+        "to": "apps-15",
+        "label": "Display"
+      },
+      {
+        "x": 602,
+        "y": 513,
+        "w": 614,
+        "h": 104,
+        "to": "apps-16",
+        "label": "Voice"
+      },
+      {
+        "x": 57,
+        "y": 209,
+        "w": 516,
+        "h": 375,
+        "to": "apps-14",
+        "label": "Sound settings"
+      }
+    ]
+  },
+  "apps-12": {
+    "file": "12-settings-more.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 300,
+        "h": 96,
+        "to": "apps-02",
+        "label": "Back to tools"
+      },
+      {
+        "x": 560,
+        "y": 624,
+        "w": 160,
+        "h": 96,
+        "to": "apps-11",
+        "label": "First settings page"
+      },
+      {
+        "x": 602,
+        "y": 135,
+        "w": 614,
+        "h": 104,
+        "to": "apps-17",
+        "label": "Privacy"
+      },
+      {
+        "x": 602,
+        "y": 261,
+        "w": 614,
+        "h": 104,
+        "to": "apps-18",
+        "label": "Accounts"
+      },
+      {
+        "x": 602,
+        "y": 387,
+        "w": 614,
+        "h": 104,
+        "to": "apps-19",
+        "label": "Video"
+      },
+      {
+        "x": 602,
+        "y": 513,
+        "w": 614,
+        "h": 104,
+        "to": "apps-20",
+        "label": "About"
+      },
+      {
+        "x": 64,
+        "y": 216,
+        "w": 480,
+        "h": 270,
+        "to": "apps-19",
+        "label": "Video settings"
+      }
+    ]
+  },
+  "apps-13": {
+    "file": "13-settings-wifi.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 300,
+        "h": 96,
+        "to": "apps-11",
+        "label": "Back to settings"
+      }
+    ]
+  },
+  "apps-14": {
+    "file": "14-settings-sound.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 300,
+        "h": 96,
+        "to": "apps-11",
+        "label": "Back to settings"
+      }
+    ]
+  },
+  "apps-15": {
+    "file": "15-settings-display.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 300,
+        "h": 96,
+        "to": "apps-11",
+        "label": "Back to settings"
+      },
+      {
+        "x": 637,
+        "y": 306,
+        "w": 579,
+        "h": 111,
+        "to": "system-10",
+        "label": "Preview night clock"
+      }
+    ]
+  },
+  "apps-16": {
+    "file": "16-settings-voice.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 300,
+        "h": 96,
+        "to": "apps-11",
+        "label": "Back to settings"
+      },
+      {
+        "x": 64,
+        "y": 185,
+        "w": 531,
+        "h": 356,
+        "to": "system-02",
+        "label": "Preview listening"
+      }
+    ]
+  },
+  "apps-17": {
+    "file": "17-settings-privacy.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 300,
+        "h": 96,
+        "to": "apps-12",
+        "label": "Back to settings"
+      }
+    ]
+  },
+  "apps-18": {
+    "file": "18-settings-accounts.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 300,
+        "h": 96,
+        "to": "apps-12",
+        "label": "Back to settings"
+      },
+      {
+        "x": 637,
+        "y": 115,
+        "w": 579,
+        "h": 111,
+        "to": "video-01",
+        "label": "Open YouTube"
+      },
+      {
+        "x": 637,
+        "y": 249,
+        "w": 579,
+        "h": 111,
+        "to": "music-01",
+        "label": "Open Music"
+      }
+    ]
+  },
+  "apps-19": {
+    "file": "19-settings-video.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 300,
+        "h": 96,
+        "to": "apps-12",
+        "label": "Back to settings"
+      },
+      {
+        "x": 64,
+        "y": 214,
+        "w": 516,
+        "h": 290,
+        "to": "video-01",
+        "label": "Open video library"
+      }
+    ]
+  },
+  "apps-20": {
+    "file": "20-settings-about.png",
+    "hot": [
+      {
+        "x": 48,
+        "y": 20,
+        "w": 300,
+        "h": 96,
+        "to": "apps-12",
+        "label": "Back to settings"
+      },
+      {
+        "x": 637,
+        "y": 306,
+        "w": 579,
+        "h": 111,
+        "to": "apps-13",
+        "label": "Wi-Fi details"
+      }
+    ]
+  },
+  "apps-21": {
+    "file": "21-ux-drawer.png",
+    "hot": [
+      {
+        "x": 54,
+        "y": 180,
+        "w": 286,
+        "h": 266,
+        "to": "music-01",
+        "label": "Music"
+      },
+      {
+        "x": 349,
+        "y": 180,
+        "w": 286,
+        "h": 266,
+        "to": "video-01",
+        "label": "YouTube"
+      },
+      {
+        "x": 644,
+        "y": 180,
+        "w": 286,
+        "h": 266,
+        "to": "system-01",
+        "label": "Clock"
+      },
+      {
+        "x": 939,
+        "y": 180,
+        "w": 286,
+        "h": 266,
+        "to": "apps-03",
+        "label": "Store"
+      },
+      {
+        "x": 560,
+        "y": 624,
+        "w": 160,
+        "h": 96,
+        "to": "apps-02",
+        "label": "More apps"
+      },
+      {
+        "x": 48,
+        "y": 20,
+        "w": 220,
+        "h": 96,
+        "to": "apps-01",
+        "label": "Hide touch targets"
+      }
+    ]
+  }
+}

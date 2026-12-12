@@ -1,0 +1,646 @@
+// The speaker's system scenes share one 1280 × 720 coordinate system.
+// Input belongs to the shell. These surfaces never intercept its edge gestures.
+import { HomeData } from "../screens/home.slint";
+import { Device, TimerItem } from "../device.slint";
+import { Shell } from "../shell.slint";
+import { SettingsState } from "../widgets/settings/state.slint";
+import { WeatherData } from "../weather-data.slint";
+import { Motion } from "../motion.slint";
+import { FaceState } from "../face.slint";
+
+component Copy inherits Text {
+    x: 0px; y: 0px;
+    font-family: "Onest";
+    font-size: 36px;
+    font-weight: 500;
+    letter-spacing: self.font-size * (self.font-size >= 95px ? -0.03 : self.font-size >= 40px ? -0.022 : -0.01);
+    color: #fff;
+    height: self.font-size * 1.24;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+component Center inherits Copy {
+    in property <length> cx: 640px;
+    in property <length> cy;
+    width: 1180px;
+    x: root.cx - self.width / 2;
+    y: root.cy - self.height / 2;
+    horizontal-alignment: center;
+}
+
+component Digits inherits Center {
+    in property <color> tint: #fffffff7;
+    color: @linear-gradient(180deg, root.tint 15%, #ffffffb8 65%, #ffffff19 100%);
+}
+
+component Stroke inherits Path {
+    in property <string> glyph;
+    width: 44px;
+    height: self.width;
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: #fff;
+    stroke-width: self.width * 0.075;
+    stroke-line-join: round;
+    stroke-line-cap: round;
+    commands: root.glyph == "alarm" ? "M12 21a8 8 0 1 0 0-16a8 8 0 1 0 0 16z M12 9v4l2 2 M5 3L2 6 M22 6l-3-3"
+        : root.glyph == "wifi" ? "M5 12.55a11 11 0 0 1 14.08 0 M1.42 9a16 16 0 0 1 21.16 0 M8.53 16.11a6 6 0 0 1 6.95 0 M12 20h.01"
+        : root.glyph == "dnd" ? "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M8 12h8"
+        : root.glyph == "volume" ? "M11 5L6 9H2v6h4l5 4V5z M15.54 8.46a5 5 0 0 1 0 7.07 M19.07 4.93a10 10 0 0 1 0 14.14"
+        : root.glyph == "sun" ? "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41"
+        : root.glyph == "chevron" ? "M9 18l6-6-6-6"
+        : root.glyph == "pause" ? "M8 5v14 M16 5v14"
+        : root.glyph == "play" ? "M6 4L19 12L6 20Z"
+        : root.glyph == "stop" ? "M6 6h12v12H6z"
+        : root.glyph == "calendar" ? "M8 2v4 M16 2v4 M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M3 10h18"
+        : root.glyph == "check" ? "M20 6L9 17l-5-5"
+        : root.glyph == "muted" ? "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3 M1 1L23 23"
+        : "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3";
+}
+
+// No pupil or metal sprite. Each eye stays centred as it responds to the mic.
+component Eyes inherits Rectangle {
+    in property <FaceState> mood: FaceState.idle;
+    in property <length> cx: 640px;
+    in property <length> cy;
+    in property <float> zoom: 1;
+    in property <bool> live: false;
+    in property <bool> halo: false;
+    in property <color> ink: #fff;
+    width: 128px * zoom;
+    height: 110px * zoom;
+    x: cx - self.width / 2 + (thinking ? 8px * zoom : 0px);
+    y: cy - self.height / 2 - (thinking ? 10px * zoom : 0px);
+    property <bool> thinking: mood == FaceState.thinking;
+    property <bool> sleeping: mood == FaceState.asleep;
+    property <bool> listening: mood == FaceState.listening;
+    property <bool> speaking: mood == FaceState.speaking;
+    property <bool> muted: mood == FaceState.muted;
+    property <bool> happy: mood == FaceState.happy;
+    property <float> open: live && !sleeping && !muted && !Motion.reduced-motion ? Shell.eye-open : 1;
+    property <float> energy: live && !Motion.reduced-motion ? Shell.level - 0.5 : 0;
+    property <length> ew: zoom * (happy ? 27px : muted ? 18px : listening || sleeping ? 26px : thinking ? 20px : speaking ? 24px : 22px);
+    property <length> eh: sleeping ? 6px : muted ? 18px : thinking ? 40px : listening ? 60px + 24px * energy : speaking ? 34px + 16px * energy : 48px;
+    property <length> gap: (listening ? 26px : happy ? 20px : 22px) * zoom;
+    for side in 2: Rectangle {
+        width: root.ew;
+        height: root.zoom * (4px + root.open * ((root.mood == FaceState.confused && side == 1 ? 28px : root.eh) - 4px));
+        x: root.width / 2 + (side == 1 ? root.gap / 2 : -root.gap / 2 - self.width);
+        y: (root.height - self.height) / 2;
+        if root.halo: Rectangle {
+            width: parent.width + 66px * root.zoom;
+            height: parent.height + 54px * root.zoom;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: @radial-gradient(ellipse, #ffffff60 0%, #ffffff00 68%);
+        }
+        if !root.happy: Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: min(self.width, self.height) / 2;
+            background: root.ink;
+        }
+        if root.happy: Path {
+            width: parent.width;
+            height: 16px * root.zoom;
+            y: (parent.height - self.height) / 2;
+            viewbox-width: 27;
+            viewbox-height: 16;
+            commands: "M0 14 Q13.5 -13.2 27 14";
+            stroke: root.ink;
+            fill: transparent;
+            stroke-width: 8px * root.zoom;
+            stroke-line-cap: round;
+        }
+    }
+    if root.muted: Stroke {
+        x: root.width / 2 + 39px * root.zoom;
+        y: root.height / 2 - 39px * root.zoom;
+        width: 28px;
+        glyph: "muted";
+    }
+}
+
+component Ice inherits Rectangle {
+    clip: true;
+    Image {
+        x: -100px; y: -100px; width: 1480px; height: 920px;
+        source: @image-url("assets/system/icy.jpg");
+        image-fit: cover;
+        opacity: 0.68;
+    }
+    Rectangle { background: @linear-gradient(180deg, #00000064 0%, #00000090 18%, #000000c0 30%, #000000c5 76%, #000000fa 100%); }
+}
+
+component Sky inherits Rectangle {
+    in property <bool> preview;
+    in property <bool> daily;
+    clip: true;
+    border-radius: daily ? 34px : 44px;
+    Image {
+        width: parent.width; height: parent.height;
+        source: root.preview || WeatherData.kind == 2 ? @image-url("assets/system/c_rain2.jpg")
+            : WeatherData.kind == 0 ? @image-url("assets/system/c_clear_night.jpg") : @image-url("assets/system/c_partly.jpg");
+        image-fit: cover;
+    }
+    Rectangle { background: @linear-gradient(180deg, #00000000 0%, #00000010 36%, #000000b9 66%, #000 100%); }
+    Digits {
+        cx: root.width / 2; cy: root.daily ? 287px : 377px; width: root.width - 22px;
+        font-size: root.daily ? 174px : 163px;
+        text: root.preview ? @tr("system" => "+8°") : HomeData.weather-temp;
+    }
+    Center {
+        cx: root.width / 2; cy: root.daily ? 410px : 491px; width: root.width - 30px;
+        color: #ffffffcc;
+        text: !root.preview ? WeatherData.condition : root.daily ? @tr("system" => "Rain until 20:00") : @tr("system" => "Light rain");
+    }
+}
+
+component Level inherits Rectangle {
+    in property <float> value;
+    in property <string> glyph;
+    in property <string> label;
+    y: 154px; width: 176px; height: 398px;
+    Rectangle {
+        width: root.width; height: root.height;
+        border-width: 1px; border-color: #ffffff2e;
+        border-radius: 34px; background: #ffffff1a; clip: true;
+        Rectangle {
+            width: parent.width;
+            height: parent.height * root.value;
+            y: parent.height - self.height;
+            background: #f1f1f1;
+        }
+        Center {
+            cx: 88px; cy: 59px; width: 170px; font-weight: 600;
+            color: root.value > 0.80 ? #000 : #fff;
+            text: @tr("system" => "{}%", round(root.value * 100));
+        }
+        Stroke {
+            x: 66px; y: 306px; glyph: root.glyph;
+            stroke-width: 3.67px;
+            stroke: root.value > 0.20 ? #000 : #fff;
+        }
+    }
+    Center { cx: 88px; cy: 448px; width: 242px; text: root.label; font-size: 30px; color: #ffffffcc; }
+}
+
+component Countdown inherits Rectangle {
+    in property <bool> multi;
+    in property <bool> preview;
+    in property <int> selected: -1;
+    property <int> count: Device.timers.length;
+    property <int> idx: count == 0 ? -1 : selected >= 0 && selected < count ? selected : Device.soonest >= 0 && Device.soonest < count ? Device.soonest : 0;
+    property <TimerItem> active-item: idx >= 0 ? Device.timers[idx] : {
+        id: -1, label: "", left: "", left-secs: 0, total-secs: 1, progress: 0, running: false, ringing: false,
+    };
+    property <float> remaining: preview ? 0.77 : clamp(1 - active-item.progress, 0, 0.999);
+    property <length> cx: multi ? 360px : 640px;
+    property <length> cy: multi ? 304px : 300px;
+
+    if !root.preview && root.count == 0: Center {
+        cy: 300px; font-size: 60px; font-weight: 600; text: @tr("system" => "No timers running");
+    }
+    if root.preview || root.count > 0: Rectangle {
+        Rectangle {
+            x: root.cx - 236px; y: root.cy - 236px;
+            width: 472px; height: 472px;
+            border-width: 8px; border-radius: 236px; border-color: #ffffff20;
+            if root.remaining > 0: Path {
+                x: 0px; y: 0px; width: 472px; height: 472px;
+                viewbox-width: 472; viewbox-height: 472;
+                stroke: #fff; fill: transparent; stroke-width: 8px; stroke-line-cap: round;
+                MoveTo { x: 236; y: 4; }
+                ArcTo {
+                    radius-x: 232; radius-y: 232; sweep: true; large-arc: root.remaining > 0.5;
+                    x: 236 + 232 * sin(root.remaining * 360deg);
+                    y: 236 - 232 * cos(root.remaining * 360deg);
+                }
+            }
+        }
+        Digits {
+            cx: root.cx; cy: root.cy - 10px; width: 442px;
+            font-size: !root.preview && root.active-item.left-secs >= 3600 ? 93px : 134px;
+            text: root.preview ? @tr("system" => "07:42") : root.active-item.left;
+        }
+        Center {
+            cx: root.cx; cy: root.cy + 83px; width: 360px; color: #ffffffa6;
+            text: root.preview ? @tr("system" => "Pasta") : root.active-item.label;
+        }
+        Stroke {
+            x: root.cx - 196px; y: 586px; width: 48px;
+            glyph: root.preview || root.active-item.running ? "pause" : "play";
+            stroke-width: self.glyph == "pause" ? 8px : 4px;
+        }
+        Center { cx: root.cx; cy: 610px; width: 164px; font-size: 32px; font-weight: 600; text: @tr("system" => "+1 min"); }
+        Stroke { x: root.cx + 148px; y: 586px; width: 48px; glyph: "stop"; stroke-width: 5.6px; }
+    }
+    if root.multi: Rectangle {
+        for row in 2: Rectangle {
+            property <int> secondary: row >= root.idx ? row + 1 : row;
+            x: 734px; y: 141px + row * 210px; width: 466px; height: 158px;
+            visible: root.preview || self.secondary < root.count;
+            Copy {
+                width: 466px; font-size: 83px; color: row == 0 ? #ffffffcc : #ffffffa6;
+                text: root.preview ? (row == 0 ? @tr("system" => "12:15") : @tr("system" => "24:30"))
+                    : parent.secondary < root.count ? Device.timers[parent.secondary].left : "";
+            }
+            Copy {
+                x: 5px; y: 103px; width: 466px; font-size: 34px; color: #ffffffa6;
+                text: root.preview ? (row == 0 ? @tr("system" => "Garlic bread") : @tr("system" => "Roast tomatoes"))
+                    : parent.secondary < root.count ? Device.timers[parent.secondary].label : "";
+            }
+        }
+    }
+}
+
+component Targets inherits Rectangle {
+    in property <color> guide: #5ee39a;
+    Rectangle { background: #00000033; }
+    for item in 3: Rectangle {
+        x: 386px + 172px * item; y: 533px; width: 164px; height: 96px;
+        border-width: 2px; border-radius: 16px; border-color: root.guide; background: #5ee39a1f;
+        if item != 1: Rectangle {
+            x: 58px; y: 24px; width: 48px; height: 48px;
+            border-width: 1px; border-color: #fff;
+        }
+        Center { cx: 82px; cy: 117px; width: 168px; font-size: 18px; font-weight: 600; color: root.guide; text: @tr("system" => "164 × 96 px"); }
+        Center { cx: 82px; cy: 142px; width: 168px; font-size: 18px; color: root.guide; text: @tr("system" => "14.1 × 8.3 mm"); }
+    }
+    Copy { x: 60px; y: 68px; width: 325px; font-size: 35px; font-weight: 700; text: @tr("system" => "Touch targets"); }
+    Copy { x: 60px; y: 125px; width: 340px; font-size: 24px; color: #ffffffa6; text: @tr("system" => "1 mm = 11.6 px"); }
+    Copy { x: 943px; y: 72px; width: 325px; font-size: 26px; font-weight: 600; color: root.guide; text: @tr("system" => "Hit area"); }
+    Copy { x: 943px; y: 116px; width: 325px; font-size: 24px; color: #ffffffcc; text: @tr("system" => "Icon grid · 48 px"); }
+}
+
+export component SystemRedesign inherits Rectangle {
+    in property <int> state: 1;
+    in property <bool> preview: false;
+    // The host can replace these inputs when voice, messaging and pairing are available.
+    in property <string> transcript;
+    in property <string> response;
+    in property <string> sender;
+    in property <string> message;
+    in property <image> portrait;
+    in property <image> pairing-code;
+
+    width: 1280px;
+    height: 720px;
+    background: #000;
+    clip: true;
+    property <string> clock: HomeData.h0 + HomeData.h1 + ":" + HomeData.m0 + HomeData.m1;
+    property <string> date: preview ? @tr("system" => "Saturday, 12 December") : HomeData.date-line;
+    property <bool> overlay: state == 12;
+    property <bool> sample: preview || state == 18;
+    property <int> selected: -1;
+    property <length> dismissal: 0px;
+    property <int> sliding: 0;
+    property <bool> pair-available: preview || pairing-code.width > 0;
+    property <bool> timer-ring: !preview && Device.timer-ringing && !Device.alarm-ringing;
+
+    // 01 Home, 12 Message. The banner replaces the eyes and lowers the clock.
+    if root.state == 1 || root.overlay: Rectangle {
+        Ice {}
+        if !root.overlay: Eyes {
+            cy: 123px; halo: true; live: !root.preview;
+            mood: !root.preview && Shell.mic-muted ? FaceState.muted : FaceState.idle;
+        }
+        Digits {
+            cy: root.overlay ? 385px : 352px; width: 1190px;
+            font-size: root.overlay ? 294px : 328px;
+            tint: #cdeaff;
+            text: root.preview ? @tr("system" => "19:42") : root.clock;
+        }
+        Center { cy: root.overlay ? 583px : 576px; color: #ffffffcc; text: root.date; }
+        if root.overlay && !root.preview && root.message == "": Center {
+            cy: 126px; text: @tr("system" => "No messages");
+        }
+        if root.overlay && (root.preview || root.message != ""): Rectangle {
+            x: 76px; y: 46px; width: 1128px; height: 160px;
+            border-radius: 36px; border-color: #ffffff2e; border-width: 1px;
+            background: @linear-gradient(90deg, #1c1c1e 0%, #20272e 50%, #1c1c1e 100%);
+            if root.preview || root.portrait.width > 0: Rectangle {
+                x: 24px; y: 28px; width: 104px; height: 104px; border-radius: 52px; clip: true;
+                Image {
+                    width: 104px; height: 104px;
+                    source: root.preview ? @image-url("assets/system/lea.jpg") : root.portrait;
+                    image-fit: cover;
+                }
+            }
+            Copy {
+                x: 158px; y: 26px; width: 674px; font-size: 29px; font-weight: 600; color: #ffffffa6;
+                text: root.preview ? @tr("system" => "Lea") : root.sender;
+            }
+            Copy {
+                x: 158px; y: 70px; width: 674px; font-size: 42px; font-weight: 600;
+                text: root.preview ? @tr("system" => "See you at half past eight?") : root.message;
+            }
+            Stroke { x: 884px; y: 62px; width: 36px; glyph: "mic"; }
+            Copy { x: 934px; y: 58px; width: 188px; font-size: 36px; font-weight: 600; text: @tr("system" => "Reply"); }
+        }
+    }
+
+    // 02–03 Voice. A static, pre-softened texture keeps eye movement inexpensive.
+    if root.state == 2 || root.state == 3: Rectangle {
+        Image { width: 1280px; height: 720px; source: @image-url("assets/system/voice.jpg"); image-fit: cover; }
+        Rectangle {
+            x: 110px; y: -101px; width: 1060px; height: 696px;
+            background: @radial-gradient(ellipse, #8bc7ff4d 0%, #8bc7ff2c 28%, #8bc7ff00 68%);
+            opacity: root.state == 2 ? 1 : 0.5;
+            animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
+        }
+        Eyes {
+            cy: 247px; zoom: 3; halo: true; live: !root.preview;
+            mood: root.state == 2 ? FaceState.listening : FaceState.thinking;
+        }
+        Center {
+            cy: 458px; font-size: 60px; font-weight: 600; color: root.state == 2 ? #fff : #ffffffa6;
+            text: root.preview ? @tr("system" => "When will the rain stop?") : root.transcript != "" ? root.transcript : @tr("system" => "Try asking a question.");
+        }
+        if root.state == 2: Center { cy: 580px; width: 210px; font-size: 30px; color: #ffffffa6; text: @tr("system" => "Cancel"); }
+        if root.state == 3: Rectangle {
+            Center {
+                cy: 567px; font-size: 30px; color: #ffffffcc;
+                text: root.preview ? @tr("system" => "Checking the forecast") : @tr("system" => "One moment");
+            }
+            Rectangle {
+                x: 528px; y: 610px; width: 224px; height: 4px; border-radius: 2px; background: #ffffff26;
+                Rectangle {
+                    x: root.preview || Motion.reduced-motion ? 43px : 63px + 63px * sin(360deg * (animation-tick() / 1400ms));
+                    width: 97px; height: 4px;
+                    background: @linear-gradient(90deg, #ffffff00, #fff, #ffffff00);
+                }
+            }
+        }
+    }
+
+    // 04 Spoken answer, 05 contextual forecast.
+    if root.state == 4: Rectangle {
+        Eyes { cy: 184px; mood: FaceState.speaking; zoom: 1.8; halo: true; live: !root.preview; }
+        if root.preview: Rectangle {
+            Center { cy: 348px; font-size: 84px; font-weight: 600; text: @tr("system" => "In about 20 minutes."); }
+            Center { cy: 458px; color: #ffffffa6; text: @tr("system" => "The rain should stop by 20:00."); }
+        }
+        if !root.preview: Center { cy: 428px; height: 340px; width: 1130px; font-size: 60px; font-weight: 600; wrap: word-wrap; text: root.response != "" ? root.response : @tr("system" => "I didn’t hear a question."); }
+    }
+    if root.state == 5: Rectangle {
+        Eyes { cx: 112px; cy: 111px; mood: FaceState.speaking; zoom: 1.1; halo: true; live: !root.preview; }
+        Copy {
+            x: 72px; y: 220px; width: 600px; font-size: 68px; font-weight: 600;
+            text: root.preview ? @tr("system" => "It should clear") : WeatherData.condition;
+        }
+        Copy {
+            x: 72px; y: 303px; width: 600px; font-size: 68px; font-weight: 600;
+            text: root.preview ? @tr("system" => "up by 20:00.") : HomeData.location;
+        }
+        Copy {
+            x: 74px; y: 421px; width: 575px; color: #ffffffa6;
+            text: root.preview ? @tr("system" => "Light rain until then.") : @tr("system" => "Feels like {}", WeatherData.feels-like);
+        }
+        Copy { x: 74px; y: 546px; width: 570px; font-size: 34px; font-weight: 600; text: @tr("system" => "Hourly forecast"); }
+        Sky { x: 684px; y: 84px; width: 532px; height: 552px; preview: root.preview; }
+    }
+
+    // 06 Control surfaces use the same volume, display and quiet-mode model as Settings.
+    if root.state == 6: Rectangle {
+        Image { width: 1280px; height: 720px; source: @image-url("assets/system/controls.jpg"); image-fit: cover; }
+        Copy { x: 64px; y: 51px; width: 800px; font-size: 46px; font-weight: 700; text: @tr("system" => "Quick controls"); }
+        Eyes { cx: 1166px; cy: 83px; zoom: 0.7; }
+        Stroke { x: 84px; y: 251px; glyph: "wifi"; }
+        Copy { x: 164px; y: 212px; width: 408px; font-size: 44px; font-weight: 600; text: @tr("system" => "Wi-Fi"); }
+        Copy {
+            x: 165px; y: 273px; width: 410px; font-size: 32px; color: #ffffffa6;
+            text: root.preview ? @tr("system" => "Home 5G") : !SettingsState.wifi-on ? @tr("system" => "Off")
+                : SettingsState.wifi-network == 0 ? @tr("system" => "Home 5G")
+                : SettingsState.wifi-network == 1 ? @tr("system" => "Neighbors_2.4") : @tr("system" => "Cafe Light");
+        }
+        Stroke { x: 84px; y: 465px; glyph: "dnd"; }
+        Copy { x: 164px; y: 426px; width: 408px; font-size: 44px; font-weight: 600; text: @tr("system" => "Do not disturb"); }
+        Copy {
+            x: 165px; y: 487px; width: 410px; font-size: 32px; color: #ffffffa6;
+            text: !root.preview && SettingsState.dnd-on ? @tr("system" => "On") : @tr("system" => "Off");
+        }
+        Level { x: 660px; value: root.preview ? 0.64 : SettingsState.volume; glyph: "volume"; label: @tr("system" => "Volume"); }
+        Level { x: 938px; value: root.preview ? 0.42 : Device.brightness; glyph: "sun"; label: @tr("system" => "Brightness"); }
+    }
+
+    // 07 Alarm. Live snooze matches clock_jobs::SNOOZE_MINUTES (10).
+    if root.state == 7: Rectangle {
+        Image { x: -60px; y: -40px; width: 1400px; height: 800px; source: @image-url("assets/system/c_sunset.jpg"); image-fit: cover; }
+        Rectangle { background: @linear-gradient(180deg, #00000035 0%, #00000040 20%, #000000b5 28%, #000000bc 50%, #000000ed 76%, #000 100%); }
+        Eyes { cy: 117px; mood: FaceState.happy; zoom: 1.15; }
+        Digits {
+            cy: 325px; width: 1160px; font-size: root.timer-ring ? 110px : 300px; tint: #ffd099;
+            text: root.preview ? @tr("system" => "07:00") : root.timer-ring
+                ? (Device.ringing-label == "" ? @tr("system" => "Time’s up") : Device.ringing-label) : Device.ringing-time;
+        }
+        Rectangle {
+            x: 126px; y: 510px; width: 580px; height: 108px; border-radius: 54px; background: #ffffff1f;
+            Center {
+                cx: 326px; cy: 54px; width: 426px; font-weight: 600; color: #ffffffcc;
+                text: @tr("system" => "Slide to stop"); opacity: 1 - root.dismissal / 472px;
+            }
+            Rectangle {
+                x: 6px + root.dismissal; y: 6px; width: 96px; height: 96px; border-radius: 48px; background: #fff;
+                Stroke { x: 28px; y: 28px; width: 40px; glyph: "chevron"; stroke: #000; stroke-width: 3.33px; }
+            }
+        }
+        if !root.timer-ring: Center {
+            cx: 957px; cy: 564px; width: 394px; font-size: 38px; font-weight: 600;
+            text: root.preview ? @tr("system" => "Snooze 9 min") : @tr("system" => "Snooze 10 min");
+        }
+    }
+    if root.state == 8 || root.state == 9 || root.state == 18: Countdown {
+        x: 0px; y: root.state == 18 ? -29px : 0px; width: 1280px; height: 720px;
+        preview: root.sample; multi: root.state == 9; selected: root.selected;
+    }
+    if (root.state == 8 || root.state == 9) && !root.preview && Device.timers.length == 0: Center {
+        cy: 610px; font-size: 34px; font-weight: 600; text: @tr("system" => "Start 5 min");
+    }
+    if root.state == 18: Targets {}
+
+    if root.state == 10 && (root.preview || !Device.screen-off): Rectangle {
+        Eyes { cy: 128px; mood: FaceState.asleep; zoom: 1.25; ink: #494949; }
+        Center { cy: 350px; font-size: 304px; color: #595959; text: root.preview ? @tr("system" => "02:47") : root.clock; }
+        if root.preview || Device.next-alarm != "": Rectangle {
+            Stroke { x: 553px; y: 553px; width: 32px; glyph: "alarm"; stroke: #555; }
+            Copy { x: 601px; y: 547px; width: 154px; color: #595959; text: root.preview ? @tr("system" => "07:00") : Device.next-alarm; }
+        }
+    }
+
+    if root.state == 11: Rectangle {
+        Copy { x: 64px; y: 52px; width: 1040px; font-size: 44px; font-weight: 700; text: root.date; }
+        Eyes { cx: 1166px; cy: 83px; zoom: 0.7; }
+        Sky { x: 60px; y: 162px; width: 560px; height: 486px; daily: true; preview: root.preview; }
+        Stroke { x: 710px; y: 223px; width: 36px; glyph: "calendar"; }
+        Copy { x: 768px; y: 219px; width: 442px; font-size: 34px; color: #ffffffa6; text: root.preview ? @tr("system" => "20:30") : HomeData.day-next; }
+        Copy { x: 710px; y: 274px; width: 506px; font-size: 53px; font-weight: 600; text: root.preview ? @tr("system" => "Dinner with Lea") : HomeData.day-when; }
+        Stroke { x: 710px; y: 434px; width: 36px; glyph: "check"; }
+        Copy { x: 768px; y: 430px; width: 442px; font-size: 34px; color: #ffffffa6; text: root.preview ? @tr("system" => "Tomorrow, 09:00") : HomeData.shop-left; }
+        Copy { x: 710px; y: 485px; width: 510px; font-size: 51px; font-weight: 600; text: root.preview ? @tr("system" => "Return the books") : HomeData.shop-next; }
+    }
+
+    if root.state == 13: Rectangle {
+        Eyes { cy: 159px; mood: FaceState.confused; zoom: 1.65; halo: true; }
+        Center { cy: 295px; font-size: 88px; font-weight: 600; text: @tr("system" => "You’re offline"); }
+        Center { cy: 402px; color: #ffffffa6; text: @tr("system" => "Alarms, timers and saved music still work."); }
+        Center { cx: 440px; cy: 548px; width: 248px; font-weight: 600; text: @tr("system" => "Try again"); }
+        Stroke { x: 643px; y: 530px; width: 36px; glyph: "wifi"; }
+        Copy { x: 698px; y: 526px; width: 400px; font-size: 34px; font-weight: 600; text: @tr("system" => "Wi-Fi settings"); }
+    }
+
+    // 14–16 Setup. The artwork contains no real pairing credentials.
+    if root.state == 14: Rectangle {
+        Eyes { cy: 198px; zoom: 2.55; halo: true; }
+        Center { cy: 368px; font-size: 92px; font-weight: 600; text: @tr("system" => "Hi, I’m Blink."); }
+        Center { cy: 464px; color: #ffffffa6; text: @tr("system" => "Let’s connect your phone."); }
+        Center { cy: 562px; width: 320px; font-weight: 600; text: @tr("system" => "Get started"); }
+    }
+    if root.state == 15: Rectangle {
+        Eyes { cx: 110px; cy: 164px; zoom: 1.05; halo: true; }
+        Copy { x: 68px; y: 242px; width: 632px; font-size: 65px; font-weight: 600; text: @tr("system" => "Pair your phone"); }
+        Copy {
+            x: 72px; y: 344px; width: 638px; font-size: 34px; color: #ffffffa6;
+            text: root.pair-available ? @tr("system" => "Scan this code in the Blink app.") : @tr("system" => "Pairing is unavailable.");
+        }
+        Copy {
+            x: 72px; y: 468px; width: 551px; font-size: 34px; font-weight: 600;
+            text: root.pair-available ? @tr("system" => "Enter code instead") : @tr("system" => "Back");
+        }
+        if root.pair-available: Rectangle {
+            x: 720px; y: 115px; width: 470px; height: 470px; border-radius: 34px; clip: true;
+            Image {
+                width: 470px; height: 470px;
+                source: root.preview ? @image-url("assets/system/pairing.png") : root.pairing-code;
+                image-fit: contain;
+            }
+        }
+    }
+    if root.state == 16: Rectangle {
+        Eyes { cy: 207px; mood: FaceState.happy; zoom: 2.6; halo: true; }
+        Center { cy: 356px; font-size: 84px; font-weight: 600; text: root.preview ? @tr("system" => "You’re connected.") : @tr("system" => "Setup status"); }
+        Center { cy: 462px; color: #ffffffa6; text: root.preview ? @tr("system" => "Try saying “Blink, set a timer for five minutes.”") : @tr("system" => "No phone connection is available."); }
+        Center { cy: 562px; width: 320px; font-weight: 600; text: @tr("system" => "Done"); }
+    }
+    if root.state >= 14 && root.state <= 16: Rectangle {
+        for dot in 3: Rectangle {
+            x: 609px + dot * 20px + (dot > root.state - 14 ? 14px : 0px);
+            y: 663px; width: dot == root.state - 14 ? 22px : 8px; height: 8px;
+            border-radius: 4px; background: dot == root.state - 14 ? #fff : #ffffff59;
+        }
+    }
+    if root.state == 17: Rectangle {
+        Copy { x: 64px; y: 52px; width: 780px; font-size: 46px; font-weight: 700; text: @tr("system" => "Face states"); }
+        for item[index] in [
+            { mood: FaceState.idle, caption: @tr("system" => "Idle") },
+            { mood: FaceState.listening, caption: @tr("system" => "Listening") },
+            { mood: FaceState.thinking, caption: @tr("system" => "Thinking") },
+            { mood: FaceState.speaking, caption: @tr("system" => "Speaking") },
+            { mood: FaceState.happy, caption: @tr("system" => "Happy") },
+            { mood: FaceState.confused, caption: @tr("system" => "Confused") },
+            { mood: FaceState.muted, caption: @tr("system" => "Mic muted") },
+            { mood: FaceState.asleep, caption: @tr("system" => "Asleep") }
+        ]: Rectangle {
+            x: 65px + mod(index, 4) * 298px;
+            y: index < 4 ? 156px : 402px;
+            width: 254px; height: 211px;
+            Eyes {
+                cx: 127px; cy: 80px; mood: item.mood; zoom: 1.65;
+                ink: item.mood == FaceState.asleep ? #858585 : #fff;
+                halo: item.mood == FaceState.listening;
+            }
+            Center { cx: 127px; cy: 178px; width: 254px; font-size: 29px; color: #ffffffcc; text: item.caption; }
+        }
+    }
+
+    // Pointer phases come from the single window gesture recognizer.
+    public function drag(phase: int, x0: length, y0: length, tx: length, ty: length) {
+        if root.preview { return; }
+        if phase == 0 {
+            root.sliding = 0;
+            if root.state == 6 && y0 >= 154px && y0 < 552px {
+                if x0 >= 660px && x0 < 836px { root.sliding = 1; }
+                if x0 >= 938px && x0 < 1114px { root.sliding = 2; }
+            }
+            if root.state == 7 && (Device.alarm-ringing || Device.timer-ringing) && x0 >= 132px && x0 < 228px && y0 >= 516px && y0 < 612px {
+                root.sliding = 3;
+            }
+        }
+        if phase == 1 && root.state == 6 && root.sliding > 0 {
+            root.set-level(root.sliding, ty);
+        }
+        if (phase == 1 || phase == 2) && root.state == 7 && root.sliding == 3 {
+            root.dismissal = clamp(tx - x0, 0px, 472px);
+            if phase == 2 && root.dismissal >= 472px * 0.82 {
+                if root.timer-ring { Device.timer-silence(); } else { Device.alarm-stop(); }
+            }
+        }
+        if phase >= 2 { root.sliding = 0; root.dismissal = 0px; }
+    }
+
+    function set-level(which: int, ty: length) {
+        let v = clamp((552px - ty) / 398px, 0, 1);
+        if which == 1 {
+            SettingsState.volume = v;
+            Device.volume-changed(v);
+        } else if which == 2 {
+            Device.brightness = max(0.05, v);
+            Device.brightness-changed(Device.brightness);
+        }
+    }
+
+    public function tapped(tx: length, ty: length) -> bool {
+        if root.preview { return false; }
+        if root.state == 6 {
+            if tx >= 84px && tx < 584px && ty >= 404px && ty < 568px {
+                SettingsState.dnd-on = !SettingsState.dnd-on;
+                return true;
+            }
+            if ty >= 154px && ty < 552px {
+                if tx >= 660px && tx < 836px { root.set-level(1, ty); return true; }
+                if tx >= 938px && tx < 1114px { root.set-level(2, ty); return true; }
+            }
+        }
+        if root.state == 7 {
+            if !Device.alarm-ringing && !Device.timer-ringing { return false; }
+            if !root.timer-ring && tx >= 760px && tx < 1154px && ty >= 510px && ty < 618px {
+                Device.alarm-snooze();
+            }
+            // Only a completed drag may dismiss a live alarm.
+            return true;
+        }
+        if root.state == 12 && root.message == "" && ty < 206px { return true; }
+        if root.state == 10 && Device.screen-off { Device.wake(); return true; }
+        if root.state == 8 || root.state == 9 {
+            let count = Device.timers.length;
+            if count == 0 {
+                if ty >= 562px && ty < 658px && tx >= 465px && tx < 815px {
+                    Device.timer-add(300, "");
+                    root.selected = -1;
+                    return true;
+                }
+                return false;
+            }
+            let active = root.selected >= 0 && root.selected < count ? root.selected
+                : Device.soonest >= 0 && Device.soonest < count ? Device.soonest : 0;
+            if root.state == 9 && tx >= 734px && tx < 1205px && ty >= 141px && ty < 509px {
+                let row = ty >= 351px ? 1 : 0;
+                let other = row >= active ? row + 1 : row;
+                if other < count { root.selected = other; }
+                return true;
+            }
+            if ty >= 562px && ty < 658px {
+                let x = tx - (root.state == 9 ? 360px : 640px);
+                let id = Device.timers[active].id;
+                if x >= -254px && x < -90px { root.selected = active; Device.timer-toggle(id); return true; }
+                if x >= -82px && x < 82px { root.selected = active; Device.timer-extend(id, 60); return true; }
+                if x >= 90px && x < 254px { root.selected = -1; Device.timer-stop(id); return true; }
+            }
+        }
+        return false;
+    }
+}

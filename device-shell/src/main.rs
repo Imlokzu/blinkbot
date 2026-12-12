@@ -10,19 +10,24 @@ mod controls;
 mod controls_tests;
 mod drive;
 mod gesture;
-mod launcher;
 mod intents;
+mod launcher;
 mod media;
 mod nav;
+mod redesign;
+mod redesign_halo;
 mod spring;
+mod viewport;
 mod walk;
 mod weather;
-mod viewport;
 mod youtube;
 
 slint::include_modules!();
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut tour = false;
+    let mut tour_output = None;
+    let mut legacy_ui = false;
     let mut walk_dir: Option<std::path::PathBuf> = None;
     let mut bench = false;
     let mut window_size = None;
@@ -30,7 +35,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut remaining_args = Vec::new();
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
-        if arg == "--walk" {
+        if arg == "--tour" {
+            tour = true;
+        } else if arg == "--tour-out" {
+            tour = true;
+            tour_output = Some(std::path::PathBuf::from(
+                args.next()
+                    .ok_or("missing output folder after --tour-out")?,
+            ));
+        } else if arg == "--legacy-ui" {
+            legacy_ui = true;
+        } else if arg == "--walk" {
             let dir = args.next().ok_or_else(|| {
                 std::io::Error::new(
                     std::io::ErrorKind::InvalidInput,
@@ -63,14 +78,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ui = AppWindow::new()?;
     if let Some((width, height)) = window_size {
         use slint::ComponentHandle;
-        ui.window().set_size(slint::LogicalSize::new(width as f32, height as f32));
+        ui.window()
+            .set_size(slint::LogicalSize::new(width as f32, height as f32));
     }
-    if let Err(err) = slint::select_bundled_translation(opt.lang.translation_code()) {
+    let language = if tour {
+        ""
+    } else {
+        opt.lang.translation_code()
+    };
+    if let Err(err) = slint::select_bundled_translation(language) {
         eprintln!("device-shell: translation not selected: {err}");
     }
+    if tour {
+        return redesign::capture_tour(ui, tour_output);
+    }
+    let use_redesign = !legacy_ui
+        && walk_dir.is_none()
+        && drive_dir.is_none()
+        && !bench
+        && opt.screenshot.is_none();
+    ui.set_redesign_enabled(use_redesign);
     youtube::types::set_english_counts(opt.lang.translation_code().is_empty());
     let _app = app::wire(&ui, &opt);
     let _clock_jobs = clock_jobs::wire(&ui, opt.lang);
+    let _redesign = use_redesign.then(|| redesign::wire(&ui, opt.reduced_motion));
 
     let screenshot_result = Rc::new(RefCell::new(None));
     let _screenshot_timer = opt

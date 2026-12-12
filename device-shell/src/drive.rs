@@ -24,9 +24,11 @@ use slint::{ComponentHandle, LogicalPosition, Timer, Weak};
 
 use chrono::{Local, Timelike};
 
-use crate::{app, intents};
 use crate::walk::{face_slug, route_slug};
-use crate::{AppWindow, Chrome, Device, Media, MusicState, Route, SettingsState, Shell, Theme, VideoState};
+use crate::{
+    AppWindow, Chrome, Device, Media, MusicState, Route, SettingsState, Shell, Theme, VideoState,
+};
+use crate::{app, intents};
 
 const HELP: &str = "\
 commands (x y in window pixels at the selected --size, ms optional):
@@ -200,7 +202,11 @@ fn parse(line: &str) -> Result<Cmd, String> {
     Ok(match word.as_str() {
         "video" => {
             let id = it.next().ok_or("`video` needs a YouTube video ID")?;
-            if id.len() != 11 || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-') {
+            if id.len() != 11
+                || !id
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+            {
                 return Err("`video` needs an 11-character YouTube video ID".into());
             }
             Cmd::Steps {
@@ -222,15 +228,34 @@ fn parse(line: &str) -> Result<Cmd, String> {
         "double" => {
             need(2)?;
             let (x, y) = (nums[0], nums[1]);
-            Cmd::Steps { steps: with_settle(vec![Step::Press(x, y), Step::Wait(35), Step::Release(x, y),
-                Step::Wait(100), Step::Press(x, y), Step::Wait(35), Step::Release(x, y)], 100),
-                shot: Some("double".into()) }
+            Cmd::Steps {
+                steps: with_settle(
+                    vec![
+                        Step::Press(x, y),
+                        Step::Wait(35),
+                        Step::Release(x, y),
+                        Step::Wait(100),
+                        Step::Press(x, y),
+                        Step::Wait(35),
+                        Step::Release(x, y),
+                    ],
+                    100,
+                ),
+                shot: Some("double".into()),
+            }
         }
         "press" | "move" | "release" => {
             need(2)?;
             let (x, y) = (nums[0], nums[1]);
-            let event = match word.as_str() { "press" => Step::Press(x, y), "move" => Step::Move(x, y), _ => Step::Release(x, y) };
-            Cmd::Steps { steps: with_settle(vec![event], 100), shot: Some(word.clone()) }
+            let event = match word.as_str() {
+                "press" => Step::Press(x, y),
+                "move" => Step::Move(x, y),
+                _ => Step::Release(x, y),
+            };
+            Cmd::Steps {
+                steps: with_settle(vec![event], 100),
+                shot: Some(word.clone()),
+            }
         }
         "long" => {
             need(2)?;
@@ -287,7 +312,10 @@ fn parse(line: &str) -> Result<Cmd, String> {
             }
         }
         "go" => {
-            let slug = line.split_whitespace().nth(1).ok_or("`go` needs a route slug")?;
+            let slug = line
+                .split_whitespace()
+                .nth(1)
+                .ok_or("`go` needs a route slug")?;
             // Both spellings work: `video-home` (docs, scripts) and
             // `video_home` (the canonical slug).
             let normalized = slug.replace('-', "_");
@@ -303,7 +331,10 @@ fn parse(line: &str) -> Result<Cmd, String> {
         }
         "say" => {
             // Everything after the word, one pair of quotes removed.
-            let rest = line.trim().split_once(char::is_whitespace).map_or("", |(_, r)| r.trim());
+            let rest = line
+                .trim()
+                .split_once(char::is_whitespace)
+                .map_or("", |(_, r)| r.trim());
             let text = strip_quotes(rest);
             if text.is_empty() {
                 return Err("`say` needs text, e.g. say \"timer 5 minutes\"".into());
@@ -314,12 +345,22 @@ fn parse(line: &str) -> Result<Cmd, String> {
             }
         }
         "ring" => {
-            let what = line.split_whitespace().nth(1).unwrap_or("alarm").to_ascii_lowercase();
+            let what = line
+                .split_whitespace()
+                .nth(1)
+                .unwrap_or("alarm")
+                .to_ascii_lowercase();
             if what != "alarm" && what != "timer" {
-                return Err(format!("`ring {what}`: try `ring alarm` or `ring timer [SECS]`"));
+                return Err(format!(
+                    "`ring {what}`: try `ring alarm` or `ring timer [SECS]`"
+                ));
             }
             let secs = nums.first().map_or(3, |v| v.max(1.0) as i32);
-            let settle = if what == "timer" { secs as u64 * 1000 + 600 } else { 900 };
+            let settle = if what == "timer" {
+                secs as u64 * 1000 + 600
+            } else {
+                900
+            };
             Cmd::Steps {
                 steps: with_settle(vec![Step::Ring(what.clone(), secs)], settle),
                 shot: Some(format!("ring-{what}")),
@@ -397,12 +438,15 @@ fn state_fields(ui: &AppWindow) -> String {
         ui.global::<VideoState<'_>>().get_seek_ripple(),
         esc(&ui.global::<VideoState<'_>>().get_subtitle_text()),
         // Extra fields below retain full clock precision for switch evidence.
-    ) + &format!(",\"timestamp_ms\":{},\"video_position\":{:.3},\"video_switching\":{},\"video_loading\":{},\"video_buffering\":{}",
+    ) + &format!(
+        ",\"timestamp_ms\":{},\"video_position\":{:.3},\"video_switching\":{},\"video_loading\":{},\"video_buffering\":{}",
         chrono::Utc::now().timestamp_millis(),
-        ui.global::<VideoState<'_>>().get_progress() * ui.global::<VideoState<'_>>().get_duration_secs() as f32,
+        ui.global::<VideoState<'_>>().get_progress()
+            * ui.global::<VideoState<'_>>().get_duration_secs() as f32,
         ui.global::<VideoState<'_>>().get_switching_quality(),
         ui.global::<VideoState<'_>>().get_loading(),
-        ui.global::<VideoState<'_>>().get_buffering())
+        ui.global::<VideoState<'_>>().get_buffering()
+    )
 }
 
 /// Saves the screen at the current window size, so a pixel in the PNG is the
@@ -415,7 +459,10 @@ fn save_logical_png(ui: &AppWindow, path: &std::path::Path) -> Result<(), String
     let (w, h) = (buf.width() as usize, buf.height() as usize);
     let src = buf.as_bytes();
     let scale = ui.window().scale_factor();
-    let (ow, oh) = ((w as f32 / scale).round() as usize, (h as f32 / scale).round() as usize);
+    let (ow, oh) = (
+        (w as f32 / scale).round() as usize,
+        (h as f32 / scale).round() as usize,
+    );
     let mut out = vec![0u8; ow * oh * 4];
     for y in 0..oh {
         for x in 0..ow {
@@ -469,7 +516,14 @@ fn run_steps(
             Step::Navigate(r) => ui.invoke_navigate(r),
             Step::Video(id) => {
                 let vs = ui.global::<VideoState<'_>>();
-                vs.invoke_open_video(id.as_str().into(), "".into(), "".into(), "".into(), 0, "".into());
+                vs.invoke_open_video(
+                    id.as_str().into(),
+                    "".into(),
+                    "".into(),
+                    "".into(),
+                    0,
+                    "".into(),
+                );
                 vs.invoke_play_current(false);
                 ui.invoke_navigate(Route::VideoWatch);
             }
@@ -485,7 +539,9 @@ fn run_steps(
             }
             Step::Wait(ms) => {
                 let weak = ui_weak.clone();
-                Timer::single_shot(Duration::from_millis(ms.max(1)), move || run_steps(weak, steps, note, done));
+                Timer::single_shot(Duration::from_millis(ms.max(1)), move || {
+                    run_steps(weak, steps, note, done)
+                });
                 return;
             }
         }
@@ -500,7 +556,8 @@ pub fn start(ui: &AppWindow, out_dir: PathBuf) -> Result<(), String> {
     let ui_weak = ui.as_weak();
     let size = ui.window().size().to_logical(ui.window().scale_factor());
     let (window_width, window_height) = (size.width, size.height);
-    let (canvas_width, _) = crate::viewport::canvas_point(window_width, window_height, window_height);
+    let (canvas_width, _) =
+        crate::viewport::canvas_point(window_width, window_height, window_height);
     let scale = window_height / crate::viewport::DESIGN_HEIGHT;
     std::thread::spawn(move || {
         let stdin = std::io::stdin();
@@ -520,8 +577,20 @@ pub fn start(ui: &AppWindow, out_dir: PathBuf) -> Result<(), String> {
             }
             n += 1;
             let command = match line.as_str() {
-                "back" => format!("swipe {} {} {} {}", 4.0 * scale, 240.0 * scale, canvas_width * 0.6 * scale, 240.0 * scale),
-                "rail" => format!("swipe {} {} {} {}", (canvas_width - 3.0) * scale, 240.0 * scale, (canvas_width - 240.0) * scale, 240.0 * scale),
+                "back" => format!(
+                    "swipe {} {} {} {}",
+                    4.0 * scale,
+                    240.0 * scale,
+                    canvas_width * 0.6 * scale,
+                    240.0 * scale
+                ),
+                "rail" => format!(
+                    "swipe {} {} {} {}",
+                    (canvas_width - 3.0) * scale,
+                    240.0 * scale,
+                    (canvas_width - 240.0) * scale,
+                    240.0 * scale
+                ),
                 _ => line.clone(),
             };
             let reply = match parse(&command) {

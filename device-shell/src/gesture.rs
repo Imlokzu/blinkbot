@@ -38,18 +38,40 @@ pub enum Axis {
 pub enum Out {
     None,
     /// A press released without moving: (x, y) of the press.
-    Tap { x: f32, y: f32 },
+    Tap {
+        x: f32,
+        y: f32,
+    },
     /// A press held `LONG_PRESS_S` without moving, then released: (x, y) of
     /// the press. Never also a tap.
-    LongPress { x: f32, y: f32 },
+    LongPress {
+        x: f32,
+        y: f32,
+    },
     /// The press just became a drag along `axis`; (x, y) is where it began.
-    Start { axis: Axis, x: f32, y: f32 },
+    Start {
+        axis: Axis,
+        x: f32,
+        y: f32,
+    },
     /// Live displacement from the press point.
-    Drag { axis: Axis, dx: f32, dy: f32 },
+    Drag {
+        axis: Axis,
+        dx: f32,
+        dy: f32,
+    },
     /// Finger lifted after a drag; velocity in px/s along each axis.
-    Release { axis: Axis, dx: f32, dy: f32, vx: f32, vy: f32 },
+    Release {
+        axis: Axis,
+        dx: f32,
+        dy: f32,
+        vx: f32,
+        vy: f32,
+    },
     /// The system took the pointer away mid-drag: revert.
-    Cancel { axis: Axis },
+    Cancel {
+        axis: Axis,
+    },
 }
 
 #[derive(Default)]
@@ -96,7 +118,10 @@ impl Recognizer {
             return (0.0, 0.0);
         }
         let clamp = |v: f32| if v.abs() < VEL_NOISE { 0.0 } else { v };
-        (clamp((last.0 - first.0) / dt), clamp((last.1 - first.1) / dt))
+        (
+            clamp((last.0 - first.0) / dt),
+            clamp((last.1 - first.1) / dt),
+        )
     }
 
     pub fn feed(&mut self, ev: Ev) -> Out {
@@ -111,7 +136,9 @@ impl Recognizer {
                 Out::None
             }
             Ev::Move(x, y, t) => {
-                let Some((x0, y0, _)) = self.down else { return Out::None };
+                let Some((x0, y0, _)) = self.down else {
+                    return Out::None;
+                };
                 self.push((x, y, t));
                 let (dx, dy) = (x - x0, y - y0);
                 match self.axis {
@@ -132,7 +159,9 @@ impl Recognizer {
                 }
             }
             Ev::Up(x, y, t) => {
-                let Some((x0, y0, t0)) = self.down.take() else { return Out::None };
+                let Some((x0, y0, t0)) = self.down.take() else {
+                    return Out::None;
+                };
                 self.push((x, y, t));
                 let out = match self.axis {
                     None if t - t0 < TAP_MAX_S => Out::Tap { x: x0, y: y0 },
@@ -140,7 +169,13 @@ impl Recognizer {
                     None => Out::None,
                     Some(axis) => {
                         let (vx, vy) = self.velocity();
-                        Out::Release { axis, dx: x - x0, dy: y - y0, vx, vy }
+                        Out::Release {
+                            axis,
+                            dx: x - x0,
+                            dy: y - y0,
+                            vx,
+                            vy,
+                        }
                     }
                 };
                 self.axis = None;
@@ -170,13 +205,23 @@ mod tests {
     use Ev::*;
 
     fn feed_all(r: &mut Recognizer, evs: &[Ev]) -> Vec<Out> {
-        evs.iter().map(|e| r.feed(*e)).filter(|o| *o != Out::None).collect()
+        evs.iter()
+            .map(|e| r.feed(*e))
+            .filter(|o| *o != Out::None)
+            .collect()
     }
 
     #[test]
     fn tap() {
         let mut r = Recognizer::new();
-        let out = feed_all(&mut r, &[Down(100., 100., 0.0), Move(103., 101., 0.05), Up(103., 101., 0.1)]);
+        let out = feed_all(
+            &mut r,
+            &[
+                Down(100., 100., 0.0),
+                Move(103., 101., 0.05),
+                Up(103., 101., 0.1),
+            ],
+        );
         assert_eq!(out, vec![Out::Tap { x: 100., y: 100. }]);
     }
 
@@ -203,7 +248,11 @@ mod tests {
         let mut r = Recognizer::new();
         let out = feed_all(
             &mut r,
-            &[Down(200., 300., 0.0), Move(200., 330., 0.05), Up(200., 330., 0.9)],
+            &[
+                Down(200., 300., 0.0),
+                Move(200., 330., 0.05),
+                Up(200., 330., 0.9),
+            ],
         );
         assert!(matches!(out[0], Out::Start { .. }));
         assert!(matches!(out.last(), Some(Out::Release { .. })));
@@ -212,8 +261,21 @@ mod tests {
     #[test]
     fn wobble_past_slop_becomes_a_drag() {
         let mut r = Recognizer::new();
-        let out = feed_all(&mut r, &[Down(100., 100., 0.0), Move(109., 100., 0.05), Up(109., 100., 0.1)]);
-        assert!(matches!(out[0], Out::Start { axis: Axis::Horizontal, .. }));
+        let out = feed_all(
+            &mut r,
+            &[
+                Down(100., 100., 0.0),
+                Move(109., 100., 0.05),
+                Up(109., 100., 0.1),
+            ],
+        );
+        assert!(matches!(
+            out[0],
+            Out::Start {
+                axis: Axis::Horizontal,
+                ..
+            }
+        ));
         assert!(matches!(out.last(), Some(Out::Release { .. })));
     }
 
@@ -221,7 +283,14 @@ mod tests {
     fn diagonal_45_locks_vertical() {
         let mut r = Recognizer::new();
         let out = feed_all(&mut r, &[Down(0., 0., 0.0), Move(20., 20., 0.05)]);
-        assert_eq!(out, vec![Out::Start { axis: Axis::Vertical, x: 0., y: 0. }]);
+        assert_eq!(
+            out,
+            vec![Out::Start {
+                axis: Axis::Vertical,
+                x: 0.,
+                y: 0.
+            }]
+        );
     }
 
     #[test]
@@ -245,7 +314,12 @@ mod tests {
         let mut r = Recognizer::new();
         r.feed(Down(0., 0., 0.0));
         r.feed(Move(-50., 0., 0.05));
-        assert_eq!(r.feed(Cancel), Out::Cancel { axis: Axis::Horizontal });
+        assert_eq!(
+            r.feed(Cancel),
+            Out::Cancel {
+                axis: Axis::Horizontal
+            }
+        );
         assert!(!r.is_active());
     }
 
@@ -258,7 +332,9 @@ mod tests {
         r.feed(Move(380., 0., 0.4));
         r.feed(Move(350., 0., 0.42));
         r.feed(Move(320., 0., 0.44));
-        let Out::Release { vx, .. } = r.feed(Up(290., 0., 0.46)) else { panic!() };
+        let Out::Release { vx, .. } = r.feed(Up(290., 0., 0.46)) else {
+            panic!()
+        };
         // (290 - 380) / 0.06 = -1500 px/s
         assert!((vx + 1500.).abs() < 1.0, "vx = {vx}");
     }
@@ -269,7 +345,9 @@ mod tests {
         r.feed(Down(0., 0., 0.0));
         r.feed(Move(-20., 0., 0.5));
         r.feed(Move(-21., 0., 0.55));
-        let Out::Release { vx, .. } = r.feed(Up(-22., 0., 0.6)) else { panic!() };
+        let Out::Release { vx, .. } = r.feed(Up(-22., 0., 0.6)) else {
+            panic!()
+        };
         assert_eq!(vx, 0.0);
     }
 

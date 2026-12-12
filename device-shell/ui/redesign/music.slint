@@ -1,0 +1,592 @@
+// Native 1280 × 720 player and podcast surfaces. The host owns the gesture
+// recognizer, navigation and playback callbacks. Preview pins reference data.
+import { MusicState } from "../widgets/music/state.slint";
+import { HomeData } from "../screens/home.slint";
+
+component Caption inherits Text {
+    font-family: "Onest";
+    color: #fff;
+    font-weight: 600;
+    letter-spacing: -0.024 * self.font-size;
+    height: self.font-size * 1.24;
+    vertical-alignment: center;
+    horizontal-alignment: left;
+    wrap: no-wrap;
+    overflow: elide;
+}
+
+component Sleeve inherits Rectangle {
+    in property <image> artwork;
+    clip: true;
+    height: self.width;
+    Image { width: 100%; height: 100%; source: root.artwork; image-fit: cover; }
+}
+
+component Frost inherits Rectangle {
+    background: #ffffff1a;
+    border-width: 1px;
+    border-color: #ffffff2e;
+}
+
+component Symbol inherits Path {
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    stroke: #fff;
+    stroke-width: self.width * 1.9 / 24;
+    stroke-line-join: round;
+    stroke-line-cap: round;
+}
+
+component StartTrack inherits Path {
+    width: 40px;
+    height: 48px;
+    fill: #fff;
+    stroke: #fff;
+    stroke-width: 5px;
+    stroke-line-join: round;
+    commands: "M0 0 L40 24 L0 48 Z";
+}
+
+component PauseTrack inherits Rectangle {
+    width: 42px;
+    height: 52px;
+    for offset in [0, 27]: Rectangle {
+        x: offset * 1px; y: 0px; width: 15px; height: 52px;
+        border-radius: 4px; background: #fff;
+    }
+}
+
+component CueBar inherits Rectangle {
+    in property <float> fraction;
+    in property <bool> seeking;
+    x: 616px; y: 449px - self.height / 2; width: 520px;
+    height: root.seeking ? 14px : 6px;
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width * root.fraction; height: 100%;
+        border-radius: self.height / 2;
+        background: @linear-gradient(90deg, #ffffff59 0%, #ffffffe6 25%, #fff 100%);
+        drop-shadow-blur: root.seeking ? 18px : 0px;
+        drop-shadow-color: root.seeking ? #ffffff59 : transparent;
+    }
+    Rectangle {
+        x: parent.width * root.fraction; y: 0px;
+        width: parent.width * (1 - root.fraction); height: 100%;
+        border-radius: self.height / 2;
+        background: @linear-gradient(90deg, #ffffff42 0%, #ffffff26 75%, #ffffff00 100%);
+    }
+}
+
+export component MusicRedesign inherits Rectangle {
+    in property <int> state: 1;
+    in property <bool> preview: false;
+    in property <image> live-halo;
+    in property <bool> has-live-halo: false;
+    private property <bool> live: !root.preview && MusicState.track-title != "";
+    private property <bool> record: !root.preview && MusicState.album-title != "";
+    private property <image> blank;
+    private property <float> position: clamp(MusicState.progress, 0, 1);
+    private property <string> clock: root.preview ? @tr("music-v2" => "12:35") : HomeData.h0 + HomeData.h1 + ":" + HomeData.m0 + HomeData.m1;
+    private property <bool> show-pause: !root.live || MusicState.playing;
+    private property <bool> seeking: root.state == 12 || root.state == 18;
+    private property <bool> tutorial: root.state == 13 || root.state == 27;
+    width: 1280px;
+    height: 720px;
+    background: #000;
+    clip: true;
+
+    // Music home
+    if root.state == 1: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        if !(root.live): Image { x: -44px; y: -46px; width: 660px; height: 660px; source: @image-url("assets/music/currents-444.png"); }
+        if root.live && MusicState.has-current-cover && root.has-live-halo: Image { x: -40.24px; y: -42.24px; width: 652.49px; height: 652.49px; source: root.live-halo; }
+        Sleeve { x: 64px; y: 62px; width: 444px; border-radius: 42px; artwork: root.live ? (MusicState.has-current-cover ? MusicState.current-cover : root.blank) : @image-url("assets/music/currents.jpg"); }
+        Rectangle { x: 75px; y: 520px; width: 422px; height: 3px; background: #FFFFFF29; border-radius: 2px; }
+        Rectangle { x: 75px; y: 520px; width: root.live ? 422px * root.position : 156px; height: 3px; background: #FFFFFFDE; border-radius: 2px; }
+        Caption { x: 64px; y: 545px; width: 375px; font-size: 48px; font-weight: 700; text: root.live ? MusicState.track-title : @tr("music-v2" => "Let It Happen"); }
+        Caption { x: 64px; y: 608px; width: 375px; font-size: 32px; font-weight: 500; color: #FFFFFF99; text: root.live ? MusicState.track-artist : @tr("music-v2" => "Tame Impala"); }
+        StartTrack { x: 454px; y: 570px; }
+        Sleeve { x: 614px; y: 62px; width: 238px; border-radius: 26px; artwork: !root.preview && MusicState.ytm-continue.length > 0 ? (MusicState.ytm-continue[0].has-cover ? MusicState.ytm-continue[0].cover : root.blank) : @image-url("assets/music/billie.jpg"); }
+        Caption { x: 614px; y: 309px; width: 300px; font-size: 34px; text: !root.preview && MusicState.ytm-continue.length > 0 ? MusicState.ytm-continue[0].artists : @tr("music-v2" => "Billie Eilish"); }
+        Sleeve { visible: root.preview || MusicState.ytm-continue.length == 0 || MusicState.ytm-continue.length > 1; x: 934px; y: 62px; width: 238px; border-radius: 26px; artwork: !root.preview && MusicState.ytm-continue.length > 1 ? (MusicState.ytm-continue[1].has-cover ? MusicState.ytm-continue[1].cover : root.blank) : @image-url("assets/music/ram.jpg"); }
+        Caption { visible: root.preview || MusicState.ytm-continue.length == 0 || MusicState.ytm-continue.length > 1; x: 934px; y: 309px; width: 300px; font-size: 34px; text: !root.preview && MusicState.ytm-continue.length > 1 ? MusicState.ytm-continue[1].artists : @tr("music-v2" => "Daft Punk"); }
+        Sleeve { visible: root.preview || MusicState.ytm-continue.length == 0 || MusicState.ytm-continue.length > 2; x: 614px; y: 371px; width: 238px; border-radius: 26px; artwork: !root.preview && MusicState.ytm-continue.length > 2 ? (MusicState.ytm-continue[2].has-cover ? MusicState.ytm-continue[2].cover : root.blank) : @image-url("assets/music/rainbows.jpg"); }
+        Caption { visible: root.preview || MusicState.ytm-continue.length == 0 || MusicState.ytm-continue.length > 2; x: 614px; y: 618px; width: 300px; font-size: 34px; text: !root.preview && MusicState.ytm-continue.length > 2 ? MusicState.ytm-continue[2].artists : @tr("music-v2" => "Radiohead"); }
+        Sleeve { visible: root.preview || MusicState.ytm-continue.length == 0 || MusicState.ytm-continue.length > 3; x: 934px; y: 371px; width: 238px; border-radius: 26px; artwork: !root.preview && MusicState.ytm-continue.length > 3 ? (MusicState.ytm-continue[3].has-cover ? MusicState.ytm-continue[3].cover : root.blank) : @image-url("assets/music/spaces.jpg"); }
+        Caption { visible: root.preview || MusicState.ytm-continue.length == 0 || MusicState.ytm-continue.length > 3; x: 934px; y: 618px; width: 300px; font-size: 34px; text: !root.preview && MusicState.ytm-continue.length > 3 ? MusicState.ytm-continue[3].artists : @tr("music-v2" => "Nils Frahm"); }
+    }
+
+    // Now playing · Ambient
+    if root.state == 2: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        if !root.live: Image { x: -260px; y: -500px; width: 1800px; height: 1800px; source: @image-url("assets/music/atmosphere.png"); opacity: 0.75; }
+        Rectangle { x: 0px; y: 0px; width: 1280px; height: 720px; background: #00000061; }
+        Rectangle { x: 0px; y: 0px; width: 1280px; height: 720px; background: @radial-gradient(circle, #00000000 40%, #00000080 100%); }
+        if !(root.live): Image { x: -20px; y: 22px; width: 676px; height: 676px; source: @image-url("assets/music/currents-460.png"); }
+        if root.live && MusicState.has-current-cover && root.has-live-halo: Image { x: -20px; y: 22px; width: 676px; height: 676px; source: root.live-halo; }
+        Sleeve { x: 88px; y: 130px; width: 460px; border-radius: 44px; artwork: root.live ? (MusicState.has-current-cover ? MusicState.current-cover : root.blank) : @image-url("assets/music/currents.jpg"); }
+        Caption { x: 610px; y: 92px; width: 660px; font-size: 230px; font-weight: 500; color: @linear-gradient(180deg, #FFFFFFFA 15%, #FFFFFFB8 65%, #FFFFFF00 100%); letter-spacing: -0.03 * self.font-size; text: root.clock; }
+        Caption { x: 616px; y: 400px; width: 624px; font-size: 62px; text: root.live ? MusicState.track-title : @tr("music-v2" => "Let It Happen"); }
+        Caption { x: 616px; y: 474px; width: 624px; font-size: 62px; font-weight: 500; color: #FFFFFF99; text: root.live ? MusicState.track-artist : @tr("music-v2" => "Tame Impala"); }
+        Rectangle { x: 64px; y: 690px; width: 1152px; height: 3px; background: #FFFFFF1F; border-radius: 2px; }
+        Rectangle { x: 64px; y: 690px; width: root.live ? 1152px * root.position : 429.24px; height: 3px; background: #FFFFFFBF; border-radius: 2px; }
+    }
+
+    // Now playing · Controls · controls, seeking and touch guide
+    if root.state == 3 || root.state == 12 || root.state == 13: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        if !root.live: Image { x: -260px; y: -500px; width: 1800px; height: 1800px; source: @image-url("assets/music/atmosphere.png"); opacity: 0.75; }
+        Rectangle { x: 0px; y: 0px; width: 1280px; height: 720px; background: #00000061; }
+        Rectangle { x: 0px; y: 0px; width: 1280px; height: 720px; background: @radial-gradient(circle, #00000000 40%, #00000080 100%); }
+        if !(root.live): Image { x: -20px; y: 22px; width: 676px; height: 676px; source: @image-url("assets/music/currents-460.png"); }
+        if root.live && MusicState.has-current-cover && root.has-live-halo: Image { x: -20px; y: 22px; width: 676px; height: 676px; source: root.live-halo; }
+        Sleeve { x: 88px; y: 130px; width: 460px; border-radius: 44px; artwork: root.live ? (MusicState.has-current-cover ? MusicState.current-cover : root.blank) : @image-url("assets/music/currents.jpg"); }
+        Caption { x: 610px; y: 110px; width: 660px; font-size: 120px; font-weight: 500; color: @linear-gradient(180deg, #FFFFFFFA 15%, #FFFFFFB8 65%, #FFFFFF00 100%); letter-spacing: -0.03 * self.font-size; text: root.clock; }
+        Caption { x: 616px; y: 282px; width: 624px; font-size: 52px; text: root.live ? MusicState.track-title : @tr("music-v2" => "Let It Happen"); }
+        Caption { x: 616px; y: 344px; width: 624px; font-size: 52px; font-weight: 500; color: #FFFFFF99; text: root.live ? MusicState.track-artist : @tr("music-v2" => "Tame Impala"); }
+        CueBar { fraction: root.live ? root.position : root.seeking ? 0.667 : 0.3726; seeking: root.seeking; }
+        Caption { x: 616px; y: 457px; width: 150px; font-size: root.seeking ? 22px : 20px; font-weight: 500; color: root.seeking ? #fff : #ffffff99; text: root.live ? MusicState.elapsed-text : root.seeking ? @tr("music-v2" => "5:12") : @tr("music-v2" => "2:54"); }
+        Caption { x: 1016px; y: 457px; width: 120px; font-size: root.seeking ? 22px : 20px; font-weight: 500; color: root.seeking ? #fff : #ffffff99; horizontal-alignment: right; text: root.live ? "−" + MusicState.format-time(max(0, MusicState.duration-secs - floor(MusicState.elapsed-secs))) : root.seeking ? @tr("music-v2" => "−2:35") : @tr("music-v2" => "−4:53"); }
+        if root.show-pause: PauseTrack { x: 855px; y: 528px; }
+        if !root.show-pause: StartTrack { x: 857px; y: 530px; }
+        Path { x: 721px; y: 538px; width: 50px; height: 32px; stroke-line-join: round; fill: #fff; stroke: #fff; stroke-width: 5px; commands: "M50 0 L26 16 L50 32 Z M24 0 L0 16 L24 32 Z"; }
+        Path { x: 981px; y: 538px; width: 50px; height: 32px; stroke-line-join: round; fill: #fff; stroke: #fff; stroke-width: 5px; commands: "M0 0 L24 16 L0 32 Z M26 0 L50 16 L26 32 Z"; }
+        Symbol { x: 1102px; y: 536px; width: 36px; height: 36px; commands: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"; }
+        Rectangle { x: 621px; y: 682px; width: 22px; height: 8px; background: #FFFFFF; border-radius: 4px; }
+        Rectangle { x: 651px; y: 682px; width: 8px; height: 8px; background: #FFFFFF59; border-radius: 4px; }
+        if root.tutorial: Rectangle { x: 0px; y: 0px; width: 100%; height: 100%;
+            Rectangle { x: 0px; y: 0px; width: 1280px; height: 720px; background: #00000033; }
+            Rectangle { x: 616px; y: 413px; width: 520px; height: 72px; background: #5EE39A1F; border-radius: 12px; border-width: 1.5px; border-color: #5EE39A; }
+            Rectangle { x: 616px; y: 446px; width: 520px; height: 6px; background: #00000000; border-radius: 4px; border-width: 1.5px; border-color: #FFFFFF; }
+            Caption { x: 640px; y: 416px; width: 600px; font-size: 18px; color: #5EE39A; text: @tr("music-v2" => "520 × 72 px   /   44.8 × 6.2 mm"); }
+            Rectangle { x: 682px; y: 506px; width: 128px; height: 96px; background: #5EE39A1F; border-radius: 13px; border-width: 1.5px; border-color: #5EE39A; }
+            Rectangle { x: 721px; y: 538px; width: 50px; height: 32px; background: #00000000; border-radius: 4px; border-width: 1.5px; border-color: #FFFFFF; }
+            Caption { x: 692px; y: 607px; width: 108px; font-size: 18px; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "128 × 96"); }
+            Caption { x: 692px; y: 631px; width: 108px; font-size: 18px; font-weight: 500; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "11.0 × 8.3"); }
+            Rectangle { x: 812px; y: 506px; width: 128px; height: 96px; background: #5EE39A1F; border-radius: 13px; border-width: 1.5px; border-color: #5EE39A; }
+            Rectangle { x: 855px; y: 528px; width: 42px; height: 52px; background: #00000000; border-radius: 4px; border-width: 1.5px; border-color: #FFFFFF; }
+            Caption { x: 822px; y: 607px; width: 108px; font-size: 18px; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "128 × 96"); }
+            Caption { x: 822px; y: 631px; width: 108px; font-size: 18px; font-weight: 500; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "11.0 × 8.3"); }
+            Rectangle { x: 952px; y: 506px; width: 108px; height: 96px; background: #5EE39A1F; border-radius: 13px; border-width: 1.5px; border-color: #5EE39A; }
+            Rectangle { x: 981px; y: 538px; width: 50px; height: 32px; background: #00000000; border-radius: 4px; border-width: 1.5px; border-color: #FFFFFF; }
+            Caption { x: 952px; y: 607px; width: 108px; font-size: 18px; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "108 × 96"); }
+            Caption { x: 952px; y: 631px; width: 108px; font-size: 18px; font-weight: 500; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "9.3 × 8.3"); }
+            Rectangle { x: 1066px; y: 506px; width: 108px; height: 96px; background: #5EE39A1F; border-radius: 13px; border-width: 1.5px; border-color: #5EE39A; }
+            Rectangle { x: 1102px; y: 536px; width: 36px; height: 36px; background: #00000000; border-radius: 4px; border-width: 1.5px; border-color: #FFFFFF; }
+            Caption { x: 1066px; y: 607px; width: 108px; font-size: 18px; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "108 × 96"); }
+            Caption { x: 1066px; y: 631px; width: 108px; font-size: 18px; font-weight: 500; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "9.3 × 8.3"); }
+            Caption { x: 64px; y: 28px; width: 1176px; font-size: 34px; font-weight: 700; text: @tr("music-v2" => "Touch targets"); }
+            Caption { x: 64px; y: 77px; width: 1176px; font-size: 22px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Pixels  /  millimetres"); }
+            Caption { x: 64px; y: 630px; width: 1176px; font-size: 24px; font-weight: 500; text: @tr("music-v2" => "Swipe above the transport to change page."); }
+        }
+    }
+
+    // Synced lyrics
+    if root.state == 4: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        if !root.live: Image { x: -260px; y: -500px; width: 1800px; height: 1800px; source: @image-url("assets/music/atmosphere.png"); opacity: 0.75; }
+        Rectangle { x: 0px; y: 0px; width: 1280px; height: 720px; background: #00000089; }
+        Rectangle { x: 0px; y: 0px; width: 1280px; height: 720px; background: @radial-gradient(circle, #00000000 40%, #00000080 100%); }
+        Sleeve { x: 88px; y: 44px; width: 64px; border-radius: 14px; artwork: root.live ? (MusicState.has-current-cover ? MusicState.current-cover : root.blank) : @image-url("assets/music/currents.jpg"); }
+        Caption { x: 170px; y: 37px; width: 940px; font-size: 34px; font-weight: 650; text: root.live ? MusicState.track-title : @tr("music-v2" => "Let It Happen"); }
+        Caption { x: 170px; y: 80px; width: 940px; font-size: 22px; font-weight: 500; color: #FFFFFF99; text: root.live ? MusicState.track-artist : @tr("music-v2" => "Tame Impala"); }
+        Symbol { x: 1154px; y: 55px; width: 40px; height: 40px; commands: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"; fill: #FFFFFF35; }
+        Caption { x: 88px; y: 183px; width: 1152px; font-size: 40px; opacity: 0.44; text: root.live ? (MusicState.ytm-lyric-active - 1 >= 0 && MusicState.ytm-lyric-active - 1 < MusicState.ytm-lyrics.length ? MusicState.ytm-lyrics[MusicState.ytm-lyric-active - 1].text : "") : @tr("music-v2" => "All this running around"); }
+        Caption { x: 88px; y: 268px; width: 1152px; font-size: 64px; font-weight: 700; text: root.live ? (MusicState.ytm-lyric-active >= 0 && MusicState.ytm-lyric-active < MusicState.ytm-lyrics.length ? MusicState.ytm-lyrics[MusicState.ytm-lyric-active].text : @tr("music-v2" => "Lyrics unavailable")) : @tr("music-v2" => "Trying to cover"); }
+        Caption { x: 88px; y: 343px; width: 1152px; font-size: 64px; font-weight: 700; text: root.live ? (MusicState.ytm-lyric-active + 1 >= 0 && MusicState.ytm-lyric-active + 1 < MusicState.ytm-lyrics.length ? MusicState.ytm-lyrics[MusicState.ytm-lyric-active + 1].text : "") : @tr("music-v2" => "my shadow"); }
+        Rectangle { border-radius: 5px; x: 91px; y: 473px; width: 10px; height: 10px; background: #FFFFFF66; }
+        Rectangle { border-radius: 5px; x: 114px; y: 473px; width: 10px; height: 10px; background: #FFFFFF66; }
+        Rectangle { border-radius: 5px; x: 137px; y: 473px; width: 10px; height: 10px; background: #FFFFFF66; }
+        Rectangle { x: 621px; y: 682px; width: 8px; height: 8px; background: #FFFFFF59; border-radius: 4px; }
+        Rectangle { x: 637px; y: 682px; width: 22px; height: 8px; background: #FFFFFF; border-radius: 4px; }
+    }
+
+    // Album
+    if root.state == 5: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        if !(root.record): Image { x: -44px; y: -46px; width: 661px; height: 661px; source: @image-url("assets/music/currents-445.png"); }
+        Sleeve { x: 64px; y: 62px; width: 445px; border-radius: 38px; artwork: root.record ? (MusicState.has-album-cover ? MusicState.album-cover : root.blank) : @image-url("assets/music/currents.jpg"); }
+        Caption { x: 64px; y: 537px; width: 240px; font-size: 49px; font-weight: 700; text: root.record ? MusicState.album-title : @tr("music-v2" => "Currents"); }
+        Caption { x: 64px; y: 602px; width: 240px; font-size: 30px; font-weight: 500; color: #FFFFFF99; text: root.record ? MusicState.album-subtitle : @tr("music-v2" => "Tame Impala"); }
+        StartTrack { x: 342px; y: 567px; }
+        Symbol { x: 445px; y: 569px; width: 44px; height: 44px; commands: "M16 3h5v5 M4 20L21 3 M21 16v5h-5 M15 15l6 6 M4 4l5 5"; }
+        Frost { x: 566px; y: 64px; width: 650px; height: 108px; border-radius: 34px; }
+        Rectangle { x: 603px; y: 108px; width: 5px; height: 20px; background: #FFFFFF; border-radius: 2.5px; }
+        Rectangle { x: 613px; y: 101px; width: 5px; height: 34px; background: #FFFFFF; border-radius: 2.5px; }
+        Rectangle { x: 623px; y: 105px; width: 5px; height: 26px; background: #FFFFFF; border-radius: 2.5px; }
+        Caption { x: 661px; y: 92px; width: 416px; font-size: 37px; text: !root.preview && MusicState.album-tracks.length > 0 ? MusicState.album-tracks[0].title : @tr("music-v2" => "Let It Happen"); }
+        Caption { x: 1090px; y: 99px; width: 91px; font-size: 26px; font-weight: 500; color: #FFFFFF99; horizontal-alignment: right; text: !root.preview && MusicState.album-tracks.length > 0 ? MusicState.album-tracks[0].duration-text : @tr("music-v2" => "7:47"); }
+        Caption { visible: root.preview || MusicState.album-tracks.length == 0 || MusicState.album-tracks.length > 1; x: 595px; y: 218px; width: 44px; font-size: 28px; font-weight: 500; color: #FFFFFF99; horizontal-alignment: center; text: @tr("music-v2" => "2"); }
+        Caption { visible: root.preview || MusicState.album-tracks.length == 0 || MusicState.album-tracks.length > 1; x: 661px; y: 211px; width: 416px; font-size: 37px; color: #FFFFFFE6; text: !root.preview && MusicState.album-tracks.length > 1 ? MusicState.album-tracks[1].title : @tr("music-v2" => "Nangs"); }
+        Caption { visible: root.preview || MusicState.album-tracks.length == 0 || MusicState.album-tracks.length > 1; x: 1090px; y: 218px; width: 91px; font-size: 26px; font-weight: 500; color: #FFFFFF99; horizontal-alignment: right; text: !root.preview && MusicState.album-tracks.length > 1 ? MusicState.album-tracks[1].duration-text : @tr("music-v2" => "1:47"); }
+        Caption { visible: root.preview || MusicState.album-tracks.length == 0 || MusicState.album-tracks.length > 2; x: 595px; y: 337px; width: 44px; font-size: 28px; font-weight: 500; color: #FFFFFF99; horizontal-alignment: center; text: @tr("music-v2" => "3"); }
+        Caption { visible: root.preview || MusicState.album-tracks.length == 0 || MusicState.album-tracks.length > 2; x: 661px; y: 330px; width: 416px; font-size: 37px; color: #FFFFFFE6; text: !root.preview && MusicState.album-tracks.length > 2 ? MusicState.album-tracks[2].title : @tr("music-v2" => "The Moment"); }
+        Caption { visible: root.preview || MusicState.album-tracks.length == 0 || MusicState.album-tracks.length > 2; x: 1090px; y: 337px; width: 91px; font-size: 26px; font-weight: 500; color: #FFFFFF99; horizontal-alignment: right; text: !root.preview && MusicState.album-tracks.length > 2 ? MusicState.album-tracks[2].duration-text : @tr("music-v2" => "4:15"); }
+        Caption { visible: root.preview || MusicState.album-tracks.length == 0 || MusicState.album-tracks.length > 3; x: 595px; y: 456px; width: 44px; font-size: 28px; font-weight: 500; color: #FFFFFF99; horizontal-alignment: center; text: @tr("music-v2" => "4"); }
+        Caption { visible: root.preview || MusicState.album-tracks.length == 0 || MusicState.album-tracks.length > 3; x: 661px; y: 449px; width: 416px; font-size: 37px; color: #FFFFFFE6; text: !root.preview && MusicState.album-tracks.length > 3 ? MusicState.album-tracks[3].title : @tr("music-v2" => "Yes I’m Changing"); }
+        Caption { visible: root.preview || MusicState.album-tracks.length == 0 || MusicState.album-tracks.length > 3; x: 1090px; y: 456px; width: 91px; font-size: 26px; font-weight: 500; color: #FFFFFF99; horizontal-alignment: right; text: !root.preview && MusicState.album-tracks.length > 3 ? MusicState.album-tracks[3].duration-text : @tr("music-v2" => "4:30"); }
+        Caption { visible: root.preview || MusicState.album-tracks.length == 0 || MusicState.album-tracks.length > 4; x: 595px; y: 575px; width: 44px; font-size: 28px; font-weight: 500; color: #FFFFFF99; horizontal-alignment: center; text: @tr("music-v2" => "5"); }
+        Caption { visible: root.preview || MusicState.album-tracks.length == 0 || MusicState.album-tracks.length > 4; x: 661px; y: 568px; width: 416px; font-size: 37px; color: #FFFFFFE6; text: !root.preview && MusicState.album-tracks.length > 4 ? MusicState.album-tracks[4].title : @tr("music-v2" => "Eventually"); }
+        Caption { visible: root.preview || MusicState.album-tracks.length == 0 || MusicState.album-tracks.length > 4; x: 1090px; y: 575px; width: 91px; font-size: 26px; font-weight: 500; color: #FFFFFF99; horizontal-alignment: right; text: !root.preview && MusicState.album-tracks.length > 4 ? MusicState.album-tracks[4].duration-text : @tr("music-v2" => "5:18"); }
+    }
+
+    // Queue
+    if root.state == 6: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Caption { x: 64px; y: 37px; width: 1176px; font-size: 46px; font-weight: 700; text: @tr("music-v2" => "Up next"); }
+        Symbol { x: 1042px; y: 53px; width: 36px; height: 36px; commands: "M16 3h5v5 M4 20L21 3 M21 16v5h-5 M15 15l6 6 M4 4l5 5"; }
+        Symbol { x: 1164px; y: 53px; width: 36px; height: 36px; commands: "M17 1l4 4-4 4 M3 11V9a4 4 0 0 1 4-4h14 M7 23l-4-4 4-4 M21 13v2a4 4 0 0 1-4 4H3"; }
+        Frost { x: 64px; y: 128px; width: 1152px; height: 121px; border-radius: 34px; }
+        if !(!root.preview && MusicState.queue-tracks.length > 0): Image { x: -24px; y: 33px; width: 310px; height: 310px; source: @image-url("assets/music/currents-94.png"); }
+        Sleeve { x: 84px; y: 141px; width: 94px; border-radius: 18px; artwork: !root.preview && MusicState.queue-tracks.length > 0 ? (MusicState.queue-tracks[0].has-cover ? MusicState.queue-tracks[0].cover : root.blank) : @image-url("assets/music/currents.jpg"); }
+        Caption { x: 209px; y: 140px; width: 872px; font-size: 39px; font-weight: 650; text: !root.preview && MusicState.queue-tracks.length > 0 ? MusicState.queue-tracks[0].title : @tr("music-v2" => "Let It Happen"); }
+        Caption { x: 209px; y: 193px; width: 872px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: !root.preview && MusicState.queue-tracks.length > 0 ? MusicState.queue-tracks[0].artists : @tr("music-v2" => "Tame Impala"); }
+        if root.show-pause: PauseTrack { x: 1127px; y: 163px; }
+        if !root.show-pause: StartTrack { x: 1129px; y: 165px; }
+        Sleeve { visible: root.preview || MusicState.queue-tracks.length == 0 || MusicState.queue-tracks.length > 1; x: 84px; y: 275px; width: 94px; border-radius: 18px; artwork: !root.preview && MusicState.queue-tracks.length > 1 ? (MusicState.queue-tracks[1].has-cover ? MusicState.queue-tracks[1].cover : root.blank) : @image-url("assets/music/billie.jpg"); }
+        Caption { visible: root.preview || MusicState.queue-tracks.length == 0 || MusicState.queue-tracks.length > 1; x: 209px; y: 274px; width: 872px; font-size: 39px; font-weight: 650; text: !root.preview && MusicState.queue-tracks.length > 1 ? MusicState.queue-tracks[1].title : @tr("music-v2" => "BIRDS OF A FEATHER"); }
+        Caption { visible: root.preview || MusicState.queue-tracks.length == 0 || MusicState.queue-tracks.length > 1; x: 209px; y: 327px; width: 872px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: !root.preview && MusicState.queue-tracks.length > 1 ? MusicState.queue-tracks[1].artists : @tr("music-v2" => "Billie Eilish"); }
+        Symbol { visible: root.preview || MusicState.queue-tracks.length == 0 || MusicState.queue-tracks.length > 1; x: 1131px; y: 304px; width: 37px; height: 37px; commands: "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01"; }
+        Sleeve { visible: root.preview || MusicState.queue-tracks.length == 0 || MusicState.queue-tracks.length > 2; x: 84px; y: 409px; width: 94px; border-radius: 18px; artwork: !root.preview && MusicState.queue-tracks.length > 2 ? (MusicState.queue-tracks[2].has-cover ? MusicState.queue-tracks[2].cover : root.blank) : @image-url("assets/music/ram.jpg"); }
+        Caption { visible: root.preview || MusicState.queue-tracks.length == 0 || MusicState.queue-tracks.length > 2; x: 209px; y: 408px; width: 872px; font-size: 39px; font-weight: 650; text: !root.preview && MusicState.queue-tracks.length > 2 ? MusicState.queue-tracks[2].title : @tr("music-v2" => "Instant Crush"); }
+        Caption { visible: root.preview || MusicState.queue-tracks.length == 0 || MusicState.queue-tracks.length > 2; x: 209px; y: 461px; width: 872px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: !root.preview && MusicState.queue-tracks.length > 2 ? MusicState.queue-tracks[2].artists : @tr("music-v2" => "Daft Punk"); }
+        Symbol { visible: root.preview || MusicState.queue-tracks.length == 0 || MusicState.queue-tracks.length > 2; x: 1131px; y: 438px; width: 37px; height: 37px; commands: "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01"; }
+        Sleeve { visible: root.preview || MusicState.queue-tracks.length == 0 || MusicState.queue-tracks.length > 3; x: 84px; y: 543px; width: 94px; border-radius: 18px; artwork: !root.preview && MusicState.queue-tracks.length > 3 ? (MusicState.queue-tracks[3].has-cover ? MusicState.queue-tracks[3].cover : root.blank) : @image-url("assets/music/rainbows.jpg"); }
+        Caption { visible: root.preview || MusicState.queue-tracks.length == 0 || MusicState.queue-tracks.length > 3; x: 209px; y: 542px; width: 872px; font-size: 39px; font-weight: 650; text: !root.preview && MusicState.queue-tracks.length > 3 ? MusicState.queue-tracks[3].title : @tr("music-v2" => "Weird Fishes/Arpeggi"); }
+        Caption { visible: root.preview || MusicState.queue-tracks.length == 0 || MusicState.queue-tracks.length > 3; x: 209px; y: 595px; width: 872px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: !root.preview && MusicState.queue-tracks.length > 3 ? MusicState.queue-tracks[3].artists : @tr("music-v2" => "Radiohead"); }
+        Symbol { visible: root.preview || MusicState.queue-tracks.length == 0 || MusicState.queue-tracks.length > 3; x: 1131px; y: 572px; width: 37px; height: 37px; commands: "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01"; }
+    }
+
+    // Search results
+    if root.state == 7: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Caption { x: 64px; y: 35px; width: 1176px; font-size: 46px; font-weight: 700; text: !root.preview && MusicState.ytm-search-albums.length > 0 ? MusicState.ytm-search-query : @tr("music-v2" => "Tame Impala"); }
+        if !(!root.preview && MusicState.ytm-search-albums.length > 0): Image { x: -44px; y: 36px; width: 608px; height: 608px; source: @image-url("assets/music/currents-392.png"); }
+        Sleeve { x: 64px; y: 144px; width: 392px; border-radius: 38px; artwork: !root.preview && MusicState.ytm-search-albums.length > 0 ? (MusicState.ytm-search-albums[0].has-cover ? MusicState.ytm-search-albums[0].cover : root.blank) : @image-url("assets/music/currents.jpg"); }
+        Caption { x: 64px; y: 555px; width: 450px; font-size: 44px; font-weight: 700; text: !root.preview && MusicState.ytm-search-albums.length > 0 ? MusicState.ytm-search-albums[0].title : @tr("music-v2" => "Currents"); }
+        Caption { x: 64px; y: 616px; width: 450px; font-size: 28px; font-weight: 500; color: #FFFFFF99; text: !root.preview && MusicState.ytm-search-albums.length > 0 ? MusicState.ytm-search-albums[0].subtitle : @tr("music-v2" => "Tame Impala"); }
+        Sleeve { visible: root.preview || MusicState.ytm-search-albums.length == 0 || MusicState.ytm-search-albums.length > 1; x: 531px; y: 145px; width: 148px; border-radius: 25px; artwork: !root.preview && MusicState.ytm-search-albums.length > 1 ? (MusicState.ytm-search-albums[1].has-cover ? MusicState.ytm-search-albums[1].cover : root.blank) : @image-url("assets/music/slow.jpg"); }
+        Caption { visible: root.preview || MusicState.ytm-search-albums.length == 0 || MusicState.ytm-search-albums.length > 1; x: 708px; y: 167px; width: 532px; font-size: 35px; text: !root.preview && MusicState.ytm-search-albums.length > 1 ? MusicState.ytm-search-albums[1].title : @tr("music-v2" => "The Slow Rush"); }
+        Caption { visible: root.preview || MusicState.ytm-search-albums.length == 0 || MusicState.ytm-search-albums.length > 1; x: 708px; y: 218px; width: 532px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: !root.preview && MusicState.ytm-search-albums.length > 1 ? MusicState.ytm-search-albums[1].subtitle : @tr("music-v2" => "2020"); }
+        Sleeve { visible: root.preview || MusicState.ytm-search-albums.length == 0 || MusicState.ytm-search-albums.length > 2; x: 531px; y: 322px; width: 148px; border-radius: 25px; artwork: !root.preview && MusicState.ytm-search-albums.length > 2 ? (MusicState.ytm-search-albums[2].has-cover ? MusicState.ytm-search-albums[2].cover : root.blank) : @image-url("assets/music/loner.jpg"); }
+        Caption { visible: root.preview || MusicState.ytm-search-albums.length == 0 || MusicState.ytm-search-albums.length > 2; x: 708px; y: 344px; width: 532px; font-size: 35px; text: !root.preview && MusicState.ytm-search-albums.length > 2 ? MusicState.ytm-search-albums[2].title : @tr("music-v2" => "Lonerism"); }
+        Caption { visible: root.preview || MusicState.ytm-search-albums.length == 0 || MusicState.ytm-search-albums.length > 2; x: 708px; y: 395px; width: 532px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: !root.preview && MusicState.ytm-search-albums.length > 2 ? MusicState.ytm-search-albums[2].subtitle : @tr("music-v2" => "2012"); }
+        Sleeve { visible: root.preview || MusicState.ytm-search-albums.length == 0 || MusicState.ytm-search-albums.length > 3; x: 531px; y: 499px; width: 148px; border-radius: 25px; artwork: !root.preview && MusicState.ytm-search-albums.length > 3 ? (MusicState.ytm-search-albums[3].has-cover ? MusicState.ytm-search-albums[3].cover : root.blank) : @image-url("assets/music/inner.jpg"); }
+        Caption { visible: root.preview || MusicState.ytm-search-albums.length == 0 || MusicState.ytm-search-albums.length > 3; x: 708px; y: 521px; width: 532px; font-size: 35px; text: !root.preview && MusicState.ytm-search-albums.length > 3 ? MusicState.ytm-search-albums[3].title : @tr("music-v2" => "InnerSpeaker"); }
+        Caption { visible: root.preview || MusicState.ytm-search-albums.length == 0 || MusicState.ytm-search-albums.length > 3; x: 708px; y: 572px; width: 532px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: !root.preview && MusicState.ytm-search-albums.length > 3 ? MusicState.ytm-search-albums[3].subtitle : @tr("music-v2" => "2010"); }
+    }
+
+    // Live radio
+    if root.state == 8: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Image { x: -20px; y: 22px; width: 676px; height: 676px; source: @image-url("assets/music/ram-460.png"); }
+        Sleeve { x: 88px; y: 130px; width: 460px; border-radius: 44px; artwork: @image-url("assets/music/ram.jpg"); }
+        Symbol { x: 617px; y: 132px; width: 42px; height: 42px; commands: "M4.9 19.1C1 15.2 1 8.8 4.9 4.9 M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5 M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4z M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5 M19.1 4.9C23 8.8 23 15.1 19.1 19"; }
+        Caption { x: 678px; y: 133px; width: 562px; font-size: 30px; text: @tr("music-v2" => "Live"); }
+        Caption { x: 616px; y: 218px; width: 624px; font-size: 58px; font-weight: 700; text: @tr("music-v2" => "BBC Radio 6 Music"); }
+        Caption { x: 616px; y: 339px; width: 624px; font-size: 46px; text: @tr("music-v2" => "Instant Crush"); }
+        Caption { x: 616px; y: 402px; width: 624px; font-size: 39px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Daft Punk"); }
+        PauseTrack { x: 618px; y: 529px; }
+    }
+
+    // Podcast player · controls, seeking and touch guide
+    if root.state == 9 || root.state == 18 || root.state == 27: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Image { x: -20px; y: 22px; width: 676px; height: 676px; source: @image-url("assets/music/exploder-460.png"); }
+        Sleeve { x: 88px; y: 130px; width: 460px; border-radius: 44px; artwork: @image-url("assets/music/exploder.jpg"); }
+        Caption { x: 610px; y: 110px; width: 660px; font-size: 120px; font-weight: 500; color: @linear-gradient(180deg, #FFFFFFFA 15%, #FFFFFFB8 65%, #FFFFFF00 100%); letter-spacing: -0.03 * self.font-size; text: root.clock; }
+        Caption { x: 616px; y: 282px; width: 624px; font-size: 52px; text: @tr("music-v2" => "Mutual Slump"); }
+        Caption { x: 616px; y: 344px; width: 624px; font-size: 52px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Song Exploder"); }
+        CueBar { fraction: root.seeking ? 0.52 : 0.3525; seeking: root.seeking; }
+        Caption { x: 616px; y: 457px; width: 150px; font-size: root.seeking ? 22px : 20px; font-weight: 500; color: root.seeking ? #fff : #ffffff99; text: root.seeking ? @tr("music-v2" => "8:20") : @tr("music-v2" => "5:39"); }
+        Caption { x: 1016px; y: 457px; width: 120px; font-size: root.seeking ? 22px : 20px; font-weight: 500; color: root.seeking ? #fff : #ffffff99; horizontal-alignment: right; text: root.seeking ? @tr("music-v2" => "−7:42") : @tr("music-v2" => "−10:23"); }
+        PauseTrack { x: 855px; y: 528px; }
+        Symbol { x: 719px; y: 527px; width: 54px; height: 54px; commands: "M11 17l-5-5 5-5 M18 17l-5-5 5-5"; }
+        Symbol { x: 979px; y: 527px; width: 54px; height: 54px; commands: "M13 17l5-5-5-5 M6 17l5-5-5-5"; }
+        Symbol { x: 1102px; y: 536px; width: 36px; height: 36px; commands: "M3 5h18v14H3z M7 15h4 M15 15h2 M7 11h2 M13 11h4"; }
+        Rectangle { x: 621px; y: 682px; width: 22px; height: 8px; background: #FFFFFF; border-radius: 4px; }
+        Rectangle { x: 651px; y: 682px; width: 8px; height: 8px; background: #FFFFFF59; border-radius: 4px; }
+        if root.tutorial: Rectangle { x: 0px; y: 0px; width: 100%; height: 100%;
+            Rectangle { x: 0px; y: 0px; width: 1280px; height: 720px; background: #00000033; }
+            Rectangle { x: 616px; y: 413px; width: 520px; height: 72px; background: #5EE39A1F; border-radius: 12px; border-width: 1.5px; border-color: #5EE39A; }
+            Rectangle { x: 616px; y: 446px; width: 520px; height: 6px; background: #00000000; border-radius: 4px; border-width: 1.5px; border-color: #FFFFFF; }
+            Caption { x: 640px; y: 416px; width: 600px; font-size: 18px; color: #5EE39A; text: @tr("music-v2" => "520 × 72 px   /   44.8 × 6.2 mm"); }
+            Rectangle { x: 682px; y: 506px; width: 128px; height: 96px; background: #5EE39A1F; border-radius: 13px; border-width: 1.5px; border-color: #5EE39A; }
+            Rectangle { x: 719px; y: 527px; width: 54px; height: 54px; background: #00000000; border-radius: 4px; border-width: 1.5px; border-color: #FFFFFF; }
+            Caption { x: 692px; y: 607px; width: 108px; font-size: 18px; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "128 × 96"); }
+            Caption { x: 692px; y: 631px; width: 108px; font-size: 18px; font-weight: 500; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "11.0 × 8.3"); }
+            Rectangle { x: 812px; y: 506px; width: 128px; height: 96px; background: #5EE39A1F; border-radius: 13px; border-width: 1.5px; border-color: #5EE39A; }
+            Rectangle { x: 855px; y: 528px; width: 42px; height: 52px; background: #00000000; border-radius: 4px; border-width: 1.5px; border-color: #FFFFFF; }
+            Caption { x: 822px; y: 607px; width: 108px; font-size: 18px; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "128 × 96"); }
+            Caption { x: 822px; y: 631px; width: 108px; font-size: 18px; font-weight: 500; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "11.0 × 8.3"); }
+            Rectangle { x: 952px; y: 506px; width: 108px; height: 96px; background: #5EE39A1F; border-radius: 13px; border-width: 1.5px; border-color: #5EE39A; }
+            Rectangle { x: 979px; y: 527px; width: 54px; height: 54px; background: #00000000; border-radius: 4px; border-width: 1.5px; border-color: #FFFFFF; }
+            Caption { x: 952px; y: 607px; width: 108px; font-size: 18px; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "108 × 96"); }
+            Caption { x: 952px; y: 631px; width: 108px; font-size: 18px; font-weight: 500; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "9.3 × 8.3"); }
+            Rectangle { x: 1066px; y: 506px; width: 108px; height: 96px; background: #5EE39A1F; border-radius: 13px; border-width: 1.5px; border-color: #5EE39A; }
+            Rectangle { x: 1102px; y: 536px; width: 36px; height: 36px; background: #00000000; border-radius: 4px; border-width: 1.5px; border-color: #FFFFFF; }
+            Caption { x: 1066px; y: 607px; width: 108px; font-size: 18px; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "108 × 96"); }
+            Caption { x: 1066px; y: 631px; width: 108px; font-size: 18px; font-weight: 500; color: #5EE39A; horizontal-alignment: center; text: @tr("music-v2" => "9.3 × 8.3"); }
+            Caption { x: 64px; y: 28px; width: 1176px; font-size: 34px; font-weight: 700; text: @tr("music-v2" => "Touch targets"); }
+            Caption { x: 64px; y: 77px; width: 1176px; font-size: 22px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Pixels  /  millimetres"); }
+            Caption { x: 64px; y: 630px; width: 1176px; font-size: 24px; font-weight: 500; text: @tr("music-v2" => "Swipe above the transport to change page."); }
+        }
+    }
+
+    // Speaker picker
+    if root.state == 10: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        if !root.live: Image { x: -260px; y: -500px; width: 1800px; height: 1800px; source: @image-url("assets/music/atmosphere.png"); opacity: 0.75; }
+        Rectangle { x: 0px; y: 0px; width: 1280px; height: 720px; background: #000000AB; }
+        Rectangle { x: 0px; y: 0px; width: 1280px; height: 720px; background: @radial-gradient(circle, #00000000 40%, #00000080 100%); }
+        if !(root.live): Image { x: -20px; y: 22px; width: 676px; height: 676px; source: @image-url("assets/music/currents-460.png"); }
+        if root.live && MusicState.has-current-cover && root.has-live-halo: Image { x: -20px; y: 22px; width: 676px; height: 676px; source: root.live-halo; }
+        Sleeve { x: 88px; y: 130px; width: 460px; border-radius: 44px; artwork: root.live ? (MusicState.has-current-cover ? MusicState.current-cover : root.blank) : @image-url("assets/music/currents.jpg"); }
+        Frost { x: 571px; y: 89px; width: 646px; height: 542px; border-radius: 36px; }
+        Caption { x: 621px; y: 132px; width: 619px; font-size: 46px; font-weight: 700; text: @tr("music-v2" => "Play on"); }
+        Caption { x: 621px; y: 241px; width: 619px; font-size: 51px; font-weight: 650; text: @tr("music-v2" => "This speaker"); }
+        Symbol { x: 1120px; y: 254px; width: 36px; height: 36px; commands: "M20 6L9 17l-5-5"; }
+        Caption { x: 621px; y: 363px; width: 619px; font-size: 47px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Kitchen"); }
+        Caption { x: 621px; y: 479px; width: 619px; font-size: 47px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Living room TV"); }
+    }
+
+    // Music voice search
+    if root.state == 11: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Image { x: -120px; y: -358px; width: 1520px; height: 1520px; source: @image-url("assets/music/currents-field.png"); opacity: 0.35; }
+        Rectangle { x: 604px; y: 189px; width: 23px; height: 60px; background: #FFFFFF; border-radius: 12px; }
+        Rectangle { x: 654px; y: 189px; width: 23px; height: 60px; background: #FFFFFF; border-radius: 12px; }
+        Caption { x: 0px; y: 319px; width: 1280px; font-size: 73px; horizontal-alignment: center; text: @tr("music-v2" => "“Play Tame Impala”"); }
+    }
+
+    // Podcasts · Home
+    if root.state == 14: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Image { x: -44px; y: -46px; width: 660px; height: 660px; source: @image-url("assets/music/exploder-444.png"); }
+        Sleeve { x: 64px; y: 62px; width: 444px; border-radius: 42px; artwork: @image-url("assets/music/exploder.jpg"); }
+        Rectangle { x: 75px; y: 520px; width: 422px; height: 3px; background: #FFFFFF29; border-radius: 2px; }
+        Rectangle { x: 75px; y: 520px; width: 156px; height: 3px; background: #FFFFFFDE; border-radius: 2px; }
+        Caption { x: 64px; y: 545px; width: 375px; font-size: 48px; font-weight: 700; text: @tr("music-v2" => "Mutual Slump"); }
+        Caption { x: 64px; y: 608px; width: 375px; font-size: 32px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Song Exploder"); }
+        StartTrack { x: 454px; y: 570px; }
+        Sleeve { x: 614px; y: 62px; width: 238px; border-radius: 26px; artwork: @image-url("assets/music/radiolab.jpg"); }
+        Caption { x: 614px; y: 309px; width: 300px; font-size: 34px; text: @tr("music-v2" => "Radiolab"); }
+        Sleeve { x: 934px; y: 62px; width: 238px; border-radius: 26px; artwork: @image-url("assets/music/invisible.jpg"); }
+        Caption { x: 934px; y: 309px; width: 300px; font-size: 34px; text: @tr("music-v2" => "99% Invisible"); }
+        Sleeve { x: 614px; y: 371px; width: 238px; border-radius: 26px; artwork: @image-url("assets/music/daily.jpg"); }
+        Caption { x: 614px; y: 618px; width: 300px; font-size: 34px; text: @tr("music-v2" => "The Daily"); }
+        Sleeve { x: 934px; y: 371px; width: 238px; border-radius: 26px; artwork: @image-url("assets/music/hertz.jpg"); }
+        Caption { x: 934px; y: 618px; width: 300px; font-size: 34px; text: @tr("music-v2" => "20k Hertz"); }
+    }
+
+    // Show
+    if root.state == 15: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Image { x: -44px; y: -46px; width: 623px; height: 623px; source: @image-url("assets/music/exploder-407.png"); }
+        Sleeve { x: 64px; y: 62px; width: 407px; border-radius: 39px; artwork: @image-url("assets/music/exploder.jpg"); }
+        Caption { x: 64px; y: 493px; width: 459px; font-size: 47px; font-weight: 700; text: @tr("music-v2" => "Song Exploder"); }
+        Caption { x: 64px; y: 555px; width: 459px; font-size: 28px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Hrishikesh Hirway"); }
+        Symbol { x: 64px; y: 620px; width: 35px; height: 35px; commands: "M12 5v14 M5 12h14"; }
+        Caption { x: 112px; y: 614px; width: 1128px; font-size: 34px; text: @tr("music-v2" => "Follow"); }
+        Frost { x: 539px; y: 62px; width: 677px; height: 595px; border-radius: 36px; }
+        Caption { x: 581px; y: 93px; width: 659px; font-size: 38px; font-weight: 650; text: @tr("music-v2" => "My Full Name"); }
+        Caption { x: 581px; y: 149px; width: 659px; font-size: 25px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "9 Dec   ·   24 min"); }
+        Caption { x: 581px; y: 232px; width: 659px; font-size: 38px; font-weight: 650; text: @tr("music-v2" => "I Just Play a Part"); }
+        Caption { x: 581px; y: 288px; width: 659px; font-size: 25px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "25 Nov   ·   27 min"); }
+        Symbol { x: 1127px; y: 256px; width: 36px; height: 36px; commands: "M20 6L9 17l-5-5"; }
+        Caption { x: 581px; y: 371px; width: 659px; font-size: 38px; font-weight: 650; text: @tr("music-v2" => "Your Ghost Again"); }
+        Caption { x: 581px; y: 427px; width: 659px; font-size: 25px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "11 Nov   ·   29 min"); }
+        Caption { x: 581px; y: 510px; width: 659px; font-size: 38px; font-weight: 650; text: @tr("music-v2" => "Mutual Slump"); }
+        Caption { x: 581px; y: 566px; width: 659px; font-size: 25px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "14 Oct   ·   10 min left"); }
+        Rectangle { x: 581px; y: 610px; width: 500px; height: 3px; background: #FFFFFF29; border-radius: 2px; }
+        Rectangle { x: 581px; y: 610px; width: 175px; height: 3px; background: #FFFFFFCC; border-radius: 2px; }
+        PauseTrack { x: 1120px; y: 529px; }
+    }
+
+    // Episode
+    if root.state == 16: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Image { x: -44px; y: -44px; width: 636px; height: 636px; source: @image-url("assets/music/exploder-420.png"); }
+        Sleeve { x: 64px; y: 64px; width: 420px; border-radius: 39px; artwork: @image-url("assets/music/exploder.jpg"); }
+        Caption { x: 64px; y: 520px; width: 459px; font-size: 45px; font-weight: 700; text: @tr("music-v2" => "Song Exploder"); }
+        Caption { x: 64px; y: 587px; width: 459px; font-size: 28px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "14 Oct   ·   16 min"); }
+        Caption { x: 557px; y: 64px; width: 683px; font-size: 62px; font-weight: 700; text: @tr("music-v2" => "Mutual Slump"); }
+        Caption { x: 557px; y: 148px; width: 683px; font-size: 38px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "DJ Shadow"); }
+        Caption { x: 557px; y: 269px; width: 683px; font-size: 37px; font-weight: 500; text: @tr("music-v2" => "How a stack of records became"); }
+        Caption { x: 557px; y: 318px; width: 683px; font-size: 37px; font-weight: 500; text: @tr("music-v2" => "a single beat on Endtroducing."); }
+        StartTrack { x: 560px; y: 465px; }
+        Caption { x: 638px; y: 462px; width: 602px; font-size: 40px; font-weight: 650; text: @tr("music-v2" => "Resume"); }
+        Caption { x: 639px; y: 518px; width: 601px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "10 min left"); }
+        Symbol { x: 954px; y: 470px; width: 40px; height: 40px; commands: "M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01"; }
+        Caption { x: 1014px; y: 466px; width: 226px; font-size: 35px; text: @tr("music-v2" => "Chapters"); }
+    }
+
+    // Podcasts · Ambient
+    if root.state == 17: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Image { x: -20px; y: 22px; width: 676px; height: 676px; source: @image-url("assets/music/exploder-460.png"); }
+        Sleeve { x: 88px; y: 130px; width: 460px; border-radius: 44px; artwork: @image-url("assets/music/exploder.jpg"); }
+        Caption { x: 610px; y: 92px; width: 660px; font-size: 230px; font-weight: 500; color: @linear-gradient(180deg, #FFFFFFFA 15%, #FFFFFFB8 65%, #FFFFFF00 100%); letter-spacing: -0.03 * self.font-size; text: root.clock; }
+        Caption { x: 616px; y: 400px; width: 624px; font-size: 62px; text: @tr("music-v2" => "Mutual Slump"); }
+        Caption { x: 616px; y: 474px; width: 624px; font-size: 62px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Song Exploder"); }
+        Rectangle { x: 64px; y: 690px; width: 1152px; height: 3px; background: #FFFFFF1F; border-radius: 2px; }
+        Rectangle { x: 64px; y: 690px; width: 406.08px; height: 3px; background: #FFFFFFBF; border-radius: 2px; }
+    }
+
+    // Chapters
+    if root.state == 19: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Sleeve { x: 88px; y: 44px; width: 64px; border-radius: 14px; artwork: @image-url("assets/music/exploder.jpg"); }
+        Caption { x: 170px; y: 37px; width: 940px; font-size: 34px; font-weight: 650; text: @tr("music-v2" => "Mutual Slump"); }
+        Caption { x: 170px; y: 80px; width: 940px; font-size: 22px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Song Exploder"); }
+        Symbol { x: 1154px; y: 55px; width: 40px; height: 40px; commands: "M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01"; fill: #FFFFFF35; }
+        Caption { x: 88px; y: 171px; width: 1152px; font-size: 32px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "0:00"); }
+        Caption { x: 259px; y: 162px; width: 981px; font-size: 43px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "The record shop"); }
+        Caption { x: 88px; y: 290px; width: 1152px; font-size: 32px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "2:10"); }
+        Caption { x: 259px; y: 281px; width: 981px; font-size: 43px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Building the break"); }
+        Caption { x: 88px; y: 409px; width: 1152px; font-size: 32px; font-weight: 500; text: @tr("music-v2" => "5:02"); }
+        Caption { x: 259px; y: 400px; width: 981px; font-size: 51px; font-weight: 650; text: @tr("music-v2" => "Sampling Björk"); }
+        PauseTrack { x: 1146px; y: 407px; }
+        Caption { x: 88px; y: 528px; width: 1152px; font-size: 32px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "8:45"); }
+        Caption { x: 259px; y: 519px; width: 981px; font-size: 43px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "The final arrangement"); }
+    }
+
+    // Transcript
+    if root.state == 20: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Sleeve { x: 88px; y: 44px; width: 64px; border-radius: 14px; artwork: @image-url("assets/music/exploder.jpg"); }
+        Caption { x: 170px; y: 37px; width: 940px; font-size: 34px; font-weight: 650; text: @tr("music-v2" => "Mutual Slump"); }
+        Caption { x: 170px; y: 80px; width: 940px; font-size: 22px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "DJ Shadow"); }
+        Symbol { x: 1154px; y: 55px; width: 40px; height: 40px; commands: "M3 5h18v14H3z M7 15h4 M15 15h2 M7 11h2 M13 11h4"; fill: #FFFFFF35; }
+        Caption { x: 88px; y: 235px; width: 1152px; font-size: 64px; font-weight: 700; text: @tr("music-v2" => "and I liked the idea of taking"); }
+        Caption { x: 88px; y: 311px; width: 1152px; font-size: 64px; font-weight: 700; text: @tr("music-v2" => "what is kind of an obvious"); }
+        Caption { x: 88px; y: 409px; width: 1152px; font-size: 40px; opacity: 0.54; text: @tr("music-v2" => "sample, and putting my own"); }
+        Caption { x: 88px; y: 473px; width: 1152px; font-size: 40px; opacity: 0.26; text: @tr("music-v2" => "spin on it."); }
+        Rectangle { x: 621px; y: 682px; width: 8px; height: 8px; background: #FFFFFF59; border-radius: 4px; }
+        Rectangle { x: 637px; y: 682px; width: 22px; height: 8px; background: #FFFFFF; border-radius: 4px; }
+    }
+
+    // Episode summary
+    if root.state == 21: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Symbol { x: 64px; y: 58px; width: 42px; height: 42px; commands: "M12 3l1.9 5.8L20 10.7l-5.6 2.4L12 21l-2.4-7.9L4 10.7l6.1-1.9z"; }
+        Caption { x: 128px; y: 42px; width: 1112px; font-size: 46px; font-weight: 700; text: @tr("music-v2" => "In short"); }
+        Caption { x: 64px; y: 157px; width: 1176px; font-size: 72px; font-weight: 700; text: @tr("music-v2" => "Mutual Slump"); }
+        Caption { x: 64px; y: 257px; width: 1176px; font-size: 39px; font-weight: 500; color: #FFFFFFA6; text: @tr("music-v2" => "DJ Shadow builds a new beat from old records."); }
+        Caption { x: 64px; y: 431px; width: 372px; font-size: 29px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "0:00"); }
+        Caption { x: 64px; y: 486px; width: 372px; font-size: 38px; font-weight: 650; text: @tr("music-v2" => "Digging for vinyl"); }
+        Caption { x: 64px; y: 547px; width: 372px; font-size: 26px; font-weight: 500; color: #FFFFFFA6; text: @tr("music-v2" => "A shop in Sacramento"); }
+        Caption { x: 462px; y: 431px; width: 372px; font-size: 29px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "2:10"); }
+        Caption { x: 462px; y: 486px; width: 372px; font-size: 38px; font-weight: 650; text: @tr("music-v2" => "Rebuilding drums"); }
+        Caption { x: 462px; y: 547px; width: 372px; font-size: 26px; font-weight: 500; color: #FFFFFFA6; text: @tr("music-v2" => "Different hits, one beat"); }
+        Caption { x: 860px; y: 431px; width: 372px; font-size: 29px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "5:02"); }
+        Caption { x: 860px; y: 486px; width: 372px; font-size: 38px; font-weight: 650; text: @tr("music-v2" => "Borrowing Björk"); }
+        Caption { x: 860px; y: 547px; width: 372px; font-size: 26px; font-weight: 500; color: #FFFFFFA6; text: @tr("music-v2" => "A familiar voice"); }
+    }
+
+    // Podcasts · Queue
+    if root.state == 22: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Caption { x: 64px; y: 37px; width: 1176px; font-size: 46px; font-weight: 700; text: @tr("music-v2" => "Up next"); }
+        Symbol { x: 1042px; y: 53px; width: 36px; height: 36px; commands: "M16 3h5v5 M4 20L21 3 M21 16v5h-5 M15 15l6 6 M4 4l5 5"; }
+        Symbol { x: 1164px; y: 53px; width: 36px; height: 36px; commands: "M17 1l4 4-4 4 M3 11V9a4 4 0 0 1 4-4h14 M7 23l-4-4 4-4 M21 13v2a4 4 0 0 1-4 4H3"; }
+        Frost { x: 64px; y: 128px; width: 1152px; height: 121px; border-radius: 34px; }
+        Image { x: -24px; y: 33px; width: 310px; height: 310px; source: @image-url("assets/music/exploder-94.png"); }
+        Sleeve { x: 84px; y: 141px; width: 94px; border-radius: 18px; artwork: @image-url("assets/music/exploder.jpg"); }
+        Caption { x: 209px; y: 140px; width: 872px; font-size: 39px; font-weight: 650; text: @tr("music-v2" => "Mutual Slump"); }
+        Caption { x: 209px; y: 193px; width: 872px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Song Exploder"); }
+        PauseTrack { x: 1127px; y: 163px; }
+        Sleeve { x: 84px; y: 275px; width: 94px; border-radius: 18px; artwork: @image-url("assets/music/radiolab.jpg"); }
+        Caption { x: 209px; y: 274px; width: 872px; font-size: 39px; font-weight: 650; text: @tr("music-v2" => "Colors"); }
+        Caption { x: 209px; y: 327px; width: 872px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Radiolab"); }
+        Symbol { x: 1131px; y: 304px; width: 37px; height: 37px; commands: "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01"; }
+        Sleeve { x: 84px; y: 409px; width: 94px; border-radius: 18px; artwork: @image-url("assets/music/invisible.jpg"); }
+        Caption { x: 209px; y: 408px; width: 872px; font-size: 39px; font-weight: 650; text: @tr("music-v2" => "The Pool and the Stream"); }
+        Caption { x: 209px; y: 461px; width: 872px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "99% Invisible"); }
+        Symbol { x: 1131px; y: 438px; width: 37px; height: 37px; commands: "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01"; }
+        Sleeve { x: 84px; y: 543px; width: 94px; border-radius: 18px; artwork: @image-url("assets/music/hertz.jpg"); }
+        Caption { x: 209px; y: 542px; width: 872px; font-size: 39px; font-weight: 650; text: @tr("music-v2" => "The Sound of Silence"); }
+        Caption { x: 209px; y: 595px; width: 872px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Twenty Thousand Hertz"); }
+        Symbol { x: 1131px; y: 572px; width: 37px; height: 37px; commands: "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01"; }
+    }
+
+    // Playback speed
+    if root.state == 23: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Image { x: -20px; y: 22px; width: 676px; height: 676px; source: @image-url("assets/music/exploder-460.png"); }
+        Sleeve { x: 88px; y: 130px; width: 460px; border-radius: 44px; artwork: @image-url("assets/music/exploder.jpg"); }
+        Frost { x: 575px; y: 68px; width: 641px; height: 584px; border-radius: 36px; }
+        Caption { x: 630px; y: 111px; width: 610px; font-size: 46px; font-weight: 700; text: @tr("music-v2" => "Playback speed"); }
+        Rectangle { x: 621px; y: 682px; width: 22px; height: 8px; background: #FFFFFF; border-radius: 4px; }
+        Rectangle { x: 651px; y: 682px; width: 8px; height: 8px; background: #FFFFFF59; border-radius: 4px; }
+        Caption { x: 630px; y: 220px; width: 610px; font-size: 45px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "0.8×"); }
+        Caption { x: 630px; y: 321px; width: 610px; font-size: 45px; font-weight: 650; text: @tr("music-v2" => "1×"); }
+        Symbol { x: 1113px; y: 332px; width: 36px; height: 36px; commands: "M20 6L9 17l-5-5"; }
+        Caption { x: 630px; y: 422px; width: 610px; font-size: 45px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "1.2×"); }
+        Caption { x: 630px; y: 523px; width: 610px; font-size: 45px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "1.5×"); }
+    }
+
+    // Downloads
+    if root.state == 24: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Caption { x: 64px; y: 38px; width: 1176px; font-size: 46px; font-weight: 700; text: @tr("music-v2" => "Downloads"); }
+        Caption { x: 855px; y: 56px; width: 361px; font-size: 26px; font-weight: 500; color: #FFFFFF99; horizontal-alignment: right; text: @tr("music-v2" => "3 episodes   ·   62 MB"); }
+        Sleeve { x: 64px; y: 143px; width: 150px; border-radius: 25px; artwork: @image-url("assets/music/exploder.jpg"); }
+        Caption { x: 253px; y: 166px; width: 987px; font-size: 42px; font-weight: 650; text: @tr("music-v2" => "Mutual Slump"); }
+        Caption { x: 253px; y: 226px; width: 987px; font-size: 29px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Song Exploder"); }
+        Caption { x: 953px; y: 197px; width: 258px; font-size: 29px; font-weight: 500; color: #FFFFFF99; horizontal-alignment: right; text: @tr("music-v2" => "10 min left"); }
+        Sleeve { x: 64px; y: 321px; width: 150px; border-radius: 25px; artwork: @image-url("assets/music/invisible.jpg"); }
+        Caption { x: 253px; y: 344px; width: 987px; font-size: 42px; font-weight: 650; text: @tr("music-v2" => "The Pool and the Stream"); }
+        Caption { x: 253px; y: 404px; width: 987px; font-size: 29px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "99% Invisible"); }
+        Caption { x: 953px; y: 375px; width: 258px; font-size: 29px; font-weight: 500; color: #FFFFFF99; horizontal-alignment: right; text: @tr("music-v2" => "31 min"); }
+        Sleeve { x: 64px; y: 499px; width: 150px; border-radius: 25px; artwork: @image-url("assets/music/radiolab.jpg"); }
+        Caption { x: 253px; y: 522px; width: 987px; font-size: 42px; font-weight: 650; text: @tr("music-v2" => "Colors"); }
+        Caption { x: 253px; y: 582px; width: 987px; font-size: 29px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Radiolab"); }
+        Caption { x: 953px; y: 553px; width: 258px; font-size: 29px; font-weight: 500; color: #FFFFFF99; horizontal-alignment: right; text: @tr("music-v2" => "1 hr 2 min"); }
+    }
+
+    // Podcast voice search
+    if root.state == 25: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Image { x: -120px; y: -358px; width: 1520px; height: 1520px; source: @image-url("assets/music/exploder-field.png"); opacity: 0.35; }
+        Rectangle { x: 604px; y: 189px; width: 23px; height: 60px; background: #FFFFFF; border-radius: 12px; }
+        Rectangle { x: 654px; y: 189px; width: 23px; height: 60px; background: #FFFFFF; border-radius: 12px; }
+        Caption { x: 0px; y: 319px; width: 1280px; font-size: 73px; horizontal-alignment: center; text: @tr("music-v2" => "“Podcasts about sound”"); }
+    }
+
+    // Podcast results
+    if root.state == 26: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Caption { x: 64px; y: 35px; width: 1176px; font-size: 46px; font-weight: 700; text: @tr("music-v2" => "Podcasts about sound"); }
+        Image { x: -44px; y: 36px; width: 608px; height: 608px; source: @image-url("assets/music/exploder-392.png"); }
+        Sleeve { x: 64px; y: 144px; width: 392px; border-radius: 38px; artwork: @image-url("assets/music/exploder.jpg"); }
+        Caption { x: 64px; y: 555px; width: 450px; font-size: 44px; font-weight: 700; text: @tr("music-v2" => "Song Exploder"); }
+        Caption { x: 64px; y: 616px; width: 450px; font-size: 28px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Hrishikesh Hirway"); }
+        Sleeve { x: 531px; y: 145px; width: 148px; border-radius: 25px; artwork: @image-url("assets/music/hertz.jpg"); }
+        Caption { x: 708px; y: 167px; width: 532px; font-size: 35px; text: @tr("music-v2" => "Twenty Thousand Hertz"); }
+        Caption { x: 708px; y: 218px; width: 532px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Dallas Taylor"); }
+        Sleeve { x: 531px; y: 322px; width: 148px; border-radius: 25px; artwork: @image-url("assets/music/radiolab.jpg"); }
+        Caption { x: 708px; y: 344px; width: 532px; font-size: 35px; text: @tr("music-v2" => "Radiolab"); }
+        Caption { x: 708px; y: 395px; width: 532px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "WNYC Studios"); }
+        Sleeve { x: 531px; y: 499px; width: 148px; border-radius: 25px; artwork: @image-url("assets/music/invisible.jpg"); }
+        Caption { x: 708px; y: 521px; width: 532px; font-size: 35px; text: @tr("music-v2" => "99% Invisible"); }
+        Caption { x: 708px; y: 572px; width: 532px; font-size: 26px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "Roman Mars"); }
+    }
+
+    // Sleep timer
+    if root.state == 28: Rectangle {
+        x: 0px; y: 0px; width: 100%; height: 100%;
+        Image { x: -20px; y: 22px; width: 676px; height: 676px; source: @image-url("assets/music/exploder-460.png"); }
+        Sleeve { x: 88px; y: 130px; width: 460px; border-radius: 44px; artwork: @image-url("assets/music/exploder.jpg"); }
+        Frost { x: 575px; y: 68px; width: 641px; height: 584px; border-radius: 36px; }
+        Caption { x: 630px; y: 111px; width: 610px; font-size: 46px; font-weight: 700; text: @tr("music-v2" => "Sleep timer"); }
+        Rectangle { x: 621px; y: 682px; width: 8px; height: 8px; background: #FFFFFF59; border-radius: 4px; }
+        Rectangle { x: 637px; y: 682px; width: 22px; height: 8px; background: #FFFFFF; border-radius: 4px; }
+        Caption { x: 630px; y: 220px; width: 610px; font-size: 45px; font-weight: 650; text: @tr("music-v2" => "Off"); }
+        Symbol { x: 1113px; y: 231px; width: 36px; height: 36px; commands: "M20 6L9 17l-5-5"; }
+        Caption { x: 630px; y: 321px; width: 610px; font-size: 45px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "15 minutes"); }
+        Caption { x: 630px; y: 422px; width: 610px; font-size: 45px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "30 minutes"); }
+        Caption { x: 630px; y: 523px; width: 610px; font-size: 45px; font-weight: 500; color: #FFFFFF99; text: @tr("music-v2" => "End of episode"); }
+    }
+}

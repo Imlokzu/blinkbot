@@ -189,11 +189,10 @@ export global VideoState {
     in-out property <bool> channel-loading: false;
     in-out property <[PlaylistItemModel]> channel-playlists;
 
-    // Library & Shorts
+    // Library
     in-out property <bool> library-signed-in: false;
     in-out property <[VideoCardModel]> library-continue;
     in-out property <[PlaylistItemModel]> library-playlists;
-    in-out property <[VideoCardModel]> shorts-items;
 
     // Backend callbacks (wired in src/youtube/mod.rs)
     callback request-feed(int);
@@ -204,7 +203,6 @@ export global VideoState {
     callback load-comments(int);
     callback load-subscriptions();
     callback load-library();
-    callback load-shorts();
     callback player-toggle-play();
     callback player-seek-abs(float);
     callback player-seek-rel(int);

@@ -43,19 +43,11 @@ impl LoadedCookies {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CookieStatus {
     /// Valid cookie file with YouTube session cookies present.
-    SignedIn {
-        path: PathBuf,
-        cookie_count: usize,
-    },
+    SignedIn { path: PathBuf, cookie_count: usize },
     /// Cookie file exists but has no recognizable YouTube session cookies.
-    InvalidOrEmpty {
-        path: PathBuf,
-        reason: String,
-    },
+    InvalidOrEmpty { path: PathBuf, reason: String },
     /// No cookie file present yet.
-    SignedOut {
-        path: PathBuf,
-    },
+    SignedOut { path: PathBuf },
 }
 
 /// Returns `~/.config/blink/youtube/cookies.txt` (or `$BLINK_YOUTUBE_COOKIES` if set).
@@ -73,8 +65,9 @@ pub fn default_cookies_path() -> PathBuf {
 
 fn youtube_domain(domain: &str) -> bool {
     let domain = domain.trim_start_matches('.').to_ascii_lowercase();
-    ["youtube.com", "google.com"].iter().any(|base|
-        domain == *base || domain.strip_suffix(base).is_some_and(|p| p.ends_with('.')))
+    ["youtube.com", "google.com"]
+        .iter()
+        .any(|base| domain == *base || domain.strip_suffix(base).is_some_and(|p| p.ends_with('.')))
 }
 
 /// Keep only valid YouTube/Google rows, never arbitrary comments or other sites.
@@ -83,7 +76,8 @@ pub fn filter_netscape_cookies(contents: &str) -> String {
     for line in contents.lines() {
         let effective = line.strip_prefix("#HttpOnly_").unwrap_or(line);
         let cols: Vec<_> = effective.split('\t').collect();
-        if cols.len() == 7 && youtube_domain(cols[0]) && !cols[5].is_empty() && !cols[6].is_empty() {
+        if cols.len() == 7 && youtube_domain(cols[0]) && !cols[5].is_empty() && !cols[6].is_empty()
+        {
             filtered.push_str(line);
             filtered.push('\n');
         }
@@ -93,8 +87,14 @@ pub fn filter_netscape_cookies(contents: &str) -> String {
 
 /// Export into a private, unique directory; discard every extractor diagnostic.
 pub fn refresh_from_browser(path: &Path, browser: i32, video_id: &str) -> Result<(), String> {
-    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
-    let zen = home.join(if cfg!(target_os = "macos") { "Library/Application Support/zen" } else { ".zen" });
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default();
+    let zen = home.join(if cfg!(target_os = "macos") {
+        "Library/Application Support/zen"
+    } else {
+        ".zen"
+    });
     let mut browsers = match browser {
         0 => vec!["safari".to_owned(), "firefox".to_owned()],
         1 => vec!["firefox".to_owned()],
@@ -108,23 +108,39 @@ pub fn refresh_from_browser(path: &Path, browser: i32, video_id: &str) -> Result
             }
         }
     }
-    let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
-    let dir = std::env::temp_dir().join(format!("blink-cookie-export-{}-{nonce}", std::process::id()));
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!(
+        "blink-cookie-export-{}-{nonce}",
+        std::process::id()
+    ));
     let mut builder = fs::DirBuilder::new();
-    #[cfg(unix)] {
+    #[cfg(unix)]
+    {
         use std::os::unix::fs::DirBuilderExt;
         builder.mode(0o700);
     }
-    builder.create(&dir).map_err(|_| "private cookie export directory unavailable".to_owned())?;
+    builder
+        .create(&dir)
+        .map_err(|_| "private cookie export directory unavailable".to_owned())?;
     let export = dir.join("cookies.txt");
     let result = (|| {
         for source in browsers {
             let _ = fs::remove_file(&export);
-            if super::ytdlp::export_browser_cookies(&source, &export, video_id).is_err() { continue; }
-            let Ok(raw) = fs::read_to_string(&export) else { continue };
+            if super::ytdlp::export_browser_cookies(&source, &export, video_id).is_err() {
+                continue;
+            }
+            let Ok(raw) = fs::read_to_string(&export) else {
+                continue;
+            };
             let filtered = filter_netscape_cookies(&raw);
-            if !inspect_netscape_cookies(&filtered).1 { continue; }
-            return write_cookies_0600(path, &filtered).map_err(|_| "private cookie file could not be saved".into());
+            if !inspect_netscape_cookies(&filtered).1 {
+                continue;
+            }
+            return write_cookies_0600(path, &filtered)
+                .map_err(|_| "private cookie file could not be saved".into());
         }
         Err("no browser supplied an active YouTube session".to_owned())
     })();
@@ -162,10 +178,7 @@ pub fn inspect_netscape_cookies(contents: &str) -> (usize, bool) {
         let Some(value) = cols.next() else { continue };
 
         let domain_lc = domain.to_ascii_lowercase();
-        if youtube_domain(&domain_lc)
-            && !name.is_empty()
-            && !value.is_empty()
-        {
+        if youtube_domain(&domain_lc) && !name.is_empty() && !value.is_empty() {
             total += 1;
             if matches!(
                 name,
@@ -223,7 +236,10 @@ pub fn write_cookies_0600(path: &Path, contents: &str) -> Result<(), std::io::Er
     {
         use std::io::Write;
         use std::os::unix::fs::OpenOptionsExt;
-        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
         let tmp = path.with_extension(format!("cookies-{}-{nonce}.tmp", std::process::id()));
         let mut file = fs::OpenOptions::new()
             .create_new(true)
@@ -321,7 +337,11 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
 
     fn temp_cookie_path(name: &str) -> PathBuf {
-        std::env::temp_dir().join(format!("blink_test_cookies_{}_{}.txt", std::process::id(), name))
+        std::env::temp_dir().join(format!(
+            "blink_test_cookies_{}_{}.txt",
+            std::process::id(),
+            name
+        ))
     }
 
     #[test]
@@ -347,7 +367,13 @@ mod tests {
         write_cookies_0600(&path, &body).unwrap();
 
         let (status, loaded) = load_cookies_from(&path);
-        assert!(matches!(status, CookieStatus::SignedIn { cookie_count: 1, .. }));
+        assert!(matches!(
+            status,
+            CookieStatus::SignedIn {
+                cookie_count: 1,
+                ..
+            }
+        ));
         let loaded = loaded.unwrap();
         let dbg = format!("{loaded:?}");
         assert!(!dbg.contains(secret), "Debug leaked secret: {dbg}");
@@ -365,7 +391,8 @@ mod tests {
     #[test]
     fn tightens_permissive_file_mode_to_0600() {
         let path = temp_cookie_path("perms");
-        let body = "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1893456000\tSID\tsid_val\n";
+        let body =
+            "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1893456000\tSID\tsid_val\n";
         fs::write(&path, body).unwrap();
         #[cfg(unix)]
         fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();

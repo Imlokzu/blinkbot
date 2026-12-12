@@ -44,7 +44,11 @@ fn cache_key(url: &str, w: u32, h: u32) -> String {
 }
 
 /// Decodes raw image bytes and resizes with aspect-fill crop to `(w, h)`.
-pub fn decode_and_size(bytes: &[u8], w: u32, h: u32) -> Result<SharedPixelBuffer<Rgba8Pixel>, String> {
+pub fn decode_and_size(
+    bytes: &[u8],
+    w: u32,
+    h: u32,
+) -> Result<SharedPixelBuffer<Rgba8Pixel>, String> {
     let img = image::load_from_memory(bytes).map_err(|e| format!("image decode failed: {e}"))?;
     let resized = img.resize_to_fill(w.max(1), h.max(1), FilterType::Triangle);
     let rgba = resized.to_rgba8();
@@ -55,8 +59,13 @@ pub fn decode_and_size(bytes: &[u8], w: u32, h: u32) -> Result<SharedPixelBuffer
 
 /// Prepare a small monochrome glass map once, never blur in the render loop.
 pub fn loading_backdrop(buf: &SharedPixelBuffer<Rgba8Pixel>) -> SharedPixelBuffer<Rgba8Pixel> {
-    let source = image::RgbaImage::from_raw(buf.width(), buf.height(), buf.as_bytes().to_vec()).unwrap();
-    let small = image::DynamicImage::ImageRgba8(source).resize_to_fill(200, 120, FilterType::Triangle).grayscale().blur(7.0).to_rgba8();
+    let source =
+        image::RgbaImage::from_raw(buf.width(), buf.height(), buf.as_bytes().to_vec()).unwrap();
+    let small = image::DynamicImage::ImageRgba8(source)
+        .resize_to_fill(200, 120, FilterType::Triangle)
+        .grayscale()
+        .blur(7.0)
+        .to_rgba8();
     SharedPixelBuffer::clone_from_slice(small.as_raw(), 200, 120)
 }
 

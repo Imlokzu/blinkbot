@@ -115,7 +115,6 @@ pub fn route_slug(r: Route) -> &'static str {
         Route::VideoSearch => "video_search",
         Route::VideoSubscriptions => "video_subscriptions",
         Route::VideoChannel => "video_channel",
-        Route::VideoShorts => "video_shorts",
         Route::VideoLibrary => "video_library",
         Route::VideoPlayer => "video_player",
         Route::VideoSettings => "video_settings",
@@ -173,7 +172,6 @@ pub fn all_pushed_routes() -> &'static [Route] {
         Route::VideoSearch,
         Route::VideoSubscriptions,
         Route::VideoChannel,
-        Route::VideoShorts,
         Route::VideoLibrary,
         Route::VideoPlayer,
         Route::VideoSettings,
@@ -365,7 +363,6 @@ impl PlanBuilder {
         self.walk_video_search();
         self.walk_video_subscriptions();
         self.walk_video_channel();
-        self.walk_video_shorts();
         self.walk_video_library();
         self.walk_video_player();
         self.walk_video_settings();
@@ -593,18 +590,6 @@ impl PlanBuilder {
             Expectation::ReturnedHome,
         );
         self.open_route(Route::VideoChannel);
-        self.edge_back();
-    }
-
-    fn walk_video_shorts(&mut self) {
-        self.open_route(Route::VideoShorts);
-        self.tap("tap_like", 576.0, 148.0);
-        self.tap("tap_dislike", 576.0, 232.0);
-        self.tap("tap_comments", 576.0, 316.0);
-        self.tap("tap_share", 576.0, 400.0);
-        self.tap("tap_next_clip_1", 72.0, 280.0);
-        self.tap("tap_next_clip_2", 72.0, 280.0);
-        self.tap("tap_prev_clip", 72.0, 204.0);
         self.edge_back();
     }
 
@@ -1370,12 +1355,31 @@ mod tests {
         run_on_large_stack(|| {
             use slint::Model;
             let (ui, _app) = make_app();
-            let recents = || ui.global::<crate::RecentApps<'_>>().get_routes().iter().collect::<Vec<_>>();
-            for route in [Route::Music, Route::Weather, Route::Timers, Route::ShoppingList, Route::Converter] {
+            let recents = || {
+                ui.global::<crate::RecentApps<'_>>()
+                    .get_routes()
+                    .iter()
+                    .collect::<Vec<_>>()
+            };
+            for route in [
+                Route::Music,
+                Route::Weather,
+                Route::Timers,
+                Route::ShoppingList,
+                Route::Converter,
+            ] {
                 ui.invoke_navigate(route);
                 advance_ms(800, true);
             }
-            assert_eq!(recents(), vec![Route::Converter, Route::ShoppingList, Route::Timers, Route::Weather]);
+            assert_eq!(
+                recents(),
+                vec![
+                    Route::Converter,
+                    Route::ShoppingList,
+                    Route::Timers,
+                    Route::Weather
+                ]
+            );
             ui.invoke_navigate(Route::None);
             advance_ms(800, true);
             assert_eq!(recents().len(), 4, "Home preserves recent apps");
@@ -1398,7 +1402,11 @@ mod tests {
             ui.invoke_back();
             advance_ms(800, true);
             assert_eq!(ui.global::<Shell<'_>>().get_route(), Route::Music);
-            assert_eq!(recents(), vec![Route::Music], "back visits are recorded too");
+            assert_eq!(
+                recents(),
+                vec![Route::Music],
+                "back visits are recorded too"
+            );
         });
     }
 
@@ -1610,10 +1618,7 @@ mod tests {
                     Route::VideoChannel,
                     &[(690.0, 170.0), (174.0, 230.0), (294.0, 230.0)],
                 ),
-                (
-                    Route::VideoShorts,
-                    &[(576.0, 148.0), (72.0, 280.0), (72.0, 204.0)],
-                ),
+                (&[(576.0, 148.0), (72.0, 280.0), (72.0, 204.0)],),
                 (Route::VideoLibrary, &[(124.0, 170.0), (152.0, 375.0)]),
                 (
                     Route::VideoPlayer,

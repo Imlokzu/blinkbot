@@ -22,7 +22,6 @@ import { VideoHomeScreen } from "screens/video-home.slint";
 import { VideoSearchScreen } from "screens/video-search.slint";
 import { VideoSubscriptionsScreen } from "screens/video-subscriptions.slint";
 import { VideoChannelScreen } from "screens/video-channel.slint";
-import { VideoShortsScreen } from "screens/video-shorts.slint";
 import { VideoLibraryScreen } from "screens/video-library.slint";
 import { VideoPlayerScreen } from "screens/video-player.slint";
 import { VideoSettingsScreen } from "screens/video-settings.slint";
@@ -64,7 +63,6 @@ export component Router inherits Rectangle {
         : Shell.route == Route.video_comments ? 5
         : Shell.route == Route.video_subscriptions ? 6
         : Shell.route == Route.video_library ? 7
-        : Shell.route == Route.video_shorts ? YoutubeDiagnostics.newer(3, 8)
         : Shell.route == Route.music ? YoutubeDiagnostics.newer(12, 9)
         : Shell.route == Route.music_search ? YoutubeDiagnostics.newer(12, 10)
         : Shell.route == Route.album ? YoutubeDiagnostics.newer(12, 11)
@@ -220,7 +218,6 @@ export component Router inherits Rectangle {
         if root.tap-route == Route.video_search { video-search.tapped(x, y); }
         if root.tap-route == Route.video_subscriptions { video-subscriptions.tapped(x, y); }
         if root.tap-route == Route.video_channel { video-channel.tapped(x, y); }
-        if root.tap-route == Route.video_shorts { video-shorts.tapped(x, y); }
         if root.tap-route == Route.video_library { video-library.tapped(x, y); }
         if root.tap-route == Route.video_player { video-player.tapped(x, y); }
         if root.tap-route == Route.video_settings { video-settings.tapped(x, y); }
@@ -400,16 +397,6 @@ export component Router inherits Rectangle {
         x: root.sx(Route.video_channel);
         z: root.sz(Route.video_channel);
         opacity: root.so(Route.video_channel);
-        width: 100%; height: 100%;
-        plate: root.plate;
-        back => { root.back(); }
-    }
-
-    video-shorts := VideoShortsScreen {
-        visible: Shell.on-screen(Route.video_shorts);
-        x: root.sx(Route.video_shorts);
-        z: root.sz(Route.video_shorts);
-        opacity: root.so(Route.video_shorts);
         width: 100%; height: 100%;
         plate: root.plate;
         back => { root.back(); }

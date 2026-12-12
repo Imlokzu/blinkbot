@@ -22,7 +22,13 @@ pub const PAGER: (f32, f32) = (26.0, 1.0);
 
 impl Spring1D {
     pub fn new(pos: f32, (omega, zeta): (f32, f32)) -> Self {
-        Self { pos, vel: 0.0, target: pos, omega, zeta }
+        Self {
+            pos,
+            vel: 0.0,
+            target: pos,
+            omega,
+            zeta,
+        }
     }
 
     /// Retarget from wherever the spring is now, injecting a velocity (the

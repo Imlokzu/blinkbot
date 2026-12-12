@@ -1,0 +1,136 @@
+import "assets/brand/Onest-Variable.ttf";
+import { SystemRedesign } from "system.slint";
+import { MusicRedesign } from "music.slint";
+import { VideoRedesign } from "video.slint";
+import { AppsRedesign } from "apps.slint";
+import { Device } from "../device.slint";
+
+export component RedesignSurface inherits Rectangle {
+    in property <int> page: 1;
+    in property <bool> preview: false;
+    in property <bool> intro: false;
+    in property <bool> quiet-motion: false;
+    in property <image> cover-halo;
+    in property <bool> has-cover-halo;
+    callback activate(length, length);
+    callback gesture(length, length, length, length);
+    callback back();
+
+    background: #000000;
+    clip: true;
+    property <int> shown-page: !root.preview && (Device.alarm-ringing || Device.timer-ringing) ? 7 : root.page;
+    property <float> canvas-scale: min(root.width / 1280px, root.height / 720px);
+
+    canvas := Rectangle {
+        width: 1280px; height: 720px;
+        x: (root.width - self.width * root.canvas-scale) / 2;
+        y: (root.height - self.height * root.canvas-scale) / 2;
+        transform-scale: root.canvas-scale;
+        transform-origin: { x: 0px, y: 0px };
+        clip: true;
+        background: #000000;
+
+        system := SystemRedesign {
+            width: parent.width; height: parent.height;
+            visible: root.shown-page < 100;
+            state: root.shown-page;
+            preview: root.preview;
+        }
+        if root.shown-page >= 100 && root.shown-page < 200: MusicRedesign {
+            width: parent.width; height: parent.height;
+            state: root.shown-page - 100;
+            preview: root.preview;
+            live-halo: root.cover-halo;
+            has-live-halo: root.has-cover-halo;
+        }
+        if root.shown-page >= 200 && root.shown-page < 300: VideoRedesign {
+            width: parent.width; height: parent.height;
+            state: root.shown-page - 200;
+            preview: root.preview;
+        }
+        apps := AppsRedesign {
+            width: parent.width; height: parent.height;
+            visible: root.shown-page >= 300;
+            state: root.shown-page - 300;
+            preview: root.preview;
+        }
+
+        // One input surface, including presses at the gesture edges.
+        input := TouchArea {
+            width: parent.width; height: parent.height;
+            forward-focus: keyboard;
+            property <length> press-x;
+            property <length> press-y;
+            property <bool> moved-during-press;
+            property <bool> captured-slider;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down {
+                    self.press-x = self.mouse-x;
+                    self.press-y = self.mouse-y;
+                    self.moved-during-press = false;
+                    self.captured-slider = !root.preview && root.shown-page == 6 &&
+                        self.mouse-y >= 154px && self.mouse-y < 552px &&
+                        ((self.mouse-x >= 660px && self.mouse-x < 836px) ||
+                         (self.mouse-x >= 938px && self.mouse-x < 1114px));
+                    if !root.preview && root.shown-page < 100 {
+                        system.drag(0, self.press-x, self.press-y, self.mouse-x, self.mouse-y);
+                    }
+                }
+                if event.kind == PointerEventKind.up {
+                    if !root.preview && root.shown-page < 100 {
+                        system.drag(2, self.press-x, self.press-y, self.mouse-x, self.mouse-y);
+                    }
+                    if self.moved-during-press {
+                        if root.preview || (root.shown-page != 7 && !self.captured-slider) {
+                            root.gesture(self.press-x, self.press-y, self.mouse-x, self.mouse-y);
+                        }
+                    } else if root.preview || (
+                        !(root.shown-page < 100 && system.tapped(self.mouse-x, self.mouse-y)) &&
+                        !(root.shown-page >= 300 && apps.tapped(self.mouse-x, self.mouse-y))) {
+                        root.activate(self.mouse-x, self.mouse-y);
+                    }
+                }
+            }
+            moved => {
+                if self.pressed {
+                    if abs(self.mouse-x - self.press-x) > 24px || abs(self.mouse-y - self.press-y) > 24px {
+                        self.moved-during-press = true;
+                    }
+                    if !root.preview && root.shown-page < 100 {
+                        system.drag(1, self.press-x, self.press-y, self.mouse-x, self.mouse-y);
+                    }
+                }
+            }
+        }
+        keyboard := FocusScope {
+            key-pressed(event) => {
+                if event.text == Key.Escape || event.text == Key.Backspace {
+                    root.back();
+                    return accept;
+                }
+                return reject;
+            }
+        }
+        if !root.preview && Device.brightness < 0.99: Rectangle {
+            background: #000000;
+            opacity: (1 - clamp(Device.brightness, 0.05, 1)) * 0.8;
+        }
+        if !root.preview && Device.screen-off: TouchArea {
+            width: parent.width; height: parent.height;
+            Rectangle { background: #000000; }
+            clicked => { Device.wake(); }
+        }
+        boot := Rectangle {
+            visible: root.intro || logo.opacity > 0.01;
+            background: #000000;
+            logo := Image {
+                width: 192px; height: 192px;
+                source: @image-url("assets/brand/turn.svg");
+                x: (parent.width - self.width)/2; y: (parent.height - self.height)/2;
+                opacity: root.intro ? 1 : 0;
+                animate opacity { duration: root.quiet-motion ? 0ms : 240ms; }
+            }
+            TouchArea { }
+        }
+    }
+}

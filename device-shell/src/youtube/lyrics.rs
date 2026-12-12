@@ -219,7 +219,10 @@ impl LyricsCache {
             if let Ok(resp) = self
                 .http
                 .get(format!("{LRCLIB_BASE}/get"))
-                .header("User-Agent", "device-shell/0.1 (https://github.com/Imlokzu)")
+                .header(
+                    "User-Agent",
+                    "device-shell/0.1 (https://github.com/Imlokzu)",
+                )
                 .query(&params)
                 .timeout(Duration::from_secs(7))
                 .send()
@@ -245,7 +248,10 @@ impl LyricsCache {
         let resp = self
             .http
             .get(format!("{LRCLIB_BASE}/search"))
-            .header("User-Agent", "device-shell/0.1 (https://github.com/Imlokzu)")
+            .header(
+                "User-Agent",
+                "device-shell/0.1 (https://github.com/Imlokzu)",
+            )
             .query(&search_params)
             .timeout(Duration::from_secs(7))
             .send()

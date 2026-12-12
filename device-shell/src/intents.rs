@@ -73,9 +73,11 @@ fn number(tok: &str) -> Option<f32> {
 fn unit_secs(tok: &str) -> Option<f32> {
     if tok.starts_with("сек") || tok == "s" || tok.starts_with("second") {
         Some(1.0)
-    } else if tok.starts_with("хвилин") || tok == "хв" || tok.starts_with("min") || tok == "m" {
+    } else if tok.starts_with("хвилин") || tok == "хв" || tok.starts_with("min") || tok == "m"
+    {
         Some(60.0)
-    } else if tok.starts_with("годин") || tok == "год" || tok.starts_with("hour") || tok == "h" {
+    } else if tok.starts_with("годин") || tok == "год" || tok.starts_with("hour") || tok == "h"
+    {
         Some(3600.0)
     } else {
         None
@@ -225,7 +227,8 @@ pub fn parse(text: &str) -> Intent {
     if has("пауза") || has("pause") || joined.contains("зупини музику") {
         return Intent::Pause;
     }
-    if has("грай") || has("play") || has("продовж") || joined.contains("увімкни музику") {
+    if has("грай") || has("play") || has("продовж") || joined.contains("увімкни музику")
+    {
         return Intent::Play;
     }
     if has("наступн") || has("next") || joined.contains("наступна пісня") {
@@ -420,28 +423,16 @@ mod tests {
         );
         assert_eq!(
             parse("будильник на 6 ранку"),
-            Intent::Alarm {
-                hour: 6,
-                minute: 0
-            }
+            Intent::Alarm { hour: 6, minute: 0 }
         );
         assert_eq!(parse("будильник"), Intent::Nothing);
     }
 
     #[test]
     fn volume_absolute_and_relative() {
-        assert_eq!(
-            parse("гучність 80"),
-            Intent::Volume { level: 0.8 }
-        );
-        assert_eq!(
-            parse("volume 30%"),
-            Intent::Volume { level: 0.3 }
-        );
-        assert_eq!(
-            parse("volume 0.25"),
-            Intent::Volume { level: 0.25 }
-        );
+        assert_eq!(parse("гучність 80"), Intent::Volume { level: 0.8 });
+        assert_eq!(parse("volume 30%"), Intent::Volume { level: 0.3 });
+        assert_eq!(parse("volume 0.25"), Intent::Volume { level: 0.25 });
         assert_eq!(parse("зроби гучніше"), Intent::Louder);
         assert_eq!(parse("a bit quieter"), Intent::Quieter);
     }

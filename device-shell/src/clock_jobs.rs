@@ -455,14 +455,10 @@ impl ClockJobs {
         now_second: i32,
         lang: Lang,
     ) -> (String, String) {
-        let best = self
-            .alarms
-            .iter()
-            .filter(|a| a.on)
-            .min_by_key(|a| {
-                let (th, tm) = a.snoozed_until.unwrap_or((a.hour, a.minute));
-                seconds_until_alarm(now_hour, now_minute, now_second, th, tm)
-            });
+        let best = self.alarms.iter().filter(|a| a.on).min_by_key(|a| {
+            let (th, tm) = a.snoozed_until.unwrap_or((a.hour, a.minute));
+            seconds_until_alarm(now_hour, now_minute, now_second, th, tm)
+        });
         let Some(a) = best else {
             return (String::new(), String::new());
         };
@@ -639,7 +635,8 @@ pub fn wire(ui: &AppWindow, lang: Lang) -> ClockJobsHandle {
                 sync_to_ui(&ui, &mut st, lang);
             }
             let text = SharedString::from(format_countdown(secs.max(1)));
-            ui.global::<Hud<'_>>().invoke_show(HudKind::Timer, 0.0, text);
+            ui.global::<Hud<'_>>()
+                .invoke_show(HudKind::Timer, 0.0, text);
         });
     }
     {
@@ -849,10 +846,7 @@ mod tests {
             plain_when(20, 0, 21, 30, true, None, Lang::En),
             "Today 21:30"
         );
-        assert_eq!(
-            plain_when(7, 0, 7, 0, true, None, Lang::Uk),
-            "Завтра 07:00"
-        );
+        assert_eq!(plain_when(7, 0, 7, 0, true, None, Lang::Uk), "Завтра 07:00");
         assert_eq!(plain_when(20, 0, 7, 0, false, None, Lang::Uk), "Вимкнено");
         assert_eq!(plain_when(20, 0, 7, 0, false, None, Lang::En), "Off");
         assert_eq!(

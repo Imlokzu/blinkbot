@@ -218,7 +218,10 @@ fn headless_now_playing_sliders_update_before_release_and_clamp() {
             advance(16);
             let t = step as f32 / 10.0;
             ui.window().dispatch_event(WindowEvent::PointerMoved {
-                position: LogicalPosition::new(from.0 + (to.0 - from.0) * t, from.1 + (to.1 - from.1) * t),
+                position: LogicalPosition::new(
+                    from.0 + (to.0 - from.0) * t,
+                    from.1 + (to.1 - from.1) * t,
+                ),
             });
         }
     }
@@ -237,7 +240,11 @@ fn headless_now_playing_sliders_update_before_release_and_clamp() {
         assert!(mid > 0.4 && mid < 0.99, "progress mid-drag {mid}");
         move_to(&ui, (665., 232.), (790., 232.));
         up(&ui, 790., 232.);
-        assert!(music.get_progress() > 0.99, "progress {}", music.get_progress());
+        assert!(
+            music.get_progress() > 0.99,
+            "progress {}",
+            music.get_progress()
+        );
         down(&ui, 450., 420.);
         move_to(&ui, (450., 420.), (674., 420.));
         let mid = music.get_volume();

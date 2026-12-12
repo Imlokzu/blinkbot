@@ -140,13 +140,24 @@ impl RydClient {
                     Ok(body) => body,
                     Err(e) => {
                         super::diagnostics::record("ryd", vid, started, Some(&e.to_string()));
-                        return VoteCounts { likes: None, dislikes: None, rating: None };
+                        return VoteCounts {
+                            likes: None,
+                            dislikes: None,
+                            rating: None,
+                        };
                     }
                 };
                 match parse_ryd_response(status, &body) {
                     Some(v) => v,
                     None => {
-                        super::diagnostics::record("ryd", vid, started, Some(&format!("RYD HTTP {status}: invalid or unsuccessful response")));
+                        super::diagnostics::record(
+                            "ryd",
+                            vid,
+                            started,
+                            Some(&format!(
+                                "RYD HTTP {status}: invalid or unsuccessful response"
+                            )),
+                        );
                         return VoteCounts {
                             likes: None,
                             dislikes: None,

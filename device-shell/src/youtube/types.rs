@@ -386,7 +386,11 @@ pub fn format_subscribers(count: u64) -> String {
 /// [`format_subscribers`] with an explicit language.
 pub fn format_subscribers_in(count: u64, english: bool) -> String {
     let word = if english {
-        if count == 1 { "subscriber" } else { "subscribers" }
+        if count == 1 {
+            "subscriber"
+        } else {
+            "subscribers"
+        }
     } else if count % 100 >= 11 && count % 100 <= 14 {
         "підписників"
     } else {
@@ -442,7 +446,10 @@ mod tests {
         assert_eq!(format_compact_count_in(2_300_000_000, true), "2.3B");
         assert_eq!(format_subscribers_in(1, true), "1 subscriber");
         assert_eq!(format_subscribers_in(5_100_000, true), "5.1M subscribers");
-        assert_eq!(format_subscribers_in(5_100_000, false), "5,1 млн підписників");
+        assert_eq!(
+            format_subscribers_in(5_100_000, false),
+            "5,1 млн підписників"
+        );
     }
 
     #[test]

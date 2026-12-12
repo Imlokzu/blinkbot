@@ -31,23 +31,27 @@ const CLOCK_STYLES: i32 = 20;
 /// Version 3 replaces faces in place. Keeping this table explicit prevents a
 /// later picker reorder from silently changing the owner's saved choice.
 const LEGACY_CLOCK_REPLACEMENTS: [i32; 12] = [
-    0, // Metal -> Glass Edge Metal
-    1, // Thin -> Quiet AOD / Ledger
-    2, // Bold -> Monument
-    3, // Segmented
-    4, // Analog -> Big Numeral Analog
-    5, // Italic -> Transit
-    6, // Stacked -> Overlap
-    7, // Station
-    8, // Duo -> Outline Duo
-    9, // Dots -> Dots Grid
+    0,  // Metal -> Glass Edge Metal
+    1,  // Thin -> Quiet AOD / Ledger
+    2,  // Bold -> Monument
+    3,  // Segmented
+    4,  // Analog -> Big Numeral Analog
+    5,  // Italic -> Transit
+    6,  // Stacked -> Overlap
+    7,  // Station
+    8,  // Duo -> Outline Duo
+    9,  // Dots -> Dots Grid
     10, // Flip
     11, // Swiss
 ];
 
 fn migrate_clock(clock: i32, version: i32) -> i32 {
     let slot = clock.clamp(0, if version < 3 { 11 } else { CLOCK_STYLES - 1 });
-    if version < 3 { LEGACY_CLOCK_REPLACEMENTS[slot as usize] } else { slot }
+    if version < 3 {
+        LEGACY_CLOCK_REPLACEMENTS[slot as usize]
+    } else {
+        slot
+    }
 }
 /// The row runs 24 px in from each side of the content area.
 const ROW_MARGIN: f32 = 48.0;
@@ -118,7 +122,10 @@ fn card_w(kind: i32, wide: bool) -> f32 {
 }
 
 fn row_w(widgets: &[(i32, bool)]) -> f32 {
-    let cards: f32 = widgets.iter().map(|(kind, wide)| card_w(*kind, *wide)).sum();
+    let cards: f32 = widgets
+        .iter()
+        .map(|(kind, wide)| card_w(*kind, *wide))
+        .sum();
     let gaps = GAP * (widgets.len().saturating_sub(1)) as f32;
     cards + gaps
 }
@@ -138,8 +145,20 @@ fn current(ui: &AppWindow) -> Layout {
         .collect();
     Layout {
         clock: launcher.get_clock_style().clamp(0, CLOCK_STYLES - 1),
-        colors: std::array::from_fn(|i| ui.global::<ClockOptions<'_>>().get_colors().row_data(i).unwrap_or(0).clamp(0, 7)),
-        variants: std::array::from_fn(|i| ui.global::<ClockOptions<'_>>().get_variants().row_data(i).unwrap_or(0).clamp(0, 1)),
+        colors: std::array::from_fn(|i| {
+            ui.global::<ClockOptions<'_>>()
+                .get_colors()
+                .row_data(i)
+                .unwrap_or(0)
+                .clamp(0, 7)
+        }),
+        variants: std::array::from_fn(|i| {
+            ui.global::<ClockOptions<'_>>()
+                .get_variants()
+                .row_data(i)
+                .unwrap_or(0)
+                .clamp(0, 1)
+        }),
         background: launcher.get_background(),
         background_light: launcher.get_background_light(),
         widgets,
@@ -150,8 +169,10 @@ fn current(ui: &AppWindow) -> Layout {
 fn apply(ui: &AppWindow, layout: &Layout) {
     let launcher = ui.global::<Launcher<'_>>();
     launcher.set_clock_style(layout.clock.clamp(0, CLOCK_STYLES - 1));
-    ui.global::<ClockOptions<'_>>().set_colors(ModelRc::new(VecModel::from(layout.colors.to_vec())));
-    ui.global::<ClockOptions<'_>>().set_variants(ModelRc::new(VecModel::from(layout.variants.to_vec())));
+    ui.global::<ClockOptions<'_>>()
+        .set_colors(ModelRc::new(VecModel::from(layout.colors.to_vec())));
+    ui.global::<ClockOptions<'_>>()
+        .set_variants(ModelRc::new(VecModel::from(layout.variants.to_vec())));
     launcher.set_background(layout.background.clamp(0, BACKGROUNDS - 1));
     launcher.set_background_light(layout.background_light.clamp(0, BACKGROUNDS - 1));
     let widgets: Vec<HomeWidget> = layout
@@ -216,7 +237,11 @@ fn widgets_after(text: &str) -> Vec<(i32, bool)> {
 fn options_after(text: &str, key: &str, max: i32) -> [i32; 20] {
     let mut options = [0; 20];
     let value = serde_json::from_str::<serde_json::Value>(text).ok();
-    if let Some(values) = value.as_ref().and_then(|v| v.get(key)).and_then(|v| v.as_array()) {
+    if let Some(values) = value
+        .as_ref()
+        .and_then(|v| v.get(key))
+        .and_then(|v| v.as_array())
+    {
         for (out, value) in options.iter_mut().zip(values) {
             *out = value.as_i64().unwrap_or(0).clamp(0, i64::from(max)) as i32;
         }
@@ -238,9 +263,18 @@ pub fn parse(text: &str) -> Layout {
         None => defaults.background,
     };
     Layout {
-        clock: number_after(text, "clock").map_or(defaults.clock, |clock| migrate_clock(clock, version)),
-        colors: if version >= 4 { options_after(text, "clock_colors", 7) } else { defaults.colors },
-        variants: if version >= 4 { options_after(text, "clock_variants", 1) } else { defaults.variants },
+        clock: number_after(text, "clock")
+            .map_or(defaults.clock, |clock| migrate_clock(clock, version)),
+        colors: if version >= 4 {
+            options_after(text, "clock_colors", 7)
+        } else {
+            defaults.colors
+        },
+        variants: if version >= 4 {
+            options_after(text, "clock_variants", 1)
+        } else {
+            defaults.variants
+        },
         background,
         background_light: number_after(text, "background_light")
             .map_or(defaults.background_light, |b| b.clamp(0, BACKGROUNDS - 1)),
@@ -258,12 +292,19 @@ pub fn render(layout: &Layout) -> String {
     out.push_str(&format!("  \"clock_colors\": {:?},\n", layout.colors));
     out.push_str(&format!("  \"clock_variants\": {:?},\n", layout.variants));
     out.push_str(&format!("  \"background\": {},\n", layout.background));
-    out.push_str(&format!("  \"background_light\": {},\n", layout.background_light));
+    out.push_str(&format!(
+        "  \"background_light\": {},\n",
+        layout.background_light
+    ));
     out.push_str("  \"widgets\": [\n");
     for (i, (kind, wide)) in layout.widgets.iter().enumerate() {
         out.push_str(&format!(
             "    {{ \"kind\": {kind}, \"wide\": {wide} }}{}\n",
-            if i + 1 == layout.widgets.len() { "" } else { "," }
+            if i + 1 == layout.widgets.len() {
+                ""
+            } else {
+                ","
+            }
         ));
     }
     out.push_str("  ]\n}\n");
@@ -309,8 +350,16 @@ fn load_wallpaper(ui: &AppWindow) {
             let pastel = |v: u8| (f32::from(v) * 0.35 + 255.0 * 0.65).round() as u8;
             let darken = |v: u8| (f32::from(v) * 0.7).round() as u8;
             let options = ui.global::<ClockOptions<'_>>();
-            options.set_own_dark(slint::Color::from_rgb_u8(pastel(base.red()), pastel(base.green()), pastel(base.blue())));
-            options.set_own_light(slint::Color::from_rgb_u8(darken(base.red()), darken(base.green()), darken(base.blue())));
+            options.set_own_dark(slint::Color::from_rgb_u8(
+                pastel(base.red()),
+                pastel(base.green()),
+                pastel(base.blue()),
+            ));
+            options.set_own_light(slint::Color::from_rgb_u8(
+                darken(base.red()),
+                darken(base.green()),
+                darken(base.blue()),
+            ));
         }
         let name = path
             .file_stem()
@@ -495,7 +544,9 @@ mod tests {
         // An old selection must not drift to its neighbor, including unchanged faces.
         for version in [1, 2, 3, 4] {
             for old in 0..12 {
-                let saved = format!(r#"{{"version":{version},"clock":{old},"background":10,"background_light":13,"widgets":[{{"kind":2,"wide":false}}]}}"#);
+                let saved = format!(
+                    r#"{{"version":{version},"clock":{old},"background":10,"background_light":13,"widgets":[{{"kind":2,"wide":false}}]}}"#
+                );
                 let migrated = parse(&saved);
                 assert_eq!(migrated.clock, old, "version {version}, slot {old}");
                 assert_eq!((migrated.background, migrated.background_light), (10, 13));
@@ -509,8 +560,10 @@ mod tests {
 
     #[test]
     fn version_four_options_are_padded_without_changing_existing_faces() {
-        let old = parse(r#"{"version":4,"clock":11,"clock_colors":[1,2,3,4,5,6,7,1,2,3,4,5],"clock_variants":[1,1,1,1,1,1,1,1,1,1,1,1]}"#);
-        assert_eq!(&old.colors[..12], &[1,2,3,4,5,6,7,1,2,3,4,5]);
+        let old = parse(
+            r#"{"version":4,"clock":11,"clock_colors":[1,2,3,4,5,6,7,1,2,3,4,5],"clock_variants":[1,1,1,1,1,1,1,1,1,1,1,1]}"#,
+        );
+        assert_eq!(&old.colors[..12], &[1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 4, 5]);
         assert_eq!(&old.colors[12..], &[0; 8]);
         assert_eq!(&old.variants[12..], &[0; 8]);
         assert_eq!(parse(&render(&old)), old);
@@ -538,7 +591,8 @@ mod tests {
     fn check_appended_slots() {
         i_slint_backend_testing::init_no_event_loop();
         let ui = AppWindow::new().expect("AppWindow::new failed");
-        let path = std::env::temp_dir().join(format!("blink-clock-slots-{}.json", std::process::id()));
+        let path =
+            std::env::temp_dir().join(format!("blink-clock-slots-{}.json", std::process::id()));
         assert_eq!(ui.global::<Launcher<'_>>().get_clock_styles(), CLOCK_STYLES);
         for slot in 12..20 {
             // Select through the same global as the picker, then exercise the
@@ -562,7 +616,10 @@ mod tests {
         assert_eq!(layout.background, 9, "dark: the ridges photo");
         assert_eq!(layout.background_light, 12, "light: the mist photo");
         assert_eq!(layout.widgets, vec![(0, true), (1, false), (3, false)]);
-        assert!(fits(&layout.widgets, 744.0), "the default row fits the dock");
+        assert!(
+            fits(&layout.widgets, 744.0),
+            "the default row fits the dock"
+        );
     }
 
     #[test]
@@ -593,7 +650,8 @@ mod tests {
         assert_eq!(parse(""), Layout::default());
         assert_eq!(parse("{ not json at all"), Layout::default());
         // Out-of-range values are clamped, not fatal.
-        let parsed = parse("{ \"clock\": 99, \"background\": -4, \"widgets\": [ { \"kind\": 2 } ] }");
+        let parsed =
+            parse("{ \"clock\": 99, \"background\": -4, \"widgets\": [ { \"kind\": 2 } ] }");
         assert_eq!(parsed.clock, 11);
         assert_eq!(parsed.background, 0);
         assert_eq!(parsed.widgets, vec![(2, false)]);
@@ -603,18 +661,32 @@ mod tests {
     fn a_version_1_file_gets_the_photo_wallpapers() {
         // The old default (the mountains) moves to the new photo defaults...
         let old = parse("{ \"version\": 1, \"clock\": 3, \"background\": 0, \"widgets\": [] }");
-        assert_eq!((old.background, old.background_light), (DARK_DEFAULT, LIGHT_DEFAULT));
+        assert_eq!(
+            (old.background, old.background_light),
+            (DARK_DEFAULT, LIGHT_DEFAULT)
+        );
         assert_eq!(old.clock, 3);
         // ...but a scene the owner chose stays theirs for the dark mode.
         let chosen = parse("{ \"version\": 1, \"background\": 6, \"widgets\": [] }");
-        assert_eq!((chosen.background, chosen.background_light), (6, LIGHT_DEFAULT));
+        assert_eq!(
+            (chosen.background, chosen.background_light),
+            (6, LIGHT_DEFAULT)
+        );
     }
 
     #[test]
     fn partial_and_invalid_face_options_are_isolated_and_legacy_is_neutral() {
-        let parsed = parse(r#"{"version":4,"clock":4,"clock_colors":[3,99,-8,"bad",7],"clock_variants":[1,9,-2,null,1]}"#);
-        assert_eq!(parsed.colors, [3,7,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]);
-        assert_eq!(parsed.variants, [1,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]);
+        let parsed = parse(
+            r#"{"version":4,"clock":4,"clock_colors":[3,99,-8,"bad",7],"clock_variants":[1,9,-2,null,1]}"#,
+        );
+        assert_eq!(
+            parsed.colors,
+            [3, 7, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        );
+        assert_eq!(
+            parsed.variants,
+            [1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        );
         assert_eq!(parse(&render(&parsed)), parsed);
         let legacy = parse(r#"{"version":3,"clock":3,"clock_colors":[6]}"#);
         assert_eq!(legacy.colors, [0; 20]);

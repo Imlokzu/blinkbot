@@ -1,16 +1,20 @@
 //! Bounded latest-frame mailbox and reusable RGBA surfaces, independent of mpv.
-use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use slint::{Rgba8Pixel, SharedPixelBuffer};
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 
 pub const FRAME_INTERVAL: std::time::Duration = std::time::Duration::from_nanos(1_000_000_000 / 30);
 pub type Pixels = SharedPixelBuffer<Rgba8Pixel>;
 
 pub fn capped_size(width: u32, height: u32) -> (u32, u32) {
-    let scale = (854.0 / width.max(1) as f64).min(480.0 / height.max(1) as f64).min(1.0);
-    (((width as f64 * scale).round() as u32).clamp(1, 854),
-     ((height as f64 * scale).round() as u32).clamp(1, 480))
+    let scale = (854.0 / width.max(1) as f64)
+        .min(480.0 / height.max(1) as f64)
+        .min(1.0);
+    (
+        ((width as f64 * scale).round() as u32).clamp(1, 854),
+        ((height as f64 * scale).round() as u32).clamp(1, 480),
+    )
 }
 
 pub struct Frame {
@@ -34,7 +38,13 @@ pub struct FramePipeline {
 impl Default for FramePipeline {
     fn default() -> Self {
         Self {
-            state: Mutex::new(State { generation: 0, media: Arc::from(""), size: (0, 0), pool: VecDeque::with_capacity(3), latest: None }),
+            state: Mutex::new(State {
+                generation: 0,
+                media: Arc::from(""),
+                size: (0, 0),
+                pool: VecDeque::with_capacity(3),
+                latest: None,
+            }),
             size: AtomicU64::new((800u64 << 32) | 480),
             ready: AtomicBool::new(false),
             serial: AtomicU64::new(0),
@@ -44,7 +54,8 @@ impl Default for FramePipeline {
 impl FramePipeline {
     pub fn request_size(&self, width: u32, height: u32) {
         let (w, h) = capped_size(width, height);
-        self.size.store((u64::from(w) << 32) | u64::from(h), Ordering::Relaxed);
+        self.size
+            .store((u64::from(w) << 32) | u64::from(h), Ordering::Relaxed);
     }
     pub fn size(&self) -> (u32, u32) {
         let size = self.size.load(Ordering::Relaxed);
@@ -56,7 +67,9 @@ impl FramePipeline {
         let mut s = self.state.lock().unwrap();
         s.generation += 1;
         s.media = Arc::from(media);
-        if let Some(frame) = s.latest.take() { s.pool.push_back(frame.pixels); }
+        if let Some(frame) = s.latest.take() {
+            s.pool.push_back(frame.pixels);
+        }
     }
     pub fn source(&self) -> (u64, Arc<str>) {
         let s = self.state.lock().unwrap();
@@ -70,11 +83,17 @@ impl FramePipeline {
         if s.size != size {
             s.latest = None;
             s.pool.clear();
-            for _ in 0..3 { s.pool.push_back(Pixels::new(size.0, size.1)); }
+            for _ in 0..3 {
+                s.pool.push_back(Pixels::new(size.0, size.1));
+            }
             s.size = size;
         }
         let pixels = s.pool.pop_front()?;
-        Some(Frame { generation: s.generation, media: s.media.clone(), pixels })
+        Some(Frame {
+            generation: s.generation,
+            media: s.media.clone(),
+            pixels,
+        })
     }
     /// RGB0 is the portable SW API format. Its fourth byte is undefined, not
     /// alpha: make it opaque before exposing it to Slint (including black bars).
@@ -88,18 +107,30 @@ impl FramePipeline {
     pub fn submit(&self, frame: Frame) {
         let mut s = self.state.lock().unwrap();
         if frame.generation != s.generation || !self.ready.load(Ordering::Acquire) {
-            if (frame.pixels.width(), frame.pixels.height()) == s.size { s.pool.push_back(frame.pixels); }
+            if (frame.pixels.width(), frame.pixels.height()) == s.size {
+                s.pool.push_back(frame.pixels);
+            }
             return;
         }
         self.serial.fetch_add(1, Ordering::Release);
-        if let Some(old) = s.latest.replace(frame) { s.pool.push_back(old.pixels); }
+        if let Some(old) = s.latest.replace(frame) {
+            s.pool.push_back(old.pixels);
+        }
     }
-    pub fn take_latest(&self) -> Option<Frame> { self.state.lock().unwrap().latest.take() }
-    pub fn serial(&self) -> u64 { self.serial.load(Ordering::Acquire) }
-    pub fn has_frame(&self) -> bool { self.state.lock().unwrap().latest.is_some() }
+    pub fn take_latest(&self) -> Option<Frame> {
+        self.state.lock().unwrap().latest.take()
+    }
+    pub fn serial(&self) -> u64 {
+        self.serial.load(Ordering::Acquire)
+    }
+    pub fn has_frame(&self) -> bool {
+        self.state.lock().unwrap().latest.is_some()
+    }
     pub fn recycle(&self, frame: Frame) {
         let mut s = self.state.lock().unwrap();
-        if (frame.pixels.width(), frame.pixels.height()) == s.size { s.pool.push_back(frame.pixels); }
+        if (frame.pixels.width(), frame.pixels.height()) == s.size {
+            s.pool.push_back(frame.pixels);
+        }
     }
 }
 

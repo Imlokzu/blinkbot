@@ -31,7 +31,10 @@ pub const ALL_CATEGORIES: &[&str] = &[
 /// Maps the Settings > Video preset count (2..=5) to active categories.
 pub fn categories_for_preset(count: i32) -> Vec<String> {
     let n = count.clamp(2, 5) as usize;
-    ALL_CATEGORIES[..n].iter().map(|s| (*s).to_owned()).collect()
+    ALL_CATEGORIES[..n]
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect()
 }
 
 #[derive(Debug, Deserialize)]
@@ -80,11 +83,7 @@ pub fn parse_segments_json(body: &str, video_id: &str, allowed: &[String]) -> Ve
     merge_overlaps(out)
 }
 
-fn collect_segments(
-    raw: Vec<RawSegment>,
-    allowed: &HashSet<&str>,
-    out: &mut Vec<SponsorSegment>,
-) {
+fn collect_segments(raw: Vec<RawSegment>, allowed: &HashSet<&str>, out: &mut Vec<SponsorSegment>) {
     for seg in raw {
         let Some(cat) = seg.category else { continue };
         if !allowed.is_empty() && !allowed.contains(cat.as_str()) {
@@ -208,7 +207,8 @@ impl SponsorBlockClient {
         }
 
         let started = Instant::now();
-        let cats_json = serde_json::to_string(categories).unwrap_or_else(|_| "[\"sponsor\"]".into());
+        let cats_json =
+            serde_json::to_string(categories).unwrap_or_else(|_| "[\"sponsor\"]".into());
         let resp = self
             .http
             .get(API_URL)
@@ -225,7 +225,9 @@ impl SponsorBlockClient {
             Ok(r) if r.status().as_u16() == 404 => Ok(Vec::new()),
             Ok(r) if r.status().is_success() => match r.text().await {
                 Ok(text) => match serde_json::from_str::<serde_json::Value>(&text) {
-                    Ok(value) if value.is_array() => Ok(parse_segments_json(&text, vid, categories)),
+                    Ok(value) if value.is_array() => {
+                        Ok(parse_segments_json(&text, vid, categories))
+                    }
                     _ => Err("SponsorBlock: invalid JSON segment response".to_owned()),
                 },
                 Err(e) => Err(e.to_string()),
@@ -233,8 +235,15 @@ impl SponsorBlockClient {
             Ok(r) => Err(format!("SponsorBlock HTTP {}", r.status())),
             Err(e) => Err(e.to_string()),
         };
-        super::diagnostics::record("sponsorblock", vid, started, result.as_ref().err().map(String::as_str));
-        let Ok(segments) = result else { return Vec::new() };
+        super::diagnostics::record(
+            "sponsorblock",
+            vid,
+            started,
+            result.as_ref().err().map(String::as_str),
+        );
+        let Ok(segments) = result else {
+            return Vec::new();
+        };
 
         if self.cache.len() >= CACHE_MAX
             && let Some(oldest_key) = self

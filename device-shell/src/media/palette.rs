@@ -170,7 +170,11 @@ pub fn deepen(palette: Palette, dark: bool) -> Palette {
         };
         // A grey cover keeps its neutral hue (no colour to keep), a coloured
         // one keeps at least this much, so the signature never reads grey.
-        let sat = if sat > 0.02 { sat.clamp(0.35, 1.0) } else { 0.0 };
+        let sat = if sat > 0.02 {
+            sat.clamp(0.35, 1.0)
+        } else {
+            0.0
+        };
         *color = hsl_to_color(hue, sat, band[i]);
     }
     Palette { colors: out }
@@ -369,7 +373,8 @@ mod tests {
         for (d, l) in dark.colors.iter().zip(light.colors) {
             assert!(dominant(*d) == dominant(l), "{d:?} -> {l:?}");
             assert!(
-                luminance([l.red(), l.green(), l.blue()]) > luminance([d.red(), d.green(), d.blue()]),
+                luminance([l.red(), l.green(), l.blue()])
+                    > luminance([d.red(), d.green(), d.blue()]),
                 "{d:?} -> {l:?}"
             );
         }
@@ -418,7 +423,11 @@ mod tests {
     fn every_bundled_cover_has_a_signature() {
         for id in 1..=8u8 {
             let palette = of(&Cover::Bundled(id), true);
-            assert_ne!(palette, deepen(NEUTRAL, true), "cover {id} decoded to the fallback");
+            assert_ne!(
+                palette,
+                deepen(NEUTRAL, true),
+                "cover {id} decoded to the fallback"
+            );
             let tone = |c: slint::Color| {
                 2126 * i32::from(c.red()) + 7152 * i32::from(c.green()) + 722 * i32::from(c.blue())
             };
@@ -429,4 +438,3 @@ mod tests {
         }
     }
 }
-

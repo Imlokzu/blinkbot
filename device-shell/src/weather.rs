@@ -82,7 +82,11 @@ pub fn kind_of(code: i32) -> i32 {
 /// "3°", "−1°" (true minus sign, as in the design), "0°".
 pub fn temp(t: f64) -> String {
     let r = t.round() as i64;
-    if r < 0 { format!("\u{2212}{}°", -r) } else { format!("{r}°") }
+    if r < 0 {
+        format!("\u{2212}{}°", -r)
+    } else {
+        format!("{r}°")
+    }
 }
 
 /// Signed form for highs and lows: "+4°", "−1°", "0°".
@@ -96,15 +100,36 @@ fn parse(body: &str) -> Result<Forecast, String> {
     let c = &r.current;
 
     // The strip starts at the current hour: "2026-12-10T14:15" -> "2026-12-10T14:00".
-    let hour_key = c.time.get(..13).map(|h| format!("{h}:00")).unwrap_or_default();
-    let start = r.hourly.time.iter().position(|t| *t == hour_key).unwrap_or(0);
+    let hour_key = c
+        .time
+        .get(..13)
+        .map(|h| format!("{h}:00"))
+        .unwrap_or_default();
+    let start = r
+        .hourly
+        .time
+        .iter()
+        .position(|t| *t == hour_key)
+        .unwrap_or(0);
     let hourly = (start..r.hourly.time.len())
         .take(7)
         .filter_map(|i| {
             let t = r.hourly.time.get(i)?;
-            let label = if i == start { String::new() } else { t.get(11..16)?.to_string() };
-            let degrees = if i == start { c.temperature_2m } else { *r.hourly.temperature_2m.get(i)? };
-            let code = if i == start { c.weather_code } else { *r.hourly.weather_code.get(i)? };
+            let label = if i == start {
+                String::new()
+            } else {
+                t.get(11..16)?.to_string()
+            };
+            let degrees = if i == start {
+                c.temperature_2m
+            } else {
+                *r.hourly.temperature_2m.get(i)?
+            };
+            let code = if i == start {
+                c.weather_code
+            } else {
+                *r.hourly.weather_code.get(i)?
+            };
             Some((label, temp(degrees), kind_of(code)))
         })
         .collect();
@@ -114,7 +139,11 @@ fn parse(body: &str) -> Result<Forecast, String> {
         .take(4)
         .filter_map(|i| {
             let date = NaiveDate::parse_from_str(d.time.get(i)?, "%Y-%m-%d").ok()?;
-            let day = if i == 1 { -1 } else { date.weekday().num_days_from_monday() as i32 };
+            let day = if i == 1 {
+                -1
+            } else {
+                date.weekday().num_days_from_monday() as i32
+            };
             Some((
                 day,
                 signed(*d.temperature_2m_max.get(i)?),
@@ -178,13 +207,22 @@ fn publish(ui: &AppWindow, f: Forecast) {
     let hourly: Vec<WeatherHour> = f
         .hourly
         .into_iter()
-        .map(|(time, temp, kind)| WeatherHour { time: time.into(), temp: temp.into(), kind })
+        .map(|(time, temp, kind)| WeatherHour {
+            time: time.into(),
+            temp: temp.into(),
+            kind,
+        })
         .collect();
     wd.set_hourly(ModelRc::new(VecModel::from(hourly)));
     let days: Vec<WeatherDay> = f
         .days
         .into_iter()
-        .map(|(day, high, low, kind)| WeatherDay { day, high: high.into(), low: low.into(), kind })
+        .map(|(day, high, low, kind)| WeatherDay {
+            day,
+            high: high.into(),
+            low: low.into(),
+            kind,
+        })
         .collect();
     wd.set_days(ModelRc::new(VecModel::from(days)));
     wd.set_live(true);
@@ -200,36 +238,44 @@ pub fn wire(ui: &AppWindow) {
         return;
     }
     let weak = ui.as_weak();
-    let _ = std::thread::Builder::new().name("weather".into()).spawn(move || {
-        let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() else {
-            return;
-        };
-        rt.block_on(async move {
-            let http = match reqwest::Client::builder().timeout(Duration::from_secs(15)).build() {
-                Ok(c) => c,
-                Err(_) => return,
+    let _ = std::thread::Builder::new()
+        .name("weather".into())
+        .spawn(move || {
+            let Ok(rt) = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+            else {
+                return;
             };
-            let at = coords();
-            loop {
-                let wait = match fetch(&http, at).await {
-                    Ok(f) => {
-                        let gone = weak
-                            .upgrade_in_event_loop(move |ui| publish(&ui, f))
-                            .is_err();
-                        if gone {
-                            return;
-                        }
-                        REFRESH
-                    }
-                    Err(e) => {
-                        eprintln!("weather: fetch failed: {e}");
-                        RETRY
-                    }
+            rt.block_on(async move {
+                let http = match reqwest::Client::builder()
+                    .timeout(Duration::from_secs(15))
+                    .build()
+                {
+                    Ok(c) => c,
+                    Err(_) => return,
                 };
-                tokio::time::sleep(wait).await;
-            }
+                let at = coords();
+                loop {
+                    let wait = match fetch(&http, at).await {
+                        Ok(f) => {
+                            let gone = weak
+                                .upgrade_in_event_loop(move |ui| publish(&ui, f))
+                                .is_err();
+                            if gone {
+                                return;
+                            }
+                            REFRESH
+                        }
+                        Err(e) => {
+                            eprintln!("weather: fetch failed: {e}");
+                            RETRY
+                        }
+                    };
+                    tokio::time::sleep(wait).await;
+                }
+            });
         });
-    });
 }
 
 #[cfg(test)]

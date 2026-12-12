@@ -68,13 +68,26 @@ impl MediaSource for InternalSource {
             title: m.get_track_title().to_string(),
             artist: m.get_track_artist().to_string(),
             album: m.get_track_album().to_string(),
-            cover: if m.get_yt_source() { Cover::None } else { Cover::Bundled(m.get_cover_id().clamp(0, 8) as u8) },
+            cover: if m.get_yt_source() {
+                Cover::None
+            } else {
+                Cover::Bundled(m.get_cover_id().clamp(0, 8) as u8)
+            },
             duration: Duration::from_secs(m.get_duration_secs().max(0) as u64),
             position: Duration::from_secs_f32(m.get_elapsed_secs().max(0.0)),
             playing: playing && !self.stopped,
-            app: if m.get_yt_source() { "YouTube Music" } else { Origin::Music.app() }.to_owned(),
+            app: if m.get_yt_source() {
+                "YouTube Music"
+            } else {
+                Origin::Music.app()
+            }
+            .to_owned(),
             origin: Origin::Music,
-            lyrics: if m.get_yt_source() { 0 } else { m.get_lyrics_id().clamp(0, 3) as u8 },
+            lyrics: if m.get_yt_source() {
+                0
+            } else {
+                m.get_lyrics_id().clamp(0, 3) as u8
+            },
             started: self.started,
         })
     }

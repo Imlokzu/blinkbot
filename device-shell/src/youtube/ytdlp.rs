@@ -3,8 +3,8 @@
 //! Used when `rustypipe` encounters bot checks or cannot extract a playable
 //! stream, and works with `~/.config/blink/youtube/cookies.txt` when present.
 
-use std::path::{Path, PathBuf};
 use std::io::Read;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -57,26 +57,38 @@ struct YtdlpInfo {
     entries: Option<Vec<YtdlpInfo>>,
 }
 #[derive(Debug, Deserialize)]
-struct YtdlpSubtitle { url: String, ext: Option<String> }
-
+struct YtdlpSubtitle {
+    url: String,
+    ext: Option<String>,
+}
 
 /// Parses `yt-dlp -J` output for a single video into a playable `ResolvedStream`.
-pub fn parse_stream_json(body: &str, max_height: u32, audio_only: bool) -> Result<ResolvedStream, String> {
+pub fn parse_stream_json(
+    body: &str,
+    max_height: u32,
+    audio_only: bool,
+) -> Result<ResolvedStream, String> {
     let info: YtdlpInfo =
         serde_json::from_str(body).map_err(|e| format!("invalid yt-dlp JSON: {e}"))?;
     let vid = info.id.unwrap_or_default();
     let title = info.title.unwrap_or_default();
     let duration_secs = info.duration.unwrap_or(0.0).max(0.0) as u32;
     let mut subtitle_tracks = Vec::new();
-    for tracks in [&info.subtitles, &info.automatic_captions].into_iter().flatten() {
+    for tracks in [&info.subtitles, &info.automatic_captions]
+        .into_iter()
+        .flatten()
+    {
         for (lang, entries) in tracks {
             if !subtitle_tracks.iter().any(|(l, _)| l == lang)
-                && let Some(s) = entries.iter().find(|s| s.ext.as_deref() == Some("vtt")) {
+                && let Some(s) = entries.iter().find(|s| s.ext.as_deref() == Some("vtt"))
+            {
                 subtitle_tracks.push((lang.clone(), s.url.clone()));
             }
         }
     }
-    let subtitle_url = subtitle_tracks.iter().find(|(l, _)| l.starts_with("uk"))
+    let subtitle_url = subtitle_tracks
+        .iter()
+        .find(|(l, _)| l.starts_with("uk"))
         .or_else(|| subtitle_tracks.iter().find(|(l, _)| l.starts_with("en")))
         .map(|(_, url)| url.clone());
 
@@ -90,8 +102,7 @@ pub fn parse_stream_json(body: &str, max_height: u32, audio_only: bool) -> Resul
         .iter()
         .filter(is_http)
         .filter(|f| {
-            f.vcodec.as_deref() == Some("none")
-                && f.acodec.as_deref().is_some_and(|a| a != "none")
+            f.vcodec.as_deref() == Some("none") && f.acodec.as_deref().is_some_and(|a| a != "none")
         })
         .max_by(|a, b| {
             a.tbr
@@ -102,14 +113,16 @@ pub fn parse_stream_json(body: &str, max_height: u32, audio_only: bool) -> Resul
         .and_then(|f| f.url.clone());
 
     if audio_only {
-        let chosen = best_audio.or_else(|| {
-            formats
-                .iter()
-                .filter(is_http)
-                .filter(|f| f.acodec.as_deref().is_some_and(|a| a != "none"))
-                .filter_map(|f| f.url.clone())
-                .next()
-        }).or(info.url);
+        let chosen = best_audio
+            .or_else(|| {
+                formats
+                    .iter()
+                    .filter(is_http)
+                    .filter(|f| f.acodec.as_deref().is_some_and(|a| a != "none"))
+                    .filter_map(|f| f.url.clone())
+                    .next()
+            })
+            .or(info.url);
 
         return Ok(ResolvedStream {
             video_id: vid,
@@ -123,16 +136,30 @@ pub fn parse_stream_json(body: &str, max_height: u32, audio_only: bool) -> Resul
     }
 
     // Highest resolution within the physical panel cap; muxed wins a tie.
-    let best = formats.iter().filter(is_http)
-        .filter(|f| f.vcodec.as_deref().is_some_and(|v| v != "none")
-            && f.height.unwrap_or(0) <= max_height)
-        .max_by_key(|f| (f.height.unwrap_or(0), f.acodec.as_deref().is_some_and(|a| a != "none")));
+    let best = formats
+        .iter()
+        .filter(is_http)
+        .filter(|f| {
+            f.vcodec.as_deref().is_some_and(|v| v != "none") && f.height.unwrap_or(0) <= max_height
+        })
+        .max_by_key(|f| {
+            (
+                f.height.unwrap_or(0),
+                f.acodec.as_deref().is_some_and(|a| a != "none"),
+            )
+        });
     let split = best.is_some_and(|f| f.acodec.as_deref() == Some("none"));
-    let video_url = best.and_then(|f| f.url.clone()).or_else(|| if formats.is_empty() { info.url } else { None });
+    let video_url = best
+        .and_then(|f| f.url.clone())
+        .or_else(|| if formats.is_empty() { info.url } else { None });
     Ok(ResolvedStream {
-        video_id: vid, video_url,
+        video_id: vid,
+        video_url,
         audio_url: if split { best_audio } else { None },
-        subtitle_url, subtitle_tracks, title, duration_secs,
+        subtitle_url,
+        subtitle_tracks,
+        title,
+        duration_secs,
     })
 }
 
@@ -173,34 +200,54 @@ const PROCESS_TIMEOUT: Duration = Duration::from_secs(30);
 /// Killing and reaping the child is mandatory on every deadline/error path.
 fn run_with_timeout(cmd: &mut Command, timeout: Duration) -> Result<Output, String> {
     let started = Instant::now();
-    let mut child = cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped())
-        .spawn().map_err(|e| format!("failed to run yt-dlp: {e}"))?;
+    let mut child = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("failed to run yt-dlp: {e}"))?;
     let (tx, rx) = mpsc::channel();
     drain_pipe(child.stdout.take().unwrap(), 0, tx.clone());
     drain_pipe(child.stderr.take().unwrap(), 1, tx);
     let result = (|| {
         let status = loop {
-            if started.elapsed() >= timeout { return Err(format!("yt-dlp timed out after {} ms", timeout.as_millis())); }
-            match child.try_wait().map_err(|e| format!("yt-dlp wait failed: {e}"))? {
+            if started.elapsed() >= timeout {
+                return Err(format!("yt-dlp timed out after {} ms", timeout.as_millis()));
+            }
+            match child
+                .try_wait()
+                .map_err(|e| format!("yt-dlp wait failed: {e}"))?
+            {
                 Some(status) => break status,
                 None => std::thread::sleep(Duration::from_millis(10)),
             }
         };
         let mut output = [Vec::new(), Vec::new()];
         for _ in 0..2 {
-            let (idx, bytes) = rx.recv_timeout(timeout.saturating_sub(started.elapsed()))
+            let (idx, bytes) = rx
+                .recv_timeout(timeout.saturating_sub(started.elapsed()))
                 .map_err(|_| "yt-dlp timed out reading output".to_owned())?;
             output[idx] = bytes.map_err(|e| format!("yt-dlp output failed: {e}"))?;
         }
         let [stdout, stderr] = output;
-        Ok(Output { status, stdout, stderr })
+        Ok(Output {
+            status,
+            stdout,
+            stderr,
+        })
     })();
-    if result.is_err() { let _ = child.kill(); }
+    if result.is_err() {
+        let _ = child.kill();
+    }
     let _ = child.wait();
     result
 }
 
-fn drain_pipe(mut pipe: impl Read + Send + 'static, idx: usize, tx: mpsc::Sender<(usize, Result<Vec<u8>, String>)>) {
+fn drain_pipe(
+    mut pipe: impl Read + Send + 'static,
+    idx: usize,
+    tx: mpsc::Sender<(usize, Result<Vec<u8>, String>)>,
+) {
     std::thread::spawn(move || {
         let mut bytes = Vec::new();
         let mut buf = [0; 8192];
@@ -210,8 +257,11 @@ fn drain_pipe(mut pipe: impl Read + Send + 'static, idx: usize, tx: mpsc::Sender
                 Ok(0) if overflow => break Err("yt-dlp output exceeded 32 MB".to_owned()),
                 Ok(0) => break Ok(bytes),
                 Ok(n) => {
-                    if bytes.len() + n <= 32 * 1024 * 1024 { bytes.extend_from_slice(&buf[..n]); }
-                    else { overflow = true; }
+                    if bytes.len() + n <= 32 * 1024 * 1024 {
+                        bytes.extend_from_slice(&buf[..n]);
+                    } else {
+                        overflow = true;
+                    }
                 }
                 Err(e) => break Err(e.to_string()),
             }
@@ -224,9 +274,18 @@ fn checked_output(cmd: &mut Command) -> Result<Output, String> {
     let out = run_with_timeout(cmd, PROCESS_TIMEOUT)?;
     if !out.status.success() {
         let stderr = String::from_utf8_lossy(&out.stderr);
-        return Err(format!("yt-dlp failed (exit {}): {}",
-            out.status.code().map(|c| c.to_string()).unwrap_or_else(|| "signal".into()),
-            stderr.lines().rev().find(|line| !line.trim().is_empty()).unwrap_or("no stderr")));
+        return Err(format!(
+            "yt-dlp failed (exit {}): {}",
+            out.status
+                .code()
+                .map(|c| c.to_string())
+                .unwrap_or_else(|| "signal".into()),
+            stderr
+                .lines()
+                .rev()
+                .find(|line| !line.trim().is_empty())
+                .unwrap_or("no stderr")
+        ));
     }
     Ok(out)
 }
@@ -235,18 +294,37 @@ fn checked_output(cmd: &mut Command) -> Result<Output, String> {
 pub fn export_browser_cookies(browser: &str, path: &Path, video_id: &str) -> Result<(), String> {
     let bin = find_ytdlp_binary().ok_or_else(|| "yt-dlp not found".to_owned())?;
     let mut cmd = Command::new(bin);
-    cmd.args(["--ignore-config", "--no-update", "--cookies-from-browser", browser, "--cookies"])
-        .arg(path).args(["--skip-download", "--simulate", "--ignore-errors"])
-        .arg(format!("https://www.youtube.com/watch?v={video_id}"));
+    cmd.args([
+        "--ignore-config",
+        "--no-update",
+        "--cookies-from-browser",
+        browser,
+        "--cookies",
+    ])
+    .arg(path)
+    .args(["--skip-download", "--simulate", "--ignore-errors"])
+    .arg(format!("https://www.youtube.com/watch?v={video_id}"));
     let _ = run_with_timeout(&mut cmd, PROCESS_TIMEOUT);
-    if path.is_file() { Ok(()) } else { Err("browser cookies could not be exported".into()) }
+    if path.is_file() {
+        Ok(())
+    } else {
+        Err("browser cookies could not be exported".into())
+    }
 }
 
 pub fn version() -> Result<String, String> {
     let bin = find_ytdlp_binary().ok_or_else(|| "yt-dlp not found".to_owned())?;
     let out = run_with_timeout(Command::new(bin).arg("--version"), Duration::from_secs(3))?;
-    if !out.status.success() { return Err(format!("yt-dlp --version failed (exit {:?})", out.status.code())); }
-    Ok(super::diagnostics::redact(&String::from_utf8_lossy(&out.stdout), 80))
+    if !out.status.success() {
+        return Err(format!(
+            "yt-dlp --version failed (exit {:?})",
+            out.status.code()
+        ));
+    }
+    Ok(super::diagnostics::redact(
+        &String::from_utf8_lossy(&out.stdout),
+        80,
+    ))
 }
 
 /// Invokes `yt-dlp -J` for a video ID (blocking; run on worker thread).
@@ -298,7 +376,10 @@ mod tests {
     fn extracts_vtt_tracks_preferring_ukrainian() {
         let body = r#"{"id":"clip","url":"https://example.test/video", "subtitles":{"en":[{"url":"https://example.test/en","ext":"vtt"}]},"automatic_captions":{"uk":[{"url":"https://example.test/uk","ext":"vtt"}]}}"#;
         let stream = parse_stream_json(body, 480, false).unwrap();
-        assert_eq!(stream.subtitle_url.as_deref(), Some("https://example.test/uk"));
+        assert_eq!(
+            stream.subtitle_url.as_deref(),
+            Some("https://example.test/uk")
+        );
         assert_eq!(stream.subtitle_tracks.len(), 2);
     }
     use super::*;
@@ -309,13 +390,21 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let pid_file = dir.join("pid");
         let mut cmd = Command::new("/bin/sh");
-        cmd.args(["-c", "echo $$ > \"$1\"; exec sleep 10", "test"]).arg(&pid_file);
+        cmd.args(["-c", "echo $$ > \"$1\"; exec sleep 10", "test"])
+            .arg(&pid_file);
         let started = Instant::now();
         let error = run_with_timeout(&mut cmd, Duration::from_millis(150)).unwrap_err();
         assert!(error.contains("timed out"));
         assert!(started.elapsed() < Duration::from_secs(2));
         let pid = std::fs::read_to_string(&pid_file).unwrap();
-        assert!(!Command::new("/bin/kill").args(["-0", pid.trim()]).stderr(Stdio::null()).status().unwrap().success());
+        assert!(
+            !Command::new("/bin/kill")
+                .args(["-0", pid.trim()])
+                .stderr(Stdio::null())
+                .status()
+                .unwrap()
+                .success()
+        );
         std::fs::remove_dir_all(dir).unwrap();
     }
 

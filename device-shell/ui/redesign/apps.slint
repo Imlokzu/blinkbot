@@ -1,0 +1,482 @@
+// The outer shell owns navigation. This surface works entirely in 1280 × 720
+// design coordinates, including when the window is scaled for a smaller panel.
+import { Device } from "../device.slint";
+import { SettingsState } from "../widgets/settings/state.slint";
+import { Motion } from "../motion.slint";
+import { WeatherData, WeatherGlyph } from "../weather-data.slint";
+import { HomeData } from "../screens/home.slint";
+
+component Ink inherits Text {
+    font-family: "Onest";
+    font-size: 34px;
+    font-weight: 500;
+    height: self.font-size * 1.22;
+    vertical-alignment: center;
+    color: #fff;
+    letter-spacing: self.font-size * (self.font-size >= 80px ? -0.03 : self.font-size >= 40px ? -0.022 : -0.009);
+    overflow: elide;
+}
+
+component Head inherits Ink {
+    x: 64px; y: 43px; width: 1110px;
+    font-size: 46px; font-weight: 700;
+}
+
+component Hero inherits Ink {
+    in property <color> tint: white;
+    color: @linear-gradient(180deg, root.tint 18%, #ffffffb8 60%, #ffffff00 100%);
+}
+
+component Glyph inherits Path {
+    width: 44px; height: self.width; viewbox-width: 24; viewbox-height: 24;
+    fill: transparent; stroke: white; stroke-width: self.width * 0.075;
+    stroke-line-cap: round; stroke-line-join: round;
+}
+
+component Pager inherits Rectangle {
+    in property <bool> second;
+    width: 40px; height: 8px; x: 620px; y: 682px;
+    Rectangle { x: 0px; y: 0px; width: root.second ? 8px : 22px; height: 8px; border-radius: 4px; background: root.second ? #ffffff59 : white; }
+    Rectangle { x: root.second ? 18px : 32px; y: 0px; width: root.second ? 22px : 8px; height: 8px; border-radius: 4px; background: root.second ? white : #ffffff59; }
+}
+
+component Level inherits Rectangle {
+    in property <float> amount;
+    height: 6px;
+    Rectangle {
+        x: 0px; width: parent.width * root.amount; border-radius: 3px;
+        background: @linear-gradient(90deg, #ffffff70, #ffffffef 33%, white);
+    }
+    Rectangle {
+        x: parent.width * root.amount; width: parent.width - self.x; border-radius: 3px;
+        background: @linear-gradient(90deg, #ffffff52, #ffffff35 60%, #ffffff00);
+    }
+}
+
+component Drawer inherits Rectangle {
+    in property <bool> second;
+    in property <bool> inspect;
+    Head { text: @tr("apps-redesign" => "Apps"); }
+    Rectangle {
+        x: 375px; y: 200px; width: 234px; height: 234px; border-radius: 117px;
+        border-width: 4px; border-color: white;
+        drop-shadow-blur: 94px; drop-shadow-color: root.second ? #3a899730 : #c8102e30;
+    }
+    for item[i] in [
+        { disc: root.second ? @image-url("assets/apps/checklist.svg") : @image-url("assets/apps/note.svg"), label: root.second ? @tr("apps-redesign" => "Shopping") : @tr("apps-redesign" => "Music") },
+        { disc: root.second ? @image-url("assets/apps/convert.svg") : @image-url("assets/apps/play.svg"), label: root.second ? @tr("apps-redesign" => "Converter") : @tr("apps-redesign" => "YouTube") },
+        { disc: root.second ? @image-url("assets/apps/calc.svg") : @image-url("assets/apps/clock.svg"), label: root.second ? @tr("apps-redesign" => "Calculator") : @tr("apps-redesign" => "Clock") },
+        { disc: root.second ? @image-url("assets/apps/gear.svg") : @image-url("assets/apps/bag.svg"), label: root.second ? @tr("apps-redesign" => "Settings") : @tr("apps-redesign" => "Store") }
+    ]: Rectangle {
+        x: 54px + i * 295px; y: 180px; width: 286px; height: 266px;
+        Image { source: item.disc; width: i == 1 ? 216px : 170px; height: self.width; x: (parent.width - self.width) / 2; y: 137px - self.height / 2; }
+        Ink { y: 298px; width: 286px; horizontal-alignment: center; text: item.label; font-size: i == 1 ? 40px : 35px; font-weight: i == 1 ? 650 : 500; color: i == 1 ? white : #ffffffdb; }
+    }
+    Pager { second: root.second; }
+    if root.inspect: Rectangle {
+        background: #00000033;
+        Ink { x: 64px; y: 112px; width: 450px; text: @tr("apps-redesign" => "Touch targets"); font-size: 26px; font-weight: 650; color: #5ee39a; }
+        Ink { x: 688px; y: 115px; width: 528px; horizontal-alignment: right; text: @tr("apps-redesign" => "5-inch display  ·  11.6 px/mm"); font-size: 23px; color: #5ee39a; }
+        for i in 4: Rectangle {
+            x: 54px + i * 295px; y: 180px; width: 286px; height: 266px;
+            border-radius: 14px; border-width: 2px; border-color: #5ee39a; background: #5ee39a1f;
+            Rectangle { width: i == 1 ? 216px : 170px; height: self.width; x: (286px - self.width) / 2; y: 137px - self.height / 2; border-color: white; border-width: 1px; }
+            Ink { y: 370px; width: 286px; horizontal-alignment: center; text: @tr("apps-redesign" => "286 × 266 px"); font-size: 24px; font-weight: 650; color: #5ee39a; }
+            Ink { y: 408px; width: 286px; horizontal-alignment: center; text: @tr("apps-redesign" => "24.7 × 22.9 mm"); font-size: 22px; color: #5ee39a; }
+            Ink { y: 444px; width: 286px; horizontal-alignment: center; text: i == 1 ? @tr("apps-redesign" => "Icon 216 × 216") : @tr("apps-redesign" => "Icon 170 × 170"); font-size: 20px; color: #ffffffdb; }
+        }
+    }
+}
+
+component AppStore inherits Rectangle {
+    Head { text: @tr("apps-redesign" => "Store"); }
+    Rectangle {
+        x: 64px; y: 130px; width: 1152px; height: 340px; border-radius: 34px; clip: true;
+        Image { x: 0px; y: -154px; width: 1152px; height: 648px; source: @image-url("assets/apps/synth.jpg"); image-fit: cover; }
+        Rectangle { background: @linear-gradient(90deg, #000000f7, #000000e0 28%, #000000b9 47%, #00000000 82%); }
+        Ink { x: 36px; y: 46px; width: 520px; text: @tr("apps-redesign" => "Metronome"); font-size: 66px; font-weight: 700; }
+        Ink { x: 38px; y: 143px; width: 550px; text: @tr("apps-redesign" => "Keep time from 40 to 208 BPM."); font-size: 28px; color: #ffffffdb; }
+        Glyph { x: 42px; y: 246px; width: 32px; commands: "M12 5v14 M5 12h14"; }
+        Ink { x: 95px; y: 239px; width: 270px; text: @tr("apps-redesign" => "Get"); font-size: 36px; font-weight: 650; }
+    }
+    for item[i] in [
+        { disc: @image-url("assets/apps/petals.svg"), label: @tr("apps-redesign" => "Breathe"), detail: @tr("apps-redesign" => "Guided breathing") },
+        { disc: @image-url("assets/apps/tomato.svg"), label: @tr("apps-redesign" => "Pomodoro"), detail: @tr("apps-redesign" => "Focus timer") },
+        { disc: @image-url("assets/apps/checklist.svg"), label: @tr("apps-redesign" => "Daily checklist"), detail: @tr("apps-redesign" => "Offline tasks") }
+    ]: Rectangle {
+        x: 64px + i * 392px; y: 538px; width: 367px; height: 90px;
+        Image { x: 0px; width: 90px; height: 90px; source: item.disc; }
+        Ink { x: 114px; y: 2px; width: 253px; text: item.label; font-weight: 650; }
+        Ink { x: 114px; y: 53px; width: 253px; text: item.detail; font-size: 24px; color: #ffffff99; }
+    }
+}
+
+component MetronomeDetail inherits Rectangle {
+    Image { x: 64px; y: 66px; width: 112px; height: 112px; source: @image-url("assets/apps/metronome.svg"); }
+    Ink { x: 203px; y: 72px; width: 620px; text: @tr("apps-redesign" => "Metronome"); font-size: 48px; font-weight: 700; }
+    Ink { x: 204px; y: 139px; width: 570px; text: @tr("apps-redesign" => "7.2 KiB  ·  Version 2.0.0"); font-size: 25px; color: #ffffff99; }
+    Ink { x: 64px; y: 252px; width: 561px; text: @tr("apps-redesign" => "Keep the beat"); font-size: 58px; font-weight: 650; }
+    Ink { x: 65px; y: 343px; width: 552px; text: @tr("apps-redesign" => "Set a tempo or tap it out."); color: #ffffffdb; }
+    Ink { x: 65px; y: 420px; width: 564px; text: @tr("apps-redesign" => "Works offline. Saves your tempo here."); font-size: 26px; color: #ffffff99; }
+    Ink { x: 65px; y: 460px; width: 564px; text: @tr("apps-redesign" => "Plays clicks without using the mic."); font-size: 26px; color: #ffffff99; }
+    Glyph { x: 63px; y: 579px; commands: "M12 5v14 M5 12h14"; }
+    Ink { x: 126px; y: 572px; width: 320px; text: @tr("apps-redesign" => "Install"); font-size: 44px; font-weight: 650; }
+    Rectangle {
+        x: 664px; y: 167px; width: 552px; height: 380px; border-radius: 34px; clip: true;
+        Image { width: 100%; height: 100%; image-fit: cover; source: @image-url("assets/apps/ambience.jpg"); opacity: 0.52; }
+        Rectangle { border-radius: 34px; background: #ffffff1a; border-color: #ffffff2e; border-width: 1px; }
+        Hero { y: 43px; width: 100%; horizontal-alignment: center; font-size: 154px; text: @tr("apps-redesign" => "100"); }
+        Ink { y: 234px; width: 100%; horizontal-alignment: center; font-size: 28px; text: @tr("apps-redesign" => "BPM  ·  Andante"); }
+        for i in 4: Rectangle { x: 209px + i * 36px; y: 314px; width: i == 0 ? 26px : 14px; height: 14px; border-radius: 7px; background: i == 0 ? white : #ffffff45; }
+    }
+}
+
+component Shopping inherits Rectangle {
+    in property <[bool]> checked;
+    in property <int> left-count;
+    Head { text: @tr("apps-redesign" => "Shopping list"); }
+    Ink { x: 65px; y: 115px; width: 360px; text: @tr("apps-redesign" => "{} left", root.left-count); font-size: 28px; color: #ffffff99; }
+    for item[i] in [
+        { label: @tr("apps-redesign" => "Eggs"), qty: @tr("apps-redesign" => "6") }, { label: @tr("apps-redesign" => "Tomatoes"), qty: @tr("apps-redesign" => "500 g") },
+        { label: @tr("apps-redesign" => "Oat milk"), qty: @tr("apps-redesign" => "1 L") }, { label: @tr("apps-redesign" => "Sourdough"), qty: @tr("apps-redesign" => "1 loaf") }
+    ]: Rectangle {
+        x: 57px; y: 191px + i * 112px; width: 619px; height: 104px;
+        Rectangle {
+            x: 9px; y: 31px; width: 41px; height: 41px; border-radius: 21px;
+            border-width: 3px; border-color: root.checked[i] ? white : #ffffff77;
+            background: root.checked[i] ? white : transparent;
+        }
+        if root.checked[i]: Glyph { x: 14px; y: 35px; width: 32px; commands: "M20 6L9 17l-5-5"; stroke: black; }
+        grocery := Ink { x: 86px; y: 14px; width: 410px; text: item.label; font-size: 52px; font-weight: i == 0 ? 600 : 500; color: root.checked[i] ? #ffffff99 : white; }
+        Ink { x: 495px; y: 28px; width: 103px; horizontal-alignment: right; text: item.qty; font-size: 30px; color: #ffffff99; }
+        if root.checked[i]: Rectangle { x: 87px; y: 49px; width: min(410px, grocery.preferred-width); height: 3px; background: #ffffffab; }
+    }
+    Rectangle {
+        x: 746px; y: 142px; width: 470px; height: 448px; border-radius: 34px; clip: true;
+        Image { width: 100%; height: 100%; image-fit: cover; source: @image-url("assets/apps/bread.jpg"); }
+        Rectangle { background: @linear-gradient(180deg, #00000000 36%, #000000bd 71%, #000000f3); }
+        for i in 2: Rectangle { x: 40px + i * 25px; y: 322px; width: 13px; height: 35px; border-radius: 7px; background: white; }
+        Ink { x: 106px; y: 317px; width: 355px; text: @tr("apps-redesign" => "Add by voice"); font-size: 36px; font-weight: 600; }
+    }
+}
+
+component Conversion inherits Rectangle {
+    in property <bool> reversed;
+    in property <int> digits;
+    in property <int> places;
+    private property <string> sep: @tr("apps-redesign" => ".");
+    private property <int> scale: root.places <= 0 ? 1 : root.places == 1 ? 10 : 100;
+    private property <int> cents: round(root.digits * (root.reversed ? 45.359237 : 220.462262) / root.scale);
+    private property <string> entered: "" + floor(root.digits / root.scale)
+        + (root.places < 0 ? "" : root.sep) + (root.places <= 0 ? "" : (root.places == 2 && mod(root.digits, 100) < 10 ? "0" : "") + mod(root.digits, root.scale));
+    private property <string> result: "" + floor(root.cents / 100) + root.sep + (mod(root.cents, 100) < 10 ? "0" : "") + mod(root.cents, 100);
+    Head { text: @tr("apps-redesign" => "Unit converter"); }
+    Ink { x: 68px; y: 155px; width: 380px; text: root.reversed ? @tr("apps-redesign" => "Pounds") : @tr("apps-redesign" => "Kilograms"); font-size: 37px; font-weight: 550; color: #ffffff99; }
+    Ink { x: 61px; y: 194px; width: 450px; text: root.entered; font-size: root.digits >= 10000 ? 90px : 117px; }
+    Glyph { x: 522px; y: 322px; commands: "M16 3l4 4-4 4 M20 7H4 M8 21l-4-4 4-4 M4 17h16"; }
+    Ink { x: 68px; y: 376px; width: 380px; text: root.reversed ? @tr("apps-redesign" => "Kilograms") : @tr("apps-redesign" => "Pounds"); font-size: 37px; font-weight: 550; color: #ffffff99; }
+    Hero { x: 59px; y: 416px; width: 590px; text: root.result; font-size: root.cents >= 1000000 ? 98px : root.cents >= 10000 ? 128px : 168px; }
+    for key[i] in [@tr("apps-redesign" => "7"), @tr("apps-redesign" => "8"), @tr("apps-redesign" => "9"), @tr("apps-redesign" => "4"), @tr("apps-redesign" => "5"), @tr("apps-redesign" => "6"), @tr("apps-redesign" => "1"), @tr("apps-redesign" => "2"), @tr("apps-redesign" => "3"), root.sep, @tr("apps-redesign" => "0")]: Ink {
+        x: 701px + mod(i, 3) * 170px; y: 160px + floor(i / 3) * 126px;
+        width: 154px; horizontal-alignment: center; text: key; font-size: 56px;
+    }
+    Glyph { x: 1096px; y: 551px; commands: "M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z M18 9l-6 6 M12 9l6 6"; }
+}
+
+component Conditions inherits Rectangle {
+    in property <bool> live;
+    in property <bool> clear;
+    Image {
+        x: root.clear ? 0px : -95px; y: root.clear ? 0px : -165px;
+        width: root.clear ? 1280px : 1470px; height: root.clear ? 720px : 887px;
+        image-fit: cover; source: root.clear ? @image-url("assets/apps/c_sunset.jpg") : @image-url("assets/apps/c_rain2.jpg");
+    }
+    Rectangle { y: 130px; height: 590px; background: @linear-gradient(180deg, #00000000, #0000005f 35%, #000000c7 72%, #000000f5); }
+    if root.clear: Rectangle { y: 0px; height: 380px; background: @linear-gradient(180deg, #00000000, #00000050 52%, #00000000); }
+    if !root.clear && (!root.live || WeatherData.kind == 2): Image { width: 100%; height: 100%; source: @image-url("assets/apps/rain-light.png"); opacity: 0.22; }
+    Hero { y: 100px; width: 100%; horizontal-alignment: center; text: root.live ? HomeData.weather-temp : root.clear ? @tr("apps-redesign" => "+24°") : @tr("apps-redesign" => "+8°"); font-size: 413px; tint: root.clear ? #ff9c00 : #c1d5f3; }
+    Ink { y: 545px; width: 100%; horizontal-alignment: center; text: root.live ? WeatherData.condition : root.clear ? @tr("apps-redesign" => "Clear") : @tr("apps-redesign" => "Light rain"); font-size: 43px; }
+    if root.clear && !root.live: Ink { y: 608px; width: 100%; horizontal-alignment: center; text: @tr("apps-redesign" => "Sunset at 20:41"); font-size: 24px; color: #ffffff99; }
+}
+
+component ForecastColumn inherits Rectangle {
+    in property <string> name;
+    in property <string> high;
+    in property <string> low;
+    in property <int> kind;
+    in property <bool> first;
+    Ink { width: 100%; y: 33px; text: root.name; horizontal-alignment: center; font-size: 29px; font-weight: root.first ? 650 : 500; color: root.first ? white : #ffffffdb; }
+    if root.kind != 5: WeatherGlyph { x: (parent.width - 44px) / 2; y: 108px; width: 44px; height: 44px; kind: root.kind; ink: root.kind == 2 ? #b6d8f7 : white; weight: 3.3px; }
+    if root.kind == 5: Glyph { x: (parent.width - 44px) / 2; y: 108px; commands: "M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25z"; }
+    Ink { width: 100%; y: 184px; text: root.high; horizontal-alignment: center; font-size: 54px; font-weight: root.first ? 600 : 500; }
+    Ink { width: 100%; y: 261px; text: root.low; horizontal-alignment: center; font-size: 29px; color: #ffffff99; }
+}
+
+component Forecast inherits Rectangle {
+    in property <bool> live;
+    in property <bool> weekly;
+    Image { x: -448px; y: -60px; width: 2176px; height: 1224px; source: @image-url("assets/apps/c_rain2.jpg"); image-fit: cover; }
+    Rectangle { background: @linear-gradient(180deg, #000000aa, #0000009e 34%, #000000c9 72%, #000000fc); }
+    Head { text: root.weekly ? @tr("apps-redesign" => "This week") : @tr("apps-redesign" => "Hourly"); }
+    Ink { x: 63px; y: 134px; width: 1154px; font-size: 76px; font-weight: 600;
+        text: root.live ? HomeData.location : root.weekly ? @tr("apps-redesign" => "Warmer by Sunday") : @tr("apps-redesign" => "Rain ends at 16:00"); }
+    Rectangle {
+        x: 64px; y: 284px; width: 1152px; height: 337px; border-radius: 34px;
+        background: @linear-gradient(180deg, #ffffff22, #ffffff18); border-color: #ffffff2e; border-width: 1px;
+        if !root.live: Rectangle {
+            for i in 7: ForecastColumn {
+                x: 16px + i * 160px; width: 160px; first: i == 0;
+                name: root.weekly ? [@tr("apps-redesign" => "Today"), @tr("apps-redesign" => "Fri"), @tr("apps-redesign" => "Sat"), @tr("apps-redesign" => "Sun"), @tr("apps-redesign" => "Mon"), @tr("apps-redesign" => "Tue"), @tr("apps-redesign" => "Wed")][i] : [@tr("apps-redesign" => "Now"), @tr("apps-redesign" => "15:00"), @tr("apps-redesign" => "16:00"), @tr("apps-redesign" => "17:00"), @tr("apps-redesign" => "18:00"), @tr("apps-redesign" => "19:00"), @tr("apps-redesign" => "20:00")][i];
+                kind: root.weekly ? [2, 1, 0, 0, 2, 1, 1][i] : [2, 2, 1, 1, 1, 5, 5][i];
+                high: root.weekly ? [@tr("apps-redesign" => "10°"), @tr("apps-redesign" => "9°"), @tr("apps-redesign" => "12°"), @tr("apps-redesign" => "14°"), @tr("apps-redesign" => "11°"), @tr("apps-redesign" => "9°"), @tr("apps-redesign" => "7°")][i] : [@tr("apps-redesign" => "8°"), @tr("apps-redesign" => "8°"), @tr("apps-redesign" => "9°"), @tr("apps-redesign" => "8°"), @tr("apps-redesign" => "7°"), @tr("apps-redesign" => "6°"), @tr("apps-redesign" => "5°")][i];
+                low: root.weekly ? [@tr("apps-redesign" => "4°"), @tr("apps-redesign" => "3°"), @tr("apps-redesign" => "2°"), @tr("apps-redesign" => "5°"), @tr("apps-redesign" => "6°"), @tr("apps-redesign" => "4°"), @tr("apps-redesign" => "1°")][i] : i == 0 ? @tr("apps-redesign" => "80%") : i == 1 ? @tr("apps-redesign" => "50%") : "";
+            }
+        }
+        // The provider may return fewer than seven days. Never pad with demo data.
+        if root.live && root.weekly: Rectangle {
+            for day[i] in WeatherData.days: ForecastColumn {
+                width: 1120px / max(1, WeatherData.days.length); x: 16px + i * self.width;
+                name: WeatherData.day-name(day.day); kind: day.kind; high: day.high; low: day.low;
+            }
+        }
+        if root.live && !root.weekly: Rectangle {
+            for hour[i] in WeatherData.hourly: ForecastColumn {
+                width: 1120px / max(1, WeatherData.hourly.length); x: 16px + i * self.width; first: i == 0;
+                name: hour.time == "" ? @tr("apps-redesign" => "Now") : hour.time; kind: hour.kind; high: hour.temp;
+            }
+        }
+    }
+    Pager { second: root.weekly; }
+}
+
+component FilmStill inherits Rectangle {
+    in property <bool> compact;
+    x: 64px; y: root.compact ? 216px : 214px;
+    width: root.compact ? 480px : 516px; height: root.compact ? 270px : 290px;
+    Rectangle {
+        border-radius: 32px; clip: true;
+        Image { width: 100%; height: 100%; image-fit: cover; source: @image-url("assets/apps/press.jpg"); }
+    }
+    Ink { y: root.compact ? 307px : 322px; width: 530px; text: @tr("apps-redesign" => "The first pull"); font-size: root.compact ? 36px : 40px; font-weight: 600; }
+    Ink { y: root.compact ? 358px : 382px; width: 470px; text: @tr("apps-redesign" => "Platen Room"); font-size: 26px; color: #ffffff99; }
+}
+
+component Preference inherits Rectangle {
+    in property <string> label;
+    in property <string> detail;
+    in property <int> idx;
+    in property <bool> four;
+    x: 637px; y: (root.four ? 120px : 160px) + root.idx * (root.four ? 134px : 151px);
+    width: 579px; height: 111px;
+    Ink {
+        x: 13px; y: 0px; width: 566px; text: root.label;
+        font-size: root.idx == 0 ? 49px : 40px; font-weight: root.idx == 0 ? 650 : 500;
+        color: root.idx == 0 ? white : #ffffffbd;
+    }
+    Ink { x: 14px; y: 65px; width: 561px; text: root.detail; font-size: 26px; color: #ffffff99; }
+}
+
+component Preferences inherits Rectangle {
+    in property <int> page;
+    in property <bool> demo;
+    private property <bool> more: root.page == 12;
+    private property <float> volume: root.demo ? 0.6 : SettingsState.volume;
+    private property <float> brightness: root.demo ? 0.8 : SettingsState.brightness;
+    private property <string> network: root.demo ? @tr("apps-redesign" => "Studio") : !SettingsState.wifi-on ? @tr("apps-redesign" => "Off")
+        : SettingsState.wifi-network == 1 ? @tr("apps-redesign" => "Neighbors_2.4") : SettingsState.wifi-network == 2 ? @tr("apps-redesign" => "Cafe Light") : @tr("apps-redesign" => "Home 5G");
+    private property <string> microphone: root.demo || SettingsState.mic-on ? @tr("apps-redesign" => "Mic on") : @tr("apps-redesign" => "Mic off");
+    private property <string> language: root.demo || SettingsState.lang-idx == 0 ? @tr("apps-redesign" => "Ukrainian") : @tr("apps-redesign" => "English");
+    pure function toggle(enabled: bool) -> string { return enabled ? @tr("apps-redesign" => "On") : @tr("apps-redesign" => "Off"); }
+    pure function connected(enabled: bool) -> string { return enabled ? @tr("apps-redesign" => "Connected") : @tr("apps-redesign" => "Not connected"); }
+
+    if root.page == 11 || root.more: Rectangle {
+        Head { text: @tr("apps-redesign" => "Settings"); }
+        if !root.more: Rectangle {
+            Glyph { x: 68px; y: 209px; width: 94px; stroke-width: 6px; commands: "M11 5L6 9H2v6h4l5 4V5z M15.54 8.46a5 5 0 0 1 0 7.07 M19.07 4.93a10 10 0 0 1 0 14.14"; }
+            Hero { x: 57px; y: 296px; width: 535px; text: @tr("apps-redesign" => "{}%", round(root.volume * 100)); font-size: root.volume >= 0.995 ? 183px : 212px; }
+            Level { x: 68px; y: 578px; width: 452px; amount: root.volume; }
+        }
+        if root.more: FilmStill { compact: true; }
+        for item[i] in [
+            { label: root.more ? @tr("apps-redesign" => "Privacy") : @tr("apps-redesign" => "Wi-Fi"), detail: root.more ? root.microphone : root.network },
+            { label: root.more ? @tr("apps-redesign" => "Accounts") : @tr("apps-redesign" => "Sound"), detail: root.more ? @tr("apps-redesign" => "Olena") : @tr("apps-redesign" => "{}%", round(root.volume * 100)) },
+            { label: root.more ? @tr("apps-redesign" => "Video") : @tr("apps-redesign" => "Display"), detail: root.more ? @tr("apps-redesign" => "Auto · 720p") : root.demo || SettingsState.auto-brightness ? @tr("apps-redesign" => "Automatic") : @tr("apps-redesign" => "{}%", round(root.brightness * 100)) },
+            { label: root.more ? @tr("apps-redesign" => "About") : @tr("apps-redesign" => "Voice"), detail: root.more ? @tr("apps-redesign" => "Blink") : root.language }
+        ]: Rectangle {
+            x: 602px; y: 135px + i * 126px; width: 614px; height: 104px;
+            private property <bool> active: i == (root.more ? 2 : 1);
+            Ink { x: 14px; y: parent.active ? 9px : 23px; width: 372px; text: item.label; font-size: parent.active ? 64px : 44px; font-weight: parent.active ? 640 : 500; color: parent.active ? white : #ffffff99; }
+            Ink { x: 384px; y: 33px; width: 230px; text: item.detail; horizontal-alignment: right; font-size: 28px; color: parent.active ? #ffffffdb : #ffffff99; }
+        }
+        Pager { second: root.more; }
+    }
+    if root.page == 13: Rectangle {
+        Head { text: @tr("apps-redesign" => "Wi-Fi"); }
+        Glyph { x: 66px; y: 201px; width: 112px; stroke-width: 6.8px; commands: "M5 12.55a11 11 0 0 1 14.08 0 M1.42 9a16 16 0 0 1 21.16 0 M8.53 16.11a6 6 0 0 1 6.95 0 M12 20h.01"; }
+        Ink { x: 64px; y: 382px; width: 555px; font-size: !root.demo && SettingsState.wifi-network == 1 ? 64px : 83px; font-weight: 600; text: root.network; }
+        Ink { x: 66px; y: 492px; width: 545px; font-size: 29px; color: #ffffff99; text: root.demo ? @tr("apps-redesign" => "Connected  ·  Strong signal") : root.connected(SettingsState.wifi-on); }
+        Preference { idx: 0; label: root.demo ? @tr("apps-redesign" => "Home") : SettingsState.wifi-network == 1 ? @tr("apps-redesign" => "Home 5G") : @tr("apps-redesign" => "Neighbors_2.4"); detail: @tr("apps-redesign" => "Saved"); }
+        Preference { idx: 1; label: root.demo ? @tr("apps-redesign" => "Other network") : SettingsState.wifi-network == 2 ? @tr("apps-redesign" => "Home 5G") : @tr("apps-redesign" => "Cafe Light"); detail: root.demo ? @tr("apps-redesign" => "Enter a network name") : @tr("apps-redesign" => "Saved"); }
+        Preference { idx: 2; label: root.demo || SettingsState.wifi-on ? @tr("apps-redesign" => "Turn Wi-Fi off") : @tr("apps-redesign" => "Turn Wi-Fi on"); detail: root.demo ? @tr("apps-redesign" => "Disconnect from Studio") : root.network; }
+    }
+    if root.page == 14 || root.page == 15: Rectangle {
+        private property <bool> sound: root.page == 14;
+        private property <float> amount: self.sound ? root.volume : root.brightness;
+        Head { text: parent.sound ? @tr("apps-redesign" => "Sound") : @tr("apps-redesign" => "Display"); }
+        Ink { x: 67px; y: 180px; width: 540px; font-size: 36px; color: #ffffffdb; text: parent.sound ? @tr("apps-redesign" => "Volume") : @tr("apps-redesign" => "Brightness"); }
+        Hero { x: 54px; y: 238px; width: 558px; text: @tr("apps-redesign" => "{}%", round(parent.amount * 100)); font-size: parent.amount >= 0.995 ? 188px : 215px; }
+        Level { x: 68px; y: 539px; width: 497px; amount: parent.amount; }
+        if root.page == 14: Rectangle {
+            Preference { idx: 0; label: @tr("apps-redesign" => "Night volume"); detail: root.demo ? @tr("apps-redesign" => "25% after 22:00") : root.toggle(SettingsState.quiet-hours); }
+            Preference { idx: 1; label: @tr("apps-redesign" => "Alarm sound"); detail: @tr("apps-redesign" => "Sunrise chimes"); }
+            Preference { idx: 2; label: @tr("apps-redesign" => "Touch sounds"); detail: root.toggle(!root.demo && SettingsState.touch-sounds); }
+        }
+        if root.page == 15: Rectangle {
+            Preference { idx: 0; label: @tr("apps-redesign" => "Auto brightness"); detail: root.toggle(root.demo || SettingsState.auto-brightness); }
+            Preference { idx: 1; label: @tr("apps-redesign" => "Night clock"); detail: root.demo ? @tr("apps-redesign" => "22:00 to 07:00") : root.toggle(SettingsState.night-clock); }
+            Preference { idx: 2; label: @tr("apps-redesign" => "Reduce motion"); detail: root.toggle(!root.demo && Motion.reduced-motion); }
+        }
+    }
+    if root.page == 16: Rectangle {
+        Head { text: @tr("apps-redesign" => "Voice"); }
+        for i in 2: Rectangle { x: 71px + i * 82px; y: 214px; width: 44px; height: 106px; border-radius: 22px; background: white; }
+        Ink { x: 59px; y: 362px; width: 555px; font-size: root.demo || SettingsState.wake-idx == 0 ? 99px : 66px; font-weight: 600;
+            text: root.demo || SettingsState.wake-idx == 0 ? @tr("apps-redesign" => "“Blink”") : SettingsState.wake-idx == 1 ? @tr("apps-redesign" => "“Hey, bot”") : @tr("apps-redesign" => "Button only"); }
+        Ink { x: 66px; y: 509px; width: 493px; text: @tr("apps-redesign" => "Wake word"); font-size: 30px; color: #ffffff99; }
+        Preference { idx: 0; label: @tr("apps-redesign" => "Voice"); detail: root.demo ? @tr("apps-redesign" => "Oksana · Ukrainian") : SettingsState.voice-idx == 0 ? @tr("apps-redesign" => "Oksana") : SettingsState.voice-idx == 1 ? @tr("apps-redesign" => "Taras") : @tr("apps-redesign" => "Emma"); }
+        Preference { idx: 1; label: @tr("apps-redesign" => "Show answers"); detail: @tr("apps-redesign" => "On"); }
+        Preference { idx: 2; label: @tr("apps-redesign" => "Follow-up listening"); detail: root.demo ? @tr("apps-redesign" => "8 seconds") : root.toggle(SettingsState.follow-up); }
+    }
+    if root.page == 17: Rectangle {
+        Head { text: @tr("apps-redesign" => "Privacy"); }
+        Glyph { x: 66px; y: 201px; width: 112px; stroke-width: 6.8px; commands: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3"; }
+        Ink { x: 64px; y: 382px; width: 555px; font-size: 83px; font-weight: 600; text: root.microphone; }
+        Ink { x: 66px; y: 492px; width: 545px; font-size: 29px; color: #ffffff99; text: root.demo || SettingsState.mic-on ? @tr("apps-redesign" => "Use the top button to mute.") : @tr("apps-redesign" => "Use the top button to unmute."); }
+        Preference { idx: 0; label: @tr("apps-redesign" => "Voice history"); detail: root.demo || SettingsState.history-idx == 0 ? @tr("apps-redesign" => "Keep for 7 days") : SettingsState.history-idx == 1 ? @tr("apps-redesign" => "Keep for 30 days") : @tr("apps-redesign" => "Off"); }
+        Preference { idx: 1; label: @tr("apps-redesign" => "Saved memories"); detail: @tr("apps-redesign" => "Review what Blink remembers"); }
+        Preference { idx: 2; label: @tr("apps-redesign" => "Delete my data"); detail: @tr("apps-redesign" => "Review before deleting"); }
+    }
+    if root.page == 18: Rectangle {
+        Head { text: @tr("apps-redesign" => "Accounts"); }
+        Rectangle {
+            x: 65px; y: 164px; width: 258px; height: 258px; border-radius: 129px; clip: true;
+            Image { width: 100%; height: 100%; image-fit: cover; source: @image-url("assets/apps/b.jpg"); }
+        }
+        Ink { x: 64px; y: 454px; width: 520px; text: @tr("apps-redesign" => "Olena"); font-size: 76px; font-weight: 650; }
+        Ink { x: 67px; y: 561px; width: 502px; text: @tr("apps-redesign" => "Linked accounts"); font-size: 28px; color: #ffffff99; }
+        Preference { four: true; idx: 0; label: @tr("apps-redesign" => "YouTube"); detail: root.connected(root.demo || SettingsState.yt-connected); }
+        Preference { four: true; idx: 1; label: @tr("apps-redesign" => "Music"); detail: root.connected(root.demo || SettingsState.ytm-connected); }
+        Preference { four: true; idx: 2; label: @tr("apps-redesign" => "Telegram"); detail: root.connected(!root.demo && SettingsState.tg-connected); }
+        Preference { four: true; idx: 3; label: @tr("apps-redesign" => "Calendar"); detail: root.demo ? @tr("apps-redesign" => "2 calendars") : root.connected(SettingsState.cal-connected); }
+    }
+    if root.page == 19: Rectangle {
+        Head { text: @tr("apps-redesign" => "Video"); }
+        FilmStill {}
+        Preference { four: true; idx: 0; label: @tr("apps-redesign" => "Quality"); detail: @tr("apps-redesign" => "Auto · up to 720p"); }
+        Preference { four: true; idx: 1; label: @tr("apps-redesign" => "Captions"); detail: @tr("apps-redesign" => "English"); }
+        Preference { four: true; idx: 2; label: @tr("apps-redesign" => "Skip sponsors"); detail: root.toggle(root.demo || SettingsState.skip-segments); }
+        Preference { four: true; idx: 3; label: @tr("apps-redesign" => "Autoplay"); detail: @tr("apps-redesign" => "Off"); }
+    }
+    if root.page == 20: Rectangle {
+        Head { text: @tr("apps-redesign" => "About"); }
+        for i in 2: Rectangle { x: 70px + i * 53px; y: 170px; width: 28px; height: 69px; border-radius: 14px; background: white; }
+        Ink { x: 57px; y: 264px; width: 550px; text: @tr("apps-redesign" => "Blink"); font-size: 114px; font-weight: 650; }
+        Ink { x: 66px; y: 425px; width: 540px; text: @tr("apps-redesign" => "5-inch display · 1280 × 720"); font-size: 31px; color: #ffffffdb; }
+        Level { x: 66px; y: 526px; width: 450px; amount: 0.1875; }
+        Ink { x: 66px; y: 557px; width: 555px; text: @tr("apps-redesign" => "12 of 64 GB used"); font-size: 27px; color: #ffffff99; }
+        Preference { idx: 0; label: @tr("apps-redesign" => "Software"); detail: @tr("apps-redesign" => "Version 0.5.0"); }
+        Preference { idx: 1; label: @tr("apps-redesign" => "Network"); detail: @tr("apps-redesign" => "blink.local"); }
+        Preference { idx: 2; label: @tr("apps-redesign" => "Restart"); detail: @tr("apps-redesign" => "Confirm on the next screen"); }
+    }
+}
+
+export component AppsRedesign inherits Rectangle {
+    in property <int> state: 1;
+    in property <bool> preview: false;
+    width: 1280px; height: 720px; background: black; clip: true;
+    private property <bool> live: !root.preview && WeatherData.live;
+    private property <bool> eggs;
+    private property <bool> tomatoes;
+    private property <bool> milk;
+    private property <bool> bread: true;
+    // Keep an integer mantissa and explicit decimal position, including a trailing point.
+    private property <int> digits: 25;
+    private property <int> places: 1;
+    private property <bool> reversed;
+    private property <bool> fresh: true;
+    if root.state == 1 || root.state == 2 || root.state == 21: Drawer { second: root.state == 2; inspect: root.state == 21; }
+    if root.state == 3: AppStore {}
+    if root.state == 4: MetronomeDetail {}
+    if root.state == 5: Shopping {
+        checked: root.preview ? [false, false, false, true] : [root.eggs, root.tomatoes, root.milk, root.bread];
+        left-count: root.preview ? 3 : (root.eggs ? 0 : 1) + (root.tomatoes ? 0 : 1) + (root.milk ? 0 : 1) + (root.bread ? 0 : 1);
+    }
+    if root.state == 6: Conversion { digits: root.preview ? 25 : root.digits; places: root.preview ? 1 : root.places; reversed: !root.preview && root.reversed; }
+    if root.state == 7 || root.state == 8: Conditions { live: root.live; clear: root.live ? WeatherData.kind == 0 : root.state == 8; }
+    if root.state == 9 || root.state == 10: Forecast { live: root.live; weekly: root.state == 10; }
+    if root.state >= 11 && root.state <= 20: Preferences { page: root.state; demo: root.preview; }
+
+    function key-press(idx: int) {
+        if idx == 11 {
+            if root.places != 0 { root.digits = floor(root.digits / 10); }
+            root.places = max(-1, root.places - 1);
+        } else {
+            if root.fresh { root.digits = 0; root.places = -1; }
+            if idx == 9 {
+                if root.places < 0 { root.places = 0; }
+            } else if root.places < 2 && root.digits < 10000 {
+                root.digits = root.digits * 10 + (idx == 10 ? 0 : 7 - floor(idx / 3) * 3 + mod(idx, 3));
+                if root.places >= 0 { root.places += 1; }
+            }
+        }
+        root.fresh = false;
+    }
+
+    // Only consume local actions. The owner resolves the rest against navigation.
+    public function tapped(tx: length, ty: length) -> bool {
+        if root.preview { return false; }
+        if root.state == 5 && tx >= 57px && tx < 676px && ty >= 191px && ty < 631px && mod((ty - 191px) / 1px, 112) < 104 {
+            if ty < 303px { root.eggs = !root.eggs; }
+            else if ty < 415px { root.tomatoes = !root.tomatoes; }
+            else if ty < 527px { root.milk = !root.milk; }
+            else { root.bread = !root.bread; }
+            return true;
+        }
+        if root.state == 6 {
+            if tx >= 475px && tx < 615px && ty >= 293px && ty < 397px {
+                root.reversed = !root.reversed; root.fresh = true; return true;
+            }
+            if tx >= 701px && tx < 1195px && ty >= 139px && ty < 629px
+                && mod((tx - 701px) / 1px, 170) < 154 && mod((ty - 139px) / 1px, 126) < 112 {
+                root.key-press(floor((ty - 139px) / 126px) * 3 + floor((tx - 701px) / 170px));
+                return true;
+            }
+        }
+        if tx >= 64px && tx < 569px && ty >= 494px && ty < 590px {
+            if root.state == 14 { SettingsState.volume = clamp((tx - 68px) / 497px, 0, 1); Device.volume-changed(SettingsState.volume); return true; }
+            if root.state == 15 { SettingsState.brightness = clamp((tx - 68px) / 497px, 0.05, 1); Device.brightness-changed(SettingsState.brightness); return true; }
+        }
+        if tx < 637px || tx >= 1216px { return false; }
+        if ty >= 155px && ty < 266px {
+            if root.state == 13 { SettingsState.wifi-network = SettingsState.wifi-network == 1 ? 0 : 1; SettingsState.wifi-on = true; return true; }
+            if root.state == 14 { SettingsState.quiet-hours = !SettingsState.quiet-hours; return true; }
+            if root.state == 15 { SettingsState.auto-brightness = !SettingsState.auto-brightness; return true; }
+            if root.state == 16 { SettingsState.voice-idx = mod(SettingsState.voice-idx + 1, 3); return true; }
+        }
+        if root.state == 13 && ty >= 306px && ty < 417px {
+            SettingsState.wifi-network = SettingsState.wifi-network == 2 ? 0 : 2;
+            SettingsState.wifi-on = true; return true;
+        }
+        if ty >= 457px && ty < 568px {
+            if root.state == 13 { SettingsState.wifi-on = !SettingsState.wifi-on; return true; }
+            if root.state == 14 { SettingsState.touch-sounds = !SettingsState.touch-sounds; return true; }
+            if root.state == 15 { Motion.reduced-motion = !Motion.reduced-motion; return true; }
+            if root.state == 16 { SettingsState.follow-up = !SettingsState.follow-up; return true; }
+        }
+        if root.state == 19 && ty >= 383px && ty < 494px {
+            SettingsState.skip-segments = !SettingsState.skip-segments;
+            SettingsState.video-prefs-changed(); return true;
+        }
+        return false;
+    }
+}
