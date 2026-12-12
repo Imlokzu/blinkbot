@@ -69,7 +69,6 @@ component Eyes inherits Rectangle {
     in property <length> cy;
     in property <float> zoom: 1;
     in property <bool> live: false;
-    in property <bool> halo: false;
     in property <color> ink: #fff;
     width: 128px * zoom;
     height: 110px * zoom;
@@ -91,13 +90,6 @@ component Eyes inherits Rectangle {
         height: root.zoom * (4px + root.open * ((root.mood == FaceState.confused && side == 1 ? 28px : root.eh) - 4px));
         x: root.width / 2 + (side == 1 ? root.gap / 2 : -root.gap / 2 - self.width);
         y: (root.height - self.height) / 2;
-        if root.halo: Rectangle {
-            width: parent.width + 66px * root.zoom;
-            height: parent.height + 54px * root.zoom;
-            x: (parent.width - self.width) / 2;
-            y: (parent.height - self.height) / 2;
-            background: @radial-gradient(ellipse, #ffffff60 0%, #ffffff00 68%);
-        }
         if !root.happy: Rectangle {
             width: parent.width;
             height: parent.height;
@@ -306,7 +298,7 @@ export component SystemRedesign inherits Rectangle {
     if root.state == 1 || root.overlay: Rectangle {
         Ice {}
         if !root.overlay: Eyes {
-            cy: 123px; halo: true; live: !root.preview;
+            cy: 123px; live: !root.preview;
             mood: !root.preview && Shell.mic-muted ? FaceState.muted : FaceState.idle;
         }
         Digits {
@@ -354,7 +346,7 @@ export component SystemRedesign inherits Rectangle {
             animate opacity { duration: Motion.standard; easing: Motion.ease-standard; }
         }
         Eyes {
-            cy: 247px; zoom: 3; halo: true; live: !root.preview;
+            cy: 247px; zoom: 3; live: !root.preview;
             mood: root.state == 2 ? FaceState.listening : FaceState.thinking;
         }
         Center {
@@ -380,7 +372,7 @@ export component SystemRedesign inherits Rectangle {
 
     // 04 Spoken answer, 05 contextual forecast.
     if root.state == 4: Rectangle {
-        Eyes { cy: 184px; mood: FaceState.speaking; zoom: 1.8; halo: true; live: !root.preview; }
+        Eyes { cy: 184px; mood: FaceState.speaking; zoom: 1.8; live: !root.preview; }
         if root.preview: Rectangle {
             Center { cy: 348px; font-size: 84px; font-weight: 600; text: @tr("system" => "In about 20 minutes."); }
             Center { cy: 458px; color: #ffffffa6; text: @tr("system" => "The rain should stop by 20:00."); }
@@ -388,7 +380,7 @@ export component SystemRedesign inherits Rectangle {
         if !root.preview: Center { cy: 428px; height: 340px; width: 1130px; font-size: 60px; font-weight: 600; wrap: word-wrap; text: root.response != "" ? root.response : @tr("system" => "I didn’t hear a question."); }
     }
     if root.state == 5: Rectangle {
-        Eyes { cx: 112px; cy: 111px; mood: FaceState.speaking; zoom: 1.1; halo: true; live: !root.preview; }
+        Eyes { cx: 112px; cy: 111px; mood: FaceState.speaking; zoom: 1.1; live: !root.preview; }
         Copy {
             x: 72px; y: 220px; width: 600px; font-size: 68px; font-weight: 600;
             text: root.preview ? @tr("system" => "It should clear") : WeatherData.condition;
@@ -485,7 +477,7 @@ export component SystemRedesign inherits Rectangle {
     }
 
     if root.state == 13: Rectangle {
-        Eyes { cy: 159px; mood: FaceState.confused; zoom: 1.65; halo: true; }
+        Eyes { cy: 159px; mood: FaceState.confused; zoom: 1.65; }
         Center { cy: 295px; font-size: 88px; font-weight: 600; text: @tr("system" => "You’re offline"); }
         Center { cy: 402px; color: #ffffffa6; text: @tr("system" => "Alarms, timers and saved music still work."); }
         Center { cx: 440px; cy: 548px; width: 248px; font-weight: 600; text: @tr("system" => "Try again"); }
@@ -495,13 +487,13 @@ export component SystemRedesign inherits Rectangle {
 
     // 14–16 Setup. The artwork contains no real pairing credentials.
     if root.state == 14: Rectangle {
-        Eyes { cy: 198px; zoom: 2.55; halo: true; }
+        Eyes { cy: 198px; zoom: 2.55; }
         Center { cy: 368px; font-size: 92px; font-weight: 600; text: @tr("system" => "Hi, I’m Blink."); }
         Center { cy: 464px; color: #ffffffa6; text: @tr("system" => "Let’s connect your phone."); }
         Center { cy: 562px; width: 320px; font-weight: 600; text: @tr("system" => "Get started"); }
     }
     if root.state == 15: Rectangle {
-        Eyes { cx: 110px; cy: 164px; zoom: 1.05; halo: true; }
+        Eyes { cx: 110px; cy: 164px; zoom: 1.05; }
         Copy { x: 68px; y: 242px; width: 632px; font-size: 65px; font-weight: 600; text: @tr("system" => "Pair your phone"); }
         Copy {
             x: 72px; y: 344px; width: 638px; font-size: 34px; color: #ffffffa6;
@@ -521,7 +513,7 @@ export component SystemRedesign inherits Rectangle {
         }
     }
     if root.state == 16: Rectangle {
-        Eyes { cy: 207px; mood: FaceState.happy; zoom: 2.6; halo: true; }
+        Eyes { cy: 207px; mood: FaceState.happy; zoom: 2.6; }
         Center { cy: 356px; font-size: 84px; font-weight: 600; text: root.preview ? @tr("system" => "You’re connected.") : @tr("system" => "Setup status"); }
         Center { cy: 462px; color: #ffffffa6; text: root.preview ? @tr("system" => "Try saying “Blink, set a timer for five minutes.”") : @tr("system" => "No phone connection is available."); }
         Center { cy: 562px; width: 320px; font-weight: 600; text: @tr("system" => "Done"); }
@@ -551,7 +543,6 @@ export component SystemRedesign inherits Rectangle {
             Eyes {
                 cx: 127px; cy: 80px; mood: item.mood; zoom: 1.65;
                 ink: item.mood == FaceState.asleep ? #858585 : #fff;
-                halo: item.mood == FaceState.listening;
             }
             Center { cx: 127px; cy: 178px; width: 254px; font-size: 29px; color: #ffffffcc; text: item.caption; }
         }
