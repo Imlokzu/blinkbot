@@ -39,9 +39,9 @@ fn render(art: &RgbaImage) -> RgbaImage {
             x + PAD,
             y + PAD,
             Rgba([
-                f32::from(p[0]) * a,
-                f32::from(p[1]) * a,
-                f32::from(p[2]) * a,
+                f32::from(p[0]) / 255.0 * a,
+                f32::from(p[1]) / 255.0 * a,
+                f32::from(p[2]) / 255.0 * a,
                 a,
             ]),
         );
@@ -53,7 +53,7 @@ fn render(art: &RgbaImage) -> RgbaImage {
         if alpha == 0 {
             return Rgba([0; 4]);
         }
-        let straight = |c: f32| (c / a).round() as u8;
+        let straight = |c: f32| (255.0 * c / a).round() as u8;
         Rgba([straight(r), straight(g), straight(b), alpha])
     })
 }
