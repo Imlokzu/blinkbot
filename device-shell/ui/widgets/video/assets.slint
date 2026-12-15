@@ -26,7 +26,9 @@ export global VideoAssets {
         if (vid == "tAjjJtN7wj4") { return @image-url("../../../../design/device-ui/assets/video/img/thumb-tAjjJtN7wj4.jpg"); }
         if (vid == "7_eajtCx36I") { return @image-url("../../../../design/device-ui/assets/video/img/thumb-7_eajtCx36I.jpg"); }
         if (vid == "F9tlRQagO9w") { return @image-url("../../../../design/device-ui/assets/video/img/thumb-F9tlRQagO9w.jpg"); }
-        return @image-url("../../../../design/device-ui/assets/video/img/thumb-gwOrbr8KWDs.jpg");
+        // Unknown id: no image, so the neutral plate shows instead of
+        // another video's picture while the real one loads.
+        return @image-url("");
     }
 
     public pure function avatar(cid: string) -> image {
@@ -43,11 +45,15 @@ export global VideoAssets {
         if (cid == "UCt0fTBzSkTG6XF0sYZduOmQ") { return @image-url("../../../../design/device-ui/assets/video/img/avatar-UCt0fTBzSkTG6XF0sYZduOmQ.jpg"); }
         if (cid == "UCgOt1ywVc-aAe5zLBFjHtww") { return @image-url("../../../../design/device-ui/assets/video/img/avatar-UCgOt1ywVc-aAe5zLBFjHtww.jpg"); }
         if (cid == "UCCXojfo44Qhwdg3zmOWIJ7A") { return @image-url("../../../../design/device-ui/assets/video/img/avatar-UCCXojfo44Qhwdg3zmOWIJ7A.jpg"); }
-        return @image-url("../../../../design/device-ui/assets/video/img/avatar-UCXKouECowMMRtZBm0SxLwZA.jpg");
+        // Unknown id: no image, so the neutral plate shows instead of
+        // another video's picture while the real one loads.
+        return @image-url("");
     }
 
     public pure function banner(cid: string) -> image {
         if (cid == "UCXKouECowMMRtZBm0SxLwZA") { return @image-url("../../../../design/device-ui/assets/video/img/banner-UCXKouECowMMRtZBm0SxLwZA.jpg"); }
-        return @image-url("../../../../design/device-ui/assets/video/img/banner-UCXKouECowMMRtZBm0SxLwZA.jpg");
+        // Unknown id: no image, so the neutral plate shows instead of
+        // another video's picture while the real one loads.
+        return @image-url("");
     }
 }

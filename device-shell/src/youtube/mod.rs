@@ -1422,7 +1422,21 @@ async fn worker_loop(
                 if cid.is_empty() {
                     continue;
                 }
-                if let Ok(ch) = diagnostics::observe("video_channel", &cid, yt.fetch_channel(&cid)).await {
+                let _ = ui_weak.upgrade_in_event_loop(|ui| {
+                    // Drop the previous channel's page so its banner and
+                    // videos never sit under the new channel's name.
+                    let vs = ui.global::<VideoState<'_>>();
+                    vs.set_has_channel_banner(false);
+                    vs.set_has_channel_avatar(false);
+                    vs.set_channel_videos(ModelRc::default());
+                    vs.set_channel_playlists(ModelRc::default());
+                    vs.set_channel_loading(true);
+                });
+                let fetched = diagnostics::observe("video_channel", &cid, yt.fetch_channel(&cid)).await;
+                let _ = ui_weak.upgrade_in_event_loop(|ui| {
+                    ui.global::<VideoState<'_>>().set_channel_loading(false);
+                });
+                if let Ok(ch) = fetched {
                     let ch_ui = ch.clone();
                     let _ = ui_weak.upgrade_in_event_loop(move |ui| {
                         apply_channel_to_ui(&ui, &ch_ui);

@@ -4,6 +4,56 @@ import { Shell, Navigator } from "../shell.slint";
 import { Route } from "../routes.slint";
 import { VideoTheme, VideoState } from "../widgets/video/state.slint";
 import { VideoFlatButton, VideoThumb } from "../widgets/video/controls.slint";
+import { VideoIcon, VideoIconKind } from "../widgets/video/icon.slint";
+
+// Empty shelf: a quiet card in the shelf's own height with an icon disc, a
+// short title and one line of guidance, instead of a lone grey sentence.
+component LibraryEmpty inherits Rectangle {
+    in property <VideoIconKind> icon;
+    in property <string> title;
+    in property <string> hint;
+    height: 112px;
+    border-radius: Theme.r-card;
+    background: VideoTheme.surface;
+
+    Rectangle {
+        x: 24px;
+        y: (parent.height - self.height) / 2;
+        width: 56px;
+        height: 56px;
+        border-radius: 28px;
+        background: Theme.surface-raised;
+
+        VideoIcon {
+            x: 16px;
+            y: 16px;
+            kind: root.icon;
+            color: Theme.fg-muted;
+        }
+    }
+    Text {
+        x: 100px;
+        y: 30px;
+        width: parent.width - 124px;
+        text: root.title;
+        font-family: "Inter";
+        font-size: 18px;
+        font-weight: 600;
+        color: Theme.fg;
+        overflow: elide;
+    }
+    Text {
+        x: 100px;
+        y: 58px;
+        width: parent.width - 124px;
+        text: root.hint;
+        font-family: "Inter";
+        font-size: 15px;
+        font-weight: 500;
+        color: Theme.fg-muted;
+        overflow: elide;
+    }
+}
 
 // Screen 21, Video library: design/device-ui/screens/dark-21-video-library.webp.
 // Flat surfaces; wired to watch history & playlists (cookies) with local fallback.
@@ -102,15 +152,13 @@ export component VideoLibraryScreen inherits Rectangle {
             color: Theme.fg-muted;
         }
 
-        if VideoState.library-continue.length == 0: Text {
+        if VideoState.library-continue.length == 0: LibraryEmpty {
             x: 0;
-            y: 52px;
+            y: 30px;
             width: 720px;
-            text: @tr("video-library" => "Videos you watch will appear here.");
-            font-family: "Inter";
-            font-size: 16px;
-            font-weight: 400;
-            color: Theme.fg-muted;
+            icon: VideoIconKind.play;
+            title: @tr("video-library" => "Nothing to continue");
+            hint: @tr("video-library" => "Videos you watch will appear here.");
         }
 
         for item[i] in VideoState.library-continue: Rectangle {
@@ -170,17 +218,17 @@ export component VideoLibraryScreen inherits Rectangle {
             color: Theme.fg-muted;
         }
 
-        if VideoState.library-playlists.length == 0: Text {
+        if VideoState.library-playlists.length == 0: LibraryEmpty {
             x: 0;
-            y: 44px;
+            y: 30px;
             width: 720px;
-            text: VideoState.library-signed-in
-                ? @tr("video-library" => "No playlists found.")
-                : @tr("video-library" => "Sign in with cookies.txt in Settings > Accounts to sync playlists.");
-            font-family: "Inter";
-            font-size: 16px;
-            font-weight: 400;
-            color: Theme.fg-muted;
+            icon: VideoIconKind.bookmark;
+            title: VideoState.library-signed-in
+                ? @tr("video-library" => "No playlists yet")
+                : @tr("video-library" => "Playlists are not synced");
+            hint: VideoState.library-signed-in
+                ? @tr("video-library" => "Save a video to start one.")
+                : @tr("video-library" => "Sign in under Settings › Accounts to bring them here.");
         }
 
         for pl[i] in VideoState.library-playlists: Rectangle {

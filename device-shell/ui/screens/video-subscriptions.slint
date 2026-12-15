@@ -1,3 +1,4 @@
+import { YoutubeDiagnostics } from "../widgets/video/diagnostics.slint";
 import { Theme } from "../theme.slint";
 import { SkeletonBlock, SkeletonCard } from "../widgets/skeleton.slint";
 import { Motion, Reveal } from "../motion.slint";
@@ -241,9 +242,13 @@ export component VideoSubscriptionsScreen inherits Rectangle {
         shown: Shell.on-screen(Route.video_subscriptions);
         order: 2;
 
+        // Hidden when the load failed and nothing is cached: the error card
+        // explains it, and an empty heading over it reads as broken.
         Text {
             x: 0;
             y: 0;
+            visible: VideoState.subs-loading || VideoState.subs-videos.length > 0
+                || !(YoutubeDiagnostics.issues.length > 6 && YoutubeDiagnostics.issues[6].category != "");
             text: @tr("video-subs" => "NEW TODAY");
             font-family: "Inter";
             font-size: 15px;
@@ -258,7 +263,10 @@ export component VideoSubscriptionsScreen inherits Rectangle {
             card-width: 224px;
         }
 
-        if !VideoState.subs-loading && VideoState.subs-videos.length == 0: Text {
+        // The router's error card (issue slot 6) already explains a failed
+        // load, so the empty sentence stays hidden while it is up.
+        if !VideoState.subs-loading && VideoState.subs-videos.length == 0
+            && !(YoutubeDiagnostics.issues.length > 6 && YoutubeDiagnostics.issues[6].category != ""): Text {
             x: 0;
             y: 40px;
             width: 720px;

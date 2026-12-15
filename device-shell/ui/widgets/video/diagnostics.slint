@@ -40,26 +40,35 @@ export global YoutubeDiagnostics {
 export component YoutubeFailureNotice inherits Rectangle {
     in property <string> category;
     in property <string> detail;
+    // A compact bar at the bottom edge: a failed refresh must not cover the
+    // content that is still on screen, so title and detail share one line.
     width: 736px;
-    height: 100px;
+    height: 64px;
     background: Theme.surface-raised;
     border-radius: Theme.r-control;
     border-width: 1px;
     border-color: Theme.keyline;
-    Text {
-        x: 16px; y: 14px; width: 560px; height: 28px;
-        text: YoutubeDiagnostics.message(root.category);
-        font-family: "Inter"; font-size: 17px; font-weight: 600;
-        color: Theme.fg; overflow: elide;
-    }
-    Text {
-        x: 16px; y: 50px; width: 560px; height: 28px;
-        text: root.detail;
-        font-family: "Inter"; font-size: 15px;
-        color: Theme.fg-muted; overflow: elide;
+    HorizontalLayout {
+        x: 16px; y: 0; width: (root.category != "lyrics_not_found" ? 576px : 704px); height: root.height;
+        spacing: 10px;
+        Text {
+            text: YoutubeDiagnostics.message(root.category);
+            vertical-alignment: center;
+            font-family: "Inter"; font-size: 16px; font-weight: 600;
+            color: Theme.fg;
+            horizontal-stretch: 0;
+        }
+        Text {
+            text: root.detail;
+            vertical-alignment: center;
+            font-family: "Inter"; font-size: 15px;
+            color: Theme.fg-muted; overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 0;
+        }
     }
     if root.category != "lyrics_not_found": Rectangle {
-        x: 596px; y: 22px; width: 124px; height: 56px;
+        x: 604px; y: 8px; width: 124px; height: 48px;
         border-radius: Theme.r-control; background: Theme.surface;
         border-width: 1px; border-color: Theme.keyline;
         Text {

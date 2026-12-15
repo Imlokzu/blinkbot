@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { WidgetCard } from "cards.slint";
-import { Icon, IconKind } from "../icon.slint";
+import { WeatherData, WeatherGlyph } from "../weather-data.slint";
 
 // Home widget: weather. The launcher gives a small card 144 px (and a wide
 // one 288), so the right-hand labels hang off the card's own right edge
@@ -11,7 +11,8 @@ export component WeatherWidget inherits WidgetCard {
     in property <string> range;       // "+4°/−1°"
     width: 156px;
     height: 114px;
-    Icon { x: 18px; y: 18px; kind: IconKind.cloud; }
+    // Follows the live condition (clear, cloud, rain, snow, partly cloudy).
+    WeatherGlyph { x: 18px; y: 18px; kind: WeatherData.kind; }
     Text {
         x: 16px; y: 50px;
         text: root.temp;

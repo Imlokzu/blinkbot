@@ -6,6 +6,7 @@ import { LauncherClock } from "../clock.slint";
 import { Launcher, LauncherPanel, LauncherBackdrop, Wallpapers, HandleButton, WidgetPreview } from "../launcher.slint";
 import { NowPlayingWidget } from "../widgets/now-playing.slint";
 import { WeatherWidget } from "../widgets/weather.slint";
+import { WeatherData } from "../weather-data.slint";
 import { TimerWidget } from "../widgets/timer.slint";
 import { FaceWidget } from "../widgets/face-widget.slint";
 import { AlarmWidget, DayWidget, ShoppingWidget, WidgetCard } from "../widgets/cards.slint";
@@ -194,7 +195,7 @@ export component HomeScreen inherits Rectangle {
                 hour: HomeData.hour; minute: HomeData.minute; second: HomeData.second;
                 under: HomeData.date-line + "  ·  " + HomeData.weather-temp;
                 weather-temp: HomeData.weather-temp;
-                weather-text: @tr("home" => "Cloudy") + "  ·  " + HomeData.weather-range;
+                weather-text: WeatherData.condition + "  ·  " + HomeData.weather-range;
                 event-time: HomeData.day-next;
                 event-title: HomeData.day-when;
                 opacity: self.active ? 1 : 0;
@@ -232,7 +233,7 @@ export component HomeScreen inherits Rectangle {
                 height: 100%;
                 plate: root.plate;
                 temp: HomeData.weather-temp;
-                condition: @tr("home" => "Cloudy");
+                condition: WeatherData.condition;
                 range: HomeData.weather-range;
             }
             if w.kind == 2 && !root.monument: TimerWidget {
@@ -279,7 +280,7 @@ export component HomeScreen inherits Rectangle {
                 width: 100%; height: 72px;
                 Text {
                     x: 16px; y: 9px; width: parent.width - (w.kind == 0 ? 88px : 32px); height: 22px;
-                    text: w.kind == 0 ? Media.title : w.kind == 1 ? @tr("home" => "Cloudy")
+                    text: w.kind == 0 ? Media.title : w.kind == 1 ? WeatherData.condition
                         : w.kind == 2 ? HomeData.timer-label : w.kind == 3 ? HomeData.alarm-sub
                         : w.kind == 5 ? HomeData.day-eyebrow : HomeData.shop-left;
                     font-family: "Inter"; font-size: 15px; font-weight: 500; color: Theme.fg-muted; overflow: elide;

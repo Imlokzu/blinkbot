@@ -352,10 +352,11 @@ export component VideoSearchScreen inherits Rectangle {
                 overflow: elide;
             }
 
+            // Top-result badge, sized to its label and right-aligned in the row.
             if r == 0 && (row.is-long || row.is-4k): Rectangle {
-                x: 488px;
+                width: min(240px, badge-label.preferred-width + 56px);
+                x: 728px - self.width;
                 y: 54px;
-                width: 240px;
                 height: 32px;
                 border-radius: 16px;
                 background: VideoTheme.surface;
@@ -368,10 +369,10 @@ export component VideoSearchScreen inherits Rectangle {
                     weight: 1.6px;
                 }
 
-                Text {
+                badge-label := Text {
                     x: 42px;
                     y: 0;
-                    width: 190px;
+                    width: parent.width - 56px;
                     height: 32px;
                     text: row.is-4k ? @tr("video-search" => "4K UHD") : @tr("video-search" => "Over 20 min");
                     vertical-alignment: center;

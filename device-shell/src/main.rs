@@ -16,6 +16,7 @@ mod media;
 mod nav;
 mod spring;
 mod walk;
+mod weather;
 mod viewport;
 mod youtube;
 
