@@ -1469,6 +1469,11 @@
     "strings": 233,
     "total": 234
   },
+  "design/device-ui/yaos-redesign/p_weather.py": {
+    "comments": 0,
+    "strings": 9,
+    "total": 9
+  },
   "landing-3d/src/crab/PixelCrab.js": {
     "comments": 303,
     "strings": 23,
