@@ -19,6 +19,13 @@ def is_catalog_or_ignored(path_str):
     if "vendor/" in path_str or "node_modules/" in path_str:
         return True
 
+    # Generated bundles duplicate source strings and change names on rebuild.
+    if path_str.startswith((
+        "Virtual Bot/static/dash/assets/",
+        "mobile-app/shared/src/commonMain/composeResources/files/workspace-editor/assets/",
+    )):
+        return True
+
     # Match exact catalogue files
     if path_str == "Virtual Bot/static/screen/i18n.js":
         return True
