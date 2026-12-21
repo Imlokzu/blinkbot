@@ -4,11 +4,11 @@
 
 ## Choose a level control
 
-**One level filling the screen.** Use the fluted-glass wall from Volume. Tall attached ribs fall to black at both ends. The last lit rib has a narrow bright edge at the exact value. Use amber for sound and capacity, neutral white for brightness. The remaining ribs are nearly black. The Sound preview can show the same wall in miniature. Keep the labels outside the bright region. Avoid flat bar charts and sun icons as gauges.
+**One level filling the screen.** Use the fluted-glass wall from Volume. Tall attached ribs fall to black at both ends. The light simply ends at the exact value, with no line or marker on the edge. Use amber for sound and capacity, neutral white for brightness. The remaining ribs are nearly black. The Sound preview can show the same wall in miniature. Keep the labels outside the bright region. Avoid flat bar charts and sun icons as gauges.
 
 **Two levels in Quick controls.** Use plain sliders. Clip solid light fills to dark rounded tracks, with a dark icon and label on the left and a readable percentage on the right. Reverse the ink wherever the fill passes beneath it. The 1152 × 162 px drag region stays fixed. Centre the 132 px track inside it, growing to 154 px during drag. Keep the label, value and fill boundary still on press. No glow.
 
-**Supporting information.** A secondary level such as storage in About gets one slim track. Use a single fraction for the number, filled length and bright edge across views.
+**Supporting information.** A secondary level such as storage in About gets one slim track. Use a single fraction for the number and filled length across views.
 
 ## Light and material
 

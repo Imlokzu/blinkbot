@@ -91,7 +91,7 @@ def veil(end=.48,amount='C4'):
 def grad(x,y,w,h,colors,name,across=False,r=0):
     return GRAD(x,y,w,h,[dict(position=t,color=c) for t,c in colors],(0,.5) if across else (.5,0),(1,.5) if across else (.5,1),r,name)
 def wall(w,h,amount,neutral=False,n=25):
-    """The original volume optic. Keep each rib and the level edge individually editable."""
+    """The original volume optic. Keep each rib individually editable."""
     lit=round(n*amount)
     assert abs(lit/n-amount)<1e-8 and lit>1
     step=w/n; edge=w*amount
@@ -108,7 +108,6 @@ def wall(w,h,amount,neutral=False,n=25):
             k.append(grad(x,0,step+.05,h,[(0,'#000000'),(1,'#181818')],'Flute • remaining',True))
     return [*k,shade(0,0,w,h,[(0,'F9'),(.22,'96'),(.50,'00'),(.78,'96'),(1,'F9')],'Blackout'),
             shade(0,0,edge,h,[(0,'AE'),(1,'00')],'Level falloff',(0,.5),(1,.5)),
-            R(edge-4,h*100/720,4,h*520/720,W if neutral else '#FFF5D9',2,'Current level',effects=[dict(type='layerBlur',radius=3)]),
             shade(0,0,w,h,[(0,'FF'),(.33,'00'),(.68,'00'),(1,'FF')],'Blackout')]
 def volume():
     return [*wall(1280,720,.64),I('volume',995,214,72,W),C('64%',377,161,500,W,1031,404),
@@ -719,7 +718,7 @@ def build(rev):
     assert rev.isalnum()
     out=D/rev;out.mkdir(exist_ok=True)
     loc=D if rev=='shots' else out
-    dest=loc/'system-4-r2.figcraft'
+    dest=loc/'system-4-r3.figcraft'
     assert not dest.exists()
     d=kit.Doc();d.f.tool('run_command',{'command':'file.new'})
     manifest=[]
@@ -769,7 +768,7 @@ A09 A10 A11 A13 A14 A12 A15 A16 A17 A18 A19 A20""".split()
     contact([bycode[t] for t in sequence],'glow-audit',6,464,True)
     changes=[]
     for row in manifest:
-        prev=D.parent/'shots'/('system-06-quick-controls.png' if row['code']=='S06b' else row['key']+'.png')
+        prev=D.parent/'r2'/'shots'/(row['key']+'.png')
         now=out/(row['key']+'.png')
         if ImageChops.difference(Image.open(prev).convert('RGB'),Image.open(now).convert('RGB')).getbbox():
             changes.append((row,prev,now))
@@ -782,8 +781,8 @@ A09 A10 A11 A13 A14 A12 A15 A16 A17 A18 A19 A20""".split()
         y=16+i*dy
         for j,p in enumerate([old,new]):
             u=24+j*(w+24)
-            label=('S06   Quick controls' if r['code']=='S06b' and not j else r['code']+'   '+r['name'])
-            dr.text((u,y),label+'    /    '+('System 4' if not j else 'R2'),font=font(25,600),fill='#BDBDBD' if not j else W)
+            label=r['code']+'   '+r['name']
+            dr.text((u,y),label+'    /    '+('R2' if not j else 'R3'),font=font(25,600),fill='#BDBDBD' if not j else W)
             paste(board,p,u,y+41,w)
     board.save(loc/'changed.png');thumb(board,'changed')
     for i in range(0,len(changes),3):
