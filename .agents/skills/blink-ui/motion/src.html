@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blink volume</title>
+<style>
+@font-face{font-family:Onest;src:url(data:font/woff2;base64,__FONT__) format("woff2");font-weight:100 900}
+*{box-sizing:border-box}
+html,body{margin:0;background:#101012;color:#f4f3ef;font-family:Onest,system-ui,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:20px 16px 28px}
+.keys{display:flex;justify-content:center;gap:14px;height:52px;align-items:flex-end}
+.key{width:148px;height:44px;border:0;border-radius:14px 14px 0 0;background:linear-gradient(#4b4b4f,#2e2e31);color:#fff;font:600 26px/1 Onest;cursor:pointer;touch-action:none;transition:height .09s;-webkit-user-select:none;user-select:none}
+.key.down{height:34px;background:linear-gradient(#3a3a3d,#28282b)}
+.key:focus-visible{outline:3px solid #d58958;outline-offset:3px}
+.body{background:#1c1c1f;border-radius:34px;padding:16px;box-shadow:inset 0 1px 0 #ffffff1f}
+canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:20px;background:#000;touch-action:none;cursor:ew-resize}
+</style></head><body><main>
+<div class="keys"><button class="key" id="dn" aria-label="Volume down">&#8722;</button><button class="key" id="up" aria-label="Volume up">+</button></div>
+<div class="body"><canvas id="c" width="1280" height="720" tabindex="0" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100"></canvas></div>
+</main>
+<script>
+"use strict";
+const W=1280,H=720,N=25,CW=W/N;            // one press of the button is one column, 4 %
+const cv=document.getElementById('c');
+const gl=cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:true});
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+const FS=`precision highp float;
+uniform float scale,edge,open,rib,t,pulse,pulseX,hit,mute;
+uniform sampler2D home,num;uniform vec4 col3[3];uniform vec3 blur3;   // per place: centre x, leaving digit, arriving digit, roll 0..1 (digit -1 = empty)
+float h1(float n){return fract(sin(n*127.1)*43758.5453);}
+float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+// one rolling digit; the atlas holds 0-9 side by side in 300 x 360 cells
+float digit(vec2 p,vec4 c,float bl,float jit){
+ float dx=p.x-c.x;if(abs(dx)>149.)return 0.;
+ float s=0.;
+ for(int k=0;k<5;k++){
+  float v=(p.y-360.)/360.+.5+c.w+(float(k)-2.+jit)/5.*bl;
+  float n=floor(v),g=n==0.?c.y:(n==1.?c.z:-1.);
+  if(g<-.5)continue;
+  s+=texture2D(num,vec2((g+.5+dx/300.)/10.,fract(v))).a;}
+ return s/5.;}
+float cap(vec2 p,vec2 c,vec2 h){vec2 d=abs(p-c)-h+min(h.x,h.y);float r=min(h.x,h.y);return 1.-smoothstep(-1.,1.,length(max(d,0.))+min(max(d.x,d.y),0.)-r);}
+void main(){
+ vec2 q=gl_FragCoord.xy/scale;q.y=720.-q.y;
+ float cw=51.2,i=floor(q.x/cw),f=fract(q.x/cw);
+ // The light has no border: whole ribs fade one after another around the level.
+ float lv=clamp(edge/1280.,0.,1.),rx=(i+.5)*cw;
+ float soft=min(330.,edge*.75+20.),full=smoothstep(.70,1.,lv)*400.;
+ float L=1.-smoothstep(edge-soft+full,edge+soft*.85+full,mix(rx,q.x,.5));
+ L*=smoothstep(0.,24.,edge);
+ // the press travels away from the edge as one soft wave
+ float d=abs(q.x-pulseX);
+ float w=exp(-pow((d-pulse*1500.)/150.,2.))*exp(-pulse*3.2)*smoothstep(0.,.12,pulse)*.55;
+ // wall
+ float y=(q.y-360.)/(330.+36.*w+16.*hit);
+ float env=exp(-pow(abs(y),3.2)*1.9);
+ float rel=clamp(q.x/max(edge,1.),0.,1.);
+ float grad=mix(.13,1.,pow(rel,mix(1.05,1.9,lv)))*smoothstep(-40.,150.,q.x+60.);
+ float flute=mix(.50,1.,pow(f,1.5))*smoothstep(0.,.05,f)*(1.-.35*smoothstep(.95,1.,f));
+ float b=grad*flute*env*mix(1.,.80,smoothstep(.45,1.,lv))*(1.+.30*w+.10*hit);
+ vec3 amber=mix(vec3(.20,.085,.02),vec3(.76,.49,.24),smoothstep(0.,.72,b));
+ amber=mix(amber,vec3(1.,.83,.58),smoothstep(.55,1.12,b));
+ vec3 wall=amber*smoothstep(0.,.30,b)*pow(vec3(L),vec3(1.15,1.5,1.9));   // cools to an ember as it fades
+ wall+=vec3(.040,.034,.028)*(1.-L)*pow(f,2.)*env*(1.+3.*w);         // unlit ribs, barely there
+ // home: a few thin threads of cold light that the wall grows out of
+ float r=h1(i+3.),on=step(.42,r);
+ float th=exp(-pow((f-.5)/(.035+.05*r),2.))+.22*exp(-pow((f-.5)/.32,2.));
+ vec3 ice=vec3(.10,.27,.40)*th*on*(.45+.5*r)*(1.-.75*smoothstep(80.,700.,q.y))*(.9+.1*sin(t*.7+i));
+ // the wall opens from the button side, column by column
+ float o=clamp(open*1.6-.6*abs(q.x-pulseX)/1280.,0.,1.);o=o*o*(3.-2.*o);
+ float widen=smoothstep(.5-.52*o,.5-.30*o,f)*(1.-smoothstep(.5+.30*o,.5+.52*o,f));
+ vec3 col=mix(ice,wall*mix(widen,1.,smoothstep(.55,1.,o)),o);
+ // numerals seen through the fluted glass
+ float lens=(f-.5)*cw;
+ float k=rib*.5+.10*L*o;
+ vec2 u=vec2(q.x+lens*k,q.y+sin(i*1.7)*rib*3.);
+ float kh=(1.-pow(1.-open,2.))*1.7;
+ vec2 uh=vec2(q.x+lens*kh,q.y)/vec2(1280.,720.);
+ vec4 A=texture2D(home,uh);
+ float jit=h2(q)-.5;
+ float a=max(digit(u,col3[0],blur3.x,jit),max(digit(u,col3[1],blur3.y,jit),digit(u,col3[2],blur3.z,jit)));
+ a*=1.-smoothstep(158.,204.,abs(q.y-360.));
+ // silent: the zero gives way to Blink's eyes, which close
+ vec2 eh=vec2(mix(48.,75.,mute),mix(120.,15.,mute));
+ float eyes=max(cap(u,vec2(mix(560.,527.,mute),360.),eh),cap(u,vec2(mix(720.,753.,mute),360.),eh));
+ a=max(a,eyes*smoothstep(.3,.75,mute));
+ vec3 face=mix(vec3(1.),vec3(.70),smoothstep(270.,520.,q.y));
+ float na=a*smoothstep(.45,.85,o);
+ col=mix(col,face,na);
+ col=mix(col,A.rgb/max(A.a,.001),A.a*(1.-smoothstep(.0,.42,o)));
+ col+=(h2(q+fract(t))-.5)/170.;
+ gl_FragColor=vec4(col,1.);
+}`;
+function sh(ty,s){const o=gl.createShader(ty);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o}
+const P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,VS));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(P);gl.useProgram(P);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.bindAttribLocation(P,0,'p');gl.vertexAttribPointer(gl.getAttribLocation(P,'p'),2,gl.FLOAT,false,0,0);
+const U=n=>gl.getUniformLocation(P,n),u={};for(const n of['scale','edge','open','rib','t','pulse','pulseX','hit','mute','home','num'])u[n]=U(n);u.col3=U('col3[0]');u.blur3=U('blur3');
+gl.uniform1i(u.home,0);gl.uniform1i(u.num,1);
+function tex(unit){const t=gl.createTexture(),c=document.createElement('canvas');c.width=W;c.height=H;
+ gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
+ for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+ return{x:c.getContext('2d'),up(){gl.activeTexture(gl.TEXTURE0+unit);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)}}}
+const T0=tex(0);
+function pill(x,a,b,w,h){x.beginPath();x.roundRect(a,b,w,h,Math.min(w,h)/2);x.fill()}
+function text(x,s,cx,cy,size,wt,ls){x.font=wt+' '+size+'px Onest';x.letterSpacing=ls+'px';x.textAlign='left';x.textBaseline='alphabetic';
+ const m=x.measureText(s);x.fillText(s,cx-(m.width-ls)/2,cy+size*.355)}
+function drawHome(){const x=T0.x;x.clearRect(0,0,W,H);x.fillStyle='#fff';pill(x,607,99,22,48);pill(x,651,99,22,48);
+ const g=x.createLinearGradient(0,235,0,480);g.addColorStop(0,'#d8ecfb');g.addColorStop(.6,'#e6e8ea');g.addColorStop(1,'#a9adb2');x.fillStyle=g;text(x,'19:42',640,352,328,500,-9.8);
+ x.fillStyle='#ffffffcc';text(x,'Saturday, 12 December',640,576,36,500,-.4);T0.up()}
+// digits 0-9 in one texture, made once: a press never draws or uploads anything
+const DW=[],LS=-14;
+function drawDigits(){const c=document.createElement('canvas');c.width=3000;c.height=360;const x=c.getContext('2d');
+ x.font='500 430px Onest';x.fillStyle='#fff';x.textAlign='center';x.textBaseline='alphabetic';
+ for(let i=0;i<10;i++){DW[i]=x.measureText(String(i)).width+LS;x.save();x.beginPath();x.rect(i*300,0,300,360);x.clip();x.fillText(String(i),i*300+150,180+430*.355);x.restore()}
+ const t=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,t);
+ for(const[k,w]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,w);
+ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.ALPHA,gl.ALPHA,gl.UNSIGNED_BYTE,c)}
+// Each place is a strip that only ever moves on: a new value is put after the last one
+// and the strip glides there, so quick presses bend the motion instead of restarting it.
+const C3=new Float32Array(12),B3=new Float32Array(3);
+const place=()=>({seq:new Map([[0,-1]]),at:0,pos:0,vel:0,w:0,wv:0});
+const places=[place(),place(),place()];
+const digitsOf=v=>v===0?[-1,-1,-1]:[v>=100?1:-1,v>=10?Math.floor(v/10)%10:-1,v%10];
+function turn(v,up,snap){digitsOf(v).forEach((d,i)=>{const p=places[i];
+ if(snap){p.seq=new Map([[0,d]]);p.at=p.pos=p.vel=p.wv=0;p.w=d<0?0:DW[d];return}
+ if(p.seq.get(p.at)===d)return;
+ let n=p.at+(up?1:-1);
+ if(p.seq.has(n)&&p.seq.get(n)!==d&&Math.abs(p.pos-n)<1)n=p.at+(up?-1:1);   // never swap a digit that is on screen
+ p.at=n;p.seq.set(n,d);if(p.seq.size>40)for(const k of p.seq.keys())if(Math.abs(k-p.pos)>30)p.seq.delete(k)})}
+function roll(h,w0){for(const p of places){const d=p.seq.get(p.at),tw=d<0?0:DW[d],w=w0*(1+.9*Math.min(1,Math.max(0,Math.abs(p.at-p.pos)-.7)));   // catch up when presses pile up
+
+ p.vel+=((p.at-p.pos)*w*w-2*w*p.vel)*h;p.pos+=p.vel*h;p.wv+=((tw-p.w)*w*w-2*w*p.wv)*h;p.w+=p.wv*h;
+ if(Math.abs(p.at-p.pos)<.0008&&Math.abs(p.vel)<.01){p.pos=p.at;p.vel=0}}}
+function layout(){let x=640-(places[0].w+places[1].w+places[2].w)/2;
+ places.forEach((p,i)=>{const n=Math.floor(p.pos),g=k=>p.seq.has(k)?p.seq.get(k):-1;C3.set([x+p.w/2,g(n),g(n+1),p.pos-n],i*4);B3[i]=Math.min(.3,Math.abs(p.vel)/40);x+=p.w})}
+// ---- state
+let vol=52,goal=52,edge=0,ev=0,open=0,ov=0,lastInput=-9,rib=0,mute=0,fresh=true,pulse=-1,px=0,hit=0,drag=false,held=0,touched=false;
+let now=0,prev=0,scale=1,slow=0;
+function wake(){lastInput=now;if(open<.02){fresh=true;edge=0;ev=0;px=Math.max(CW,goal/100*W)}}
+function show(n){if(n===vol&&!fresh)return;turn(n,n>vol,fresh);fresh=false;vol=n;cv.setAttribute('aria-valuenow',vol);cv.setAttribute('aria-valuetext',vol?vol+' percent':'Muted')}
+function set(v,soft){const g=Math.max(0,Math.min(100,v));wake();
+ if(g===goal){if(fresh)show(vol);if(!soft&&(g===100||g===0)){hit=1;ev+=(g?1:-1)*300}return}
+ goal=g;show(Math.round(goal));
+ if(!soft&&pulse<0){pulse=0;px=Math.max(CW,goal/100*W)}
+ if(goal===100&&!soft)hit=1}
+const step=s=>set(s>0?Math.floor(goal/4+1e-6)*4+4:Math.ceil(goal/4-1e-6)*4-4);
+function tick(ms){now=ms/1000;const dt=Math.min(.05,Math.max(.001,now-prev));prev=now;
+ // drop the internal resolution once if the machine cannot keep up
+ slow=slow*.95+(dt>.021?.05:0);if(slow>.6&&scale>.6){scale-=.2;slow=0;cv.width=W*scale;cv.height=H*scale;gl.viewport(0,0,cv.width,cv.height)}
+ if(held){set(goal+held*34*dt,true)}
+ sim(dt);draw();requestAnimationFrame(tick)}
+function sim(dt){
+ const on=drag||held||now-lastInput<1.7,g=on?1:0,target=goal/100*W;
+ if(calm){edge=target;rib=0;turn(vol,true,true);mute=vol?0:1;pulse=-1;hit=0;open=g;return}
+ // small fixed steps: the motion is the same at 30, 60 and 120 Hz
+ const n=Math.ceil(dt*240),h=dt/n,w=drag||held?34:17,z=drag||held?1:.9,q=on?15:8;
+ for(let i=0;i<n;i++){
+  ov+=((g-open)*q*q-2*q*ov)*h;open+=ov*h;
+  ev+=((target-edge)*w*w-2*z*w*ev)*h;edge+=ev*h;
+  roll(h,drag||held?24:15);
+  const m=1-Math.exp(-Math.abs(ev)/520);rib+=(m-rib)*(1-Math.exp(-h*(m>rib?26:9)))}
+ mute+=((vol===0?1:0)-mute)*(1-Math.exp(-dt*(vol?20:9)));hit*=Math.exp(-dt*4);
+ if(pulse>=0){pulse+=dt;if(pulse>1.1)pulse=-1}}
+function draw(){const d={scale,edge,open:Math.max(0,Math.min(1,open)),rib,t:now%1000,pulse:Math.max(0,pulse),pulseX:px,hit,mute};for(const k in d)gl.uniform1f(u[k],d[k]);layout();gl.uniform4fv(u.col3,C3);gl.uniform3fv(u.blur3,B3);gl.drawArrays(gl.TRIANGLES,0,3)}
+// ---- input
+function hold(el,s){let a,b;const off=()=>{clearTimeout(a);if(b){b=0;held=0;set(Math.round(goal),true)}el.classList.remove('down')};
+ el.addEventListener('pointerdown',e=>{touched=true;el.setPointerCapture(e.pointerId);el.classList.add('down');step(s);a=setTimeout(()=>{b=1;held=s},320)});
+ for(const n of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(n,off);
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();touched=true;step(s)}})}
+hold(document.getElementById('up'),1);hold(document.getElementById('dn'),-1);
+let x0=0,v0=0;
+cv.addEventListener('pointerdown',e=>{touched=true;drag=true;x0=e.clientX;v0=goal;cv.setPointerCapture(e.pointerId);lastInput=now});
+cv.addEventListener('pointermove',e=>{if(drag)set(v0+(e.clientX-x0)/cv.clientWidth*100,true)});
+for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>{if(drag){drag=false;set(Math.round(goal),true)}});
+addEventListener('keydown',e=>{const s={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(s){e.preventDefault();touched=true;step(s)}});
+cv.addEventListener('wheel',e=>{e.preventDefault();touched=true;set(goal-Math.max(-4,Math.min(4,e.deltaY*.12)),true)},{passive:false});
+// a short demo until somebody touches it
+const demo=[[1500,1],[1850,1],[2200,1],[7000,-1],[7300,-1],[7600,-1]];
+function play(){for(const[t,s]of demo)setTimeout(()=>{if(!touched)step(s)},t);setTimeout(()=>{if(!touched)play()},12500)}
+document.fonts.load('500 300px Onest').then(()=>{drawHome();drawDigits();turn(vol,true,true);
+ window.__v={set,step,sim,draw,adv(s){for(let i=0;i<Math.round(s*120);i++){now+=1/120;sim(1/120)}draw()},touch(){touched=true}};
+ if(location.hash==='#test'){now=10;lastInput=-9;draw()}else{requestAnimationFrame(t=>{prev=t/1000;tick(t)});play()}});
+</script></body></html>

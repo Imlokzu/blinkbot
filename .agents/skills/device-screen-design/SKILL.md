@@ -5,6 +5,10 @@ description: Design a screen for the bot's 5-inch 1280x720 device (player, weath
 
 # Device screen design
 
+> **Use `blink-ui` first** for system, everyday, error, settings, app and level screens. It
+> is newer and wins on any conflict: no glass, light on few screens. This skill still
+> covers players, video and podcasts.
+
 The device is a kitchen/desk speaker with a 5" landscape screen, seen from 1-2 m,
 touched with a thumb. It is an **ambient instrument**, not a shrunken tablet. Most
 of the time nobody touches it, so the default state of every screen is a calm
