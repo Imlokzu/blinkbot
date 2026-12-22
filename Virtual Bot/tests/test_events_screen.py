@@ -43,6 +43,9 @@ def test_screen_without_a_token_gets_the_stream(monkeypatch):
 
 def test_a_bad_token_is_still_refused(monkeypatch):
     monkeypatch.delenv("CLERK_DISABLED", raising=False)
+    # Exercise token rejection, not the separate missing-issuer config error.
+    # A malformed JWT is rejected locally, without fetching this dummy issuer.
+    monkeypatch.setenv("CLERK_JWT_ISSUER", "https://clerk.example.invalid")
     with pytest.raises(HTTPException) as err:
         asyncio.run(main.api_events(_request(b"token=not-a-jwt")))
     assert err.value.status_code == 401

@@ -92,7 +92,13 @@ for line in sys.stdin:
                 os.close(0)
                 os.close(1)
                 os.close(2)
-                Path(settings['child']).write_text(str(os.getpid()))
+                child_file = Path(settings['child'])
+                pending = child_file.with_suffix('.tmp')
+                pending.touch()
+                time.sleep(settings.get('pid_write_delay', 0))
+                pending.write_text(str(os.getpid()))
+                # Readers use existence as readiness, so publish a complete PID.
+                pending.replace(child_file)
                 while True:
                     time.sleep(1)
         continue
@@ -195,7 +201,31 @@ def pid_alive(pid):
         os.kill(pid, 0)
     except ProcessLookupError:
         return False
+    if sys.platform == 'linux':
+        # Container PID 1 may not reap orphans promptly. A killed zombie still
+        # answers kill(pid, 0), but cannot execute or keep the request alive.
+        try:
+            state = Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[0]
+        except FileNotFoundError:
+            return False
+        if state == 'Z':
+            return False
     return True
+
+
+@pytest.mark.parametrize('state, expected', [('S', True), ('Z', False), (None, False)])
+def test_pid_alive_distinguishes_running_dead_and_reaped_children(monkeypatch, state, expected):
+    monkeypatch.setattr(sys, 'platform', 'linux')
+    monkeypatch.setattr(os, 'kill', lambda pid, sig: None)
+
+    def stat(path):
+        assert path == Path('/proc/123/stat')
+        if state is None:
+            raise FileNotFoundError
+        return f'123 (child (worker)) {state} 1 123'
+
+    monkeypatch.setattr(Path, 'read_text', stat)
+    assert pid_alive(123) is expected
 
 
 async def wait_until(predicate):
@@ -205,10 +235,13 @@ async def wait_until(predicate):
 
 
 @pytest.mark.parametrize('leader_exits_first', [False, True])
-def test_cleanup_kills_children_even_after_the_leader_exits(monkeypatch, tmp_path, leader_exits_first):
+@pytest.mark.parametrize('pid_write_delay', [0, 0.05])
+def test_cleanup_kills_children_even_after_the_leader_exits(
+    monkeypatch, tmp_path, leader_exits_first, pid_write_delay
+):
     """A child ignoring TERM must not outlive a completed image request."""
     child_file = tmp_path / 'child.pid'
-    install_server(monkeypatch, tmp_path, child=str(child_file))
+    install_server(monkeypatch, tmp_path, child=str(child_file), pid_write_delay=pid_write_delay)
 
     async def scenario():
         child_pid = None
