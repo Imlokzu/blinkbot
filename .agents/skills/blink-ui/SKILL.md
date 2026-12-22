@@ -133,8 +133,9 @@ Reuse its method:
 - Is anything there that nobody asked for? Remove it.
 - Is every `FIX` gone, and did you open `sheet.png` after the last change?
 
-**Text-only model?** Do not open any picture: some providers fail the whole session on an
-image. Learn the look from `scripts/example.py` and from the functions in
+**Text-only model?** Most models can view images, so assume you can unless you were told
+otherwise. If you are sure you cannot, do not open any picture: some providers fail the whole
+session on an image. Learn the look from `scripts/example.py` and from the functions in
 `design/device-ui/system-4/build.py`, work out positions and widths with `width()`, get every
 check to `ok`, then ask whoever gave you the task to look at `sheet.png`. Say so in the
 report. Never claim you looked.
