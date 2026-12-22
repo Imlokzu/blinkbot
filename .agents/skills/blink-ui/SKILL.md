@@ -10,7 +10,7 @@ with a thumb. A screen answers one question at a glance.
 
 ## Do this
 
-1. Look at `refs/light.jpg`, `refs/faces.jpg`, `refs/numbers.jpg`, `refs/lists.jpg`.
+1. If you can view images, look at `refs/light.jpg`, `refs/faces.jpg`, `refs/numbers.jpg`, `refs/lists.jpg`.
    They are approved screens. New ones must sit among them without standing out.
 2. For each screen write one line before any code: **what does the person need to
    know, and what is the one big thing that says it?** Then pick a pattern below.
@@ -119,7 +119,11 @@ Reuse its method:
 - Is anything there that nobody asked for? Remove it.
 - Is every `FIX` gone, and did you open `sheet.png` after the last change?
 
-If you cannot view images, say so in the report. Do not claim you looked.
+**Text-only model?** Do not open any picture: some providers fail the whole session on an
+image. Learn the look from `scripts/example.py` and from the functions in
+`design/device-ui/system-4/build.py`, work out positions and widths with `width()`, get every
+check to `ok`, then ask whoever gave you the task to look at `sheet.png`. Say so in the
+report. Never claim you looked.
 
 ## Files
 
