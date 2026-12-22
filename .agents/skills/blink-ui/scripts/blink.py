@@ -9,6 +9,7 @@ import json, math, os, sys
 from functools import lru_cache
 from itertools import combinations
 from pathlib import Path
+import svgelements
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
@@ -199,6 +200,21 @@ def ring(cx, cy, r, part, color=AMBER, weight=12):
               cx - r, cy - r, stroke=color, weight=weight, name='Part')]
 
 
+def light(cx, cy, w, h, color='#FFBB6866', blur=100):
+    """A soft pool of light with no edge. Keep it 2 x blur away from anything it must not touch."""
+    return E(cx - w / 2, cy - h / 2, w, h, color, 'Light', effects=[dict(type='layerBlur', radius=blur)])
+
+
+def waves(cx, cy, radii=(90, 150, 210), side=0, spread=45, color=W, weight=10):
+    """Sound leaving a point: concentric arcs, fading outwards. side = direction in degrees, 0 right, -90 up."""
+    kids = []
+    for i, q in enumerate(radii):
+        a, z = math.radians(side - spread), math.radians(side + spread)
+        kids.append(V(f'M{q * math.cos(a):.1f} {q * math.sin(a):.1f} A{q} {q} 0 0 1 {q * math.cos(z):.1f} {q * math.sin(z):.1f}',
+                      cx, cy, stroke=color[:7] + ('FF', 'A6', '59', '2E')[min(i, 3)], weight=weight, name=f'Wave {i + 1}'))
+    return kids
+
+
 # ---- render and check ---------------------------------------------------------
 def walk(n, x=0, y=0):
     x, y = x + n.get('x', 0), y + n.get('y', 0)
@@ -233,6 +249,10 @@ class Set:
                 taps.append((*box, name))
                 if box[2] - x < 96 or box[3] - y < 96: bad.append(f'{name}: target under 96 px')
                 if x < 0 or y < 0 or box[2] > 1280 or box[3] > 720: bad.append(f'{name}: target leaves the screen')
+            if n['type'] == 'vector' and name != 'Turn' and not name.startswith(('icon/', 'Wave')):
+                bx = svgelements.Path(n['path']).bbox()
+                if bx and min(bx[0], bx[1]) > 24 and n.get('x') and n.get('y'):
+                    bad.append(f'{name}: the path starts at {bx[0]:.0f}, {bx[1]:.0f} and is moved by x, y as well. Draw it from 0, 0')
             if n['type'] == 'text':
                 size, w = n['props']['fontSize'], n['width']
                 tw = width(n['text'], size, n['props']['fontWeight'])

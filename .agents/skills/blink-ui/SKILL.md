@@ -80,6 +80,20 @@ Only when the picture **is** the content: a contact, a photo, a cover, a generat
 image, the weather, the sky at the alarm hour. Never as decoration. Never draw or
 generate a stand-in for a real cover or book. If you have no picture, use type.
 
+### Drawing your own shape
+
+- **Use a ready part first**: `wall`, `eyes`, `ring`, `waves`, `light`, `slider`. Do not rebuild the
+  wall by hand: wrap `wall(w, h, level)` in a clipped `BOX` when it must be smaller.
+- **One simple shape beats a scene.** A plain rounded slab with one dot reads as a door.
+  Panels, frames, lamps and shadows turn it into clip art.
+- **Light never shows the edge of its box.** Use `light()`. A gradient rectangle must reach
+  alpha 00 on every side that is not the edge of the screen.
+- A path is drawn from 0, 0 and moved once by `x, y`. Never put the position in both.
+- **Align.** Everything in one column starts at the same x, buttons too (`pill` and `btn` take
+  their centre: left edge = `cx - w / 2`). Buttons of one screen share one row.
+- An amount is shown once, by one shape, and the shape must be true: 12% looks like 12%.
+- Do not repeat the number's story in a heading. "12%" and "I'm on my battery." is enough.
+
 ## What the owner rejected
 
 Photos on every screen. Glow on every screen. Generated book pictures. Flat orange
