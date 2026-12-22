@@ -205,8 +205,15 @@ def light(cx, cy, w, h, color='#FFBB6866', blur=100):
     return E(cx - w / 2, cy - h / 2, w, h, color, 'Light', effects=[dict(type='layerBlur', radius=blur)])
 
 
+def floor(h, color='#FFBB68', strength=.8):
+    """Light lying on the bottom of the screen, h px high, melting upwards into black without a cut."""
+    ease = lambda t: t * t * (3 - 2 * t)
+    return GRAD(0, 720 - h, 1280, h, [dict(position=i / 8, color=color[:7] + '%02X' % round(255 * strength * ease(i / 8) ** 1.3))
+                                      for i in range(9)], (.5, 0), (.5, 1), name='Floor light')
+
+
 def waves(cx, cy, radii=(90, 150, 210), side=0, spread=45, color=W, weight=10):
-    """Sound leaving a point: concentric arcs, fading outwards. side = direction in degrees, 0 right, -90 up."""
+    """Sound leaving a point: concentric arcs, fading outwards. Over a dot they read as Wi-Fi. side = direction in degrees, 0 right, -90 up."""
     kids = []
     for i, q in enumerate(radii):
         a, z = math.radians(side - spread), math.radians(side + spread)
@@ -241,7 +248,7 @@ class Set:
         self.rows.append((key, title, SCREEN(title, children)))
 
     def layout(self, key, node):
-        bad, taps, texts = [], [], []
+        bad, taps, texts, drawn = [], [], [], []
         for n, x, y in walk(node):
             box = (x, y, x + n.get('width', 0), y + n.get('height', 0))
             name = n.get('name', '')
@@ -253,6 +260,12 @@ class Set:
                 bx = svgelements.Path(n['path']).bbox()
                 if bx and min(bx[0], bx[1]) > 24 and n.get('x') and n.get('y'):
                     bad.append(f'{name}: the path starts at {bx[0]:.0f}, {bx[1]:.0f} and is moved by x, y as well. Draw it from 0, 0')
+            if name.endswith(' eye') or name.startswith('Wave'):
+                if n['type'] == 'vector':
+                    q, half = svgelements.Path(n['path']).bbox(), n['props'].get('strokeWeight', 0) / 2
+                    drawn.append((x + q[0] - half, y + q[1] - half, x + q[2] + half, y + q[3] + half, name))
+                else:
+                    drawn.append((*box, name))
             if n['type'] == 'text':
                 size, w = n['props']['fontSize'], n['width']
                 tw = width(n['text'], size, n['props']['fontWeight'])
@@ -263,6 +276,8 @@ class Set:
             if hit(a, c): bad.append(f'{a[4]} and {c[4]}: targets overlap')
         for a, c in combinations(texts, 2):
             if hit(a, c) and a[4] != c[4]: bad.append(f'{a[4]!r} and {c[4]!r}: text overlaps')
+        for a, c in ((a, c) for a in drawn for c in texts):
+            if hit((a[0], a[1] - 16, a[2], a[3] + 16), c): bad.append(f'{a[4]} is too close to {c[4]!r}')
         for t in texts:
             if t[0] < 0 or t[2] > 1280 or t[1] < 0 or t[3] > 720: bad.append(f'{t[4]!r}: text leaves the screen')
         return bad, texts

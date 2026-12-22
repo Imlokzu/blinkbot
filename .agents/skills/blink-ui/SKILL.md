@@ -39,7 +39,8 @@ headless, so the owner's open window is never touched.
 | choices or settings | big words, value under or beside them | `item`, `T` |
 | a picture, a person, the sky | the picture is the screen, black shade under text | `pic`, `shade` |
 
-If none fits, extend the nearest one. Do not invent chrome.
+These are proven answers, not the only ones. A better idea of your own wins, as long as it
+passes the stranger test below. Do not invent chrome.
 
 ## Look
 
@@ -80,19 +81,32 @@ Only when the picture **is** the content: a contact, a photo, a cover, a generat
 image, the weather, the sky at the alarm hour. Never as decoration. Never draw or
 generate a stand-in for a real cover or book. If you have no picture, use type.
 
-### Drawing your own shape
+### Ideas: be free here
 
-- **Use a ready part first**: `wall`, `eyes`, `ring`, `waves`, `light`, `slider`. Do not rebuild the
-  wall by hand: wrap `wall(w, h, level)` in a clipped `BOX` when it must be smaller.
-- **One simple shape beats a scene.** A plain rounded slab with one dot reads as a door.
-  Panels, frames, lamps and shadows turn it into clip art.
-- **Light never shows the edge of its box.** Use `light()`. A gradient rectangle must reach
-  alpha 00 on every side that is not the edge of the screen.
-- A path is drawn from 0, 0 and moved once by `x, y`. Never put the position in both.
-- **Align.** Everything in one column starts at the same x, buttons too (`pill` and `btn` take
-  their centre: left edge = `cx - w / 2`). Buttons of one screen share one row.
-- An amount is shown once, by one shape, and the shape must be true: 12% looks like 12%.
-- Do not repeat the number's story in a heading. "12%" and "I'm on my battery." is enough.
+The parts in `blink.py` are a start, not a fence. Draw your own things, crop them, make them
+huge, let them run off the screen, put the text in an unusual place, use a colour that
+belongs to the subject, bend Blink's eyes into a new pose or give them something to look at.
+A surprising screen that is understood at once beats a safe one.
+
+1. Write **three different ideas** for the screen, one line each. Throw away the first one if
+   it is only a big number or centred text. That is the fallback, not the idea.
+2. Ask what the thing looks like, moves like or feels like **in the room**: a bell swings, a
+   drum turns, stale air hangs low and heavy, a window lets something in, a battery runs dry.
+3. **Stranger test.** Cover the text. What would a stranger call each shape? If the answer is
+   another thing (arcs over a dot are Wi-Fi) or "a decoration", redraw or remove it.
+   Every element must have a job you can say in five words.
+4. The shape and the sentence say the same thing. The shape changes when the state changes.
+
+Craft that stays fixed:
+
+- One subject per screen. Detail is welcome when it makes the subject clearer.
+- Light melts into black on every side. Use `light()` or `floor()`. No visible box, no hard cut.
+- A path is drawn from 0, 0 and moved once by `x, y`.
+- Text, drawing and buttons do not touch. Leave at least 32 px between them.
+- Things that belong together line up: one left edge, or all centred. `pill` and `btn` take
+  their centre, so left edge = `cx - w / 2`. Buttons stay close to the text they answer.
+- Amounts are true: 12% looks like 12%.
+- The most important sentence is never the palest one. Write CO₂, not CO2, and ’ not '.
 
 ## What the owner rejected
 
@@ -126,7 +140,8 @@ Reuse its method:
 
 ## Review before you report
 
-- Cover the text: does the shape alone still say what happened?
+- Cover the text: does the shape alone still say what happened, and could it be mistaken for
+  something else?
 - Squint at the sheet: is there one bright thing per screen?
 - Are the screens different from each other, or one template with new words?
 - Do numbers, times and fractions agree across screens (60 of 64 GB = 94% of the track)?
