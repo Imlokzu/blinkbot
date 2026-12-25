@@ -174,8 +174,8 @@ private property <[string]> weeks: [@tr("weather" => "Warmer by Sunday"),
  x: l.left * 1px; width: 400px; horizontal-alignment: left;
  baseline: 370px + l.offset * 394px; font-size: 413px; opacity: l.alpha;
  text: l.symbol == "−" ? "" : l.symbol;
- if l.symbol == "−": Rectangle { x: 37.91px; y: parent.height / 2 + 413px * 0.3325 - 165.86px; width: 157.1px; height: 38.49px; background: @linear-gradient(180deg,#dce6f8.mix(#ffe5be,root.state.warmth),#e6eff9.mix(#ffeed6,root.state.warmth)); }
- color: @linear-gradient(180deg,#c1d5f3.mix(#ffd08c,root.state.warmth) 18%,#ffffffca 71%,#ffffff19);
+ if l.symbol == "−": Rectangle { x: 37.91px; y: parent.height / 2 + 413px * 0.3325 - 165.86px; width: 157.1px; height: 38.49px; background: @linear-gradient(180deg,#ffe5be.mix(#dce6f8,root.state.warmth),#ffeed6.mix(#e6eff9,root.state.warmth)); }
+ color: @linear-gradient(180deg,#ffd08c.mix(#c1d5f3,root.state.warmth) 18%,#ffffffca 71%,#ffffff19);
  }
  }
  WeatherText { width: 1280px; baseline: 583px; font-size: 49px; font-weight: 600; text: root.conditions[root.state.kind]; }
@@ -207,6 +207,6 @@ if r.kind == 7: Path { x: 55px; y: 394px; width: 54px; height: 54px; viewbox-wid
  for i in 3: Rectangle {
  private property <float> on: clamp(1 - abs(i - root.state.page),0,1);
  x: 605px + 22px * i + 14px * clamp(i - root.state.page,0,1);
- y: 674px; width: 12px + 14px * on; height: 12px; border-radius: 6px; background: #555.mix(white,on);
+ y: 674px; width: 12px + 14px * on; height: 12px; border-radius: 6px; background: white.mix(#555,on);
  }
 }

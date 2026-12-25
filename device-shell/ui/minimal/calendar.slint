@@ -223,7 +223,7 @@ export component MinimalCalendar inherits Rectangle {
             transform-rotation: d.angle * 1rad;
             if d.selected || d.shade > 0: Rectangle {
                 width: 2px * d.radius; height: self.width; border-radius: self.width / 2;
-                background: d.selected ? Ink.amber : Ink.black.mix(#553c21, d.shade);
+                background: d.selected ? Ink.amber : #553c21.mix(Ink.black, d.shade);
             }
             for digit[i] in [d.tens, d.ones]: Label {
                 text: digit; font-size: d.size * 1px; opacity: d.alpha;

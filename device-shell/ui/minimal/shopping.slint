@@ -34,7 +34,7 @@ component ShoppingName inherits Label {
     measure := Label { visible: false; text: root.text; font-size: root.size; }
     font-size: size * min(1, limit / max(1px, measure.preferred-width));
     width: self.preferred-width; height: 64px;
-    color: Ink.white.mix(#949494, progress);
+    color: #949494.mix(Ink.white, progress);
     Rectangle {
         x: -2.5px; y: 29.5px - parent.font-size * 0.0175;
         width: parent.width * root.progress + 5px; height: 5px;
@@ -48,7 +48,7 @@ export component MinimalShopping inherits Rectangle {
     in property <[ShoppingRow]> rows;
 
     private property <color> mint: #8fe0d0;
-    private property <color> tint: Ink.amber.mix(mint, state.finish);
+    private property <color> tint: mint.mix(Ink.amber, state.finish);
     Label {
         x: 64px; y: 106px - self.height / 2 - self.font-size * 0.3325;
         width: 360px; height: 72px; horizontal-alignment: left;
@@ -128,7 +128,7 @@ export component MinimalShopping inherits Rectangle {
             private property <bool> long: row.item == 14 || row.item == 16;
             Rectangle {
                 width: row.radius * 2px; height: self.width; border-radius: self.width / 2;
-                background: #878787.mix(root.mint, row.ink);
+                background: root.mint.mix(#878787, row.ink);
                 Rectangle {
                     width: (row.radius - 4) * (1 - row.ink) * 2px;
                     height: self.width; border-radius: self.width / 2; background: Ink.black;

@@ -224,7 +224,7 @@ export component MinimalHome inherits Rectangle {
         }
     }
     Baseline {
-        cx: 675px; base: 644px + root.state.menu * 32px; font-size: 39px;
+        x: 628px; base: 644px + root.state.menu * 32px; font-size: 39px;
         text: @tr("home" => "Apps"); opacity: root.state.fade * clamp(1 - root.state.menu * 4, 0, 1);
         transform-scale: 1 - 0.08 * root.push(17);
     }
@@ -234,7 +234,7 @@ export component MinimalHome inherits Rectangle {
         Rectangle {
             x: 58px; y: -1px; width: 200px; height: 200px; transform-scale: 1 - 0.1 * root.push(18);
             Mark { commands: "M-93 -1L-71 -22L-49 -1H-54V18H-66V5H-76V18H-88V-1Z"; fill: Ink.soft; }
-            Baseline { cx: 125px; base: 113px; text: @tr("home" => "Home"); color: Ink.soft; }
+            Baseline { x: 75px; base: 113px; text: @tr("home" => "Home"); color: Ink.soft; }
         }
         for s in [-1,1]: Arrow {
             x: 540px + s * 154px; transform-rotation: s < 0 ? 180deg : 0deg;
@@ -287,6 +287,6 @@ export component MinimalHome inherits Rectangle {
     if root.state.back > 0.002: Rectangle {
         x: 48px; y: 531px; width: 200px; height: 200px; opacity: root.state.back; transform-scale: 1 - 0.12 * root.push(22);
         Arrow { x: -57px; transform-rotation: 180deg; stroke: Ink.soft; }
-        Baseline { cx: 123px; base: 113px; text: @tr("home" => "Back"); color: Ink.soft; }
+        Baseline { x: 83px; base: 113px; text: @tr("home" => "Back"); color: Ink.soft; }
     }
 }

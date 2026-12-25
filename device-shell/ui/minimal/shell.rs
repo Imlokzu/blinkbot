@@ -228,6 +228,11 @@ impl Shell {
         if let Some(Hand::Screen(old)) = self.hand.take() {
             on!(self, old, up());
         }
+        match route {
+            Route::App(App::Clock) => self.clock.wake(),
+            Route::App(App::Timer) => self.timer.wake(),
+            _ => {}
+        }
         self.route = Some(route);
         self.direct = direct;
         self.showing = true;
@@ -555,6 +560,18 @@ mod tests {
         assert_eq!(s.route(), Some(Route::App(App::Alarm)));
         assert!(s.alarm.ringing());
         assert_eq!(s.home.clock(), "07:00");
+    }
+
+    #[test]
+    fn screens_that_never_stop_open_fresh() {
+        let mut s = Shell::new(false);
+        run(&mut s, 60.0);
+        s.go(Route::App(App::Clock));
+        run(&mut s, 1.0);
+        assert!(s.clock.frame().fade > 0.99);
+        s.go(Route::App(App::Timer));
+        run(&mut s, 1.6);
+        assert!(s.timer.lit.x > 6.0);
     }
 
     #[test]

@@ -20,7 +20,7 @@ msgstr "Приватність"
 
 msgctxt "settings"
 msgid "About"
-msgstr "Про пристрій"
+msgstr "Пристрій"
 
 msgctxt "settings"
 msgid "English"
@@ -68,7 +68,7 @@ msgstr "Камеру вимкнено"
 
 msgctxt "settings"
 msgid "Mic & camera on"
-msgstr "Мікрофон і камера увімкнені"
+msgstr "Blink чує й бачить"
 
 msgctxt "settings"
 msgid "Accounts"

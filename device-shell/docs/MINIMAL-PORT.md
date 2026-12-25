@@ -78,6 +78,14 @@ and one per list, named `<screen>-<list>`. List yours in your report. Reuse a
   Helpers live in your own file; mention the ones worth sharing.
 - English only in code and comments. No git commands: the lead commits.
 
+## Slint traps
+
+- `a.mix(b, k)`: `k` is the share of `a`. The canvas `rgb(a, b, k)` gives it to `b`, so swap them.
+- An element without `x` is centred in its parent. Give text with a fixed `width` an `x`.
+- A number joined into a string uses the language's decimal separator: Ukrainian writes `0,5`
+  and breaks path commands. Use `MoveTo` / `ArcTo` elements or build the string in Rust.
+- Rounded clipping needs `border-radius` bound inside the component that sets `clip`.
+
 ## Tests
 
 In `<screen>.rs`: every gesture reaches its result, limits hold, an interrupted motion

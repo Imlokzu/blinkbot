@@ -40,7 +40,7 @@ export component MinimalRecorder inherits Rectangle {
         x: title.x - 22px - self.width / 2; y: 77px - self.height / 2; background: root.red;
     }
     for glyph[i] in root.digits: FixedDigits {
-        digits: [glyph]; size: 166px;
+        digits: [glyph]; size: 166px; separators: i == 2 ? 1 : 0;
         x: [460.5,563.5,640,716.5,819.5][i] * 1px - self.width / 2;
         y: (i == 2 ? 229.94px : 226px) - self.height / 2 - self.size * 0.3325;
     }

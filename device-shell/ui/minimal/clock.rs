@@ -221,6 +221,12 @@ impl Clock {
         self.idle = 0;
     }
 
+    /// The clock runs while closed, so opening it has to bring the tools back.
+    pub fn wake(&mut self) {
+        self.idle = 0;
+        self.fade.jump(1.);
+    }
+
     fn fade_target(&self) -> f64 {
         if self.idle > 6 * HZ { 0.34 } else { 1. }
     }

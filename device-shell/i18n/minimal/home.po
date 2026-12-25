@@ -43,7 +43,7 @@ msgstr "Конвертер"
 
 msgctxt "home"
 msgid "Translate"
-msgstr "Перекладач"
+msgstr "Переклад"
 
 msgctxt "home"
 msgid "Focus"
@@ -71,7 +71,7 @@ msgstr "Налаштування"
 
 msgctxt "home"
 msgid "Apps"
-msgstr "Застосунки"
+msgstr "Меню"
 
 msgctxt "home"
 msgid "Home"

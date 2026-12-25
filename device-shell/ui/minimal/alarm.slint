@@ -149,7 +149,7 @@ export component MinimalAlarm inherits Rectangle {
             x: 65.5px; y: 70.5px + 15px * i; width: 42px; height: 5px; border-radius: 2.5px;
             background: root.ink(0);
         }
-        Caption { x: 135px; baseline: 103px; text: root.alarms + "  " + root.state.count; font-weight: 550; color: root.ink(0); limit: 219px; }
+        Caption { x: 135px; baseline: 103px; text: root.alarms + "  " + root.state.count; font-weight: 550; color: root.ink(0); limit: 204px; }
         Plus { x: 367px; y: 65px; held: root.p == 1; }
         SwitchArt { x: 480px; y: 57px; enabled: root.state.enabled; held: root.p == 2; }
         Plus { x: 441px; y: 411px; held: root.p == 5; minus: true; }

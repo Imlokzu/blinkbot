@@ -46,7 +46,7 @@ component Face inherits Rectangle {
         text: root.audio ? @tr("quick" => "Volume") : @tr("quick" => "Brightness");
     }
     QuickText {
-        width: 1102px; baseline: parent.height / 2 + 20px; font-size: 60px; color: root.ink;
+        x: 0px; width: 1102px; baseline: parent.height / 2 + 20px; font-size: 60px; color: root.ink;
         horizontal-alignment: right; text: round(root.level) + "%";
     }
 }
@@ -55,7 +55,7 @@ export component MinimalQuick inherits Rectangle {
     if root.state.panel > 0: Rectangle {
         y: 720px * (root.state.panel - 1); height: 721px; width: 1280px; background: Ink.black;
         QuickText { x: 64px; baseline: 92px; text: @tr("quick" => "Quick controls"); font-size: 46px; font-weight: 700; }
-        QuickText { width: 1098px; baseline: 91px; text: root.state.clock; horizontal-alignment: right; color: #c9c9cb; font-size: 42px; font-weight: 500; }
+        QuickText { x: 0px; width: 1098px; baseline: 91px; text: root.state.clock; horizontal-alignment: right; color: #c9c9cb; font-size: 42px; font-weight: 500; }
         for s in [-1,1]: Rectangle {
             width: root.state.eye-w * 1px; height: root.state.eye-h * 1px;
             x: 1170px + s * 19px - self.width / 2 + root.state.gaze * 1px; y: 78px - self.height / 2;

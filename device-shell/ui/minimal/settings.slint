@@ -96,13 +96,15 @@ component Glyph inherits Rectangle {
                 private property <float> dx: r * cos(a);
                 private property <float> dy: r * sin(a);
                 x: -16px; y: -100px; width: 100px; height: 200px; viewbox-width: 100; viewbox-height: 200;
-                commands: "M" + dx + " " + (100 - dy) + " A" + r + " " + r + " 0 0 1 " + dx + " " + (100 + dy);
+                // Elements, not a string: a number in a string gets the language's decimal comma.
+                MoveTo { x: dx; y: 100 - dy; }
+                ArcTo { x: dx; y: 100 + dy; radius-x: r; radius-y: r; sweep: true; }
                 stroke: root.ink; stroke-width: 11px; stroke-line-cap: round; opacity: 0.24 + 0.76 * clamp(3 * root.level - j, 0, 1);
             }
         }
     }
     if root.kind == 2: glow := Rectangle {
-        private property <color> sun: #926033.mix(Ink.amber, min(1, root.level * 1.35));
+        private property <color> sun: Ink.amber.mix(#926033, min(1, root.level * 1.35));
         Dot { r: 26px + 5px * root.level; background: parent.sun; }
         for j in 12: Rectangle {
             width: 0px; height: 0px; x: 0px; y: 0px; transform-rotation: j * 30deg;
@@ -238,7 +240,7 @@ export component MinimalSettings inherits Rectangle {
         if root.page == 4: Rectangle {
             Path { x: 234px; y: 357px; width: 232px; height: 157px; viewbox-width: 232; viewbox-height: 157;
                 commands: "M232 0 A116 116 0 0 1 0 0 M116 113 V157 M61 157 H171";
-                stroke: #8fe0d0.mix(#ff8a5c, root.state.mic); stroke-width: 20px; stroke-line-cap: round; }
+                stroke: #ff8a5c.mix(#8fe0d0, root.state.mic); stroke-width: 20px; stroke-line-cap: round; }
             Rectangle { x: 268px; y: 178px; width: 164px; height: 260px; border-radius: 82px; clip: true; background: #8fe0d0;
                 for i in 5: Rectangle { x: 22px; y: 72px + i * 30px; width: 120px; height: 12px; border-radius: 6px; background: Ink.black; }
                 Rectangle { y: 260px * (1 - root.state.mic); background: #ff8a5c;

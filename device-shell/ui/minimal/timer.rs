@@ -76,6 +76,11 @@ impl Timer {
         }
     }
 
+    /// Starts the "pull me" hint from its beginning when the screen opens.
+    pub fn wake(&mut self) {
+        self.hint = 0;
+    }
+
     pub fn down(&mut self, x: f64, y: f64) {
         self.touched = true;
         let radius = (x - 640.0).hypot(y - 664.0);
