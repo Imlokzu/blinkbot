@@ -1,0 +1,192 @@
+msgctxt "weather"
+msgid "Light rain"
+msgstr "Невеликий дощ"
+
+msgctxt "weather"
+msgid "Clear"
+msgstr "Ясно"
+
+msgctxt "weather"
+msgid "Snow"
+msgstr "Сніг"
+
+msgctxt "weather"
+msgid "Windy"
+msgstr "Вітряно"
+
+msgctxt "weather"
+msgid "Thunderstorm"
+msgstr "Гроза"
+
+msgctxt "weather"
+msgid "Fog"
+msgstr "Туман"
+
+msgctxt "weather"
+msgid "Clear night"
+msgstr "Ясна ніч"
+
+msgctxt "weather"
+msgid "Cloudy"
+msgstr "Хмарно"
+
+msgctxt "weather"
+msgid "Sunny"
+msgstr "Сонячно"
+
+msgctxt "weather"
+msgid "Rain continues"
+msgstr "Дощ триває"
+
+msgctxt "weather"
+msgid "Rain eases"
+msgstr "Дощ слабшає"
+
+msgctxt "weather"
+msgid "Lighter rain"
+msgstr "Слабший дощ"
+
+msgctxt "weather"
+msgid "Last showers"
+msgstr "Останні зливи"
+
+msgctxt "weather"
+msgid "Rain ends"
+msgstr "Дощ закінчується"
+
+msgctxt "weather"
+msgid "Snow eases"
+msgstr "Сніг слабшає"
+
+msgctxt "weather"
+msgid "Today"
+msgstr "Сьогодні"
+
+msgctxt "weather"
+msgid "Mon"
+msgstr "Пн"
+
+msgctxt "weather"
+msgid "Tue"
+msgstr "Вт"
+
+msgctxt "weather"
+msgid "Wed"
+msgstr "Ср"
+
+msgctxt "weather"
+msgid "Thu"
+msgstr "Чт"
+
+msgctxt "weather"
+msgid "Fri"
+msgstr "Пт"
+
+msgctxt "weather"
+msgid "Sat"
+msgstr "Сб"
+
+msgctxt "weather"
+msgid "Sun"
+msgstr "Нд"
+
+msgctxt "weather"
+msgid "Monday"
+msgstr "Понеділок"
+
+msgctxt "weather"
+msgid "Tuesday"
+msgstr "Вівторок"
+
+msgctxt "weather"
+msgid "Wednesday"
+msgstr "Середа"
+
+msgctxt "weather"
+msgid "Thursday"
+msgstr "Четвер"
+
+msgctxt "weather"
+msgid "Friday"
+msgstr "П’ятниця"
+
+msgctxt "weather"
+msgid "Saturday"
+msgstr "Субота"
+
+msgctxt "weather"
+msgid "Sunday"
+msgstr "Неділя"
+
+msgctxt "weather"
+msgid "Rain ends at 20:00"
+msgstr "Дощ закінчиться о 20:00"
+
+msgctxt "weather"
+msgid "Clear through sunset"
+msgstr "Ясно до заходу сонця"
+
+msgctxt "weather"
+msgid "Snow eases at 18:00"
+msgstr "Сніг ослабне о 18:00"
+
+msgctxt "weather"
+msgid "Wind eases by 19:00"
+msgstr "Вітер стихне до 19:00"
+
+msgctxt "weather"
+msgid "Rain after 16:00"
+msgstr "Дощ після 16:00"
+
+msgctxt "weather"
+msgid "Fog lifts at 10:00"
+msgstr "Туман розвіється о 10:00"
+
+msgctxt "weather"
+msgid "Clouds after midnight"
+msgstr "Хмарно після півночі"
+
+msgctxt "weather"
+msgid "Warmer by Sunday"
+msgstr "До неділі потеплішає"
+
+msgctxt "weather"
+msgid "A sunny weekend"
+msgstr "Сонячні вихідні"
+
+msgctxt "weather"
+msgid "A little warmer"
+msgstr "Трохи тепліше"
+
+msgctxt "weather"
+msgid "Calmer by Saturday"
+msgstr "До суботи стихне вітер"
+
+msgctxt "weather"
+msgid "Clearing on Friday"
+msgstr "У п’ятницю проясниться"
+
+msgctxt "weather"
+msgid "Sun on Saturday"
+msgstr "У суботу сонячно"
+
+msgctxt "weather"
+msgid "Frosty mornings"
+msgstr "Морозні ранки"
+
+msgctxt "weather"
+msgid "Hourly"
+msgstr "Погодинно"
+
+msgctxt "weather"
+msgid "This week"
+msgstr "Цього тижня"
+
+msgctxt "weather"
+msgid "No connection  ·  Last updated at {}"
+msgstr "Немає зв’язку  ·  Оновлено о {}"
+
+msgctxt "weather"
+msgid "Sunset at {}"
+msgstr "Захід сонця о {}"
+

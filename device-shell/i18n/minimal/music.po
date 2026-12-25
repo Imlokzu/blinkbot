@@ -1,0 +1,35 @@
+msgctxt "music"
+msgid "Previous"
+msgstr "Попередня"
+
+msgctxt "music"
+msgid "Play"
+msgstr "Відтворити"
+
+msgctxt "music"
+msgid "Pause"
+msgstr "Пауза"
+
+msgctxt "music"
+msgid "Next"
+msgstr "Наступна"
+
+msgctxt "music"
+msgid "Songs"
+msgstr "Пісні"
+
+msgctxt "music"
+msgid "Vinyl"
+msgstr "Платівка"
+
+msgctxt "music"
+msgid "Sleeve"
+msgstr "Конверт"
+
+msgctxt "music"
+msgid "Cover"
+msgstr "Обкладинка"
+
+msgctxt "music"
+msgid "Close"
+msgstr "Закрити"

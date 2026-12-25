@@ -1,0 +1,216 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+export struct MusicFrame {
+playing: bool,
+look: int,
+big: float,
+controls: float,
+held: float,
+floating: float,
+main: float,
+compact: float,
+wide: float,
+buttons: float,
+picker: float,
+progress: float,
+progress-y: float,
+progress-w: float,
+progress-h: float,
+fill: float,
+elapsed: string,
+remaining: string,
+duration: string,
+title: string,
+artist: string,
+caption: string,
+credit: string,
+red: int,
+green: int,
+blue: int,
+arc: string,
+}
+export struct MusicArt {
+art: int,
+cx: float,
+cy: float,
+size: float,
+roundness: float,
+ball: float,
+angle: float,
+alpha: float,
+record: bool,
+sleeve: bool,
+label: bool,
+shade: bool,
+ring: bool,
+}
+export struct MusicWave {
+left: float,
+cy: float,
+extent: float,
+alpha: float,
+red: int,
+green: int,
+blue: int,
+}
+export struct MusicWords {
+title: string,
+first: string,
+second: string,
+artist: string,
+alpha: float,
+dx: float,
+dy: float,
+}
+export struct MusicKey {
+kind: int,
+cx: float,
+cy: float,
+scale: float,
+alpha: float,
+}
+component MusicText inherits Label {
+ in property <length> baseline;
+ in property <length> size;
+ in property <length> limit: 1168px;
+ measure := Label { visible: false; text: root.text; font-size: root.size; font-weight: root.font-weight; }
+ font-size: min(size, floor(size / 1px * limit / max(1px,measure.preferred-width)) * 1px);
+ height: self.font-size * 1.35;
+ y: baseline - self.height / 2 - self.font-size * 0.3325;
+}
+export component MinimalMusic inherits Rectangle {
+in property <MusicFrame> state;
+in property <[string]> digits;
+in property <[MusicArt]> art;
+in property <[MusicWave]> wave;
+in property <[MusicWords]> words;
+in property <[MusicKey]> keys;
+
+ width: 1280px; height: 720px; clip: true; background: Ink.black;
+ private property <float> c: state.controls;
+ private property <float> h: state.held;
+ private property <float> seek: clamp((h - 0.35) / 0.5,0,1);
+ private property <float> amount: seek * seek * (3 - 2 * seek);
+ private property <color> tint: rgb(state.red,state.green,state.blue);
+ private property <[image]> covers: [@image-url("assets/music/art0.jpg"),@image-url("assets/music/art1.jpg"),@image-url("assets/music/art2.jpg"),@image-url("assets/music/art3.jpg"),@image-url("assets/music/art4.jpg")];
+ private property <[image]> lights: [@image-url("assets/music/light0.png"),@image-url("assets/music/light1.png"),@image-url("assets/music/light2.png"),@image-url("assets/music/light3.png"),@image-url("assets/music/light4.png")];
+ for bar in wave: Rectangle {
+ x: bar.left * 1px; y: (bar.cy - bar.extent) * 1px;
+ width: 4px; height: 2px * bar.extent; border-radius: 2px;
+ background: rgb(bar.red,bar.green,bar.blue).with-alpha(bar.alpha);
+ }
+ for a in art: Rectangle {
+ x: (a.cx - a.size / 2) * 1px; y: (a.cy - a.size / 2) * 1px;
+ width: a.size * 1px; height: self.width; opacity: a.alpha;
+ if a.record: Rectangle {
+ Image { source: @image-url("assets/music/body.png"); width: parent.width; height: parent.height; }
+ Image { source: root.lights[a.art]; width: parent.width; height: parent.height; }
+ Image { source: @image-url("assets/music/turn.png"); width: parent.width; height: parent.height; transform-rotation: a.angle * 1deg; }
+ }
+ if a.shade: Rectangle { y: -10px; height: 720px; background: @linear-gradient(90deg,black,#000000f5 58%,#00000080 80%,transparent); }
+ if a.ring: Rectangle {
+ border-radius: self.width / 2; border-width: 6px; border-color: #ffffff38;
+ Path { width: parent.width; height: parent.height; viewbox-width: 200; viewbox-height: 200; commands: root.state.arc; stroke: root.tint; stroke-width: 6px; stroke-line-cap: round; }
+ }
+ if a.sleeve && a.ball < 1: Image { source: @image-url("assets/music/shadow.png"); width: parent.width * 600 / 440; height: self.width; opacity: 1 - a.ball; }
+ if !a.record && !a.ring && !a.shade: Rectangle {
+ transform-rotation: a.angle * 1deg;
+ border-radius: min(self.width / 2,12px + (self.width / 2 - 12px) * a.roundness); clip: true;
+ Image { source: root.covers[a.art]; width: parent.width * (1 + a.ball * 0.06); height: self.width; }
+ if a.ball > 0.01: Rectangle {
+ opacity: a.ball;
+ background: @radial-gradient(circle, transparent 35%,#0000001a 74%,#0000009e);
+ Rectangle { x: parent.width * 0.03; y: -parent.height * 0.1; width: parent.width * 0.6; height: self.width; background: @radial-gradient(circle,#ffffff57,#ffffff00); }
+ }
+ Rectangle { border-width: 1.5px; border-color: white.with-alpha(0.13 + a.ball * 0.07); border-radius: parent.border-radius; }
+ if a.sleeve && a.ball < 0.2: Rectangle { x: 0px; y: 8px; width: 20px; height: parent.height - 16px; opacity: 1 - a.ball * 5; background: @linear-gradient(90deg,#ffffff1a,#0000000d 35%,#0000004d 55%,#ffffff12 75%,#ffffff00); }
+ }
+ if a.label: Rectangle {
+ opacity: (a.roundness - 0.3) / 0.7; border-radius: self.width / 2; border-width: a.size * 0.008px; border-color: #0000008c;
+ background: @linear-gradient(150deg,#ffffff33,#ffffff00 42%,#00000057);
+ Rectangle { width: parent.width * 0.33; height: self.width; border-radius: self.width / 2; border-width: 1.5px; border-color: #00000038; }
+ Rectangle { width: 12px; height: 12px; border-radius: 6px; background: @radial-gradient(circle,white,#c4c6ca 35%,#4a4c50); }
+ }
+ }
+ for song in words: Rectangle {
+ opacity: song.alpha * clamp(1 - root.h * 2.4,0,1);
+ if root.state.wide > 0.004: Rectangle {
+ private property <bool> two: song.second != "";
+ opacity: root.state.wide; y: song.dy * 1px;
+ MusicText { x: 62px; width: 548px; limit: 548px; horizontal-alignment: left;
+ baseline: (parent.two ? 250px : 336px) - 110px * root.c; size: parent.two ? 94px : 108px; font-weight: 600; text: song.first; }
+ if song.second != "": MusicText { x: 62px; width: 548px; limit: 548px; horizontal-alignment: left;
+ baseline: 350px - 110px * root.c; size: 94px; font-weight: 600; text: song.second; }
+ MusicText { x: 66px; width: 520px; limit: 520px; horizontal-alignment: left;
+ baseline: parent.two ? 440px - 122px * root.c : 420px - 110px * root.c; size: 57px; color: #c9c9cc; text: song.artist; }
+ }
+ if root.state.main > 0.004: Rectangle {
+ x: song.dx * 1px; opacity: root.state.main;
+ MusicText { width: 1280px; baseline: 566px - 130px * root.c; size: 116px - 50px * root.c; font-weight: 600; text: song.title; }
+ MusicText { width: 1280px; baseline: 636px - 148px * root.c; size: 46px - 10px * root.c; color: #c9c9cc; text: song.artist; }
+ }
+ }
+ if state.wide > 0.004: Rectangle {
+ opacity: root.state.wide;
+ Rectangle {
+ x: 67px; y: (root.state.progress-y - root.state.progress-h / 2) * 1px;
+ width: root.state.progress-w * 1px; height: root.state.progress-h * 1px; border-radius: self.height / 2; background: #ffffff33;
+ if root.state.progress * root.state.progress-w > 1: Rectangle {
+ x: 0px; width: max(parent.height,parent.width * root.state.progress); border-radius: parent.border-radius; background: root.tint; opacity: root.state.fill; }
+ }
+ for i in 2: MusicText {
+ x: 67px; width: 528px; horizontal-alignment: i == 0 ? left : right;
+ baseline: 454px; size: 31px; color: #c9c9cc; text: i == 0 ? root.state.elapsed : root.state.remaining;
+ opacity: clamp(root.c * 1.4 - 0.4,0,1) * root.state.fill * (1 - root.h);
+ }
+ if root.amount > 0: Rectangle {
+ opacity: root.amount;
+ for i in 2: MusicText {
+ x: 67px; width: 528px; horizontal-alignment: i == 0 ? left : right;
+ baseline: 454px; size: 31px; text: i == 0 ? "0:00" : root.state.duration;
+ }
+ FixedDigits { x: 58px; y: 246px - self.height / 2 - self.size * 0.3325; size: 174px; separators: 1; digits: root.digits; }
+ MusicText { x: 65px; width: 530px; horizontal-alignment: left; baseline: 323px; size: 50px; limit: 530px; color: #c9c9cc; text: root.state.title; }
+ }
+ }
+ if state.compact > 0.004: Rectangle {
+ opacity: root.state.compact;
+ FixedDigits { x: 640px - self.width / 2; y: 588px - 126px * root.c - self.height / 2 - self.size * 0.3325; size: 132px - 28px * root.c; digits: root.digits; separators: 1; opacity: root.amount; }
+ MusicText { width: 1280px; baseline: 642px - 130px * root.c; size: 36px; color: #c9c9cc; text: root.state.remaining; opacity: root.amount; }
+ for i in 2: MusicText {
+ x: 56px; width: 1168px; horizontal-alignment: i == 0 ? left : right;
+ baseline: 420px - 18px * root.c; size: 30px; color: #c9c9cc; text: i == 0 ? root.state.elapsed : root.state.remaining;
+ opacity: clamp(root.c * 1.4 - 0.4,0,1) * (1 - root.h) * root.state.fill;
+ }
+ }
+ private property <[string]> actions: [@tr("music" => "Previous"), @tr("music" => "Pause"), @tr("music" => "Play"), @tr("music" => "Next"), @tr("music" => "Songs"), @tr("music" => "Vinyl"), @tr("music" => "Sleeve"), @tr("music" => "Cover"), @tr("music" => "Close")];
+ for k in keys: Rectangle {
+ x: k.cx * 1px - 48px; y: k.cy * 1px - 48px; width: 96px; height: 96px;
+ opacity: k.alpha; visible: k.alpha > 0.004; accessible-role: button; accessible-label: root.actions[k.kind];
+ if k.kind == 0 || k.kind == 3: Path {
+ width: 96px * k.scale; height: self.width; viewbox-width: 96; viewbox-height: 96;
+ commands: "M18 28 L18 68 L46 48 Z M49 28 L49 68 L77 48 Z"; fill: white; stroke: white; stroke-width: 6px * k.scale; transform-rotation: k.kind == 0 ? 180deg : 0deg;
+ }
+ if k.kind == 1: Rectangle {
+ for pos in [-28,8]: Rectangle { x: 48px + pos * k.scale * 1px; width: 20px * k.scale; height: 66px * k.scale; border-radius: 5px; background: white; }
+ }
+ if k.kind == 2: Path {
+ width: 96px * k.scale; height: self.width; viewbox-width: 96; viewbox-height: 96; commands: "M28 19 L28 77 L77 48 Z"; fill: white; stroke: white; stroke-width: 6px * k.scale;
+ }
+ if k.kind == 4: Rectangle {
+ for i in 3: Rectangle { x: 48px + [-32,6,-1][i] * k.scale * 1px; y: 48px + [-25,-26,2][i] * k.scale * 1px; width: [34,22,28][i] * k.scale * 1px; height: self.width; border-radius: self.width / 2; background: white; }
+ }
+ if k.kind == 5: Rectangle { width: 55px * k.scale; height: self.width; border-radius: self.width / 2; border-width: 5px * k.scale; border-color: white;
+ Rectangle { width: 16px * k.scale; height: self.width; border-radius: self.width / 2; background: white; } }
+ if k.kind == 6 || k.kind == 7: Rectangle {
+ width: (k.kind == 6 ? 65px : 51px) * k.scale; height: 51px * k.scale; border-radius: 8px * k.scale; border-width: 5px * k.scale; border-color: white; clip: true;
+ if k.kind == 6: Rectangle { x: 24px * k.scale; width: 57px * k.scale; height: self.width; border-radius: self.width / 2; border-width: 5px * k.scale; border-color: white;
+ Rectangle { width: 12px * k.scale; height: self.width; border-radius: self.width / 2; background: white; } }
+ }
+ if k.kind == 8: Path { width: 28px; height: 28px; viewbox-width: 28; viewbox-height: 28; commands: "M0 0 L28 28 M28 0 L0 28"; stroke: white; stroke-width: 5px; stroke-line-cap: round; }
+ }
+ if state.picker > 0: Rectangle {
+ opacity: root.state.picker;
+ song-name := MusicText { x: 640px - (self.preferred-width + 22px + credit.preferred-width) / 2; width: self.preferred-width; baseline: 690px; size: 40px; font-weight: 600; text: root.state.caption; }
+ credit := MusicText { x: song-name.x + song-name.width + 22px; width: self.preferred-width; baseline: 690px; size: 32px; color: #c9c9cc; text: root.state.credit; }
+ }
+}

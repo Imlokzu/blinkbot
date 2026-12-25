@@ -1,0 +1,212 @@
+import { Ink, Label } from "kit.slint";
+export struct WeatherFrame {
+page: float,
+sky: float,
+drift: float,
+fall: float,
+glow: float,
+evening: float,
+dark: float,
+mist: float,
+fog: float,
+storm: float,
+flash: float,
+sun: float,
+warmth: float,
+kind: int,
+offline: bool,
+updated: string,
+sunset: string,
+hourly: int,
+weekly: int,
+detail: int,
+prefix: string,
+weekday: int,
+preview: int,
+haze0: float,
+haze1: float,
+haze2: float,
+}
+export struct WeatherColumn {
+panel: int,
+slot: int,
+kind: int,
+label: string,
+day: int,
+top: string,
+bottom: string,
+lift: float,
+alpha: float,
+primary: bool,
+}
+export struct WeatherGlyph {
+symbol: string,
+left: float,
+offset: float,
+alpha: float,
+}
+export struct WeatherParticle {
+kind: int,
+left: float,
+top: float,
+extent: float,
+thickness: float,
+alpha: float,
+}
+component WeatherText inherits Label {
+ in property <length> baseline;
+ height: self.font-size * 1.35;
+ y: baseline - self.height / 2 - self.font-size * 0.3325;
+ letter-spacing: -self.font-size * (self.font-size >= 95px ? 0.03 : self.font-size >= 40px ? 0.022 : 0.01);
+}
+component Halo inherits Rectangle {
+ in property <length> cx;
+ in property <length> cy;
+ in property <color> tint;
+ x: cx - self.width / 2; y: cy - self.height / 2; height: self.width;
+ background: @radial-gradient(circle, tint, tint.with-alpha(0));
+}
+export component MinimalWeather inherits Rectangle {
+in property <WeatherFrame> state;
+in property <[WeatherColumn]> columns;
+in property <[WeatherGlyph]> glyphs;
+in property <[WeatherParticle]> particles;
+
+ width: 1280px; height: 720px; clip: true; background: Ink.black;
+ private property <float> p: state.sky;
+ if state.sun < 0.999: Image {
+  source: @image-url("assets/weather/clouds.jpg");
+  height: 887px + 337px * root.p; width: self.height * 1280 / 714;
+  x: 640px - self.width / 2 + root.state.drift * 1px; y: -165px + 105px * root.p;
+ }
+ if state.sun > 0.001: Rectangle {
+  opacity: root.state.sun;
+  for i in 2: Image {
+   source: @image-url("assets/weather/sunset.jpg");
+   source-clip-y: i == 0 ? 0 : 90; source-clip-height: i == 0 ? 90 : 624;
+   width: 1290.76px; x: -5.38px; image-fit: fill;
+   height: i == 0 ? 91.26px + root.state.fall * 1px : 629.24px;
+   y: i == 0 ? 0px : 90.76px + root.state.fall * 1px;
+  }
+ }
+ Halo { cx: 640px; cy: 146px + root.state.fall * 1px; width: 430px; tint: #ffcd5f; opacity: root.state.glow; }
+ Rectangle { y: 0px; height: 406px; background: @linear-gradient(180deg, transparent, #0000003c 45%, transparent); opacity: root.state.sun; }
+ Halo { cx: 835px; cy: 256px; width: 1270px; tint: #ffc287; opacity: 0.52 * root.state.evening * (1 - root.state.evening); }
+ Rectangle { background: @linear-gradient(180deg,#061428,#16324acc 45%,#00061080 84%,black); opacity: root.state.dark; }
+ Halo { cx: 1090px - 20px * root.p; cy: 111px + 14px * root.p; width: 294px; tint: #b2d9ff; opacity: root.state.dark * 0.24; }
+ Path { x: 1044px - 20px * root.p; y: 65px + 14px * root.p; width: 92px; height: 92px;
+ viewbox-width: 92; viewbox-height: 92; transform-rotation: -24.64deg;
+ commands: "M66.88 86.99 A46 46 0 1 1 66.88 5.01 A42.1 42.1 0 0 0 66.88 86.99"; fill: #e0efff; opacity: root.state.dark * 0.85; }
+ Rectangle { background: @linear-gradient(180deg,#96b1c888,#c8deedba 43%,#50617500); opacity: root.state.mist; }
+ for v[i] in [state.haze0,state.haze1,state.haze2]: Halo { cx: v * 1px; cy: 230px + i * 32px; width: 860px; tint: #d9ecf9; opacity: root.state.fog * 0.39; }
+ Rectangle { background: #061125; opacity: root.state.storm * 0.4; }
+ Halo { cx: 265px; cy: 63px; width: 1060px; tint: #c1dcff; opacity: root.state.flash * 0.89; }
+ if state.flash > 0.035: Path { x: 0px; y: 0px; width: 300px; height: 300px; viewbox-width: 300; viewbox-height: 300;
+ commands: "M257 -4L242 47L259 52L203 120L224 115L183 184L193 186L130 290L168 207L158 204L197 136L173 145L237 51L231 44Z M201 142L157 167L146 192L121 203";
+ stroke: #e8f4ff; stroke-width: 3px; opacity: root.state.flash; }
+ Rectangle { background: @linear-gradient(180deg, black.with-alpha((65 + 81 * root.p) / 255), black.with-alpha((139 + 7 * root.p) / 255) 30%, black.with-alpha((142 + 4 * root.p) / 255) 34%, black.with-alpha((170 + 30 * root.p) / 255) 68%, black.with-alpha((178 + 28 * root.p) / 255) 72%,black.with-alpha((232 + 20 * root.p) / 255)); }
+ for r in particles: Rectangle {
+ x: r.left * 1px; y: r.top * 1px; width: 0px; height: 0px; opacity: r.alpha;
+ if r.kind == 0: Rectangle { x: 0px; y: 0px; width: r.thickness * 1px; height: r.extent * 1.011px; transform-origin: {x: 0px,y: 0px}; transform-rotation: -8.59deg;
+ background: @linear-gradient(180deg,#dde7ff00,#dde7ffbf 52%,#dde7ff 76%,#dde7ff00); }
+ if r.kind == 1 || r.kind == 3: Rectangle { x: 0px; y: 0px; width: r.extent * 1px; height: self.width; border-radius: self.width / 2; background: r.kind == 1 ? #eff8ff : #d7edff; }
+ if r.kind == 2: Path { x: 0px; y: -22px; width: r.extent * 1px; height: 22px; viewbox-width: 130; viewbox-height: 22; commands: "M0 22Q54 18 130 0"; stroke: #d8edff; stroke-width: r.thickness * 1px; }
+ }
+private property <[string]> conditions: [@tr("weather" => "Light rain"),
+@tr("weather" => "Clear"),
+@tr("weather" => "Snow"),
+@tr("weather" => "Windy"),
+@tr("weather" => "Thunderstorm"),
+@tr("weather" => "Fog"),
+@tr("weather" => "Clear night"),
+@tr("weather" => "Cloudy")];
+private property <[string]> phrases: [@tr("weather" => "Light rain"),
+@tr("weather" => "Sunny"),
+@tr("weather" => "Snow"),
+@tr("weather" => "Windy"),
+@tr("weather" => "Thunderstorm"),
+@tr("weather" => "Fog"),
+@tr("weather" => "Clear night"),
+@tr("weather" => "Cloudy"),
+@tr("weather" => "Rain continues"),
+@tr("weather" => "Rain eases"),
+@tr("weather" => "Lighter rain"),
+@tr("weather" => "Last showers"),
+@tr("weather" => "Rain ends"),
+@tr("weather" => "Snow eases")];
+private property <[string]> short-days: [@tr("weather" => "Today"),
+@tr("weather" => "Mon"),
+@tr("weather" => "Tue"),
+@tr("weather" => "Wed"),
+@tr("weather" => "Thu"),
+@tr("weather" => "Fri"),
+@tr("weather" => "Sat"),
+@tr("weather" => "Sun")];
+private property <[string]> days: [@tr("weather" => "Today"),
+@tr("weather" => "Monday"),
+@tr("weather" => "Tuesday"),
+@tr("weather" => "Wednesday"),
+@tr("weather" => "Thursday"),
+@tr("weather" => "Friday"),
+@tr("weather" => "Saturday"),
+@tr("weather" => "Sunday")];
+private property <[string]> hours: [@tr("weather" => "Rain ends at 20:00"),
+@tr("weather" => "Clear through sunset"),
+@tr("weather" => "Snow eases at 18:00"),
+@tr("weather" => "Wind eases by 19:00"),
+@tr("weather" => "Rain after 16:00"),
+@tr("weather" => "Fog lifts at 10:00"),
+@tr("weather" => "Clouds after midnight"),
+@tr("weather" => "Cloudy")];
+private property <[string]> weeks: [@tr("weather" => "Warmer by Sunday"),
+@tr("weather" => "A sunny weekend"),
+@tr("weather" => "A little warmer"),
+@tr("weather" => "Calmer by Saturday"),
+@tr("weather" => "Clearing on Friday"),
+@tr("weather" => "Sun on Saturday"),
+@tr("weather" => "Frosty mornings"),
+@tr("weather" => "Cloudy")];
+
+ if state.page < 1: Rectangle {
+ x: -root.state.page * 1280px; width: 1280px;
+ Rectangle { y: 91px; height: 410px; clip: true;
+ for l in root.glyphs: WeatherText {
+ x: l.left * 1px; width: 400px; horizontal-alignment: left;
+ baseline: 370px + l.offset * 394px; font-size: 413px; opacity: l.alpha;
+ text: l.symbol == "−" ? "" : l.symbol;
+ if l.symbol == "−": Rectangle { x: 37.91px; y: parent.height / 2 + 413px * 0.3325 - 165.86px; width: 157.1px; height: 38.49px; background: @linear-gradient(180deg,#dce6f8.mix(#ffe5be,root.state.warmth),#e6eff9.mix(#ffeed6,root.state.warmth)); }
+ color: @linear-gradient(180deg,#c1d5f3.mix(#ffd08c,root.state.warmth) 18%,#ffffffca 71%,#ffffff19);
+ }
+ }
+ WeatherText { width: 1280px; baseline: 583px; font-size: 49px; font-weight: 600; text: root.conditions[root.state.kind]; }
+ WeatherText { width: 1280px; baseline: 645px; font-size: 30px; color: #ffffffcc;
+ text: root.state.offline ? @tr("weather" => "No connection  ·  Last updated at {}",root.state.updated) : root.state.sunset != "" ? @tr("weather" => "Sunset at {}",root.state.sunset) : ""; }
+ }
+ for panel in [1,2]: Rectangle {
+ x: (panel - root.state.page) * 1280px; width: 1280px; visible: abs(panel - root.state.page) < 1;
+ WeatherText { x: 64px; width: 1152px; horizontal-alignment: left; baseline: 92px; font-weight: 700; font-size: 46px; text: panel == 1 ? @tr("weather" => "Hourly") : @tr("weather" => "This week"); }
+ measure := WeatherText { visible: false; font-size: 86px; font-weight: 600; text: heading.text; }
+ heading := WeatherText { x: 64px; width: 1152px; horizontal-alignment: left; baseline: 217px; font-weight: 600; font-size: min(86px, 86px * 1152px / max(1px, measure.preferred-width));
+ text: root.state.preview == panel ? (panel == 1 ? root.state.prefix : root.days[root.state.weekday]) + "  ·  " + root.phrases[root.state.detail] : panel == 1 ? root.hours[root.state.hourly] : root.weeks[root.state.weekly]; }
+ }
+ for r in columns: Rectangle {
+ visible: abs(r.panel - root.state.page) < 1;
+ x: (r.panel - root.state.page) * 1280px + 66px + r.slot * 164px; width: 164px; y: -20px * r.lift; opacity: r.alpha;
+ WeatherText { width: 164px; baseline: 354px; font-size: 33px; font-weight: r.primary ? 600 : 500; color: r.primary ? white : #ffffffcc; text: r.panel == 1 ? r.label : root.short-days[r.day]; }
+ if r.kind == 0: Path { x: 55px; y: 394px; width: 54px; height: 54px; viewbox-width: 24; viewbox-height: 24; stroke: r.kind == 0 ? #b6d8f7 : white; stroke-width: 4.05px; stroke-line-cap: round; commands: "M4 14.9A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.24 M16 14v6 M8 14v6 M12 16v6"; }
+if r.kind == 1: Path { x: 55px; y: 394px; width: 54px; height: 54px; viewbox-width: 24; viewbox-height: 24; stroke: r.kind == 0 ? #b6d8f7 : white; stroke-width: 4.05px; stroke-line-cap: round; commands: "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41"; }
+if r.kind == 2: Path { x: 55px; y: 394px; width: 54px; height: 54px; viewbox-width: 24; viewbox-height: 24; stroke: r.kind == 0 ? #b6d8f7 : white; stroke-width: 4.05px; stroke-line-cap: round; commands: "M12 2v20M3.34 7l17.32 10M3.34 17L20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M4 11l4-1-1-4M17 18l-1-4 4-1M4 13l4 1-1 4M17 6l-1 4 4 1"; }
+if r.kind == 3: Path { x: 55px; y: 394px; width: 54px; height: 54px; viewbox-width: 24; viewbox-height: 24; stroke: r.kind == 0 ? #b6d8f7 : white; stroke-width: 4.05px; stroke-line-cap: round; commands: "M2 8h10a3 3 0 1 0-3-3M3 12h16a3 3 0 1 0-3-3M5 16h8a3 3 0 1 1-3 3"; }
+if r.kind == 4: Path { x: 55px; y: 394px; width: 54px; height: 54px; viewbox-width: 24; viewbox-height: 24; stroke: r.kind == 0 ? #b6d8f7 : white; stroke-width: 4.05px; stroke-line-cap: round; commands: "M7 16a6 6 0 1 1 9-8h1a4 4 0 0 1 1 8M13 11l-4 6h5l-4 6"; }
+if r.kind == 5: Path { x: 55px; y: 394px; width: 54px; height: 54px; viewbox-width: 24; viewbox-height: 24; stroke: r.kind == 0 ? #b6d8f7 : white; stroke-width: 4.05px; stroke-line-cap: round; commands: "M4 5h16M2 10h14M8 15h14M4 20h16"; }
+if r.kind == 6: Path { x: 55px; y: 394px; width: 54px; height: 54px; viewbox-width: 24; viewbox-height: 24; stroke: r.kind == 0 ? #b6d8f7 : white; stroke-width: 4.05px; stroke-line-cap: round; commands: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"; }
+if r.kind == 7: Path { x: 55px; y: 394px; width: 54px; height: 54px; viewbox-width: 24; viewbox-height: 24; stroke: r.kind == 0 ? #b6d8f7 : white; stroke-width: 4.05px; stroke-line-cap: round; commands: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"; }
+ WeatherText { width: 164px; baseline: 541px; font-size: 65px; font-weight: r.primary ? 600 : 500; text: r.top; }
+ WeatherText { width: 164px; baseline: 611px; font-size: 34px; color: #ffffffcc; text: r.bottom; }
+ }
+ for i in 3: Rectangle {
+ private property <float> on: clamp(1 - abs(i - root.state.page),0,1);
+ x: 605px + 22px * i + 14px * clamp(i - root.state.page,0,1);
+ y: 674px; width: 12px + 14px * on; height: 12px; border-radius: 6px; background: #555.mix(white,on);
+ }
+}
