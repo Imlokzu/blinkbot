@@ -9,6 +9,7 @@ import { MinimalClock, ClockSlot, ClockCity, ClockFrame } from "clock.slint";
 import { MinimalWeather, WeatherFrame, WeatherColumn, WeatherGlyph, WeatherParticle } from "weather.slint";
 import { MinimalMusic, MusicFrame, MusicArt, MusicWave, MusicWords, MusicKey } from "music.slint";
 import { MinimalYoutube, YoutubeFrame, YoutubeFilm, YoutubeRow } from "youtube.slint";
+import { MinimalCalendar, CalendarTime, CalendarFrame, CalendarDate, CalendarTick, CalendarEvent } from "calendar.slint";
 import { MinimalShopping, ShoppingFrame, ShoppingRow } from "shopping.slint";
 import { MinimalCalculator, CalcButton, CalcSlot, CalculatorFrame } from "calculator.slint";
 import { MinimalConverter, ConverterDigit, ConverterUnit, ConverterTick, ConverterFrame } from "converter.slint";
@@ -23,7 +24,7 @@ import { MinimalReminder, ReminderFrame, ReminderStop } from "reminder.slint";
 import { MinimalMessages, MessagesFrame } from "messages.slint";
 import { MinimalVoice, VoiceFrame } from "voice.slint";
 import { MinimalStatus, StatusFrame } from "status.slint";
-export { HomeIcon, HomeDigit, HomeFrame, QuickFrame, VolumeFrame, VolumeBar, VolumeDigit, TimerFrame, AlarmRow, AlarmFrame, ClockSlot, ClockCity, ClockFrame, WeatherFrame, WeatherColumn, WeatherGlyph, WeatherParticle, MusicFrame, MusicArt, MusicWave, MusicWords, MusicKey, YoutubeFrame, YoutubeFilm, YoutubeRow, ShoppingFrame, ShoppingRow, CalcButton, CalcSlot, CalculatorFrame, ConverterDigit, ConverterUnit, ConverterTick, ConverterFrame, TranslateFrame, FocusFrame, FocusPetal, RadioFrame, RadioBar, RadioPreset, RecorderBar, RecorderFrame, SleepFrame, SleepSound, StorePage, StoreFrame, SettingsFrame, SettingsRow, SettingsTick, ReminderFrame, ReminderStop, MessagesFrame, VoiceFrame, StatusFrame }
+export { HomeIcon, HomeDigit, HomeFrame, QuickFrame, VolumeFrame, VolumeBar, VolumeDigit, TimerFrame, AlarmRow, AlarmFrame, ClockSlot, ClockCity, ClockFrame, WeatherFrame, WeatherColumn, WeatherGlyph, WeatherParticle, MusicFrame, MusicArt, MusicWave, MusicWords, MusicKey, YoutubeFrame, YoutubeFilm, YoutubeRow, CalendarTime, CalendarFrame, CalendarDate, CalendarTick, CalendarEvent, ShoppingFrame, ShoppingRow, CalcButton, CalcSlot, CalculatorFrame, ConverterDigit, ConverterUnit, ConverterTick, ConverterFrame, TranslateFrame, FocusFrame, FocusPetal, RadioFrame, RadioBar, RadioPreset, RecorderBar, RecorderFrame, SleepFrame, SleepSound, StorePage, StoreFrame, SettingsFrame, SettingsRow, SettingsTick, ReminderFrame, ReminderStop, MessagesFrame, VoiceFrame, StatusFrame }
 
 export enum Pointer { down, move, up }
 
@@ -70,6 +71,10 @@ export component System inherits Window {
     in property <[YoutubeRow]> youtube-rows;
     in property <[string]> youtube-elapsed;
     in property <[string]> youtube-duration;
+    in property <CalendarFrame> calendar-state;
+    in property <[CalendarDate]> calendar-dates;
+    in property <[CalendarTick]> calendar-ticks;
+    in property <[CalendarEvent]> calendar-events;
     in property <ShoppingFrame> shopping-state;
     in property <[ShoppingRow]> shopping-rows;
     in property <CalculatorFrame> calculator-state;
@@ -148,6 +153,7 @@ export component System inherits Window {
             if root.shell.app == 3: MinimalWeather { state: root.weather-state; columns: root.weather-columns; glyphs: root.weather-glyphs; particles: root.weather-particles; }
             if root.shell.app == 4: MinimalMusic { state: root.music-state; digits: root.music-digits; art: root.music-art; wave: root.music-wave; words: root.music-words; keys: root.music-keys; }
             if root.shell.app == 5: MinimalYoutube { state: root.youtube-state; films: root.youtube-films; rows: root.youtube-rows; elapsed: root.youtube-elapsed; duration: root.youtube-duration; }
+            if root.shell.app == 6: MinimalCalendar { state: root.calendar-state; dates: root.calendar-dates; ticks: root.calendar-ticks; events: root.calendar-events; }
             if root.shell.app == 7: MinimalShopping { state: root.shopping-state; rows: root.shopping-rows; }
             if root.shell.app == 8: MinimalCalculator { state: root.calculator-state; buttons: root.calculator-buttons; slots: root.calculator-slots; }
             if root.shell.app == 9: MinimalConverter { state: root.converter-state; tabs: root.converter-tabs; pads: root.converter-pads; numbers: root.converter-numbers; units: root.converter-units; ticks: root.converter-ticks; }

@@ -6079,6 +6079,22 @@ msgctxt "calendar"
 msgid "Platform 3"
 msgstr "Платформа 3"
 
+msgctxt "calendar"
+msgid "In"
+msgstr "Через"
+
+msgctxt "calendar"
+msgid "days"
+msgstr "дн."
+
+msgctxt "calendar"
+msgid "h"
+msgstr "год"
+
+msgctxt "calendar"
+msgid "min"
+msgstr "хв"
+
 msgctxt "clock"
 msgid "twelve"
 msgstr "дванадцята"

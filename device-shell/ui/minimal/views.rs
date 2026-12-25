@@ -1,5 +1,9 @@
 //! Copies the screens that can be seen into the Slint root.
-use crate::minimal::{alarm, calculator, calendar, clock, converter, focus, home, messages, music, quick, radio, recorder, reminder, settings, shopping, sleep, status, store, timer, translate, voice, volume, weather, youtube, shell::Shell};
+use crate::minimal::{
+    alarm, calculator, calendar, clock, converter, focus, home, messages, music, quick, radio,
+    recorder, reminder, settings, shell::Shell, shopping, sleep, status, store, timer, translate,
+    voice, volume, weather, youtube,
+};
 
 #[path = "alarm_view.rs"]
 mod alarm_view;

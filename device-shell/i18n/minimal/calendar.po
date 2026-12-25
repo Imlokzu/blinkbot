@@ -1,0 +1,267 @@
+msgctxt "calendar"
+msgid "Today"
+msgstr "Сьогодні"
+
+msgctxt "calendar"
+msgid "Tomorrow"
+msgstr "Завтра"
+
+msgctxt "calendar"
+msgid "Yesterday"
+msgstr "Учора"
+
+msgctxt "calendar"
+msgid "No plans"
+msgstr "Планів немає"
+
+msgctxt "calendar"
+msgid "Overlap"
+msgstr "Збіг часу"
+
+msgctxt "calendar"
+msgid "Overlaps  ·  {}"
+msgstr "Збігається  ·  {}"
+
+msgctxt "calendar"
+msgid "In {} min"
+msgstr "Через {} хв"
+
+msgctxt "calendar"
+msgid "In {} h"
+msgstr "Через {} год"
+
+msgctxt "calendar"
+msgid "In {} h {} min"
+msgstr "Через {} год {} хв"
+
+msgctxt "calendar"
+msgid "In {} days"
+msgstr "Через {} дн."
+
+msgctxt "calendar"
+msgid "Now"
+msgstr "Зараз"
+
+msgctxt "calendar"
+msgid "Ended"
+msgstr "Завершено"
+
+msgctxt "calendar"
+msgid "{} min left"
+msgstr "Ще {} хв"
+
+msgctxt "calendar"
+msgid "{} min"
+msgstr "{} хв"
+
+msgctxt "calendar"
+msgid "School orchestra rehearsal"
+msgstr "Репетиція шкільного оркестру"
+
+msgctxt "calendar"
+msgid "and autumn concert planning"
+msgstr "і планування осіннього концерту"
+
+msgctxt "calendar"
+msgid "Sun"
+msgstr "Нд"
+
+msgctxt "calendar"
+msgid "Mon"
+msgstr "Пн"
+
+msgctxt "calendar"
+msgid "Tue"
+msgstr "Вт"
+
+msgctxt "calendar"
+msgid "Wed"
+msgstr "Ср"
+
+msgctxt "calendar"
+msgid "Thu"
+msgstr "Чт"
+
+msgctxt "calendar"
+msgid "Fri"
+msgstr "Пт"
+
+msgctxt "calendar"
+msgid "Sat"
+msgstr "Сб"
+
+msgctxt "calendar"
+msgid "Jan"
+msgstr "січ"
+
+msgctxt "calendar"
+msgid "Feb"
+msgstr "лют"
+
+msgctxt "calendar"
+msgid "Mar"
+msgstr "бер"
+
+msgctxt "calendar"
+msgid "Apr"
+msgstr "кві"
+
+msgctxt "calendar"
+msgid "May"
+msgstr "тра"
+
+msgctxt "calendar"
+msgid "Jun"
+msgstr "чер"
+
+msgctxt "calendar"
+msgid "Jul"
+msgstr "лип"
+
+msgctxt "calendar"
+msgid "Aug"
+msgstr "сер"
+
+msgctxt "calendar"
+msgid "Sep"
+msgstr "вер"
+
+msgctxt "calendar"
+msgid "Oct"
+msgstr "жов"
+
+msgctxt "calendar"
+msgid "Nov"
+msgstr "лис"
+
+msgctxt "calendar"
+msgid "Dec"
+msgstr "гру"
+
+msgctxt "calendar"
+msgid "Lunch with Max"
+msgstr "Обід із Максом"
+
+msgctxt "calendar"
+msgid "Market square"
+msgstr "Ринкова площа"
+
+msgctxt "calendar"
+msgid "Bike repair"
+msgstr "Ремонт велосипеда"
+
+msgctxt "calendar"
+msgid "Oak Street"
+msgstr "Дубова вулиця"
+
+msgctxt "calendar"
+msgid "Piano lesson"
+msgstr "Урок фортепіано"
+
+msgctxt "calendar"
+msgid "Room 6"
+msgstr "Кімната 6"
+
+msgctxt "calendar"
+msgid "Team call"
+msgstr "Командний дзвінок"
+
+msgctxt "calendar"
+msgid "Video call"
+msgstr "Відеодзвінок"
+
+msgctxt "calendar"
+msgid "Dentist"
+msgstr "Стоматолог"
+
+msgctxt "calendar"
+msgid "Grove Clinic"
+msgstr "Клініка «Гай»"
+
+msgctxt "calendar"
+msgid "Dinner with Lea"
+msgstr "Вечеря з Леєю"
+
+msgctxt "calendar"
+msgid "Lime Garden"
+msgstr "Липовий сад"
+
+msgctxt "calendar"
+msgid "Walk Milo"
+msgstr "Прогулянка з Майло"
+
+msgctxt "calendar"
+msgid "Riverside"
+msgstr "Набережна"
+
+msgctxt "calendar"
+msgid "Return the books"
+msgstr "Повернути книжки"
+
+msgctxt "calendar"
+msgid "Library"
+msgstr "Бібліотека"
+
+msgctxt "calendar"
+msgid "Lunch with Mum"
+msgstr "Обід із мамою"
+
+msgctxt "calendar"
+msgid "Garden café"
+msgstr "Садове кафе"
+
+msgctxt "calendar"
+msgid "School orchestra rehearsal and autumn concert planning"
+msgstr "Репетиція шкільного оркестру і планування осіннього концерту"
+
+msgctxt "calendar"
+msgid "Assembly hall"
+msgstr "Актова зала"
+
+msgctxt "calendar"
+msgid "Swimming"
+msgstr "Плавання"
+
+msgctxt "calendar"
+msgid "North pool"
+msgstr "Північний басейн"
+
+msgctxt "calendar"
+msgid "Sunday market"
+msgstr "Недільний ринок"
+
+msgctxt "calendar"
+msgid "Pottery workshop"
+msgstr "Майстерня кераміки"
+
+msgctxt "calendar"
+msgid "Studio 12"
+msgstr "Студія 12"
+
+msgctxt "calendar"
+msgid "Eye test"
+msgstr "Перевірка зору"
+
+msgctxt "calendar"
+msgid "Train to Berlin"
+msgstr "Поїзд до Берліна"
+
+msgctxt "calendar"
+msgid "Platform 3"
+msgstr "Платформа 3"
+
+msgctxt "calendar"
+msgid "In"
+msgstr "Через"
+
+msgctxt "calendar"
+msgid "days"
+msgstr "дн."
+
+msgctxt "calendar"
+msgid "h"
+msgstr "год"
+
+msgctxt "calendar"
+msgid "min"
+msgstr "хв"

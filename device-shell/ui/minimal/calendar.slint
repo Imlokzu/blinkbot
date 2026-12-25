@@ -1,0 +1,367 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+
+export struct CalendarTime { a: string, b: string, c: string, d: string }
+
+export struct CalendarFrame {
+    day: int,
+    date: int,
+    weekday: int,
+    month: int,
+    title: int,
+    other: int,
+    other-time: string,
+    start: CalendarTime,
+    end: CalendarTime,
+    duration: int,
+    progress: float,
+    remaining: int,
+    hours: int,
+    minutes: int,
+    days: int,
+    ended: bool,
+    live: bool,
+    zoom: float,
+    offset: float,
+    press: float,
+    today: bool,
+    scale: float,
+    cord: string,
+    arc: string,
+    clash-x: float,
+}
+
+export struct CalendarDate {
+    cx: float,
+    cy: float,
+    angle: float,
+    radius: float,
+    size: float,
+    alpha: float,
+    shade: float,
+    selected: bool,
+    today: bool,
+    muted: bool,
+    dot: bool,
+    tens: string,
+    ones: string,
+}
+
+export struct CalendarTick {
+    cx: float,
+    cy: float,
+    angle: float,
+    extent: float,
+    major: bool,
+}
+
+export struct CalendarEvent {
+    cx: float,
+    cy: float,
+    radius: float,
+    backing: float,
+    selected: bool,
+    conflict: bool,
+    time: CalendarTime,
+}
+
+component Word inherits Label {
+    in property <length> baseline;
+    in property <length> limit: 1280px;
+    in property <length> nominal: 40px;
+    horizontal-alignment: left;
+    y: baseline - self.height / 2 - self.font-size * 0.3325;
+    height: self.font-size * 1.35;
+    width: limit;
+    font-size: min(nominal, floor(nominal / 1px * limit / max(1px, measure.preferred-width)) * 1px);
+    measure := Label {
+        visible: false; text: root.text; font-size: root.nominal; font-weight: root.font-weight;
+    }
+}
+
+component ClockDigits inherits FixedDigits {
+    in property <CalendarTime> value;
+    in property <length> cx;
+    in property <length> baseline;
+    digits: [value.a, value.b, ":", value.c, value.d]; separators: 1;
+    x: cx - self.width / 2; y: baseline - self.height / 2 - self.size * 0.3325;
+}
+
+// FixedDigits is white. Keep the canvas digit advance for amber countdowns.
+component Count inherits Rectangle {
+    in property <int> value;
+    in property <length> size;
+    width: size * 0.635 * (value < 10 ? 1 : 2); height: 0px;
+    for digit[i] in [floor(root.value / 10), mod(root.value, 10)]: Label {
+        visible: i == 1 || root.value >= 10;
+        width: root.size * 0.635; height: root.size * 1.35;
+        x: root.width - (2 - i) * self.width;
+        y: -self.height / 2 - root.size * 0.3325;
+        text: digit; color: Ink.amber; font-size: root.size;
+    }
+}
+
+component Countdown inherits Rectangle {
+    in property <CalendarFrame> state;
+    in property <string> phrase;
+    private property <int> first: state.days > 0 ? state.days : state.hours > 0 ? state.hours : state.minutes;
+    private property <bool> two: state.hours > 0 && state.minutes > 0;
+    private property <string> unit: state.days > 0 ? @tr("calendar" => "days") :
+        state.hours > 0 ? @tr("calendar" => "h") : @tr("calendar" => "min");
+    whole := Label { visible: false; text: root.phrase; font-size: 122px; }
+    prefix := Label { visible: false; text: @tr("calendar" => "In"); font-size: 122px; }
+    suffix := Label { visible: false; text: root.unit; font-size: 122px; }
+    last := Label { visible: false; text: @tr("calendar" => "min"); font-size: 122px; }
+    spaced := Label { visible: false; text: prefix.text + " " + suffix.text; font-size: 122px; }
+    private property <length> gap: spaced.preferred-width - prefix.preferred-width - suffix.preferred-width;
+    private property <length> total: prefix.preferred-width + suffix.preferred-width + 2 * gap
+        + 122px * 0.635 * (first < 10 ? 1 : 2)
+        + (two ? last.preferred-width + 2 * gap + 122px * 0.635 * (state.minutes < 10 ? 1 : 2) : 0px);
+    private property <float> factor: min(1, floor(122 * 750px / max(1px, whole.preferred-width)) / 122, 760px / max(1px, total));
+    private property <length> size: 122px * factor;
+    width: total * factor; height: 0px;
+    Word {
+        x: 0px; baseline: 0px; nominal: root.size; color: Ink.amber; text: prefix.text;
+    }
+    a := Count {
+        x: (prefix.preferred-width + root.gap) * root.factor; size: root.size; value: root.first;
+    }
+    Word {
+        x: a.x + a.width + root.gap * root.factor; baseline: 0px;
+        nominal: root.size; color: Ink.amber; text: root.unit;
+    }
+    if root.two: Count {
+        x: a.x + a.width + (suffix.preferred-width + 2 * root.gap) * root.factor;
+        size: root.size; value: root.state.minutes;
+    }
+    if root.two: Word {
+        x: root.width - last.preferred-width * root.factor; baseline: 0px;
+        nominal: root.size; color: Ink.amber; text: last.text;
+    }
+}
+
+component Title inherits Rectangle {
+    in property <string> name;
+    in property <bool> long;
+    in property <length> nominal;
+    private property <string> first: long ? @tr("calendar" => "School orchestra rehearsal") : name;
+    private property <string> second: long ? @tr("calendar" => "and autumn concert planning") : "";
+    a := Label { visible: false; text: root.first; font-size: root.nominal; font-weight: 600; }
+    b := Label { visible: false; text: root.second; font-size: root.nominal; font-weight: 600; }
+    private property <length> fitted: min(nominal, floor(nominal / 1px * self.width / max(1px, a.preferred-width, b.preferred-width)) * 1px);
+    height: 0px;
+    for i in [0, 1]: Label {
+        visible: i == 0 || root.long; text: i == 0 ? root.first : root.second;
+        width: root.width; height: root.fitted * 1.35;
+        horizontal-alignment: left; font-size: root.fitted; font-weight: 600;
+        y: root.fitted * (0.33 + (i - (root.long ? 0.5 : 0)) * 1.07 - 0.3325) - self.height / 2;
+    }
+}
+
+export component MinimalCalendar inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black; clip: true;
+    in property <CalendarFrame> state;
+    in property <[CalendarDate]> dates;
+    in property <[CalendarTick]> ticks;
+    in property <[CalendarEvent]> events;
+
+    private property <float> k: state.zoom;
+    private property <string> weekday: [
+        @tr("calendar" => "Sun"), @tr("calendar" => "Mon"), @tr("calendar" => "Tue"),
+        @tr("calendar" => "Wed"), @tr("calendar" => "Thu"), @tr("calendar" => "Fri"),
+        @tr("calendar" => "Sat")
+    ][state.weekday];
+    private property <string> month: [
+        @tr("calendar" => "Jan"), @tr("calendar" => "Feb"), @tr("calendar" => "Mar"),
+        @tr("calendar" => "Apr"), @tr("calendar" => "May"), @tr("calendar" => "Jun"),
+        @tr("calendar" => "Jul"), @tr("calendar" => "Aug"), @tr("calendar" => "Sep"),
+        @tr("calendar" => "Oct"), @tr("calendar" => "Nov"), @tr("calendar" => "Dec")
+    ][state.month];
+    private property <string> stamp: weekday + " " + state.date + " " + month;
+    private property <string> relative: state.day == 0 ? @tr("calendar" => "Today") :
+        state.day == 1 ? @tr("calendar" => "Tomorrow") :
+        state.day == -1 ? @tr("calendar" => "Yesterday") : "";
+    private property <[string]> names: [
+        @tr("calendar" => "Lunch with Max"), @tr("calendar" => "Bike repair"),
+        @tr("calendar" => "Piano lesson"), @tr("calendar" => "Team call"),
+        @tr("calendar" => "Dentist"), @tr("calendar" => "Dinner with Lea"),
+        @tr("calendar" => "Walk Milo"), @tr("calendar" => "Return the books"),
+        @tr("calendar" => "Lunch with Mum"),
+        @tr("calendar" => "School orchestra rehearsal and autumn concert planning"),
+        @tr("calendar" => "Swimming"), @tr("calendar" => "Sunday market"),
+        @tr("calendar" => "Pottery workshop"), @tr("calendar" => "Eye test"),
+        @tr("calendar" => "Train to Berlin")
+    ];
+    private property <string> place: [
+        @tr("calendar" => "Market square"), @tr("calendar" => "Oak Street"),
+        @tr("calendar" => "Room 6"), @tr("calendar" => "Video call"),
+        @tr("calendar" => "Grove Clinic"), @tr("calendar" => "Lime Garden"),
+        @tr("calendar" => "Riverside"), @tr("calendar" => "Library"),
+        @tr("calendar" => "Garden café"), @tr("calendar" => "Assembly hall"),
+        @tr("calendar" => "North pool"), @tr("calendar" => "Market square"),
+        @tr("calendar" => "Studio 12"), @tr("calendar" => "Oak Street"),
+        @tr("calendar" => "Platform 3")
+    ][max(0, state.title)];
+    private property <string> status: state.ended ? @tr("calendar" => "Ended") :
+        state.live ? @tr("calendar" => "Now") :
+        state.days > 0 ? @tr("calendar" => "In {} days", state.days) :
+        state.hours == 0 ? @tr("calendar" => "In {} min", state.minutes) :
+        state.minutes == 0 ? @tr("calendar" => "In {} h", state.hours) :
+        @tr("calendar" => "In {} h {} min", state.hours, state.minutes);
+
+    if root.k < 0.5: Rectangle {
+        x: -340px * root.k; y: 0px; width: 390px; height: 720px;
+        for tick in root.ticks: Rectangle {
+            private property <length> weight: tick.major ? 8px : 5px;
+            x: tick.cx * 1px - weight / 2; y: tick.cy * 1px - weight / 2;
+            width: tick.extent * 1px + weight; height: weight; border-radius: weight / 2;
+            transform-origin: { x: weight / 2, y: weight / 2 };
+            transform-rotation: tick.angle * 1rad;
+            background: tick.major ? Ink.soft : #454545;
+        }
+        for d in root.dates: Rectangle {
+            x: d.cx * 1px; y: d.cy * 1px; width: 0px; height: 0px;
+            transform-rotation: d.angle * 1rad;
+            if d.selected || d.shade > 0: Rectangle {
+                width: 2px * d.radius; height: self.width; border-radius: self.width / 2;
+                background: d.selected ? Ink.amber : Ink.black.mix(#553c21, d.shade);
+            }
+            for digit[i] in [d.tens, d.ones]: Label {
+                text: digit; font-size: d.size * 1px; opacity: d.alpha;
+                width: self.font-size; height: self.font-size * 1.35;
+                x: (i - 0.5) * self.font-size * 0.635 - self.width / 2;
+                y: self.font-size * (0.35 - 0.3325) - self.height / 2;
+                color: d.selected ? Ink.black : d.today ? Ink.amber : d.muted ? #838381 : Ink.white;
+            }
+            if d.dot: Rectangle {
+                y: 37px; width: 10px; height: 10px; border-radius: 5px; background: Ink.amber;
+            }
+        }
+    }
+    if root.k < 0.5: Rectangle {
+        y: root.state.offset * 1px;
+        Word {
+            x: 446px; baseline: 122px; limit: 530px; color: Ink.soft;
+            text: (root.relative == "" ? "" : root.relative + "  ·  ") + root.stamp;
+        }
+        if root.state.day != 0: Word {
+            x: 982px; limit: 230px; baseline: 122px; horizontal-alignment: right;
+            color: Ink.amber; font-weight: 600; opacity: root.state.today ? 0.55 : 1;
+            text: @tr("calendar" => "Today");
+        }
+        if root.state.title < 0: Word {
+            x: 446px; baseline: 396px; limit: 766px; nominal: 128px;
+            font-weight: 600; text: @tr("calendar" => "No plans");
+        }
+        if root.state.title >= 0: Rectangle {
+            transform-origin: { x: 446px, y: 294px }; transform-scale: root.state.scale;
+            if root.k <= 0.005: Title {
+                x: 444px; y: 235px; width: 690px; nominal: 88px;
+                name: root.names[root.state.title]; long: root.state.title == 9;
+            }
+            Path {
+                x: 1177px; y: 215px; width: 33px; height: 33px;
+                viewbox-width: 33; viewbox-height: 33;
+                commands: "M4 0H33 M33 0V29 M32 1L0 33";
+                stroke: Ink.soft; stroke-width: 6px; stroke-line-cap: round;
+            }
+            if !root.state.live && !root.state.ended: Countdown {
+                x: 442px; y: 421px; state: root.state; phrase: root.status;
+            }
+            live-width := Label { visible: false; text: root.status; font-size: 122px; }
+            if root.state.live || root.state.ended: Word {
+                x: 442px; baseline: 421px; nominal: 122px; limit: 750px;
+                text: root.status; color: root.state.ended ? Ink.soft : Ink.amber;
+            }
+            if root.state.live: Word {
+                x: max(760px, 474px + live-width.preferred-width);
+                baseline: 416px; limit: 1212px - self.x; color: Ink.soft;
+                text: @tr("calendar" => "{} min left", root.state.remaining);
+            }
+        }
+        if root.events.length > 1: Path {
+            width: 1280px; height: 720px; viewbox-width: 1280; viewbox-height: 720;
+            commands: root.state.cord; stroke: #444445; stroke-width: 6px; stroke-line-cap: round;
+        }
+        if root.state.arc != "": Rectangle {
+            Path {
+                width: 1280px; height: 720px; viewbox-width: 1280; viewbox-height: 720;
+                commands: root.state.arc; stroke: Ink.ice; stroke-width: 6px; stroke-line-cap: round;
+            }
+            Word {
+                x: root.state.clash-x * 1px - self.width / 2; baseline: 461px;
+                limit: 188px; nominal: 32px; horizontal-alignment: center;
+                color: Ink.ice; text: @tr("calendar" => "Overlap");
+            }
+        }
+        for e in root.events: Rectangle {
+            x: e.cx * 1px; y: e.cy * 1px; width: 0px; height: 0px;
+            Rectangle {
+                width: 2px * e.backing; height: self.width; border-radius: self.width / 2;
+                background: Ink.black;
+            }
+            if e.conflict: Rectangle {
+                width: 2px * (e.radius + 9); height: self.width; border-radius: self.width / 2;
+                border-color: Ink.ice; border-width: 4px; background: Ink.black;
+            }
+            Rectangle {
+                width: 2px * e.radius; height: self.width; border-radius: self.width / 2;
+                background: e.selected ? Ink.amber : Ink.soft;
+            }
+            ClockDigits {
+                value: e.time; cx: 0px; baseline: 76px; size: 40px;
+                opacity: e.selected ? 1 : 0.72;
+            }
+        }
+    }
+
+    if root.k >= 0.5: Rectangle {
+        Word {
+            x: 68px; baseline: 116px; limit: 1050px; color: Ink.soft;
+            text: root.stamp + "  ·  " + root.place;
+        }
+        Path {
+            width: 38px - root.state.press * 8px; height: self.width;
+            x: 1180px - self.width / 2; y: 100px - self.height / 2;
+            viewbox-width: 38; viewbox-height: 38; commands: "M0 0 L38 38 M0 38 L38 0";
+            stroke: Ink.white; stroke-width: 7px; stroke-line-cap: round;
+        }
+        if root.k >= 0.995: Title {
+            x: 64px; y: 255px; width: 1140px; nominal: 104px;
+            name: root.names[root.state.title]; long: root.state.title == 9;
+        }
+        ClockDigits { value: root.state.start; cx: 222px; baseline: 490px; size: 104px; }
+        ClockDigits { value: root.state.end; cx: 1058px; baseline: 490px; size: 104px; }
+        Rectangle {
+            x: 425.5px; y: 449.5px; width: 429px; height: 9px;
+            border-radius: 4.5px; background: #494949;
+            Rectangle {
+                x: 0px; width: 9px + root.state.progress * 420px; height: 9px;
+                border-radius: 4.5px; background: Ink.amber;
+            }
+            Rectangle {
+                x: root.state.progress * 420px - 14.5px;
+                width: 38px; height: 38px; border-radius: 19px; background: Ink.amber;
+            }
+        }
+        private property <bool> clash: root.state.other >= 0;
+        private property <string> prefix: @tr("calendar" => "Overlaps  ·  {}", root.state.other-time);
+        private property <string> other: clash ? root.names[root.state.other] : "";
+        private property <string> note: clash ? prefix + "  " + other : @tr("calendar" => "{} min", root.state.duration);
+        measure := Label { visible: false; font-size: 40px; text: parent.note; }
+        private property <bool> split: measure.preferred-width * 0.85 > 1140px;
+        Word {
+            x: 68px; baseline: parent.split ? 571px : 627px; limit: 1140px;
+            color: parent.clash ? Ink.ice : Ink.soft;
+            text: parent.split ? parent.prefix : parent.note;
+        }
+        if split: Word {
+            x: 68px; baseline: 634px; limit: 1140px; text: parent.other;
+        }
+    }
+    Rectangle { background: Ink.black; opacity: 1 - abs(2 * root.k - 1); }
+    if root.k > 0.005 && root.k < 0.995 && root.state.title >= 0: Title {
+        x: 444px - root.k * 380px; y: 235px + root.k * 20px;
+        width: 690px + root.k * 450px; nominal: 88px + root.k * 16px;
+        name: root.names[root.state.title]; long: root.state.title == 9;
+    }
+}
