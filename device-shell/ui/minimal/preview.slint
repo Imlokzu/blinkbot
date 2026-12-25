@@ -1,0 +1,40 @@
+import { Ink } from "kit.slint";
+import { MinimalTimer, TimerInput, TimerFrame } from "timer.slint";
+export { TimerInput, TimerFrame }
+
+export component TimerPreview inherits Window {
+    preferred-width: 1280px;
+    preferred-height: 720px;
+    background: Ink.black;
+    in property <TimerFrame> state;
+    in property <[string]> digits;
+    in property <[float]> lifts;
+    callback input(TimerInput, float, float);
+    private property <float> scale: min(self.width / 1280px, self.height / 720px);
+
+    Rectangle {
+        width: 1280px; height: 720px;
+        x: (root.width - self.width * root.scale) / 2;
+        y: (root.height - self.height * root.scale) / 2;
+        transform-scale: root.scale;
+        transform-origin: { x: 0px, y: 0px };
+        clip: true;
+        timer := MinimalTimer {
+            state: root.state; digits: root.digits; lifts: root.lifts;
+            input(action, px, py) => { root.input(action, px, py); }
+        }
+        TouchArea {
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down {
+                    timer.press(self.mouse-x, self.mouse-y);
+                }
+                if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                    root.input(TimerInput.up, 0, 0);
+                }
+            }
+            moved => {
+                if self.pressed { root.input(TimerInput.drag, self.mouse-x / 1px, self.mouse-y / 1px); }
+            }
+        }
+    }
+}

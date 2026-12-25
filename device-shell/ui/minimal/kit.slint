@@ -1,0 +1,130 @@
+import "../redesign/assets/brand/Onest-Variable.ttf";
+
+export global Ink {
+    out property <color> black: #000;
+    out property <color> white: #fff;
+    out property <color> soft: #b9b7b2;
+    out property <color> ice: #a9d4ff;
+    out property <color> amber: #ffbe68;
+    out property <color> deep: #964e18;
+    out property <color> cold: #222224;
+    out property <color> paused: #807e7a;
+
+    out property <length> hero: 196px;
+    out property <length> long-hero: 146px;
+    out property <length> heading: 72px;
+    out property <length> hint: 40px;
+    out property <length> action: 32px;
+    out property <length> hit: 96px;
+}
+
+export component Label inherits Text {
+    font-family: "Onest";
+    font-weight: 500;
+    font-size: Ink.action;
+    horizontal-alignment: center;
+    vertical-alignment: center;
+    color: Ink.white;
+}
+
+// Slots use the advance of Onest Medium's zero even when a narrower one replaces it.
+export component FixedDigits inherits Rectangle {
+    in property <[string]> digits;
+    in property <length> size: Ink.hero;
+    in property <int> separators;
+    private property <length> digit: root.size * 0.663 * 0.97;
+    private property <length> colon: root.size * 0.263;
+    width: (root.digits.length - root.separators) * root.digit + root.separators * root.colon;
+    height: root.size * 1.3;
+    HorizontalLayout {
+        for glyph in root.digits: Rectangle {
+            width: glyph == ":" ? root.colon : root.digit;
+            Label {
+                text: glyph;
+                font-size: root.size;
+                width: parent.width; height: parent.height;
+                // Onest's colon sits below the optical centre of a numeral.
+                y: glyph == ":" ? -root.size * 0.09 : 0px;
+            }
+        }
+    }
+}
+
+// Hit testing stays with the host input surface. No child steals a captured drag.
+export component Button inherits Rectangle {
+    min-width: Ink.hit;
+    min-height: Ink.hit;
+    accessible-role: button;
+    in property <string> label;
+    accessible-label: root.label;
+    public pure function hit(px: length, py: length) -> bool {
+        return px >= root.x && px < root.x + root.width && py >= root.y && py < root.y + root.height;
+    }
+}
+
+export component PillButton inherits Button {
+    width: 200px; height: Ink.hit;
+    Rectangle {
+        width: parent.width; height: 76px; border-radius: self.height / 2;
+        background: Ink.white;
+        Label { text: root.label; color: Ink.black; font-weight: 600; }
+    }
+}
+
+export component WordButton inherits Button {
+    width: 200px; height: Ink.hit;
+    Label { text: root.label; }
+}
+
+export component GlyphButton inherits Button {
+    width: Ink.hit; height: Ink.hit;
+    @children
+}
+
+// One capsule, rotated about the centre of the dial.
+export component Rib inherits Rectangle {
+    in property <angle> turn;
+    in property <length> radius;
+    in property <length> extent;
+    in property <length> thickness;
+    in property <color> ink;
+    width: 0px; height: 0px;
+    Rectangle {
+        transform-rotation: root.turn;
+        transform-origin: { x: root.radius + root.extent, y: root.thickness / 2 };
+        x: -root.radius - root.extent; y: -root.thickness / 2;
+        width: root.extent; height: root.thickness;
+        border-radius: self.height / 2;
+        background: root.ink;
+    }
+}
+
+export component RibArc inherits Rectangle {
+    in property <[float]> lifts;
+    in property <float> lit;
+    in property <float> dim;
+    in property <float> split;
+    in property <bool> active;
+    in property <length> radius: 432px;
+    in property <length> extent: 82px;
+    in property <length> thickness: 11px;
+    in property <length> cx;
+    in property <length> cy;
+    private property <float> f: clamp(root.split, 0, 1);
+    out property <float> ease: root.f * root.f * (3 - 2 * root.f);
+    private property <int> middle: floor(root.lifts.length / 2);
+    for lift[i] in root.lifts: Rib {
+        private property <bool> right: i > root.middle;
+        private property <float> u: right ? (i - root.middle - 1) / (root.lifts.length - root.middle - 2) : i / root.middle;
+        private property <float> live: root.active || root.lit > 0.05 ? clamp(root.lit - i + 0.5, 0, 1) : 0;
+        private property <color> hot: Ink.deep.mix(Ink.amber, clamp((root.lit - i) / 26, 0, 1));
+        private property <color> tint: root.split > 0.02 ? Ink.amber : Ink.paused.mix(hot, root.dim);
+        x: root.cx + (right ? 160px : -160px) * root.split;
+        y: root.cy + (360px - root.cy) * root.split;
+        turn: 180deg * (i / (root.lifts.length - 1) * (1 - root.ease) + u * root.ease);
+        radius: root.radius + (74px - root.radius) * root.split;
+        extent: (root.extent + lift * 1px + live * 14px) * (1 - root.split) + 52px * root.split;
+        thickness: root.thickness + (17px - root.thickness) * root.ease;
+        ink: tint.mix(Ink.cold.mix(Ink.black, 1 - root.ease), max(root.ease, live));
+    }
+}

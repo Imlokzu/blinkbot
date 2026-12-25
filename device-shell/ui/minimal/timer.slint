@@ -1,0 +1,116 @@
+import { Ink, Label, FixedDigits, PillButton, WordButton, GlyphButton, Rib, RibArc } from "kit.slint";
+
+export struct TimerFrame {
+    face: float, grip: float, head: float, lit: float, dim: float, controls: float,
+    held: bool, paused: bool, active: bool, finished: bool, hint: bool,
+}
+
+export enum TimerInput { down, drag, up, toggle, cancel, again }
+
+export component MinimalTimer inherits Rectangle {
+    in property <TimerFrame> state;
+    in property <[string]> digits;
+    in property <[float]> lifts;
+    callback input(TimerInput, float, float);
+    background: Ink.black;
+    private property <float> numbers: 1 - clamp(state.face * 2.5, 0, 1);
+    private property <float> done: clamp(state.face * 2 - 1, 0, 1);
+    private property <length> control-y: 616px + (1 - state.controls) * 22px;
+
+    arc := RibArc {
+        cx: 640px; cy: 664px;
+        lifts: root.lifts;
+        lit: root.state.lit;
+        dim: root.state.dim;
+        split: root.state.face;
+        active: root.state.active;
+    }
+
+    // A continuous stroke closes the small seams between ribs at the end of the split.
+    for side in [-1, 1]: Path {
+        private property <length> radius: 473px - 373px * root.state.face;
+        width: 2 * radius; height: radius;
+        x: 640px + side * 160px * root.state.face - radius;
+        y: 664px - 304px * root.state.face - radius;
+        viewbox-width: 200; viewbox-height: 100;
+        commands: "M 0 100 A 100 100 0 0 1 200 100";
+        stroke: Ink.amber; stroke-line-cap: round; stroke-width: 60px;
+        opacity: clamp((root.state.face - 0.8) / 0.2, 0, 1);
+    }
+
+    Rib {
+        x: arc.cx; y: arc.cy;
+        turn: root.state.head * 3deg;
+        radius: arc.radius - 10px;
+        extent: 112px + root.lifts[round(root.state.head)] * 1px + root.state.grip * 10px;
+        thickness: 16px + 4px * root.state.grip;
+        ink: Ink.white;
+        opacity: max(0, 1 - 2 * arc.ease);
+    }
+    FixedDigits {
+        digits: root.digits;
+        separators: root.digits.length == 7 ? 2 : 1;
+        size: root.digits.length == 7 ? Ink.long-hero : Ink.hero;
+        x: 640px - self.width / 2;
+        y: 532px - self.height / 2 - self.size * 0.3325;
+        opacity: root.numbers * (root.state.active || root.state.held ? 1 : 0.42);
+    }
+    if root.state.hint: Label {
+        y: 636px - self.height / 2 - self.font-size * 0.3325;
+        height: 64px; width: parent.width;
+        text: @tr("timers" => "Pull"); font-size: Ink.hint; color: Ink.soft;
+    }
+    toggle := GlyphButton {
+        x: 550px - self.width / 2; y: root.control-y - self.height / 2;
+        opacity: clamp(root.state.controls, 0, 1) * root.numbers;
+        label: root.state.paused ? @tr("timers" => "Resume") : @tr("timers" => "Pause");
+        if root.state.paused: Path {
+            x: 33px; y: 25px; width: 39px; height: 46px;
+            viewbox-width: 39; viewbox-height: 46;
+            commands: "M 0 0 L 39 23 L 0 46 Z"; fill: Ink.white;
+        }
+        if !root.state.paused: Rectangle {
+            for offset in [29, 54]: Rectangle {
+                x: offset * 1px; y: 26px; width: 13px; height: 44px;
+                border-radius: 4px; background: Ink.white;
+            }
+        }
+    }
+    cancel := GlyphButton {
+        x: 730px - self.width / 2; y: root.control-y - self.height / 2;
+        opacity: toggle.opacity; label: @tr("system" => "Cancel");
+        Path {
+            x: 31px; y: 31px; width: 34px; height: 34px;
+            viewbox-width: 34; viewbox-height: 34;
+            commands: "M 0 0 L 34 34 M 34 0 L 0 34";
+            stroke: Ink.soft; stroke-width: 6px; stroke-line-cap: round;
+        }
+    }
+    Label {
+        text: @tr("system" => "Time’s up");
+        y: 484px - self.height / 2 - self.font-size * 0.3325;
+        width: parent.width; height: 96px;
+        opacity: root.done; font-size: Ink.heading; font-weight: 600;
+    }
+    dismiss := PillButton {
+        x: 422px; y: 562px; opacity: root.done;
+        label: @tr("system" => "Done");
+    }
+    again := WordButton {
+        x: 642px; y: 562px; opacity: root.done;
+        label: @tr("timers" => "+1 min");
+    }
+
+    public function press(px: length, py: length) {
+        if root.state.finished {
+            if dismiss.hit(px, py) { root.input(TimerInput.cancel, 0, 0); }
+            if again.hit(px, py) { root.input(TimerInput.again, 0, 0); }
+        } else if root.state.active && toggle.hit(px, py) {
+            root.input(TimerInput.toggle, 0, 0);
+        } else if root.state.active && cancel.hit(px, py) {
+            root.input(TimerInput.cancel, 0, 0);
+        } else {
+            root.input(TimerInput.down, px / 1px, py / 1px);
+        }
+    }
+}
