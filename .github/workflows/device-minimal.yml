@@ -63,3 +63,44 @@ jobs:
           path: ${{ runner.temp }}/screens
           if-no-files-found: ignore
           retention-days: 14
+
+  # The same screens for the speaker itself: 64-bit ARM, drawing straight to the display.
+  # The older Ubuntu keeps the binary usable on boards with an older glibc.
+  speaker:
+    runs-on: ubuntu-22.04-arm
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: device-shell
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/device-shell/target
+      CARGO_INCREMENTAL: '0'
+      SLINT_BUNDLE_TRANSLATIONS: ${{ github.workspace }}/device-shell/i18n
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: System libraries
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy pkg-config libfontconfig1-dev libxkbcommon-dev libudev-dev \
+            libinput-dev libgbm-dev libseat-dev libdrm-dev
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable && rustc -V
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            device-shell/target
+          key: device-speaker-${{ hashFiles('device-shell/Cargo.lock') }}-${{ github.run_id }}
+          restore-keys: device-speaker-${{ hashFiles('device-shell/Cargo.lock') }}-
+      - name: Build
+        run: cargo build --locked --release --no-default-features --features pi --example minimal_system
+      - name: Collect
+        run: |
+          mkdir -p "$RUNNER_TEMP/speaker"
+          cp target/release/examples/minimal_system "$RUNNER_TEMP/speaker/blink-minimal"
+          ldd "$RUNNER_TEMP/speaker/blink-minimal" | tee "$RUNNER_TEMP/speaker/libraries.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: speaker
+          path: ${{ runner.temp }}/speaker
+          retention-days: 14
