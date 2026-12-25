@@ -25,6 +25,7 @@ jobs:
       run:
         working-directory: device-shell
     env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/device-shell/target
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
       SLINT_BUNDLE_TRANSLATIONS: ${{ github.workspace }}/device-shell/i18n
