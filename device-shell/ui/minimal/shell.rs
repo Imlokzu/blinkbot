@@ -563,6 +563,23 @@ mod tests {
     }
 
     #[test]
+    fn the_clock_opened_from_home_closes_again() {
+        let mut s = Shell::new(false);
+        run(&mut s, 0.5);
+        tap(&mut s, 205.0, 137.0);
+        run(&mut s, 1.5);
+        assert_eq!(s.route(), Some(Route::App(App::Clock)));
+        tap(&mut s, 640.0, 700.0);
+        run(&mut s, 1.5);
+        assert_eq!(s.route(), None);
+        tap(&mut s, 640.0, 640.0);
+        run(&mut s, 1.5);
+        tap(&mut s, 205.0, 137.0);
+        run(&mut s, 1.5);
+        assert_eq!(s.route(), Some(Route::App(App::Timer)));
+    }
+
+    #[test]
     fn screens_that_never_stop_open_fresh() {
         let mut s = Shell::new(false);
         run(&mut s, 60.0);
