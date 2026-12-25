@@ -1,0 +1,179 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+
+export struct ReminderFrame {
+    title: int,
+    pending: int,
+    time: string,
+    receipt: bool,
+    preview: bool,
+    delay: int,
+    tomorrow: bool,
+    alpha: float,
+    pop: float,
+    confirm: float,
+    strike: float,
+    grip: float,
+    head: float,
+    ring: float,
+    clapper: float,
+    undo: bool,
+    next: bool,
+}
+
+export struct ReminderStop {
+    cx: float,
+    cy: float,
+    angle: float,
+    span: float,
+    filled: float,
+    radius: float,
+    delay: int,
+    lit: bool,
+    selected: bool,
+}
+component ReminderWord inherits Label {
+    in property <length> baseline;
+    y: baseline - self.height / 2 - self.font-size * 0.3325;
+    height: self.font-size * 1.35; font-size: 40px;
+}
+
+component ReminderTick inherits Path {
+    in property <length> radius;
+    width: radius * 2; height: self.width;
+    viewbox-width: 200; viewbox-height: 200;
+    commands: "M17 100 L78 157 M78 157 L191 32";
+    stroke-width: radius * 0.25; stroke-line-cap: round;
+}
+
+export component MinimalReminder inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black;
+    in property <ReminderFrame> state;
+    in property <[ReminderStop]> stops;
+    in property <[string]> digits;
+
+    private property <bool> small: state.receipt || state.preview;
+    private property <float> b: state.confirm;
+    private property <float> track: state.alpha * max(0, 1 - b * 2);
+    private property <float> actions: max(0, b * 2 - 1);
+    private property <bool> two: state.title == 2 && !small;
+    private property <string> first: state.title == 0 ? @tr("reminder" => "Pick up the parcel") :
+        state.title == 1 ? @tr("reminder" => "Water the basil") : @tr("reminder" => "Bring the spare keys");
+    private property <string> second: @tr("reminder" => "to the music rehearsal");
+    private property <length> size: small ? 52px : 98px;
+    measure := Label {
+        visible: false; font-size: root.size; font-weight: 600;
+        text: root.state.title == 2 ? (root.two ? root.second : root.first + " " + root.second) : root.first;
+    }
+    measure-first := Label { visible: false; font-size: root.size; font-weight: 600; text: root.first; }
+    private property <length> fitted: floor(root.size / 1px * min(1, 1130px / max(1px, measure.preferred-width, measure-first.preferred-width))) * 1px;
+    if !root.small: Rectangle {
+        opacity: root.state.alpha;
+        ReminderWord {
+            x: 66px; width: 600px; baseline: 109px; color: Ink.soft;
+            horizontal-alignment: left; text: @tr("reminder" => "Reminder");
+        }
+        ReminderWord {
+            x: 814px; width: 400px; baseline: 109px; color: Ink.soft;
+            horizontal-alignment: right;
+            text: root.state.pending > 0 ? @tr("reminder" => "{} more", root.state.pending) : root.state.time;
+        }
+    }
+    for line in [0, 1]: ReminderWord {
+        visible: line == 0 || root.two;
+        width: 1280px; font-weight: 600; font-size: root.fitted; opacity: root.state.alpha;
+        baseline: (root.small ? 96px : 246px + (1 - root.state.pop) * 42px)
+            + self.font-size * (0.34 + line * 1.04 - (root.two ? 0.52 : 0));
+        text: line == 1 ? root.second : root.small && root.state.title == 2 ? root.first + " " + root.second : root.first;
+    }
+    if root.small && root.state.delay > 0: Rectangle {
+        FixedDigits {
+            digits: root.digits; separators: 1; size: 166px;
+            x: 640px - self.width / 2; y: 306px - self.height / 2 - self.size * 0.3325;
+        }
+        ReminderWord {
+            width: 1280px; baseline: 378px; color: Ink.amber;
+            text: root.state.tomorrow ? @tr("reminder" => "Tomorrow  ·  In {} min", root.state.delay)
+                : @tr("reminder" => "In {} min", root.state.delay);
+        }
+    }
+    if root.state.receipt && root.state.delay == 0: Rectangle {
+        ReminderWord {
+            width: 1280px; baseline: 327px; font-size: 136px; font-weight: 600;
+            text: @tr("reminder" => "Done");
+        }
+        if root.b > 0: ReminderTick {
+            radius: 74px * root.b; x: 640px - self.radius; y: 459px - self.radius;
+            stroke: #8fe0d0; opacity: root.b;
+        }
+    }
+    if root.track > 0.01: Rectangle {
+        opacity: root.track;
+        for point in root.stops: Rectangle {
+            x: point.cx * 1px; y: point.cy * 1px; width: 0px; height: 0px;
+            transform-rotation: point.angle * 1rad;
+            if point.span > 0: Rectangle {
+                x: -4px; y: -4px; width: point.span * 1px + 8px; height: 8px;
+                border-radius: 4px; background: #454547;
+            }
+            if point.filled > 0: Rectangle {
+                x: -5px; y: -5px; width: point.filled * 1px + 10px; height: 10px;
+                border-radius: 5px; background: Ink.amber;
+            }
+        }
+        for point in root.stops: Rectangle {
+            x: point.cx * 1px; y: 0px; width: 0px; height: 720px;
+            Rectangle {
+                y: (point.cy - point.radius) * 1px; width: point.radius * 2px;
+                height: self.width; border-radius: self.width / 2;
+                background: point.lit ? Ink.amber : Ink.soft;
+            }
+            ReminderWord {
+                baseline: 638px; width: 158px;
+                text: point.delay == 0 ? @tr("reminder" => "Later") : "+" + point.delay;
+                color: point.delay == 0 || point.selected ? Ink.amber : Ink.soft;
+            }
+        }
+        Rectangle {
+            width: 108px - 14px * root.state.strike; height: self.width; border-radius: self.width / 2;
+            x: 128px - self.width / 2; y: 485px - self.height / 2; background: Ink.white;
+            ReminderTick { radius: 29px; stroke: Ink.black; }
+        }
+        ReminderWord { x: 8px; width: 240px; baseline: 638px; text: @tr("reminder" => "Done"); }
+        if root.state.delay > 0 || !root.state.receipt: Rectangle {
+            width: 174px - 42px * root.state.grip; height: self.width; border-radius: self.width / 2;
+            x: root.state.head * 1px - self.width / 2; y: 485px - self.height / 2; background: Ink.black;
+        }
+    }
+    if root.state.delay > 0 || !root.state.receipt: Rectangle {
+        x: root.state.head * 1px * (1 - root.b) + 640px * root.b;
+        y: 485px + 8px * root.b + min(0, root.state.pop - 1) * 28px;
+        width: 0px; height: 0px; opacity: root.state.alpha;
+        transform-scale: (1 - 0.28 * root.state.grip - 0.32 * root.b) * (0.8 + 0.2 * root.state.pop);
+        Rectangle {
+            width: 0px; height: 0px;
+            transform-origin: { x: 0px, y: -75px }; transform-rotation: root.state.ring * 1rad;
+            Rectangle {
+                x: -23px; y: 43px; width: 46px; height: 46px; border-radius: 23px;
+                background: Ink.amber; transform-origin: { x: 23px, y: -43px };
+                transform-rotation: root.state.clapper * 1rad;
+            }
+            Rectangle { x: -16px; y: -84px; width: 32px; height: 32px; border-radius: 16px; background: Ink.amber; }
+            Path {
+                x: -90px; y: -90px; width: 180px; height: 180px; viewbox-width: 180; viewbox-height: 180;
+                commands: "M15 137 Q-2 137 8 121 C36 93 16 64 44 37 C68 12 112 12 136 37 C164 64 144 93 172 121 Q182 137 165 137 Z";
+                fill: Ink.amber;
+            }
+        }
+    }
+    if root.state.receipt: Rectangle {
+        ReminderWord {
+            x: 68px; width: 400px; baseline: 640px; horizontal-alignment: left;
+            text: @tr("reminder" => "Undo"); color: Ink.soft; opacity: root.actions * (root.state.undo ? 0.5 : 1);
+        }
+        if root.state.pending > 0: ReminderWord {
+            x: 812px; width: 400px; baseline: 640px; horizontal-alignment: right;
+            text: @tr("reminder" => "Next  ·  {}", root.state.pending); font-weight: 600;
+            opacity: root.actions * (root.state.next ? 0.5 : 1);
+        }
+    }
+}

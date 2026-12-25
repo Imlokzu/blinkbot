@@ -1,0 +1,105 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+
+export struct RecorderBar {
+    extent: float,
+    shade: int,
+}
+
+export struct RecorderFrame {
+    label: int,
+    empty: bool,
+    recording: bool,
+    playing: bool,
+    undo: bool,
+    add: bool,
+    pulse: float,
+    total: string,
+    head: float,
+    grip: float,
+    button: float,
+    ink: float,
+}
+
+export component MinimalRecorder inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black;
+    in property <RecorderFrame> state;
+    in property <[string]> digits;
+    in property <[RecorderBar]> bars;
+
+    private property <color> red: #ff6b6b;
+    title := Label {
+        text: [@tr("recorder" => "Recording"), @tr("recorder" => "Ready"),
+            @tr("recorder" => "Deleted"), @tr("recorder" => "Seek"),
+            @tr("recorder" => "Playing"), @tr("recorder" => "End"),
+            @tr("recorder" => "Recorded")][root.state.label];
+        font-size: 36px; font-weight: 600; color: root.state.recording ? root.red : Ink.soft;
+        width: self.preferred-width; height: 56px; x: 640px - self.width / 2; y: 50.03px;
+    }
+    if root.state.recording: Rectangle {
+        width: root.state.pulse * 2px; height: self.width; border-radius: self.width / 2;
+        x: title.x - 22px - self.width / 2; y: 77px - self.height / 2; background: root.red;
+    }
+    for glyph[i] in root.digits: FixedDigits {
+        digits: [glyph]; size: 166px;
+        x: [460.5,563.5,640,716.5,819.5][i] * 1px - self.width / 2;
+        y: (i == 2 ? 229.94px : 226px) - self.height / 2 - self.size * 0.3325;
+    }
+    if !root.state.empty && !root.state.recording: Label {
+        x: 904px; y: 177.03px; height: 56px; width: 360px;
+        horizontal-alignment: left; text: "/ " + root.state.total; color: Ink.soft; font-size: 36px;
+    }
+    for bar[i] in root.bars: Rectangle {
+        x: 79.5px + 13.9px * i; y: 370px - self.height / 2;
+        width: 9px; height: 9px + 2px * bar.extent; border-radius: 4.5px;
+        background: bar.shade == 0 ? #49494d : bar.shade == 1 ? #28282c :
+            bar.shade == 2 ? root.red.mix(Ink.ice, root.state.ink) : #68696e;
+    }
+    if !root.state.empty: Rectangle {
+        x: root.state.head * 1px - 3px; y: 370px - self.height / 2;
+        width: 6px; height: 222px + 18px * root.state.grip; border-radius: 3px;
+        background: root.state.recording ? root.red : Ink.white;
+        Rectangle {
+            width: 26px + 10px * root.state.grip; height: self.width; border-radius: self.width / 2;
+            x: 3px - self.width / 2; y: parent.height - 3px - self.height / 2;
+            background: root.state.recording ? root.red : Ink.white;
+        }
+    }
+    if root.state.empty || root.state.recording: Rectangle {
+        x: 640px - self.width / 2; y: 594px - self.height / 2;
+        width: 130px * root.state.button + 6px; height: self.width;
+        border-radius: self.width / 2; border-width: 6px;
+        border-color: root.state.recording ? root.red : Ink.white;
+        Rectangle {
+            width: root.state.recording ? 54px : 98px * root.state.button; height: self.width;
+            border-radius: root.state.recording ? 10px : self.width / 2; background: root.red;
+        }
+    }
+    if !root.state.empty && !root.state.recording: Rectangle {
+        width: 130px * root.state.button; height: self.width; border-radius: self.width / 2;
+        x: 640px - self.width / 2; y: 594px - self.height / 2; background: Ink.white;
+        if root.state.playing: Rectangle {
+            for d in [-1,1]: Rectangle {
+                x: parent.width / 2 + d * 13px - 7px; y: parent.height / 2 - 23px;
+                width: 14px; height: 46px; border-radius: 4px; background: Ink.black;
+            }
+        }
+        if !root.state.playing: Path {
+            x: parent.width / 2 - 16px; y: parent.height / 2 - 29px;
+            width: 44px; height: 58px; viewbox-width: 44; viewbox-height: 58;
+            commands: "M0 0L44 29L0 58Z"; fill: Ink.black;
+        }
+    }
+    if !root.state.empty && !root.state.recording && root.state.add: Rectangle {
+        Rectangle { x: 178px; y: 578px; width: 32px; height: 32px; border-radius: 16px; background: root.red; }
+        Label {
+            x: 232px; y: 567.03px; width: 280px; height: 56px; horizontal-alignment: left;
+            text: @tr("recorder" => "Add"); font-size: 36px;
+        }
+    }
+    if root.state.undo || (!root.state.empty && !root.state.recording): Label {
+        x: 830px; y: root.state.undo ? 568.03px : 567.03px; width: 400px; height: 56px;
+        text: root.state.undo ? @tr("recorder" => "Undo") : @tr("recorder" => "Delete");
+        font-size: 36px; font-weight: root.state.undo ? 600 : 500;
+        color: root.state.undo ? Ink.ice : Ink.soft;
+    }
+}

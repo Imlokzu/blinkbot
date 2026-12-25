@@ -1,0 +1,134 @@
+import { Ink, Label } from "kit.slint";
+
+export struct TranslateFrame {
+    left: int,
+    right: int,
+    side: int,
+    pick: int,
+    sample: int,
+    listening: bool,
+    translating: bool,
+    flow: float,
+    reveal: float,
+    mic-left: float,
+    mic-right: float,
+}
+
+export component MinimalTranslate inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black;
+    in property <TranslateFrame> state;
+    in property <[float]> bars;
+
+    private property <[string]> languages: [
+        @tr("translate" => "English"),
+        @tr("translate" => "Deutsch"),
+        @tr("translate" => "Українська")
+    ];
+    private property <[string]> phrases: [
+        @tr("translate" => "Hello!"),
+        @tr("translate" => "Hallo!"),
+        @tr("translate" => "Привіт!"),
+        @tr("translate" => "Where is the station?"),
+        @tr("translate" => "Wo ist der Bahnhof?"),
+        @tr("translate" => "Де вокзал?"),
+        @tr("translate" => "Just around the corner."),
+        @tr("translate" => "Gleich um die Ecke."),
+        @tr("translate" => "Одразу за рогом.")
+    ];
+    private property <[string]> questions: [
+        @tr("translate" => "Can we meet outside the station tomorrow"),
+        @tr("translate" => "morning before the first train leaves?"),
+        @tr("translate" => "Können wir uns morgen früh vor dem"),
+        @tr("translate" => "Bahnhof treffen, bevor der erste Zug abfährt?"),
+        @tr("translate" => "Зустрінемося завтра вранці біля вокзалу,"),
+        @tr("translate" => "перш ніж вирушить перший потяг?")
+    ];
+    private property <[string]> answers: [
+        @tr("translate" => "Can we meet outside the"),
+        @tr("translate" => "station tomorrow morning"),
+        @tr("translate" => "before the first train leaves?"),
+        @tr("translate" => "Können wir uns morgen früh"),
+        @tr("translate" => "vor dem Bahnhof treffen,"),
+        @tr("translate" => "bevor der erste Zug abfährt?"),
+        @tr("translate" => "Зустрінемося завтра вранці"),
+        @tr("translate" => "біля вокзалу, перш ніж"),
+        @tr("translate" => "вирушить перший потяг?")
+    ];
+    private property <int> src: state.side == 0 ? state.left : state.right;
+    private property <int> dst: state.side == 0 ? state.right : state.left;
+    private property <bool> live: state.listening || state.translating;
+    private property <bool> long-text: state.sample == 3;
+    private property <color> source-color: state.side == 0 ? Ink.amber : Ink.ice;
+
+    if root.state.pick >= 0: Rectangle {
+        for lang[i] in root.languages: Label {
+            width: parent.width; height: 82px;
+            y: 142px + i * 140px - self.height / 2 - self.font-size * 0.3325;
+            text: lang; font-size: 58px; font-weight: 550;
+            color: i == root.state.left ? Ink.amber : i == root.state.right ? Ink.ice : Ink.white;
+        }
+    }
+    if root.state.pick < 0: Rectangle {
+        if !root.state.listening: Rectangle {
+            for i in (root.long-text ? [0,1] : [0]): Label {
+                text: root.long-text ? root.questions[2 * root.src + i] : root.phrases[3 * root.state.sample + root.src];
+                width: parent.width; height: 60px; font-size: 42px; color: root.source-color;
+                y: 108px + self.font-size * (0.0175 + 1.19 * (i - (root.long-text ? 0.5 : 0))) - self.height / 2;
+            }
+        }
+        if root.live: Label {
+            text: root.state.listening ? @tr("translate" => "Listening") : @tr("translate" => "Translating");
+            font-size: 42px; font-weight: 550; width: parent.width; height: 60px;
+            y: (root.state.listening ? 114px : 441px) - self.height / 2 - self.font-size * 0.3325;
+            color: root.state.listening ? root.source-color : root.state.side == 0 ? Ink.ice : Ink.amber;
+        }
+        if root.live || root.state.reveal < 0.995: Rectangle {
+            opacity: root.live ? 1 : 1 - root.state.reveal;
+            for h[i] in root.bars: Rectangle {
+                x: 91.5px + 30px * i; y: 274px - self.height / 2;
+                width: 17px; height: h * 2px + 17px; border-radius: 8.5px;
+                background: Ink.ice.mix(Ink.amber, root.state.flow);
+            }
+        }
+        if !root.live: Rectangle {
+            opacity: root.state.reveal;
+            for i in (root.long-text ? [0,1,2] : [0]): Label {
+                text: root.long-text ? root.answers[3 * root.dst + i] : root.phrases[3 * root.state.sample + root.dst];
+                width: parent.width; height: 136px; font-size: root.long-text ? 58px : 100px; font-weight: 570;
+                y: 310px + (1 - root.state.reveal) * 25px - self.height / 2
+                    + self.font-size * (0.0175 + 1.19 * (i - (root.long-text ? 1 : 0)));
+            }
+        }
+    }
+    for i in [0,1]: Rectangle {
+        private property <color> tint: i == 0 ? Ink.amber : Ink.ice;
+        private property <float> press: i == 0 ? root.state.mic-left : root.state.mic-right;
+        x: (i == 0 ? 143px : 1137px) - 84px; y: 487px; width: 168px; height: 168px;
+        border-radius: 84px; background: tint; transform-scale: 1 - 0.11 * press;
+        if self.press > 0.01: Rectangle {
+            width: 181px + parent.press * 22px; height: self.width; border-radius: self.width / 2;
+            border-width: 5px; border-color: parent.tint; opacity: clamp(parent.press,0,1);
+        }
+        Rectangle { x: 70px; y: 42px; width: 28px; height: 54px; border-radius: 14px; background: Ink.black; }
+        Path {
+            x: 55px; y: 83px; width: 58px; height: 44px; viewbox-width: 58; viewbox-height: 44;
+            commands: "M0 0 A29 29 0 0 0 58 0 M29 29V44 M17 44H41";
+            stroke: Ink.black; stroke-width: 7px; stroke-line-cap: round;
+        }
+    }
+    for i in [0,1]: Rectangle {
+        private property <color> tint: i == 0 ? Ink.amber : Ink.ice;
+        x: i == 0 ? 262px : 1018px - self.width; y: 540px; height: 62px; width: name.preferred-width;
+        name := Label {
+            text: root.languages[i == 0 ? root.state.left : root.state.right];
+            y: 45px - self.height / 2 - self.font-size * 0.3325;
+            height: 62px; font-size: 42px; font-weight: 550; color: parent.tint;
+        }
+        Path {
+            x: i == 0 ? parent.width + 24px : -48px; y: 25px;
+            width: 24px; height: 12px; viewbox-width: 24; viewbox-height: 12;
+            commands: root.state.pick == i ? "M0 12L12 0L24 12" : "M0 0L12 12L24 0";
+            stroke: parent.tint; stroke-width: 6px; stroke-line-cap: round;
+        }
+    }
+}

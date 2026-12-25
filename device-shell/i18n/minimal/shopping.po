@@ -1,0 +1,140 @@
+msgctxt "shopping"
+msgid "Shopping"
+msgstr "Покупки"
+
+msgctxt "shopping"
+msgid "Undo"
+msgstr "Скасувати"
+
+msgctxt "shopping"
+msgid "All bought"
+msgstr "Усе куплено"
+
+msgctxt "shopping"
+msgid "{} left"
+msgstr "Залишилось {}"
+
+msgctxt "shopping"
+msgid "Eggs"
+msgstr "Яйця"
+
+msgctxt "shopping"
+msgid "Tomatoes"
+msgstr "Помідори"
+
+msgctxt "shopping"
+msgid "Oat milk"
+msgstr "Вівсяне молоко"
+
+msgctxt "shopping"
+msgid "Sourdough"
+msgstr "Хліб на заквасці"
+
+msgctxt "shopping"
+msgid "Coffee beans"
+msgstr "Кава в зернах"
+
+msgctxt "shopping"
+msgid "Bananas"
+msgstr "Банани"
+
+msgctxt "shopping"
+msgid "Avocados"
+msgstr "Авокадо"
+
+msgctxt "shopping"
+msgid "Dish soap"
+msgstr "Засіб для посуду"
+
+msgctxt "shopping"
+msgid "Pasta"
+msgstr "Макарони"
+
+msgctxt "shopping"
+msgid "Oranges"
+msgstr "Апельсини"
+
+msgctxt "shopping"
+msgid "Yoghurt"
+msgstr "Йогурт"
+
+msgctxt "shopping"
+msgid "Rice"
+msgstr "Рис"
+
+msgctxt "shopping"
+msgid "Cocoa"
+msgstr "Какао"
+
+msgctxt "shopping"
+msgid "Spring water"
+msgstr "Джерельна вода"
+
+msgctxt "shopping"
+msgid "Cinnamon rolls with toasted"
+msgstr "Булочки з корицею та"
+
+msgctxt "shopping"
+msgid "almonds"
+msgstr "смаженим мигдалем"
+
+msgctxt "shopping"
+msgid "Fresh basil"
+msgstr "Свіжий базилік"
+
+msgctxt "shopping"
+msgid "Greek yoghurt with wild"
+msgstr "Грецький йогурт із"
+
+msgctxt "shopping"
+msgid "blueberries"
+msgstr "чорницею"
+
+msgctxt "shopping"
+msgid "Lemons"
+msgstr "Лимони"
+
+msgctxt "shopping"
+msgid "500 g"
+msgstr "500 г"
+
+msgctxt "shopping"
+msgid "1 L"
+msgstr "1 л"
+
+msgctxt "shopping"
+msgid "1 loaf"
+msgstr "1 бух."
+
+msgctxt "shopping"
+msgid "250 g"
+msgstr "250 г"
+
+msgctxt "shopping"
+msgid "750 ml"
+msgstr "750 мл"
+
+msgctxt "shopping"
+msgid "1 kg"
+msgstr "1 кг"
+
+msgctxt "shopping"
+msgid "200 g"
+msgstr "200 г"
+
+msgctxt "shopping"
+msgid "6 L"
+msgstr "6 л"
+
+msgctxt "shopping"
+msgid "1 box"
+msgstr "1 уп."
+
+msgctxt "shopping"
+msgid "1 bunch"
+msgstr "1 пуч."
+
+msgctxt "shopping"
+msgid "400 g"
+msgstr "400 г"
+

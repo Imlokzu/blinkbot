@@ -1,0 +1,28 @@
+msgctxt "focus"
+msgid "Focus"
+msgstr "Фокус"
+
+msgctxt "focus"
+msgid "Break"
+msgstr "Перерва"
+
+msgctxt "focus"
+msgid "Finished"
+msgstr "Завершено"
+
+msgctxt "focus"
+msgid "Start"
+msgstr "Почати"
+
+msgctxt "focus"
+msgid "Pause"
+msgstr "Пауза"
+
+msgctxt "focus"
+msgid "Resume"
+msgstr "Продовжити"
+
+msgctxt "focus"
+msgid "Again"
+msgstr "Ще раз"
+

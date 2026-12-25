@@ -1,0 +1,189 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+
+export struct ShoppingFrame {
+    bounce: float,
+    finish: float,
+    level: float,
+    page: int,
+    pages: int,
+    left: int,
+    undo: bool,
+}
+
+export struct ShoppingRow {
+    item: int,
+    cy: float,
+    ink: float,
+    lift: float,
+    radius: float,
+}
+
+component ShoppingTick inherits Path {
+    in property <float> factor;
+    x: -25px * factor; y: -20px * factor;
+    width: 50px * factor; height: 40px * factor;
+    viewbox-width: 50; viewbox-height: 40;
+    commands: "M3 20 L18 35 M18 35 L48 2";
+    stroke: Ink.black; stroke-line-cap: round;
+}
+
+component ShoppingName inherits Label {
+    in property <float> progress;
+    in property <length> limit: 510px;
+    in property <length> size;
+    measure := Label { visible: false; text: root.text; font-size: root.size; }
+    font-size: size * min(1, limit / max(1px, measure.preferred-width));
+    width: self.preferred-width; height: 64px;
+    color: Ink.white.mix(#949494, progress);
+    Rectangle {
+        x: -2.5px; y: 29.5px - parent.font-size * 0.0175;
+        width: parent.width * root.progress + 5px; height: 5px;
+        border-radius: 2.5px; background: #8fe0d0; visible: root.progress > 0.005;
+    }
+}
+
+export component MinimalShopping inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black;
+    in property <ShoppingFrame> state;
+    in property <[ShoppingRow]> rows;
+
+    private property <color> mint: #8fe0d0;
+    private property <color> tint: Ink.amber.mix(mint, state.finish);
+    Label {
+        x: 64px; y: 106px - self.height / 2 - self.font-size * 0.3325;
+        width: 360px; height: 72px; horizontal-alignment: left;
+        font-size: 52px; font-weight: 600; text: @tr("shopping" => "Shopping");
+    }
+    Rectangle {
+        x: 225px; y: 303px + root.state.bounce * 1px;
+        width: 0px; height: 0px;
+        transform-scale-x: 1 + root.state.bounce * 0.002;
+        transform-scale-y: 1 - root.state.bounce * 0.003;
+        Path {
+            x: -90px; y: -122px; width: 180px; height: 82px;
+            viewbox-width: 180; viewbox-height: 82;
+            commands: "M1 81 L55 1 M179 81 L125 1";
+            stroke: root.tint; stroke-width: 23px; stroke-line-cap: round;
+        }
+        Path {
+            x: -134px; y: -30px; width: 268px; height: 132px;
+            viewbox-width: 268; viewbox-height: 132;
+            commands: "M0 0 L27 108 Q33 132 56 132 H212 Q235 132 241 108 L268 0 Z";
+            fill: root.tint;
+        }
+        Rectangle { x: -159px; y: -55px; width: 318px; height: 32px; border-radius: 16px; background: root.tint; }
+        for j in [-2,-1,0,1,2]: Rectangle {
+            x: j * 38px * 0.87; y: 68px; width: 0px; height: 0px;
+            transform-rotation: atan(j * 4.94 / 70);
+            opacity: 1 - root.state.finish;
+            private property <length> extent: sqrt(4900 + j * j * 4.94 * 4.94) * 1px;
+            Rectangle {
+                x: -8.5px; y: -parent.extent - 8.5px;
+                height: parent.extent + 17px; width: 17px; border-radius: 8.5px; background: Ink.black;
+            }
+            Rectangle {
+                x: -8.5px; y: -parent.extent * root.state.level - 8.5px;
+                height: parent.extent * root.state.level + 17px; width: 17px;
+                border-radius: 8.5px; background: root.mint; visible: root.state.level > 0;
+            }
+        }
+        if root.state.finish > 0.01: ShoppingTick {
+            factor: 2.15 * root.state.finish; y: 24px - 20px * self.factor;
+            stroke-width: 19px; opacity: root.state.finish;
+        }
+    }
+    Label {
+        x: 24px; width: 402px; height: 60px; y: 500px - 30px - self.font-size * 0.3325;
+        font-size: 34px; font-weight: 550;
+        color: root.state.pages == 1 && root.state.left == 0 ? root.mint : Ink.soft;
+        text: root.state.pages > 1 ? root.state.page + " / " + root.state.pages :
+            root.state.left == 0 ? @tr("shopping" => "All bought") : @tr("shopping" => "{} left", root.state.left);
+    }
+    if root.state.pages > 1: Rectangle {
+        for d in [-1,1]: Path {
+            x: 208px + d * 115px; y: 478px + d * 5px;
+            width: 32px; height: 16px; viewbox-width: 32; viewbox-height: 16;
+            commands: "M0 0 L16 16 M16 16 L32 0"; transform-rotation: d == 1 ? 0deg : 180deg;
+            stroke: (d < 0 ? root.state.page > 1 : root.state.page < root.state.pages) ? Ink.white : #484848;
+            stroke-width: 7px; stroke-line-cap: round;
+        }
+    }
+    if root.state.undo: Rectangle {
+        Path {
+            x: 127px; y: 578px; width: 56px; height: 58px;
+            viewbox-width: 56; viewbox-height: 58;
+            commands: "M18 54 C55 57 54 13 22 13 H0 M0 13 L13 0 M0 13 L13 26";
+            stroke: Ink.white; stroke-width: 6px; stroke-line-cap: round;
+        }
+        Label {
+            x: 195px; y: 623px - 30px - self.font-size * 0.3325;
+            width: 232px; height: 60px; horizontal-alignment: left;
+            font-size: 34px; font-weight: 550; text: @tr("shopping" => "Undo");
+        }
+    }
+    Rectangle {
+        x: 430px; y: 54px; width: 810px; height: 612px; clip: true;
+        for row in root.rows: Rectangle {
+            x: 55px; y: row.cy * 1px - 54px; width: 0px; height: 0px;
+            private property <bool> long: row.item == 14 || row.item == 16;
+            Rectangle {
+                width: row.radius * 2px; height: self.width; border-radius: self.width / 2;
+                background: #878787.mix(root.mint, row.ink);
+                Rectangle {
+                    width: (row.radius - 4) * (1 - row.ink) * 2px;
+                    height: self.width; border-radius: self.width / 2; background: Ink.black;
+                }
+            }
+            if row.ink > 0.1: ShoppingTick { factor: row.ink * 0.66; stroke-width: 5px; }
+            ShoppingName {
+                x: 55px + row.lift * 12px; y: (parent.long ? -52px : -32px) + self.font-size * 0.0175;
+                progress: row.ink; size: parent.long ? 34px : 52px;
+                text: row.item == 0 ? @tr("shopping" => "Eggs") :
+            row.item == 1 ? @tr("shopping" => "Tomatoes") :
+            row.item == 2 ? @tr("shopping" => "Oat milk") :
+            row.item == 3 ? @tr("shopping" => "Sourdough") :
+            row.item == 4 ? @tr("shopping" => "Coffee beans") :
+            row.item == 5 ? @tr("shopping" => "Bananas") :
+            row.item == 6 ? @tr("shopping" => "Avocados") :
+            row.item == 7 ? @tr("shopping" => "Dish soap") :
+            row.item == 8 ? @tr("shopping" => "Pasta") :
+            row.item == 9 ? @tr("shopping" => "Oranges") :
+            row.item == 10 ? @tr("shopping" => "Yoghurt") :
+            row.item == 11 ? @tr("shopping" => "Rice") :
+            row.item == 12 ? @tr("shopping" => "Cocoa") :
+            row.item == 13 ? @tr("shopping" => "Spring water") :
+            row.item == 14 ? @tr("shopping" => "Cinnamon rolls with toasted") :
+            row.item == 15 ? @tr("shopping" => "Fresh basil") :
+            row.item == 16 ? @tr("shopping" => "Greek yoghurt with wild") :
+            @tr("shopping" => "Lemons");
+            }
+            if row.item == 14 || row.item == 16: ShoppingName {
+                x: 55px + row.lift * 12px; y: -12px + self.font-size * 0.0175;
+                progress: row.ink; size: 34px;
+                text: row.item == 14 ? @tr("shopping" => "almonds") : @tr("shopping" => "blueberries");
+            }
+            Label {
+                x: 575px; width: 160px; height: 60px; y: -18px - self.font-size * 0.3325;
+                horizontal-alignment: right; font-size: 34px; color: Ink.soft;
+                text: row.item == 0 ? "6" :
+            row.item == 1 ? @tr("shopping" => "500 g") :
+            row.item == 2 ? @tr("shopping" => "1 L") :
+            row.item == 3 ? @tr("shopping" => "1 loaf") :
+            row.item == 4 ? @tr("shopping" => "250 g") :
+            row.item == 5 ? "6" :
+            row.item == 6 ? "2" :
+            row.item == 7 ? @tr("shopping" => "750 ml") :
+            row.item == 8 ? @tr("shopping" => "500 g") :
+            row.item == 9 ? @tr("shopping" => "1 kg") :
+            row.item == 10 ? "4" :
+            row.item == 11 ? @tr("shopping" => "1 kg") :
+            row.item == 12 ? @tr("shopping" => "200 g") :
+            row.item == 13 ? @tr("shopping" => "6 L") :
+            row.item == 14 ? @tr("shopping" => "1 box") :
+            row.item == 15 ? @tr("shopping" => "1 bunch") :
+            row.item == 16 ? @tr("shopping" => "400 g") :
+            "3";
+            }
+        }
+    }
+}

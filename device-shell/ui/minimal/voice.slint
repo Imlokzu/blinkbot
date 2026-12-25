@@ -1,0 +1,103 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+export struct VoiceFrame {
+    cx: float,
+    cy: float,
+    span: float,
+    wide: float,
+    left: float,
+    right: float,
+    scale: float,
+    alpha: float,
+    offset: float,
+    thinking: float,
+    press: float,
+    red: int,
+    green: int,
+    blue: int,
+    sheet: int,
+    highlight: int,
+}
+
+// Keep the canvas origin fixed even as the path's bounding box changes.
+component Mark inherits Path {
+    in property <length> cx; in property <length> cy;
+    x: cx - 55px; y: cy - 55px; width: 110px; height: 110px;
+    viewbox-x: -55; viewbox-y: -55; viewbox-width: 110; viewbox-height: 110;
+}
+
+component Line inherits Label {
+    in property <length> baseline;
+    in property <length> size;
+    in property <length> limit: 1150px;
+    width: 1280px; height: size * 1.35;
+    font-weight: 540;
+    font-size: min(size, size * limit / max(1px, measure.preferred-width));
+    y: baseline - self.height / 2 - self.font-size * 0.3325;
+    measure := Label { visible: false; text: root.text; font-size: root.size; font-weight: 540; }
+}
+
+export component MinimalVoice inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black;
+    in property <VoiceFrame> state;
+    in property <[float]> waves;
+    private property <color> tone: rgb(state.red, state.green, state.blue);
+    private property <int> page: state.sheet;
+    for side in [-1, 1]: Rectangle {
+        x: (root.state.cx + side * root.state.span) * 1px;
+        y: root.state.cy * 1px;
+        width: 0px; height: 0px;
+        for p[i] in root.waves: Rectangle {
+            visible: p >= 0.015;
+            x: side * (root.state.wide / 2 + (49 + i * 29) * root.state.scale) * 1px - self.width / 2;
+            y: -self.height / 2;
+            width: 16px * root.state.scale; height: (32 + 160 * max(0, p)) * root.state.scale * 1px;
+            border-radius: self.width / 2; background: root.tone;
+            opacity: clamp(p * 4, 0, 1) * (0.95 - 0.052 * i);
+        }
+        Rectangle {
+            x: -self.width / 2; y: -self.height / 2;
+            width: root.state.wide * 1px; height: (side < 0 ? root.state.left : root.state.right) * 1px;
+            border-radius: min(self.width, self.height) / 2; background: root.tone;
+        }
+    }
+    if root.page >= 0 && root.state.alpha > 0.01: Rectangle {
+        opacity: root.state.alpha; y: root.state.offset * 1px;
+        if root.page < 4: Line {
+            baseline: 285px; size: 42px; color: Ink.soft;
+            text: root.page == 0 ? @tr("voice" => "A day on Mars") : root.page == 1 ? @tr("voice" => "Sunset") :
+                root.page == 2 ? @tr("voice" => "Seven times eight") : @tr("voice" => "Shopping list");
+        }
+        if root.page == 0: Line { baseline: 476px; size: 106px; text: @tr("voice" => "24 hours, 37 minutes"); }
+        if root.page == 1: Rectangle {
+            for word[i] in [@tr("voice" => "The sun sets at 20:41 tonight,"), @tr("voice" => "eleven minutes after dinner"), @tr("voice" => "starts.")]: Line {
+                text: word; baseline: 376px + 86px * i; size: 68px;
+            }
+        }
+        if root.page == 2: FixedDigits {
+            digits: ["5", "6"]; size: 330px;
+            x: 640px - self.width / 2; y: 586px - self.height / 2 - self.size * 0.3325;
+        }
+        if root.page == 3: Rectangle {
+            for item[i] in [@tr("voice" => "Eggs"), @tr("voice" => "Oat milk"), @tr("voice" => "Sourdough")]: Line {
+                text: item; baseline: 402px + i * 104px; size: 86px; color: root.state.highlight == i ? Ink.amber : Ink.white;
+            }
+        }
+        if root.page >= 4: Rectangle {
+            title := Line {
+                x: root.page == 5 ? 53px : 0px; size: 86px; baseline: 474px; limit: root.page == 5 ? 1010px : 1150px;
+                text: root.page == 5 ? @tr("voice" => "Microphone off") : @tr("voice" => "I didn’t catch that");
+            }
+            Line { baseline: 596px; size: 44px; color: root.page == 5 ? #ff8a5c : Ink.ice;
+                text: root.page == 5 ? @tr("voice" => "Top button to unmute") : @tr("voice" => "Try again"); }
+            measure := Label { visible: false; text: title.text; font-size: 86px; font-weight: 540; }
+            if root.page == 5: Rectangle {
+                x: 620px - min(1010px, measure.preferred-width) / 2; y: 447px; width: 0px; height: 0px;
+                transform-scale: 1 - 0.12 * root.state.press;
+                Rectangle { x: -16px; y: -50px; width: 32px; height: 66px; border-radius: 16px; background: #ff8a5c; }
+                Mark { commands: "M32 -14 A32 32 0 0 1 -32 -14 M0 20 V36"; stroke: #ff8a5c; stroke-width: 7px; stroke-line-cap: round; }
+                for w in [17,7]: Mark { commands: "M-37 -39 L37 35"; stroke: w == 17 ? Ink.black : #ff8a5c; stroke-width: w * 1px; stroke-line-cap: round; }
+            }
+        }
+    }
+    Line { baseline: 574px; size: 46px; text: @tr("voice" => "Still thinking"); color: Ink.soft; opacity: root.state.thinking; }
+}

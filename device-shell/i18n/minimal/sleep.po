@@ -1,0 +1,32 @@
+msgctxt "sleep"
+msgid "Rain"
+msgstr "Дощ"
+
+msgctxt "sleep"
+msgid "Wind"
+msgstr "Вітер"
+
+msgctxt "sleep"
+msgid "Waves"
+msgstr "Хвилі"
+
+msgctxt "sleep"
+msgid "Fire"
+msgstr "Вогонь"
+
+msgctxt "sleep"
+msgid "Replay"
+msgstr "Повторити"
+
+msgctxt "sleep"
+msgid "All night"
+msgstr "Усю ніч"
+
+msgctxt "sleep"
+msgid "{} min"
+msgstr "{} хв"
+
+msgctxt "sleep"
+msgid "{}%"
+msgstr "{}%"
+

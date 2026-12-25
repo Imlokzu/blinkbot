@@ -1,0 +1,8 @@
+msgctxt "radio"
+msgid "MHz"
+msgstr "МГц"
+
+msgctxt "radio"
+msgid "No favourites"
+msgstr "Немає обраних станцій"
+

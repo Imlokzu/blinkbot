@@ -1,0 +1,92 @@
+msgctxt "status"
+msgid "I’m starting"
+msgstr "Я запускаюся"
+
+msgctxt "status"
+msgid "Just a moment"
+msgstr "Ще мить"
+
+msgctxt "status"
+msgid "I’m updating"
+msgstr "Я оновлююся"
+
+msgctxt "status"
+msgid "Please keep me plugged in"
+msgstr "Не вимикайте живлення"
+
+msgctxt "status"
+msgid "I’m offline"
+msgstr "Я без мережі"
+
+msgctxt "status"
+msgid "My alarms still work"
+msgstr "Будильники працюють"
+
+msgctxt "status"
+msgid "Try again"
+msgstr "Спробувати ще раз"
+
+msgctxt "status"
+msgid "I can’t reach"
+msgstr "Немає зв’язку"
+
+msgctxt "status"
+msgid "the service"
+msgstr "із сервісом"
+
+msgctxt "status"
+msgid "My timers still work"
+msgstr "Таймери працюють"
+
+msgctxt "status"
+msgid "I’m too warm"
+msgstr "Я перегрівся"
+
+msgctxt "status"
+msgid "I’m cooling down"
+msgstr "Охолоджуюся"
+
+msgctxt "status"
+msgid "Good night"
+msgstr "На добраніч"
+
+msgctxt "status"
+msgid "I’ll wake you at 07:00"
+msgstr "Розбуджу вас о 07:00"
+
+msgctxt "status"
+msgid "Good morning"
+msgstr "Доброго ранку"
+
+msgctxt "status"
+msgid "It’s 07:00"
+msgstr "Зараз 07:00"
+
+msgctxt "status"
+msgid "I’m checking"
+msgstr "Перевіряю"
+
+msgctxt "status"
+msgid "I’m ready"
+msgstr "Я готовий"
+
+msgctxt "status"
+msgid "How can I help?"
+msgstr "Чим допомогти?"
+
+msgctxt "status"
+msgid "I’m up to date"
+msgstr "Я оновився"
+
+msgctxt "status"
+msgid "Ready to go"
+msgstr "Готовий до роботи"
+
+msgctxt "status"
+msgid "I’m cool again"
+msgstr "Я охолонув"
+
+
+msgctxt "status"
+msgid "%"
+msgstr "%"

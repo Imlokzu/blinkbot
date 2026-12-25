@@ -1,0 +1,99 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\nLanguage: uk\n"
+
+msgctxt "home"
+msgid "Timer"
+msgstr "Таймер"
+
+msgctxt "home"
+msgid "Alarm"
+msgstr "Будильник"
+
+msgctxt "home"
+msgid "Clock"
+msgstr "Годинник"
+
+msgctxt "home"
+msgid "Weather"
+msgstr "Погода"
+
+msgctxt "home"
+msgid "Music"
+msgstr "Музика"
+
+msgctxt "home"
+msgid "YouTube"
+msgstr "YouTube"
+
+msgctxt "home"
+msgid "Calendar"
+msgstr "Календар"
+
+msgctxt "home"
+msgid "Shopping"
+msgstr "Покупки"
+
+msgctxt "home"
+msgid "Calculator"
+msgstr "Калькулятор"
+
+msgctxt "home"
+msgid "Converter"
+msgstr "Конвертер"
+
+msgctxt "home"
+msgid "Translate"
+msgstr "Перекладач"
+
+msgctxt "home"
+msgid "Focus"
+msgstr "Фокус"
+
+msgctxt "home"
+msgid "Radio"
+msgstr "Радіо"
+
+msgctxt "home"
+msgid "Recorder"
+msgstr "Диктофон"
+
+msgctxt "home"
+msgid "Sleep"
+msgstr "Сон"
+
+msgctxt "home"
+msgid "Store"
+msgstr "Магазин"
+
+msgctxt "home"
+msgid "Settings"
+msgstr "Налаштування"
+
+msgctxt "home"
+msgid "Apps"
+msgstr "Застосунки"
+
+msgctxt "home"
+msgid "Home"
+msgstr "Головна"
+
+msgctxt "home"
+msgid "Back"
+msgstr "Назад"
+
+msgctxt "home"
+msgid "Rain in {} min"
+msgstr "Дощ через {} хв"
+
+msgctxt "home"
+msgid "International Measurement Converter"
+msgstr "Міжнародний конвертер одиниць вимірювання"
+
+msgctxt "home"
+msgid "A"
+msgstr "A"
+
+msgctxt "home"
+msgid "Я"
+msgstr "Я"
+

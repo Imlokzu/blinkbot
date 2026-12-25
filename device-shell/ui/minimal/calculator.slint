@@ -1,0 +1,81 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+
+export struct CalcButton {
+    key: string,
+    x: float,
+    y: float,
+    press: float,
+    active: bool,
+}
+
+export struct CalcSlot {
+    glyph: string,
+    x: float,
+    lift: float,
+}
+
+export struct CalculatorFrame {
+    expression: string,
+    message: int,
+    error: bool,
+    size: float,
+}
+
+export component MinimalCalculator inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black;
+    in property <CalculatorFrame> state;
+    in property <[CalcButton]> buttons;
+    in property <[CalcSlot]> slots;
+
+    for s in root.slots: Rectangle {
+        width: root.state.size * 1px; height: self.width * 1.3;
+        x: s.x * 1px - self.width / 2;
+        y: 330px + self.width * 0.0175 + s.lift * 1px - self.height / 2;
+        if !root.state.error: FixedDigits { digits: [s.glyph]; size: parent.width; }
+        if root.state.error: Label { text: s.glyph; font-size: parent.width; font-weight: 550; color: #ff6b6b; }
+    }
+    Label {
+        x: 27px; width: 500px; height: 56px; y: 121.695px;
+        horizontal-alignment: right; text: root.state.expression; font-size: 34px; color: Ink.soft;
+    }
+    if root.state.message > 0: Label {
+        x: 27px; width: 500px; height: 56px; y: 440.695px;
+        horizontal-alignment: right; font-size: 34px; font-weight: 550; color: #ff8a5c;
+        text: [@tr("calculator" => "Divide by zero"), @tr("calculator" => "Too large"),
+            @tr("calculator" => "Too small"), @tr("calculator" => "Missing number"),
+            @tr("calculator" => "Press ="), @tr("calculator" => "16 digits")][root.state.message - 1];
+    }
+    for b[i] in root.buttons: Rectangle {
+        private property <float> p: clamp(b.press,0,1);
+        private property <bool> op: i < 16 && mod(i,4) == 3;
+        private property <bool> lit: b.active || i == 14;
+        private property <color> tint: lit || p > 0.66 ? Ink.black : op ? Ink.amber : i >= 16 ? Ink.soft : Ink.white;
+        x: b.x * 1px - 59px; y: b.y * 1px + 4px * p - 59px;
+        width: 118px; height: 118px; transform-scale: 1 - 0.12 * b.press;
+        Rectangle {
+            background: parent.op || i == 14 ? Ink.amber : Ink.white;
+            border-radius: 59px; opacity: parent.lit ? 1 : parent.p > 0.01 ? parent.p * parent.p : 0;
+        }
+        if (!self.op && i < 13) || i == 16: Label {
+            width: 118px; height: 118px; y: (i == 16 ? 15px : 25px) - self.font-size * 0.3325;
+            font-size: i == 16 ? 42px : 72px; font-weight: 550; color: parent.tint;
+            text: i == 16 ? @tr("calculator" => "AC") : b.key;
+        }
+        if i == 13: Rectangle { x: 52px; y: 70px; width: 14px; height: 14px; border-radius: 7px; background: parent.tint; }
+        if i == 3: Rectangle {
+            private property <color> dot: parent.tint;
+            for d in [-1,1]: Rectangle {
+                x: 54px; y: 54px + d * 21px; width: 10px; height: 10px; border-radius: 5px; background: parent.dot;
+            }
+        }
+        if self.op || i == 14 || i >= 17: Path {
+            width: 118px; height: 118px; viewbox-width: 118; viewbox-height: 118;
+            stroke: parent.tint; stroke-width: i >= 17 ? 5px : 8px; stroke-line-cap: round;
+            commands: i == 18 ? "M27 59L46 38H89V80H46Z M60 51L76 67 M60 67L76 51"
+                : i == 17 ? "M43 49H75 M59 33V65 M43 78H75"
+                : i == 7 ? "M42 42L76 76 M76 42L42 76"
+                : i == 14 ? "M38 49H80 M38 69H80"
+                : i == 15 ? "M36 59H82 M59 36V82" : "M36 59H82";
+        }
+    }
+}

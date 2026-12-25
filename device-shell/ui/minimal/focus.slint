@@ -1,0 +1,72 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+export struct FocusFrame {
+    running: bool, ready: bool, finished: bool, rest: bool, action: float, scale: float, seal: float,
+}
+export struct FocusPetal { angle: float, extent: float, live: float, tone: float, wide: bool }
+
+export component MinimalFocus inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black;
+    in property <FocusFrame> state;
+    in property <[FocusPetal]> petals;
+    in property <[string]> digits;
+    for p in root.petals: Rectangle {
+        x: 333px; y: 359px; width: 0px; height: 0px;
+        transform-origin: { x: 0px, y: 0px }; transform-rotation: p.angle * 1deg;
+        for layer in [0,1]: Path {
+            private property <float> factor: p.extent * (layer == 0 ? 1 : p.live);
+            visible: factor >= 0.001;
+            width: (p.wide ? 318px : 63px) * factor; height: 225.5px * factor;
+            x: -self.width / 3; y: -55px * root.state.scale - self.height;
+            viewbox-width: p.wide ? 318 : 63; viewbox-height: 225.5;
+            commands: p.wide ?
+                "M106 225.5 C18.02 147.6 28.62 30.75 172.78 20.5 C339.2 14.35 249.1 159.9 106 225.5 Z" :
+                "M21 225.5 C3.57 147.6 5.67 30.75 34.23 20.5 C67.2 14.35 49.35 159.9 21 225.5 Z";
+            fill: layer == 0 ? #212124 : p.wide ? #419386.mix(#8fe0d0,1 - p.tone) : #cd622d.mix(Ink.amber,1 - p.tone);
+        }
+    }
+    if root.state.seal > 0: Rectangle {
+        width: 408px * root.state.seal; height: self.width; border-radius: self.width / 2;
+        x: 333px - self.width / 2; y: 359px - self.height / 2; background: #8fe0d0;
+        Path {
+            width: parent.width; height: parent.height; viewbox-width: 408; viewbox-height: 408;
+            commands: "M114 204 L181 269 M181 269 L303 138";
+            stroke: Ink.black; stroke-width: 32px * root.state.seal; stroke-line-cap: round;
+        }
+    }
+    Label {
+        x: 562px; width: 718px; height: 90px; y: 212px - 45px - self.font-size * 0.3325;
+        text: root.state.finished ? @tr("focus" => "Finished") : root.state.rest ? @tr("focus" => "Break") : @tr("focus" => "Focus");
+        font-size: 55px; font-weight: 550; color: root.state.rest ? #8fe0d0 : Ink.amber;
+    }
+    FixedDigits {
+        digits: root.digits; separators: 1; size: 208px;
+        x: 921px - self.width / 2; y: 418px - self.height / 2 - self.size * 0.3325;
+    }
+    private property <bool> active: !state.ready && !state.finished;
+    private property <length> cx: active ? 843px : 921px;
+    private property <length> glyph: root.cx - title.width / 2 - 32px * state.action;
+    title := Label {
+        width: self.preferred-width; height: 70px; font-weight: 550; font-size: 40px * root.state.action;
+        x: root.cx + 30px * root.state.action - self.width / 2;
+        y: 545px + 14px * root.state.action - self.height / 2 - self.font-size * 0.3325;
+        text: root.state.finished ? @tr("focus" => "Again") : root.state.ready ? @tr("focus" => "Start") :
+            root.state.running ? @tr("focus" => "Pause") : @tr("focus" => "Resume");
+    }
+    if root.state.running: Rectangle {
+        for j in [-1,1]: Rectangle {
+            x: root.glyph + (11px * j - 6px) * root.state.action; y: 545px - self.height / 2;
+            width: 12px * root.state.action; height: 42px * root.state.action;
+            border-radius: 4px * root.state.action; background: Ink.white;
+        }
+    }
+    if !root.state.running: Path {
+        x: root.glyph - 12px * root.state.action; y: 545px - self.height / 2;
+        width: 31px * root.state.action; height: 42px * root.state.action;
+        viewbox-width: 31; viewbox-height: 42; commands: "M0 0 L31 21 L0 42 Z"; fill: Ink.white;
+    }
+    if root.active: Path {
+        x: 1084px; y: 522px; width: 44px; height: 46px; viewbox-width: 44; viewbox-height: 46;
+        commands: "M2.4 13 A22 22 0 1 1 0.39 27.12 M0 0 V18 H18";
+        stroke: Ink.soft; stroke-width: 6px; stroke-line-cap: round;
+    }
+}

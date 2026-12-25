@@ -1,0 +1,35 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\nLanguage: uk\n"
+
+msgctxt "quick"
+msgid "Quick controls"
+msgstr "Швидкі налаштування"
+
+msgctxt "quick"
+msgid "Volume"
+msgstr "Гучність"
+
+msgctxt "quick"
+msgid "Brightness"
+msgstr "Яскравість"
+
+msgctxt "quick"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgctxt "quick"
+msgid "Do not disturb"
+msgstr "Не турбувати"
+
+msgctxt "quick"
+msgid "On"
+msgstr "Увімкнено"
+
+msgctxt "quick"
+msgid "Off"
+msgstr "Вимкнено"
+
+msgctxt "quick"
+msgid "Blink-House"
+msgstr "Blink-House"
+

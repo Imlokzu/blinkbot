@@ -1,0 +1,94 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+export struct SleepFrame { moon: float, light: float, ended: bool, unlimited: bool, minutes: int }
+export struct SleepSound { value: float, lift: float, held: bool, percent: int, main: string, detail: string, phase: float }
+
+component Dot inherits Rectangle {
+    in property <length> cx;
+    in property <length> cy;
+    in property <length> radius;
+    width: 2 * radius; height: self.width; border-radius: radius;
+    x: cx - radius; y: cy - radius;
+}
+
+export component MinimalSleep inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black;
+    in property <SleepFrame> state;
+    in property <[SleepSound]> sounds;
+    in property <[string]> digits;
+    private property <length> moon-x: 104px + 750px * state.moon;
+    for j in 25: Dot {
+        cx: 104px + j * 31.25px; cy: 99px;
+        visible: abs(self.cx - root.moon-x) > 46px;
+        radius: Math.mod(j,6) == 0 ? 6px : 3.5px;
+        background: self.cx < root.moon-x ? #787059 : #414147;
+    }
+    moon := Dot {
+        cx: root.moon-x; cy: 99px; radius: 37px + root.state.light * 5px;
+        background: #b69567.mix(Ink.amber, 1 - root.state.light);
+    }
+    Dot {
+        cx: root.moon-x + moon.radius * 0.42; cy: 99px - moon.radius * 0.36;
+        radius: moon.radius * 0.88; background: Ink.black;
+    }
+    if root.digits.length > 0: FixedDigits {
+        x: 1091px; size: 54px; digits: root.digits; separators: 1;
+        y: 118px - self.height / 2 - self.size * 0.3325;
+        opacity: 0.73;
+    }
+    if root.digits.length == 0: Label {
+        x: 876px; width: 338px; height: 80px; y: 118px - 40px - 54px * 0.3325;
+        horizontal-alignment: right; font-size: 54px; color: #bba587;
+        text: root.state.ended ? @tr("sleep" => "Replay") : root.state.unlimited ? @tr("sleep" => "All night") :
+            @tr("sleep" => "{} min",root.state.minutes);
+    }
+    for sound[i] in root.sounds: Rectangle {
+        x: 56px + i * 292px; y: 0px; width: 292px; height: 720px;
+        private property <length> level: 482px - 212px * sound.value;
+        private property <float> zoom: 0.74 + 0.24 * sound.value + 0.08 * sound.lift;
+        private property <color> tint: i == 0 ? #7db8ff : i == 1 ? Ink.ice : i == 2 ? #8fe0d0 : #ff8a5c;
+        private property <float> strength: (0.46 + sound.value * 0.25 + sound.lift * 0.22) * clamp(sound.value * 15,0,1);
+        private property <color> primary: #49494f.mix(tint,1 - strength);
+        private property <color> secondary: #39393f.mix(i == 3 ? Ink.amber : tint,1 - min(1,strength * (i == 3 ? 1.16 : 0.65)));
+        for j in 9: Dot {
+            cx: 146px; cy: 482px - j * 26.5px; radius: 3.5px + sound.lift * 2px;
+            visible: abs(self.cy - parent.level) > 89px;
+            background: self.cy > parent.level ? parent.secondary : #34343b;
+        }
+        if i == 0: Rectangle {
+            x: 146px; y: parent.level; width: 0px; height: 0px;
+            private property <float> size: parent.zoom;
+            private property <color> cloud: parent.primary;
+            private property <color> rain: parent.secondary;
+            Dot { cx: -42px * parent.size; cy: -12px * parent.size; radius: 29px * parent.size; background: parent.cloud; }
+            Dot { cx: -4px * parent.size; cy: -30px * parent.size; radius: 41px * parent.size; background: parent.cloud; }
+            Dot { cx: 39px * parent.size; cy: -13px * parent.size; radius: 30px * parent.size; background: parent.cloud; }
+            Rectangle {
+                x: -42px * parent.size; y: -13px * parent.size; width: 82px * parent.size; height: 30px * parent.size;
+                border-radius: 8px * parent.size; background: parent.cloud;
+            }
+            for j in 5: Rectangle {
+                private property <float> f: sound.phase + j * 0.41 - floor(sound.phase + j * 0.41);
+                x: (-49px + 23px * j) * parent.size; y: (27px + self.f * 46px) * parent.size;
+                width: 9px * parent.size; height: 21.083px * parent.size; border-radius: self.width / 2;
+                transform-rotation: 24.444deg;
+                background: Math.mod(j,2) == 1 ? parent.rain : parent.cloud;
+                opacity: 0.3 + 0.7 * Math.sin(180deg * self.f);
+            }
+        }
+        for layer in 2: Path {
+            visible: i != 0;
+            width: 240px * parent.zoom; height: self.width; x: 146px - self.width / 2; y: parent.level - self.height / 2;
+            viewbox-width: 240; viewbox-height: 240;
+            commands: layer == 0 ? sound.main : sound.detail;
+            private property <color> ink: layer == 0 ? parent.primary : parent.secondary;
+            fill: i == 3 ? ink : transparent; stroke: i == 3 ? transparent : ink;
+            stroke-width: (i == 1 ? 14px : 17px) * parent.zoom; stroke-line-cap: round;
+        }
+        Label {
+            x: 0px; width: 292px; height: 60px; y: 627px - 30px - 40px * 0.3325; font-size: 40px;
+            color: sound.lift > 0.1 ? parent.primary : sound.value > 0.02 ? #a4a4ac : #75757e;
+            text: sound.held ? @tr("sleep" => "{}%",sound.percent) : i == 0 ? @tr("sleep" => "Rain") :
+                i == 1 ? @tr("sleep" => "Wind") : i == 2 ? @tr("sleep" => "Waves") : @tr("sleep" => "Fire");
+        }
+    }
+}

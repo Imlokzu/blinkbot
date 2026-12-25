@@ -1,0 +1,27 @@
+msgctxt "calculator"
+msgid "AC"
+msgstr "AC"
+
+msgctxt "calculator"
+msgid "Divide by zero"
+msgstr "Ділення на нуль"
+
+msgctxt "calculator"
+msgid "Too large"
+msgstr "Завелике число"
+
+msgctxt "calculator"
+msgid "Too small"
+msgstr "Замале число"
+
+msgctxt "calculator"
+msgid "Missing number"
+msgstr "Бракує числа"
+
+msgctxt "calculator"
+msgid "Press ="
+msgstr "Натисніть ="
+
+msgctxt "calculator"
+msgid "16 digits"
+msgstr "16 цифр"

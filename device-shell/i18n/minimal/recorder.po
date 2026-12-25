@@ -1,0 +1,39 @@
+msgctxt "recorder"
+msgid "Recording"
+msgstr "Записую"
+
+msgctxt "recorder"
+msgid "Ready"
+msgstr "Готово"
+
+msgctxt "recorder"
+msgid "Deleted"
+msgstr "Видалено"
+
+msgctxt "recorder"
+msgid "Seek"
+msgstr "Перемотування"
+
+msgctxt "recorder"
+msgid "Playing"
+msgstr "Відтворення"
+
+msgctxt "recorder"
+msgid "End"
+msgstr "Кінець"
+
+msgctxt "recorder"
+msgid "Recorded"
+msgstr "Записано"
+
+msgctxt "recorder"
+msgid "Add"
+msgstr "Додати"
+
+msgctxt "recorder"
+msgid "Delete"
+msgstr "Видалити"
+
+msgctxt "recorder"
+msgid "Undo"
+msgstr "Скасувати"

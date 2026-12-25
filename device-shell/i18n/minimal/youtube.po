@@ -1,0 +1,144 @@
+msgctxt "youtube"
+msgid "YouTube"
+msgstr "YouTube"
+
+msgctxt "youtube"
+msgid "Under the ice, the light turns blue."
+msgstr "Under the ice, the light turns blue."
+
+msgctxt "youtube"
+msgid "Stay still. It has seen us."
+msgstr "Stay still. It has seen us."
+
+msgctxt "youtube"
+msgid "After the rain, the streets go quiet."
+msgstr "After the rain, the streets go quiet."
+
+msgctxt "youtube"
+msgid "Під кригою світло стає синім."
+msgstr "Під кригою світло стає синім."
+
+msgctxt "youtube"
+msgid "Не рухайся. Нас помітили."
+msgstr "Не рухайся. Нас помітили."
+
+msgctxt "youtube"
+msgid "Після дощу вулиці стихають."
+msgstr "Після дощу вулиці стихають."
+
+msgctxt "youtube"
+msgid "Unter dem Eis wird das Licht blau."
+msgstr "Unter dem Eis wird das Licht blau."
+
+msgctxt "youtube"
+msgid "Bleib still. Wir wurden gesehen."
+msgstr "Bleib still. Wir wurden gesehen."
+
+msgctxt "youtube"
+msgid "Nach dem Regen wird es still."
+msgstr "Nach dem Regen wird es still."
+
+msgctxt "youtube"
+msgid "Auto"
+msgstr "Авто"
+
+msgctxt "youtube"
+msgid "720p"
+msgstr "720p"
+
+msgctxt "youtube"
+msgid "480p"
+msgstr "480p"
+
+msgctxt "youtube"
+msgid "360p"
+msgstr "360p"
+
+msgctxt "youtube"
+msgid "144p"
+msgstr "144p"
+
+msgctxt "youtube"
+msgid "0.5×"
+msgstr "0.5×"
+
+msgctxt "youtube"
+msgid "0.75×"
+msgstr "0.75×"
+
+msgctxt "youtube"
+msgid "1×"
+msgstr "1×"
+
+msgctxt "youtube"
+msgid "1.25×"
+msgstr "1.25×"
+
+msgctxt "youtube"
+msgid "1.5×"
+msgstr "1.5×"
+
+msgctxt "youtube"
+msgid "1.75×"
+msgstr "1.75×"
+
+msgctxt "youtube"
+msgid "2×"
+msgstr "2×"
+
+msgctxt "youtube"
+msgid "Off"
+msgstr "Вимк."
+
+msgctxt "youtube"
+msgid "English"
+msgstr "English"
+
+msgctxt "youtube"
+msgid "Українська"
+msgstr "Українська"
+
+msgctxt "youtube"
+msgid "Deutsch"
+msgstr "Deutsch"
+
+msgctxt "youtube"
+msgid "Original"
+msgstr "Оригінал"
+
+msgctxt "youtube"
+msgid "15 min"
+msgstr "15 хв"
+
+msgctxt "youtube"
+msgid "30 min"
+msgstr "30 хв"
+
+msgctxt "youtube"
+msgid "1 hour"
+msgstr "1 година"
+
+msgctxt "youtube"
+msgid "Video end"
+msgstr "До кінця"
+
+msgctxt "youtube"
+msgid "Quality"
+msgstr "Якість"
+
+msgctxt "youtube"
+msgid "Speed"
+msgstr "Швидкість"
+
+msgctxt "youtube"
+msgid "Subtitles"
+msgstr "Субтитри"
+
+msgctxt "youtube"
+msgid "Audio"
+msgstr "Аудіо"
+
+msgctxt "youtube"
+msgid "Sleep"
+msgstr "Сон"
+

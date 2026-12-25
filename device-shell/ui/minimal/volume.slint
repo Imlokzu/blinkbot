@@ -1,0 +1,38 @@
+import { Ink, FixedDigits } from "kit.slint";
+export struct VolumeFrame { level: float, wall: float, face: float, mute: float }
+export struct VolumeBar { x: float, width: float, height: float, red: int, green: int, blue: int, thread: float }
+export struct VolumeDigit { x: float, y: float, glyph: string }
+export component MinimalVolume inherits Rectangle {
+    width: 1280px; height: 720px; clip: true;
+    in property <VolumeFrame> state;
+    in property <[VolumeBar]> bars;
+    in property <[VolumeDigit]> digits;
+    opacity: state.wall; background: Ink.black;
+    for b in root.bars: Rectangle {
+        x: b.x * 1px - self.width / 2; width: b.width * 1px;
+        y: 360px - self.height / 2; height: b.height * 2.6px;
+        private property <color> hot: rgb(b.red, b.green, b.blue);
+        background: @linear-gradient(90deg, #000 0%, hot.darker(70%) 5%, hot.darker(47%) 40%, hot 95%, hot.darker(50%) 100%);
+        Rectangle {
+            background: @linear-gradient(180deg, #000 0%, #000e 11%, #0008 23%, #0002 34%, #0000 46%, #0000 54%, #0002 66%, #0008 77%, #000e 89%, #000 100%);
+        }
+        if b.thread > 0: Rectangle {
+            width: 6px; height: 720px; opacity: b.thread;
+            background: @linear-gradient(180deg, #194566, #19456633);
+        }
+    }
+    Rectangle {
+        x: 0px; y: 180px; width: 1280px; height: 360px; clip: true; opacity: root.state.face;
+        for d in root.digits: FixedDigits {
+            size: 430px; digits: [d.glyph];
+            x: d.x * 1px - self.width / 2;
+            y: 332.65px + d.y * 1px - self.height / 2 - self.size * 0.3325;
+        }
+        for s in [-1,1]: Rectangle {
+            width: 96px + 54px * root.state.mute; height: 240px - 210px * root.state.mute;
+            x: 640px + s * (80px + 33px * root.state.mute) - self.width / 2;
+            y: 180px - self.height / 2; border-radius: min(self.width,self.height) / 2;
+            background: Ink.white; opacity: clamp((root.state.mute - 0.3) / 0.45, 0, 1);
+        }
+    }
+}

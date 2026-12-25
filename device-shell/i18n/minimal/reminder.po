@@ -1,0 +1,48 @@
+msgctxt "reminder"
+msgid "Pick up the parcel"
+msgstr "Забрати посилку"
+
+msgctxt "reminder"
+msgid "Water the basil"
+msgstr "Полити базилік"
+
+msgctxt "reminder"
+msgid "Bring the spare keys"
+msgstr "Принести запасні ключі"
+
+msgctxt "reminder"
+msgid "to the music rehearsal"
+msgstr "на репетицію"
+
+msgctxt "reminder"
+msgid "Reminder"
+msgstr "Нагадування"
+
+msgctxt "reminder"
+msgid "{} more"
+msgstr "Ще {}"
+
+msgctxt "reminder"
+msgid "Done"
+msgstr "Готово"
+
+msgctxt "reminder"
+msgid "Later"
+msgstr "Пізніше"
+
+msgctxt "reminder"
+msgid "Undo"
+msgstr "Скасувати"
+
+msgctxt "reminder"
+msgid "Next  ·  {}"
+msgstr "Далі  ·  {}"
+
+msgctxt "reminder"
+msgid "In {} min"
+msgstr "Через {} хв"
+
+msgctxt "reminder"
+msgid "Tomorrow  ·  In {} min"
+msgstr "Завтра  ·  Через {} хв"
+

@@ -1,0 +1,115 @@
+msgctxt "translate"
+msgid "Listening"
+msgstr "Слухаю"
+
+msgctxt "translate"
+msgid "Translating"
+msgstr "Перекладаю"
+
+msgctxt "translate"
+msgid "English"
+msgstr "English"
+
+msgctxt "translate"
+msgid "Deutsch"
+msgstr "Deutsch"
+
+msgctxt "translate"
+msgid "Українська"
+msgstr "Українська"
+
+msgctxt "translate"
+msgid "Hello!"
+msgstr "Hello!"
+
+msgctxt "translate"
+msgid "Hallo!"
+msgstr "Hallo!"
+
+msgctxt "translate"
+msgid "Привіт!"
+msgstr "Привіт!"
+
+msgctxt "translate"
+msgid "Where is the station?"
+msgstr "Where is the station?"
+
+msgctxt "translate"
+msgid "Wo ist der Bahnhof?"
+msgstr "Wo ist der Bahnhof?"
+
+msgctxt "translate"
+msgid "Де вокзал?"
+msgstr "Де вокзал?"
+
+msgctxt "translate"
+msgid "Just around the corner."
+msgstr "Just around the corner."
+
+msgctxt "translate"
+msgid "Gleich um die Ecke."
+msgstr "Gleich um die Ecke."
+
+msgctxt "translate"
+msgid "Одразу за рогом."
+msgstr "Одразу за рогом."
+
+msgctxt "translate"
+msgid "Can we meet outside the station tomorrow"
+msgstr "Can we meet outside the station tomorrow"
+
+msgctxt "translate"
+msgid "morning before the first train leaves?"
+msgstr "morning before the first train leaves?"
+
+msgctxt "translate"
+msgid "Können wir uns morgen früh vor dem"
+msgstr "Können wir uns morgen früh vor dem"
+
+msgctxt "translate"
+msgid "Bahnhof treffen, bevor der erste Zug abfährt?"
+msgstr "Bahnhof treffen, bevor der erste Zug abfährt?"
+
+msgctxt "translate"
+msgid "Зустрінемося завтра вранці біля вокзалу,"
+msgstr "Зустрінемося завтра вранці біля вокзалу,"
+
+msgctxt "translate"
+msgid "перш ніж вирушить перший потяг?"
+msgstr "перш ніж вирушить перший потяг?"
+
+msgctxt "translate"
+msgid "Can we meet outside the"
+msgstr "Can we meet outside the"
+
+msgctxt "translate"
+msgid "station tomorrow morning"
+msgstr "station tomorrow morning"
+
+msgctxt "translate"
+msgid "before the first train leaves?"
+msgstr "before the first train leaves?"
+
+msgctxt "translate"
+msgid "Können wir uns morgen früh"
+msgstr "Können wir uns morgen früh"
+
+msgctxt "translate"
+msgid "vor dem Bahnhof treffen,"
+msgstr "vor dem Bahnhof treffen,"
+
+msgctxt "translate"
+msgid "bevor der erste Zug abfährt?"
+msgstr "bevor der erste Zug abfährt?"
+
+msgctxt "translate"
+msgid "Зустрінемося завтра вранці"
+msgstr "Зустрінемося завтра вранці"
+
+msgctxt "translate"
+msgid "біля вокзалу, перш ніж"
+msgstr "біля вокзалу, перш ніж"
+
+msgctxt "translate"
+msgid "вирушить перший потяг?"
+msgstr "вирушить перший потяг?"

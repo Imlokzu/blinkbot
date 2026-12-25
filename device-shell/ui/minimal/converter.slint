@@ -1,0 +1,110 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+
+component UnitMark inherits Rectangle {
+    in property <string> word;
+    in property <bool> degree;
+    in property <color> tint;
+    in property <length> size: 42px;
+    width: text-label.preferred-width + text-label.x; height: 72px;
+    text-label := Label {
+        x: root.degree ? root.size * 0.36 : 0px; width: self.preferred-width;
+        text: root.word; font-size: root.size; font-weight: 600; color: root.tint;
+    }
+    if root.degree: Rectangle {
+        width: root.size * 0.284; height: self.width; border-radius: self.width / 2;
+        x: root.size * 0.028; y: 36px - root.size * 0.4095;
+        border-color: root.tint; border-width: root.size * 0.063;
+    }
+}
+
+export struct ConverterDigit {
+    glyph: string,
+    x: float,
+    y: float,
+    size: float,
+}
+
+export struct ConverterUnit {
+    x: float,
+    baseline: float,
+}
+
+export struct ConverterTick {
+    x: float,
+    extent: float,
+    alpha: float,
+    lower: bool,
+}
+
+export struct ConverterFrame {
+    pair: int,
+    tug: float,
+}
+
+export component MinimalConverter inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black;
+    in property <ConverterFrame> state;
+    in property <[float]> tabs;
+    in property <[float]> pads;
+    in property <[ConverterDigit]> numbers;
+    in property <[ConverterUnit]> units;
+    in property <[ConverterTick]> ticks;
+
+    private property <[string]> names: [
+        @tr("converter" => "kg"), @tr("converter" => "lb"),
+        @tr("converter" => "cm"), @tr("converter" => "in"),
+        @tr("converter" => "C"), @tr("converter" => "F"),
+        @tr("converter" => "km"), @tr("converter" => "mi")];
+    for k[i] in root.tabs: Rectangle {
+        width: a.width + b.width + 54px; height: 72px;
+        x: 202px + i * 292px - self.width / 2; y: 46.035px;
+        a := UnitMark { x: 0px; word: root.names[2*i]; degree: i == 2; tint: Ink.amber.mix(Ink.soft,k); }
+        b := UnitMark { x: a.width + 54px; word: root.names[2*i+1]; degree: i == 2; tint: Ink.ice.mix(Ink.soft,k); }
+        Path {
+            x: a.width + 20px; y: 18.965px; width: 14px; height: 30px;
+            viewbox-width: 14; viewbox-height: 30; commands: "M0 30L14 0";
+            stroke: #747474; stroke-width: 4px; stroke-line-cap: round;
+        }
+    }
+    // Centre translated units and their digits as one group.
+    private property <length> shift-top: ([65.184,78.4,61,77.672][state.pair]*1px - top.width) / 2;
+    private property <length> shift-bottom: ([47.992,47.04,61,60.536][state.pair]*1px - bottom.width) / 2;
+    for n in root.numbers: FixedDigits {
+        digits: [n.glyph]; size: n.size * 1px;
+        x: n.x * 1px - self.width / 2 + (n.y < 392 ? root.shift-top : root.shift-bottom);
+        y: n.y * 1px - self.height / 2 + self.size * 0.0175;
+    }
+    top := UnitMark {
+        x: root.units[0].x * 1px + root.shift-top;
+        y: root.units[0].baseline * 1px - self.height / 2 - self.size * 0.3325;
+        word: root.names[2*root.state.pair+0]; degree: root.state.pair == 2;
+        size: 56px; tint: Ink.amber;
+    }
+    bottom := UnitMark {
+        x: root.units[1].x * 1px + root.shift-bottom;
+        y: root.units[1].baseline * 1px - self.height / 2 - self.size * 0.3325;
+        word: root.names[2*root.state.pair+1]; degree: root.state.pair == 2;
+        size: 56px; tint: Ink.ice;
+    }
+    for p[i] in root.pads: Rectangle {
+        private property <color> tint: i < 2 ? Ink.amber : Ink.ice;
+        x: mod(i,2) == 0 ? 60px : 1062px; y: i < 2 ? 172px : 516px;
+        width: 158px; height: 104px; transform-scale: 1 - 0.1 * p;
+        Rectangle { background: parent.tint; border-radius: 52px; opacity: p > 0.01 ? min(p,1) : 0; }
+        Label {
+            y: 1.035px; width: parent.width; height: parent.height;
+            text: mod(i,2) == 0 ? "−0.1" : "+0.1"; font-size: 42px; font-weight: 550;
+            color: p > 0.55 ? Ink.black : parent.tint;
+        }
+    }
+    for t in root.ticks: Rectangle {
+        x: t.x * 1px - 3.5px; y: t.lower ? 400.5px : 383.5px - self.height;
+        width: 7px; height: 7px + t.extent * 1px; border-radius: 3.5px;
+        background: t.lower ? Ink.ice : Ink.amber; opacity: t.alpha;
+    }
+    for d in [-1,1]: Rectangle {
+        x: 634px; y: d > 0 ? 392px : 392px - self.height;
+        width: 12px; height: 74px + max(0,d*root.state.tug)*1px; border-radius: 6px;
+        background: d > 0 ? Ink.ice : Ink.amber;
+    }
+}

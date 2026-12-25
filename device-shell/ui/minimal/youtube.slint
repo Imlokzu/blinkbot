@@ -1,0 +1,201 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+export struct YoutubeFrame {
+    grow: float,
+    page: float,
+    bar: float,
+    held: float,
+    knock: float,
+    press: float,
+    dark: float,
+    pan: float,
+    position: float,
+    progress: float,
+    film: int,
+    pick: int,
+    shot: int,
+    preview: int,
+    subtitle: int,
+    playing: bool,
+    title: string,
+    caption: string,
+}
+export struct YoutubeFilm {
+    title: string,
+    by: string,
+    duration: string,
+    progress: float,
+    picture: int,
+}
+export struct YoutubeRow {
+    y: float,
+    size: float,
+    alpha: float,
+    secondary: float,
+    category: int,
+    option: int,
+    right: bool,
+    active: bool,
+}
+
+component Picture inherits Rectangle {
+    in property <int> number;
+    in property <float> zoom;
+    in property <float> pan;
+    in property <float> progress;
+    in property <float> badge;
+    in property <string> duration;
+    clip: true;
+    Image {
+        source: [@image-url("assets/youtube/1.webp"), @image-url("assets/youtube/2.webp"), @image-url("assets/youtube/3.webp"), @image-url("assets/youtube/4.webp"), @image-url("assets/youtube/6.webp"), @image-url("assets/youtube/7.webp")][root.number];
+        width: parent.width * (1 + root.zoom); height: parent.height * (1 + root.zoom);
+        x: (parent.width - self.width) * (1 - root.pan) / 2;
+        y: (parent.height - self.height) / 2;
+        image-fit: fill;
+    }
+    if root.badge > 0: Rectangle {
+        opacity: root.badge;
+        height: 46px; width: stamp.preferred-width + 18px;
+        x: parent.width - self.width - 13px; y: parent.height - 59px;
+        background: #000000de; border-radius: 8px;
+        stamp := Label { text: root.duration; font-size: 28px; font-weight: 600; letter-spacing: -0.8px; }
+    }
+    Rectangle { x: 0px; y: parent.height - 6px; width: parent.width * root.progress; height: 6px; background: #ff0033; opacity: root.badge; }
+}
+component Title inherits Label {
+    in property <length> baseline;
+    height: self.font-size * 1.4;
+    y: baseline - self.height / 2 - self.font-size * 0.3325;
+    horizontal-alignment: left;
+    font-weight: 700;
+    letter-spacing: -1.3px;
+}
+export component MinimalYoutube inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black; clip: true;
+    in property <YoutubeFrame> state;
+    in property <[YoutubeFilm]> films;
+    in property <[YoutubeRow]> rows;
+    in property <[string]> elapsed;
+    in property <[string]> duration;
+    private property <float> growth: state.grow;
+    private property <float> q: state.page;
+    private property <float> p: clamp(q * 2.2, 0, 1);
+    private property <float> fade: 1 - p * p * (3 - 2 * p);
+    private property <float> on: fade * clamp(growth * 3 - 2, 0, 1);
+    private property <float> b: clamp(state.bar, 0, 1) * clamp(1 - q * 3.2, 0, 1) * clamp(growth * 3 - 2, 0, 1);
+    private property <float> e: state.held;
+    private property <float> row-alpha: b * clamp(1 - e * 3, 0, 1);
+    private property <float> t: clamp((q - 0.35) / 0.65, 0, 1);
+    private property <float> u: t * t * (3 - 2 * t);
+    private property <length> slide: 70px * (1 - u);
+    if root.growth < 0.997: Rectangle {
+        Title { x: 64px; baseline: 88px; text: @tr("youtube" => "YouTube"); font-size: 46px; font-weight: 750; letter-spacing: -2.2px; }
+        for f[i] in root.films: Rectangle {
+            x: i == 0 ? 64px : 856px; y: i == 2 ? 422px : 134px;
+            width: i == 0 ? 752px : 360px; height: i == 0 ? 423px : 202.5px;
+            transform-scale: root.state.pick == i ? 1 - 0.03 * root.state.press : 1;
+            if i != root.state.film || root.growth <= 0.002: Picture {
+                width: parent.width; height: parent.height; border-radius: 20px;
+                number: f.picture; progress: f.progress; badge: 1; duration: f.duration;
+            }
+            Title { x: 0px; width: parent.width; baseline: parent.height + (i == 0 ? 68px : 45px); font-size: i == 0 ? 56px : 36px; text: f.title; overflow: elide; }
+            if i == 0: Title { x: 0px; width: parent.width; baseline: parent.height + 120px; text: f.by; font-size: 32.6px; letter-spacing: -0.6px; color: #ccc; font-weight: 400; overflow: elide; }
+        }
+    }
+    if root.growth > 0.002 && root.q < 0.99: Rectangle {
+        transform-scale: 1 - 0.08 * root.q; opacity: root.fade;
+        Picture {
+            x: (root.state.film == 0 ? 64px : 856px) * (1 - root.growth);
+            y: (root.state.film == 2 ? 422px : 134px) * (1 - root.growth);
+            width: 1280px - (root.state.film == 0 ? 528px : 920px) * (1 - root.growth);
+            height: 720px - (root.state.film == 0 ? 297px : 517.5px) * (1 - root.growth);
+            border-radius: 20px * (1 - root.growth); number: root.state.shot;
+            pan: root.state.pan; zoom: root.growth * 0.05; badge: max(0, 1 - root.growth * 4);
+            progress: root.state.progress; duration: root.films[root.state.film].duration;
+        }
+    }
+    Rectangle { x: 0px; y: 717px; height: 3px; width: 1280px * root.state.progress; background: #ff0033; opacity: root.on * (1 - root.b); }
+    if root.b > 0.01: Rectangle {
+        Rectangle { background: @linear-gradient(180deg, #0000 0%, #0000 32%, #000c 64%, #000 100%); opacity: root.b * max(0, 1 - root.e); }
+        Rectangle { background: @linear-gradient(180deg, #0007, #000e); opacity: root.b * min(1, root.e); }
+        Rectangle {
+            y: root.b < 1 ? 77px * (1 - root.state.bar) : 0px;
+            Rectangle {
+                opacity: root.row-alpha;
+                Path { x: 112px; y: 469px; width: 58px; height: 52px; viewbox-width: 58; viewbox-height: 52;
+                    commands: "M58 26 H0 M26 0 L0 26 L26 52"; stroke: Ink.white; stroke-width: 7.3px; stroke-line-cap: round; }
+                if root.state.playing: Rectangle {
+                    for dx in [1100,1153]: Rectangle { x: dx * 1px; y: 453px; width: 26px; height: 84px; border-radius: 8px; background: Ink.white; }
+                }
+                if !root.state.playing: Path { x: 1111px; y: 458px; width: 64px; height: 74px; viewbox-width: 64; viewbox-height: 74;
+                    commands: "M0 0 L64 37 L0 74 Z"; fill: Ink.white; stroke: Ink.white; stroke-width: 7px; stroke-line-join: round; }
+                for k[i] in [0.35,-0.35,0.15]: Rectangle {
+                    private property <length> r: 27px * (1 - 0.12 * root.state.press);
+                    x: 985px - r - 3px; y: 492px + (i - 1) * r * 0.6; width: 2 * r + 6px; height: 6px;
+                    border-radius: 3px; background: Ink.white;
+                    Rectangle { x: parent.width / 2 + k * parent.r - 11px; y: -8px; width: 22px; height: 22px; border-radius: 11px; background: Ink.white; border-color: Ink.black; border-width: 3px; }
+                }
+                film-title := Title { baseline: 516px; text: root.state.title; font-size: 46px; font-weight: 600; letter-spacing: -1.5px;
+                    width: min(540px, self.preferred-width); x: 640px - self.width / 2; overflow: elide; }
+                for dx in [24,65]: Rectangle { x: 640px + film-title.width / 2 + dx * 1px; y: 500px; width: 22px; height: 5px; border-radius: 2.5px; background: Ink.white; visible: !root.state.playing; }
+            }
+            rail := Rectangle {
+                x: 64px; width: 1152px; height: 6px + min(1, root.e) * 8px; y: 624px - self.height / 2;
+                border-radius: self.height / 2; background: #ffffff78; opacity: root.b;
+                Rectangle { x: 0px; width: max(parent.height, parent.width * root.state.position); border-radius: parent.height / 2; background: #ff0033; }
+                Rectangle { x: parent.width * root.state.position - 14px; y: parent.height / 2 - 14px; width: 28px; height: 28px; border-radius: 14px; background: #ff0033; }
+            }
+            for i in [0,1]: FixedDigits {
+                size: 34px; separators: 1; digits: i == 0 ? root.elapsed : root.duration;
+                x: i == 0 ? 64px : 1216px - self.width; y: 688px - self.height / 2 - self.size * 0.3325;
+                opacity: i == 0 ? root.row-alpha : root.b;
+            }
+            if root.e > 0.02: Rectangle {
+                width: 0px; height: 0px; x: clamp(root.state.position * 1280px, 230px, 1050px); y: 636px + 115px * (1 - root.e);
+                transform-scale: 0.48 + 0.52 * root.e; opacity: root.b * min(1, 3 * root.e);
+                Picture { x: -200px; y: -462px; width: 400px; height: 225px; border-radius: 19px; number: root.state.preview; }
+                FixedDigits { x: -self.width / 2; y: -172px - self.height / 2 - self.size * 0.3325; size: 51px; digits: root.elapsed; separators: 1; }
+            }
+        }
+    }
+    if root.state.subtitle > 0 && root.on > 0 && root.e < 0.3: Rectangle {
+        opacity: root.on * (1 - root.e / 0.3);
+        width: min(1220px, caption.preferred-width + 48px); height: 66px; x: 640px - self.width / 2;
+        y: 604px - root.b * 260px; background: #000000c7; border-radius: 14px;
+        caption := Title {
+            width: parent.width; baseline: 48px; horizontal-alignment: center; font-size: 46px; font-weight: 600; letter-spacing: 0px;
+            text: root.state.caption != "" ? root.state.caption :
+                root.state.subtitle == 1 ? [@tr("youtube" => "Under the ice, the light turns blue."), @tr("youtube" => "Stay still. It has seen us."), @tr("youtube" => "After the rain, the streets go quiet.")][root.state.film] :
+                root.state.subtitle == 2 ? [@tr("youtube" => "Під кригою світло стає синім."), @tr("youtube" => "Не рухайся. Нас помітили."), @tr("youtube" => "Після дощу вулиці стихають.")][root.state.film] :
+                [@tr("youtube" => "Unter dem Eis wird das Licht blau."), @tr("youtube" => "Bleib still. Wir wurden gesehen."), @tr("youtube" => "Nach dem Regen wird es still.")][root.state.film];
+        }
+    }
+    for r in root.rows: Rectangle {
+        x: r.right ? 690px + root.slide : 64px - root.slide; y: r.y * 1px;
+        width: 0px; height: 0px;
+        private property <string> value: r.category == 0 ? [@tr("youtube" => "Auto"), @tr("youtube" => "720p"), @tr("youtube" => "480p"), @tr("youtube" => "360p"), @tr("youtube" => "144p")][r.option] :
+            r.category == 1 ? [@tr("youtube" => "0.5×"), @tr("youtube" => "0.75×"), @tr("youtube" => "1×"), @tr("youtube" => "1.25×"), @tr("youtube" => "1.5×"), @tr("youtube" => "1.75×"), @tr("youtube" => "2×")][r.option] :
+            r.category == 2 ? [@tr("youtube" => "Off"), @tr("youtube" => "English"), @tr("youtube" => "Українська"), @tr("youtube" => "Deutsch")][r.option] :
+            r.category == 3 ? [@tr("youtube" => "Original"), @tr("youtube" => "English"), @tr("youtube" => "Deutsch")][r.option] :
+            [@tr("youtube" => "Off"), @tr("youtube" => "15 min"), @tr("youtube" => "30 min"), @tr("youtube" => "1 hour"), @tr("youtube" => "Video end")][r.option];
+        word := Title {
+            x: 0px; baseline: r.size * 0.35px; font-size: r.size * 1px; letter-spacing: 0px;
+            width: self.preferred-width; font-weight: r.active ? 640 : 500; opacity: r.alpha;
+            text: r.right ? parent.value : [@tr("youtube" => "Quality"), @tr("youtube" => "Speed"), @tr("youtube" => "Subtitles"), @tr("youtube" => "Audio"), @tr("youtube" => "Sleep")][r.category];
+            color: r.active && r.right ? Ink.amber : Ink.white;
+        }
+        if !r.right: Title { x: word.width + 24px; baseline: r.size * 0.35px; text: parent.value; color: Ink.soft;
+            letter-spacing: 0px; font-size: 34px; font-weight: 500; opacity: r.secondary; width: max(0px, 550px - self.x); overflow: elide; }
+    }
+    if root.q > 0.01: Rectangle {
+        Rectangle {
+            width: 18px + 8px * abs(root.state.knock); height: self.width; border-radius: self.width / 2; background: Ink.amber;
+            x: 644px + root.slide - 9px * root.state.knock - self.width / 2; y: 352px - self.height / 2;
+        }
+        Path { x: 1166px; y: 66px; width: 36px; height: 36px; viewbox-width: 36; viewbox-height: 36;
+            commands: "M0 0 L36 36 M36 0 L0 36"; stroke: Ink.soft; stroke-line-cap: round; stroke-width: 7px;
+            transform-scale: 1 - 0.15 * root.state.press; opacity: root.u; }
+        Rectangle { x: 64px; y: 667px; width: 1152px; height: 5px; border-radius: 2.5px; background: #ffffff38; opacity: root.u;
+            Rectangle { x: 0px; width: parent.width * root.state.progress; background: #ff0033bf; border-radius: 2.5px; } }
+    }
+    Rectangle { background: Ink.black; opacity: root.state.dark; }
+}

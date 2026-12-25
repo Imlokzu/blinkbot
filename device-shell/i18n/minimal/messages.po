@@ -1,0 +1,124 @@
+msgctxt "messages"
+msgid "Stopwatch"
+msgstr "Секундомір"
+
+msgctxt "messages"
+msgid "Pause"
+msgstr "Пауза"
+
+msgctxt "messages"
+msgid "Start"
+msgstr "Старт"
+
+msgctxt "messages"
+msgid "Reset"
+msgstr "Скинути"
+
+msgctxt "messages"
+msgid "s"
+msgstr "с"
+
+msgctxt "messages"
+msgid "Lea"
+msgstr "Лея"
+
+msgctxt "messages"
+msgid "Dinner at 20:30?"
+msgstr "Вечеря о 20:30?"
+
+msgctxt "messages"
+msgid "Reply"
+msgstr "Відповісти"
+
+msgctxt "messages"
+msgid "“See you then!”"
+msgstr "«До зустрічі!»"
+
+msgctxt "messages"
+msgid "25 min"
+msgstr "25 хв"
+
+msgctxt "messages"
+msgid "Time’s up"
+msgstr "Час вийшов"
+
+msgctxt "messages"
+msgid "+1 min"
+msgstr "+1 хв"
+
+msgctxt "messages"
+msgid "Doorbell"
+msgstr "Дзвінок"
+
+msgctxt "messages"
+msgid "Front door"
+msgstr "Вхідні двері"
+
+msgctxt "messages"
+msgid "Answer"
+msgstr "Прийняти"
+
+msgctxt "messages"
+msgid "Alexandra"
+msgstr "Олександра"
+
+msgctxt "messages"
+msgid "Can you pick"
+msgstr "Можеш купити"
+
+msgctxt "messages"
+msgid "up the oat milk?"
+msgstr "вівсяне молоко?"
+
+msgctxt "messages"
+msgid "“I’ll pick it up.”"
+msgstr "«Я куплю.»"
+
+msgctxt "messages"
+msgid "1 min"
+msgstr "1 хв"
+
+msgctxt "messages"
+msgid "Sent"
+msgstr "Надіслано"
+
+msgctxt "messages"
+msgid "Minute added"
+msgstr "Додано хвилину"
+
+msgctxt "messages"
+msgid "Ended"
+msgstr "Завершено"
+
+msgctxt "messages"
+msgid "Reply to Lea"
+msgstr "Відповідь Леї"
+
+msgctxt "messages"
+msgid "Reply to Alexandra"
+msgstr "Відповідь Олександрі"
+
+msgctxt "messages"
+msgid "Timer"
+msgstr "Таймер"
+
+msgctxt "messages"
+msgid "Connected"
+msgstr "На зв’язку"
+
+msgctxt "messages"
+msgid "End"
+msgstr "Завершити"
+
+msgctxt "messages"
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgctxt "messages"
+msgid "Dismiss"
+msgstr "Відхилити"
+
+msgctxt "messages"
+msgid "Send"
+msgstr "Надіслати"
+

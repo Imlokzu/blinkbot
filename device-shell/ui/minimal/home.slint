@@ -1,0 +1,292 @@
+import { Ink, Label, FixedDigits, Rib } from "kit.slint";
+export struct HomeIcon {
+    id: int, x: float, y: float, scale: float, alpha: float, dot: float, radius: float,
+    label: float, offset: float, title: float, push: float,
+}
+export struct HomeDigit { x: float, old: string, new: string, roll: float }
+export struct HomeFrame {
+    cue: int, timer: string, alarm: string, rain: int, song: string, day: string, temp: int,
+    fraction: float, hour: float, minute: float, beat: float, playing: bool,
+    clock-y: float, clock-scale: float, clock-alpha: float, line-y: float, line-scale: float, line-alpha: float,
+    menu: float, page: float, fade: float, back: float, held: int, press: float, long-name: bool,
+}
+component Baseline inherits Label {
+    in property <length> cx;
+    in property <length> base;
+    height: self.font-size * 1.4;
+    x: cx - self.width / 2;
+    y: base - self.height / 2 - self.font-size * 0.3325;
+    font-weight: 540; font-size: 36px;
+}
+component Mark inherits Path {
+    width: 200px; height: 200px;
+    viewbox-x: -100; viewbox-y: -100; viewbox-width: 200; viewbox-height: 200;
+    stroke-line-cap: round; stroke-line-join: round;
+}
+component Dot inherits Rectangle {
+    in property <length> cx: 100px;
+    in property <length> cy: 100px;
+    in property <length> r;
+    width: 2 * r; height: 2 * r; border-radius: r;
+    x: cx - r; y: cy - r;
+}
+component Bars inherits Rectangle {
+    width: 200px; height: 200px;
+    in property <float> beat;
+    for h[i] in [28,52,38,59,23]: Rectangle {
+        x: 91px + (i - 2) * 27px; width: 18px; border-radius: 9px;
+        height: 18px + h * 2px * (root.beat < 0 ? 1 : 0.82 + 0.24 * Math.sin((root.beat * (5 + i * 0.67) + i * 2) * 1rad));
+        y: 100px - self.height / 2; background: #ff6b6b;
+    }
+}
+component Sunrise inherits Rectangle {
+    width: 200px; height: 200px;
+    in property <length> r;
+    Path {
+        x: 100px - root.r; y: 100px - root.r; width: 2 * root.r; height: root.r;
+        viewbox-width: 100; viewbox-height: 50; commands: "M0 50 A50 50 0 0 1 100 50Z"; fill: #ff8a5c;
+    }
+    Rectangle { x: 90px - root.r; y: 107px; width: 2 * root.r + 20px; height: 6px; border-radius: 3px; background: Ink.amber; }
+}
+component Rain inherits Mark {
+    commands: "M-19 0l-7 16 M3 0l-7 16 M25 0l-7 16"; stroke: Ink.ice; stroke-width: 8px;
+}
+component Glyph inherits Rectangle {
+    width: 200px; height: 200px;
+    in property <int> id;
+    in property <float> p;
+    in property <HomeFrame> data;
+    if root.id == 0 && root.data.cue == 0: Rectangle {
+        Baseline { cx: 100px; base: 110px; text: root.data.timer; font-size: 56px; font-weight: 620; color: Ink.amber; }
+        Rectangle { x: 27px; y: 131px; width: 146px; height: 13px; border-radius: 6.5px; background: #49341d;
+            Rectangle { x: 0px; width: parent.width * root.data.fraction; height: 13px; border-radius: 6.5px; background: Ink.amber; }
+        }
+    }
+    if root.id == 0 && root.data.cue != 0: Rectangle {
+        Mark { commands: "M-61 -62H61A61 61 0 0 1 -61 -62Z"; fill: Ink.amber; }
+        Mark { commands: "M-61 66H61A61 61 0 0 0 -61 66Z"; fill: #ff8a5c; }
+    }
+    if root.id == 1: Rectangle {
+        Sunrise { y: root.data.alarm != "" ? -19px - 11px * root.p : 6px - 12px * root.p; r: root.data.alarm != "" ? 45px : 58px; }
+        if root.data.alarm == "": Mark { commands: "M-35 35H35"; stroke: #ff8a5c; stroke-width: 10px; }
+        Baseline { cx: 100px; base: 152px; text: root.data.alarm; font-weight: 620; font-size: 56px; }
+    }
+    if root.id == 2: Rectangle {
+        Dot { r: 69px; background: Ink.white; }
+        Mark { commands: "M0 0V-31"; stroke: Ink.black; stroke-width: 13px; transform-rotation: root.data.hour * 1deg; }
+        Mark { commands: "M0 0V-49"; stroke: Ink.black; stroke-width: 10px; transform-rotation: root.data.minute * 1deg; }
+        Dot { r: 9px; background: #ff8a5c; }
+    }
+    if root.id == 3: Rectangle {
+        Baseline { cx: 104px; base: 114px; text: root.data.temp + "°"; font-size: 96px; font-weight: 600; color: Ink.ice; }
+        if root.data.rain > 0: Rain { y: 34px + 8px * root.p; }
+        if root.data.rain == 0: Rectangle {
+            Dot { cy: 147px; r: 14px; background: Ink.amber; }
+            for j in 8: Rib { x: 100px; y: 147px; turn: j * 45deg; radius: 19.5px; extent: 9px; thickness: 5px; ink: Ink.amber; }
+        }
+    }
+    if root.id == 4 && root.data.playing: Bars { beat: root.data.beat; }
+    if root.id == 4 && !root.data.playing: Rectangle {
+        Dot { cx: 77px; cy: 134px; r: 35px; background: #ff6b6b; }
+        Rectangle { x: 92px; y: 36px; width: 20px; height: 100px; border-radius: 2px; background: #ff6b6b; }
+        Mark { commands: "M12 -64 Q63 -61 64 -15 H12 Z"; fill: Ink.amber; }
+    }
+    if root.id == 5: Rectangle {
+        width: 160px; height: 110px; border-radius: 32px; background: #ff6b6b;
+        Mark { commands: "M-16 -27Q-16 -32 -11 -29L34 -3Q39 0 34 3L-11 29Q-16 32 -16 27Z"; fill: Ink.black; }
+    }
+    if root.id == 6: Rectangle {
+        Rectangle { x: 36px; y: 52px; width: 128px; height: 112px; border-radius: 19px; background: Ink.white; }
+        Mark { commands: "M-64 -30V-39Q-64 -54 -49 -54H49Q64 -54 64 -39V-30Z"; fill: #ff8a5c; }
+        Mark { commands: "M-34 -64V-47M34 -64V-47"; stroke: #ff8a5c; stroke-width: 13px; }
+        Baseline { cx: 100px; base: 143px; text: root.data.day; font-size: 71px; font-weight: 660; color: Ink.black; }
+    }
+    if root.id == 7: Rectangle {
+        Mark { commands: "M-66 -22H66"; stroke: #8fe0d0; stroke-width: 14px; }
+        Mark { commands: "M-28 -55L-49 -22M28 -55L49 -22"; stroke: Ink.ice; stroke-width: 13px;
+            transform-origin: {x: 100px, y: 78px}; transform-scale-y: 1 + 0.303 * root.p; }
+        Mark { commands: "M-62 -9H62L50 45Q47 57 35 57H-35Q-47 57 -50 45Z"; fill: #8fe0d0; }
+        Mark { commands: "M-25 8V37M0 8V37M25 8V37"; stroke: Ink.black; stroke-width: 9px; }
+    }
+    if root.id == 8: Rectangle {
+        Mark { commands: "M-64 -37H-12M-38 -63V-11"; stroke: Ink.amber; stroke-width: 15px; }
+        Mark { commands: "M12 -37H64M-56 17L-20 53M-56 53L-20 17"; stroke: Ink.white; stroke-width: 15px; }
+        Mark { commands: "M12 22H64M12 49H64"; stroke: Ink.amber; stroke-width: 14px; }
+    }
+    if root.id == 9: Rectangle {
+        for j in 2: Mark { x: (1 - 2 * j) * 8px * root.p; transform-rotation: j * 180deg;
+            commands: "M-66 -42H9V-67L69 -32L9 3V-21H-66Z"; fill: j == 0 ? #8fe0d0 : Ink.ice; }
+    }
+    if root.id == 10: Rectangle {
+        Rectangle { x: 24px; y: 41px; width: 93px; height: 91px; border-radius: 21px; background: #7db8ff; }
+        Mark { commands: "M-57 25V52L-22 25Z"; fill: #7db8ff; }
+        Baseline { cx: 70px; base: 108px; text: @tr("home" => "A"); font-size: 64px; font-weight: 660; color: Ink.black; }
+        Rectangle { x: 83px; y: 74px; width: 97px; height: 92px; border-radius: 23px; background: Ink.black; }
+        Rectangle { x: 90px; y: 81px; width: 90px; height: 85px; border-radius: 18px; background: #8fe0d0; }
+        Baseline { cx: 135px; base: 146px; text: @tr("home" => "Я"); font-size: 63px; font-weight: 660; color: Ink.black; }
+    }
+    if root.id == 11: Rectangle {
+        for j in 4: Rectangle {
+            transform-rotation: j * 90deg;
+            Mark { x: 5px * root.p; y: 5px * root.p; commands: "M6 6H68A62 62 0 0 1 6 68Z"; fill: j == 3 ? Ink.amber : #8fe0d0; }
+        }
+        Dot { r: 32px; background: Ink.black; }
+        Dot { r: 17px; background: Ink.amber; }
+    }
+    if root.id == 12: Rectangle {
+        for n[j] in [16,30,50,66,50,30,16]: Rectangle {
+            x: 34.5px + j * 20px; height: n * 1.5px + 11px + (j == 3 ? 8px * root.p : 0px); y: 157.5px - self.height;
+            width: 11px; border-radius: 5.5px; background: j == 3 ? Ink.amber : Ink.soft;
+        }
+        Dot { cy: 40px - 8px * root.p; r: 11px; background: Ink.white; }
+    }
+    if root.id == 13: Rectangle {
+        Dot { r: 66px; background: Ink.white; }
+        Dot { r: 54px; background: Ink.black; }
+        Dot { r: 42px + 6px * root.p; background: #ff6b6b; }
+    }
+    if root.id == 14: Rectangle {
+        Mark { commands: "M18 -64A66 66 0 1 0 62 26A54 54 0 0 1 18 -64Z"; fill: Ink.amber; }
+        Mark { commands: "M30 -30H58L32 2H60"; stroke: Ink.ice; stroke-width: 9px; }
+    }
+    if root.id == 15: Rectangle {
+        Mark { y: -22px; commands: "M-33 0A33 33 0 0 1 33 0"; stroke: Ink.amber; stroke-width: 16px; transform-scale: 1 + 0.212 * root.p; }
+        Mark { commands: "M-62 -10Q-62 -16 -56 -16H56Q62 -16 62 -10V46Q62 68 40 68H-40Q-62 68 -62 46Z"; fill: #7db8ff; }
+        Mark { commands: "M0 4V45M-17 29L0 46L17 29"; stroke: Ink.black; stroke-width: 11px; }
+    }
+    if root.id == 16: Rectangle {
+        for dx[i] in [21,-28,11]: Rectangle {
+            y: (i - 1) * 45px;
+            Mark { commands: "M-60 0H60"; stroke: Ink.soft; stroke-width: 12px; }
+            Dot { cx: 100px + dx * 1px + root.p * 10px; r: 24px; background: Ink.black; }
+            Dot { cx: 100px + dx * 1px + root.p * 10px; r: 16px; background: Ink.white; }
+        }
+    }
+}
+component Arrow inherits Mark {
+    commands: "M-25 0H24M6 -18L24 0L6 18";
+    stroke-width: 6px; stroke: Ink.white;
+}
+export component MinimalHome inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black; clip: true;
+    in property <HomeFrame> state;
+    in property <[HomeIcon]> icons;
+    in property <[HomeDigit]> digits;
+    private property <float> q: state.page;
+    private property <color> accent: state.cue == 0 ? Ink.amber : state.cue == 1 ? #ff8a5c :
+        state.cue == 3 ? Ink.ice : state.cue == 4 ? #ff6b6b : Ink.soft;
+    pure function push(id: int) -> float { return root.state.held == id ? root.state.press : 0; }
+    if root.state.clock-alpha > 0.002: Rectangle {
+        x: 0px; y: root.state.clock-y * 1px - 250px; width: 1280px; height: 500px;
+        transform-scale: root.state.clock-scale; opacity: root.state.clock-alpha;
+        for cy in [191,310]: Dot { cx: 640px; cy: cy * 1px; r: 25px; background: root.accent; }
+        for d in root.digits: Rectangle {
+            x: d.x * 1px - 125px; y: 85px; width: 250px; height: 331px; clip: true;
+            if d.roll < 1: FixedDigits {
+                size: 382px; digits: [d.old]; x: 125px - self.width / 2;
+                y: 305px + 333px * d.roll - self.height / 2 - self.size * 0.3325;
+            }
+            FixedDigits {
+                size: 382px; digits: [d.new]; x: 125px - self.width / 2;
+                y: 305px - 333px * (1 - d.roll) - self.height / 2 - self.size * 0.3325;
+            }
+        }
+    }
+    if root.state.cue >= 0 && root.state.line-alpha > 0.002: Rectangle {
+        x: 0px; y: root.state.line-y * 1px - 100px; width: 1280px; height: 200px;
+        transform-scale: root.state.line-scale; opacity: root.state.line-alpha;
+        if root.state.cue == 0: Rectangle {
+            for i in 17: Rib {
+                x: 519px; y: 123px; turn: 180deg * i / 16; radius: 32px; extent: 24px; thickness: 6px;
+                ink: i / 16 < root.state.fraction ? Ink.amber : #49341d;
+            }
+            Rib { x: 519px; y: 123px; turn: 180deg * root.state.fraction; radius: 24px; extent: 39px; thickness: 8px; ink: Ink.white; }
+        }
+        if root.state.cue == 1: Sunrise { x: 421px; y: 2px; r: 32px; }
+        if root.state.cue == 0 || root.state.cue == 1: Baseline {
+            cx: root.state.cue == 0 ? 705px : 683px; base: 125px;
+            text: root.state.cue == 0 ? root.state.timer : root.state.alarm;
+            font-size: 72px; font-weight: 550; color: root.accent;
+        }
+        if root.state.cue == 3: Rectangle {
+            Rectangle {
+                x: 334px; y: -1px; width: 200px; height: 200px; transform-scale: 0.89;
+                Dot { cx: 89px; cy: 95px; r: 18px; background: Ink.ice; }
+                Dot { cx: 108px; cy: 88px; r: 26px; background: Ink.ice; }
+                Rectangle { x: 63px; y: 88px; width: 78px; height: 25px; border-radius: 12.5px; background: Ink.ice; }
+                Rain { y: 24px; }
+            }
+            Baseline { cx: 690px; base: 120px; text: @tr("home" => "Rain in {} min", root.state.rain); font-size: 56px; font-weight: 500; color: Ink.ice; }
+        }
+        if root.state.cue == 4: Rectangle {
+            Bars { x: 518px - song.preferred-width / 2; y: 0px; beat: root.state.beat; transform-scale: 0.5; }
+            song := Baseline { cx: 688px; base: 120px; text: root.state.song; font-size: 56px; font-weight: 500; color: #ff6b6b; }
+        }
+    }
+    Baseline {
+        cx: 675px; base: 644px + root.state.menu * 32px; font-size: 39px;
+        text: @tr("home" => "Apps"); opacity: root.state.fade * clamp(1 - root.state.menu * 4, 0, 1);
+        transform-scale: 1 - 0.08 * root.push(17);
+    }
+    Rectangle {
+        x: 0px; y: 531px + 40px * (1 - root.state.menu); width: 1280px; height: 200px;
+        opacity: root.state.fade * clamp((root.state.menu - 0.67) * 3, 0, 1);
+        Rectangle {
+            x: 58px; y: -1px; width: 200px; height: 200px; transform-scale: 1 - 0.1 * root.push(18);
+            Mark { commands: "M-93 -1L-71 -22L-49 -1H-54V18H-66V5H-76V18H-88V-1Z"; fill: Ink.soft; }
+            Baseline { cx: 125px; base: 113px; text: @tr("home" => "Home"); color: Ink.soft; }
+        }
+        for s in [-1,1]: Arrow {
+            x: 540px + s * 154px; transform-rotation: s < 0 ? 180deg : 0deg;
+            opacity: 0.26 + 0.74 * (s < 0 ? root.q : 1 - root.q);
+            transform-scale: 1 - 0.2 * root.push(s < 0 ? 19 : 20);
+        }
+        Rectangle {
+            width: 200px; height: 200px; x: 540px; transform-scale: 1 - 0.15 * root.push(21);
+            for a in [74,126]: Dot { cx: a * 1px; r: 8px; background: #59595c; }
+            Rectangle {
+                x: 57.5px + 52px * root.q * root.q; y: 92.5px; height: 15px;
+                width: 33px + 104px * root.q * (1 - root.q); border-radius: 7.5px; background: Ink.white;
+            }
+        }
+    }
+    for item in root.icons: Rectangle {
+        x: item.x * 1px - 100px; y: item.y * 1px - 100px; width: 200px; height: 200px;
+        private property <string> caption: item.id == 9 && root.state.long-name ? @tr("home" => "International Measurement Converter") :
+            [@tr("home" => "Timer"),
+             @tr("home" => "Alarm"),
+             @tr("home" => "Clock"),
+             @tr("home" => "Weather"),
+             @tr("home" => "Music"),
+             @tr("home" => "YouTube"),
+             @tr("home" => "Calendar"),
+             @tr("home" => "Shopping"),
+             @tr("home" => "Calculator"),
+             @tr("home" => "Converter"),
+             @tr("home" => "Translate"),
+             @tr("home" => "Focus"),
+             @tr("home" => "Radio"),
+             @tr("home" => "Recorder"),
+             @tr("home" => "Sleep"),
+             @tr("home" => "Store"),
+             @tr("home" => "Settings")][item.id];
+        if item.dot > 0.002: Dot { r: item.radius * 1px; opacity: item.dot; background: Ink.soft; }
+        if item.alpha > 0.002: Glyph {
+            id: item.id; p: item.push; data: root.state; opacity: item.alpha; transform-scale: item.scale;
+        }
+        if item.label > 0.002: Baseline {
+            cx: 100px; base: 100px + item.offset * 1px; text: parent.caption; opacity: item.label;
+            width: item.id < 8 ? 268px : 210px; overflow: elide;
+            font-size: item.id >= 8 && parent.caption.character-count > 10 ? 28px : 36px;
+        }
+        if item.title > 0.002: Baseline {
+            cx: 100px; base: 100px + item.offset * 1px; text: parent.caption; opacity: item.title;
+            width: 1130px; overflow: elide; font-size: item.id == 9 && root.state.long-name ? 52px : 62px;
+        }
+    }
+    if root.state.back > 0.002: Rectangle {
+        x: 48px; y: 531px; width: 200px; height: 200px; opacity: root.state.back; transform-scale: 1 - 0.12 * root.push(22);
+        Arrow { x: -57px; transform-rotation: 180deg; stroke: Ink.soft; }
+        Baseline { cx: 123px; base: 113px; text: @tr("home" => "Back"); color: Ink.soft; }
+    }
+}

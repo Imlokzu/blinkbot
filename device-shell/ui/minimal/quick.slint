@@ -1,0 +1,101 @@
+import { Ink, Label } from "kit.slint";
+export struct QuickFrame {
+    panel: float, volume: float, brightness: float, grow-v: float, grow-b: float,
+    wifi: bool, dnd: bool, pop-w: float, pop-d: float, eye-w: float, eye-h: float, gaze: float, clock: string,
+}
+component SymbolPath inherits Path {
+    width: 60px; height: 60px;
+    viewbox-width: 24; viewbox-height: 24;
+    stroke-line-cap: round; stroke-line-join: round;
+    stroke-width: 5.25px;
+}
+component QuickText inherits Label {
+    horizontal-alignment: left; font-weight: 600;
+    in property <length> baseline;
+    height: self.font-size * 1.4;
+    y: baseline - self.height / 2 - self.font-size * 0.3325;
+}
+component Face inherits Rectangle {
+    in property <float> level;
+    in property <bool> audio;
+    in property <color> ink;
+    width: 1152px;
+    Rectangle {
+        x: 39px; y: (parent.height - self.height) / 2; width: 60px; height: 60px;
+        if root.audio: SymbolPath {
+            commands: "M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z";
+            stroke: root.ink;
+        }
+        if root.audio && root.level < 0.5: SymbolPath {
+            commands: "M16 9.5l5 5M21 9.5l-5 5"; stroke: root.ink;
+        }
+        if root.audio && root.level >= 0.5: SymbolPath {
+            commands: "M16 9a5 5 0 0 1 0 6"; stroke: root.ink;
+            opacity: clamp(root.level * 0.08, 0.15, 1);
+        }
+        if root.audio && root.level >= 0.5: SymbolPath {
+            commands: "M19.364 18.364a9 9 0 0 0 0-12.728"; stroke: root.ink;
+            opacity: clamp(root.level * 0.04 - 1.2, 0.15, 1);
+        }
+        if !root.audio: SymbolPath {
+            commands: "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 21h8M12 17v4"; stroke: root.ink;
+        }
+    }
+    QuickText {
+        x: 125px; baseline: parent.height / 2 + 15px; font-size: 47px; color: root.ink;
+        text: root.audio ? @tr("quick" => "Volume") : @tr("quick" => "Brightness");
+    }
+    QuickText {
+        width: 1102px; baseline: parent.height / 2 + 20px; font-size: 60px; color: root.ink;
+        horizontal-alignment: right; text: round(root.level) + "%";
+    }
+}
+export component MinimalQuick inherits Rectangle {
+    width: 1280px; height: 720px; in property <QuickFrame> state; clip: true;
+    if root.state.panel > 0: Rectangle {
+        y: 720px * (root.state.panel - 1); height: 721px; width: 1280px; background: Ink.black;
+        QuickText { x: 64px; baseline: 92px; text: @tr("quick" => "Quick controls"); font-size: 46px; font-weight: 700; }
+        QuickText { width: 1098px; baseline: 91px; text: root.state.clock; horizontal-alignment: right; color: #c9c9cb; font-size: 42px; font-weight: 500; }
+        for s in [-1,1]: Rectangle {
+            width: root.state.eye-w * 1px; height: root.state.eye-h * 1px;
+            x: 1170px + s * 19px - self.width / 2 + root.state.gaze * 1px; y: 78px - self.height / 2;
+            border-radius: min(self.width,self.height) / 2; background: Ink.white;
+        }
+        for i in [0,1]: Rectangle {
+            private property <float> value: i == 0 ? root.state.volume : root.state.brightness;
+            x: 64px; y: 222px + 183px * i - self.height / 2; width: 1152px;
+            height: 132px + 22px * (i == 0 ? root.state.grow-v : root.state.grow-b);
+            background: #28282b; border-radius: self.height / 2; clip: true;
+            Face { x: 0px; height: parent.height; level: parent.value; audio: i == 0; ink: Ink.white; }
+            Rectangle {
+                x: 0px; width: 11.52px * parent.value; height: parent.height; clip: true; background: #fafafb;
+                Face { x: 0px; height: parent.height; level: i == 0 ? root.state.volume : root.state.brightness; audio: i == 0; ink: Ink.black; }
+            }
+        }
+        for i in [0,1]: Rectangle {
+            x: 64px + i * 598px; y: 0px; width: 550px; height: 660px;
+            Rectangle {
+                x: 8px; y: 564px; width: 48px; height: 48px;
+                transform-scale: 1 + 0.1 * (i == 0 ? root.state.pop-w : root.state.pop-d);
+                if i == 0: SymbolPath { width: 48px; height: 48px;
+                    commands: "M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.859a10 10 0 0 1 14 0M8.5 16.429a5 5 0 0 1 7 0";
+                    stroke: root.state.wifi ? Ink.white : #8b8b8e; stroke-width: 3.6px;
+                }
+                if i == 0 && !root.state.wifi: SymbolPath { width: 48px; height: 48px; commands: "M3 3l18 18"; stroke: #8b8b8e; stroke-width: 3.6px; }
+                if i == 1 && !root.state.dnd: SymbolPath { width: 48px; height: 48px;
+                    commands: "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM8 12h8"; stroke: Ink.white; stroke-width: 3.6px;
+                }
+                if i == 1 && root.state.dnd: Rectangle {
+                    width: 44px; height: 44px; border-radius: 22px; background: Ink.white;
+                    Rectangle { width: 22.4px; height: 4.4px; border-radius: 2.2px; background: Ink.black; }
+                }
+            }
+            QuickText { x: 83px; baseline: 573px; font-size: 40px; text: i == 0 ? @tr("quick" => "Wi-Fi") : @tr("quick" => "Do not disturb"); }
+            QuickText {
+                x: 84px; baseline: 623px; font-size: 33px; font-weight: 500; color: #c9c9cb;
+                text: i == 0 && root.state.wifi ? @tr("quick" => "Blink-House") : i == 1 && root.state.dnd ? @tr("quick" => "On") : @tr("quick" => "Off");
+            }
+        }
+        Rectangle { x: 567px; y: 697px; width: 146px; height: 6px; border-radius: 3px; background: Ink.white; opacity: 0.55; }
+    }
+}

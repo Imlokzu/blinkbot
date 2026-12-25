@@ -1,0 +1,91 @@
+import { Ink, Label } from "kit.slint";
+export struct RadioFrame {
+    name: string, lock: float, grip: float, pulse: float, push: float,
+    playing: bool, saved: bool, scroll: float,
+}
+export struct RadioBar { pos: float, rise: float, peak: float, heat: float, label: string, selected: bool, marked: bool }
+export struct RadioPreset { label: string, selected: bool }
+
+component Star inherits Path {
+    in property <length> radius;
+    in property <color> tint;
+    in property <bool> solid;
+    width: radius * 2; height: self.width;
+    viewbox-width: 200; viewbox-height: 200;
+    commands: "M100 0 L131.15 57.12 L195.11 69.1 L150.41 116.38 L158.78 180.9 L100 153 L41.22 180.9 L49.59 116.38 L4.89 69.1 L68.85 57.12 Z";
+    stroke: tint; stroke-width: radius * 0.16; stroke-line-join: round;
+    fill: solid ? tint : transparent;
+}
+export component MinimalRadio inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black;
+    in property <RadioFrame> state;
+    in property <[RadioBar]> bars;
+    in property <[RadioPreset]> presets;
+    in property <[string]> digits;
+
+    measure := Label { visible: false; text: root.state.name; font-size: 108px; font-weight: 600; }
+    Label {
+        x: 60px; width: 960px; height: 150px; y: 150px - 75px - self.font-size * 0.3325;
+        text: root.state.name; font-size: 108px * min(1, 935px / max(1px,measure.preferred-width));
+        horizontal-alignment: left; font-weight: 600; opacity: 0.78 + 0.22 * root.state.lock;
+    }
+    for glyph[i] in root.digits: Rectangle {
+        x: 60px + 27px * i - (i == root.digits.length - 1 ? 13px : 0px);
+        y: 0px; width: 27px; height: 225px;
+        if glyph == ".": Rectangle { x: 3px; y: 205px; width: 8px; height: 8px; border-radius: 4px; background: Ink.amber; }
+        if glyph != ".": Label {
+            width: 27px; height: 60px; y: 213px - 30px - 44px * 0.3325;
+            text: glyph; color: Ink.amber; font-size: 44px;
+        }
+    }
+    Label {
+        text: @tr("radio" => "MHz"); x: 67px + root.digits.length * 27px; width: 160px;
+        height: 48px; y: 213px - 24px - 32px * 0.3325; horizontal-alignment: left; color: Ink.soft;
+    }
+    Star {
+        radius: 42px * root.state.pulse; x: 1153px - self.radius; y: 128px - self.radius;
+        solid: root.state.saved; tint: self.solid ? Ink.amber : Ink.soft;
+    }
+    for bar in root.bars: Rectangle {
+        x: bar.pos * 1px - 5px; y: 450px - bar.rise * 1px;
+        width: 10px; height: 10px + bar.rise * 1px; border-radius: 5px;
+        background: #313235.mix(#8c8b87,1 - bar.peak).mix(#774019.mix(Ink.amber,1 - bar.peak),1 - clamp(bar.heat,0,1));
+        if bar.marked: Rectangle { x: -2px; y: -26px; width: 14px; height: 14px; border-radius: 7px; background: Ink.amber; }
+        if bar.label != "": Label {
+            x: -60px; width: 130px; height: 48px; y: parent.height + 50px - 24px - 32px * 0.3325;
+            text: bar.label; color: bar.selected ? Ink.amber : Ink.soft;
+        }
+    }
+    Rectangle {
+        x: 637.5px; y: 252px - root.state.grip * 17px; width: 5px; height: 468.5px - self.y;
+        background: Ink.white; border-radius: 2.5px;
+        Rectangle {
+            width: 22px + root.state.grip * 8px; height: self.width; border-radius: self.width / 2;
+            x: 2.5px - self.width / 2; y: -self.height / 2; background: Ink.white;
+        }
+    }
+    Rectangle {
+        x: 56px; y: 540px; width: 890px; height: 135px; clip: true;
+        for item[i] in root.presets: Rectangle {
+            x: 26px + i * 178px - root.state.scroll * 1px; y: 70px; width: 0px; height: 0px;
+            Star { radius: 16px; x: -16px; y: -16px; solid: true; tint: item.selected ? Ink.amber : Ink.soft; }
+            Label {
+                x: 34px; y: 13px - 25px - 36px * 0.3325; width: 140px; height: 50px;
+                horizontal-alignment: left; text: item.label; font-size: 36px; color: item.selected ? Ink.amber : Ink.soft;
+            }
+        }
+        if root.presets.length == 0: Label {
+            x: 10px; y: 82px - 25px - 36px * 0.3325; width: 860px; height: 50px; font-size: 36px;
+            horizontal-alignment: left; text: @tr("radio" => "No favourites"); color: Ink.soft;
+        }
+    }
+    Rectangle {
+        width: root.state.push * 116px; height: self.width; border-radius: self.width / 2;
+        x: 1153px - self.width / 2; y: 605px - self.height / 2; background: Ink.white;
+    }
+    if root.state.playing: Rectangle { x: 1132px; y: 584px; width: 42px; height: 42px; border-radius: 7px; background: Ink.black; }
+    if !root.state.playing: Path {
+        x: 1137px; y: 578px; width: 42px; height: 54px; viewbox-width: 42; viewbox-height: 54;
+        commands: "M0 0 L42 27 L0 54 Z"; fill: Ink.black;
+    }
+}

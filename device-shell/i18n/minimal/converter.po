@@ -1,0 +1,31 @@
+msgctxt "converter"
+msgid "kg"
+msgstr "кг"
+
+msgctxt "converter"
+msgid "lb"
+msgstr "фунт"
+
+msgctxt "converter"
+msgid "cm"
+msgstr "см"
+
+msgctxt "converter"
+msgid "in"
+msgstr "дюйм"
+
+msgctxt "converter"
+msgid "C"
+msgstr "C"
+
+msgctxt "converter"
+msgid "F"
+msgstr "F"
+
+msgctxt "converter"
+msgid "km"
+msgstr "км"
+
+msgctxt "converter"
+msgid "mi"
+msgstr "миля"

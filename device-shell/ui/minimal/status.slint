@@ -1,0 +1,147 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+export struct StatusFrame {
+    page: int,
+    alpha: float,
+    scale: float,
+    push: float,
+    day: float,
+    fill: float,
+    angle: float,
+    heat: string,
+}
+
+// Keep the canvas origin fixed even as the path's bounding box changes.
+component Mark inherits Path {
+    in property <length> cx; in property <length> cy;
+    x: cx - 280px; y: cy - 280px; width: 560px; height: 560px;
+    viewbox-x: -280; viewbox-y: -280; viewbox-width: 560; viewbox-height: 560;
+}
+
+component Copy inherits Label {
+    in property <length> baseline;
+    in property <length> size: 98px;
+    horizontal-alignment: left;
+    width: 585px; height: size * 1.4;
+    font-size: min(size, size * 585px / max(1px, measure.preferred-width));
+    font-weight: 560; x: 64px; y: baseline - self.height / 2 - self.font-size * 0.3325;
+    measure := Label { visible: false; text: root.text; font-size: root.size; font-weight: root.font-weight; }
+}
+component Disc inherits Rectangle {
+    in property <length> cx; in property <length> cy; in property <length> r;
+    width: 2 * r; height: self.width; x: cx - r; y: cy - r; border-radius: r;
+}
+component Star inherits Path {
+    in property <length> cx; in property <length> cy; in property <length> r;
+    x: cx - r; y: cy - r; width: 2 * r; height: 2 * r;
+    viewbox-width: 2; viewbox-height: 2;
+    commands: "M1 0 Q1 1 2 1 Q1 1 1 2 Q1 1 0 1 Q1 1 1 0 Z"; fill: Ink.ice;
+}
+// The lower clipped copy inverts both the disc and the digits at the waterline.
+component Percent inherits Rectangle {
+    in property <[string]> digits;
+    in property <color> ink;
+    width: 0px; height: 0px;
+    private property <length> start: -(85px * digits.length + 90px) / 2;
+    for d[i] in root.digits: Label {
+        x: root.start + i * 85px; width: 85px; height: 180px;
+        y: 44px - self.height / 2 - self.font-size * 0.3325;
+        text: d; font-size: 132px; font-weight: 560; color: root.ink;
+    }
+    Label {
+        x: root.start + root.digits.length * 85px - 4px; width: 100px; height: 140px;
+        y: 41px - self.height / 2 - self.font-size * 0.3325;
+        text: @tr("status" => "%"); font-size: 100px; font-weight: 560; color: root.ink;
+    }
+}
+export component MinimalStatus inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black;
+    in property <StatusFrame> state;
+    in property <[float]> rays;
+    in property <[string]> digits;
+    private property <int> m: state.page;
+    private property <length> base: m == 3 ? 259px : m == 2 ? 304px : 357px;
+    Rectangle {
+        opacity: root.state.alpha;
+        Copy {
+            baseline: root.base;
+            text: [@tr("status" => "I’m starting"), @tr("status" => "I’m updating"), @tr("status" => "I’m offline"),
+                @tr("status" => "I can’t reach"), @tr("status" => "I’m too warm"), @tr("status" => "Good night"),
+                @tr("status" => "Good morning"), @tr("status" => "I’m checking"), @tr("status" => "I’m ready"),
+                @tr("status" => "I’m up to date"), @tr("status" => "I’m cool again")][root.m];
+        }
+        if root.m == 3: Copy { baseline: 361px; text: @tr("status" => "the service"); }
+        Copy {
+            x: 67px; baseline: root.base + (root.m == 3 ? 203px : 101px); size: 45px; color: Ink.soft; font-weight: 480;
+            text: [@tr("status" => "Just a moment"), @tr("status" => "Please keep me plugged in"),
+                @tr("status" => "My alarms still work"), @tr("status" => "My timers still work"),
+                @tr("status" => "I’m cooling down"), @tr("status" => "I’ll wake you at 07:00"), @tr("status" => "It’s 07:00"),
+                @tr("status" => "My alarms still work"), @tr("status" => "How can I help?"),
+                @tr("status" => "Ready to go"), @tr("status" => "Ready to go")][root.m];
+        }
+        if root.m == 2 || root.m == 3: Rectangle {
+            y: root.state.push * 6px;
+            Mark { cx: 99px; cy: 540px; commands: "M19 -6.5 A20 20 0 1 1 2.5 -20 M-7 -30 L3 -20 L-7 -10";
+                stroke: Ink.ice; stroke-width: 6px; stroke-line-cap: round; }
+            Copy { x: 150px; baseline: 553px; size: 46px; color: Ink.ice; text: @tr("status" => "Try again"); }
+        }
+        Rectangle {
+            x: 959px; y: 360px; width: 0px; height: 0px; transform-scale: root.state.scale;
+            if root.m == 0 || root.m == 1: Rectangle {
+                private property <length> r: root.m == 0 ? 148px : 231px;
+                Disc { r: parent.r; background: root.m == 0 ? #352819 : #302616; }
+                if root.m == 1: Percent { digits: root.digits; ink: Ink.amber; }
+                Rectangle {
+                    x: -232px; y: root.state.fill * 1px; width: 464px; height: 465px; clip: true;
+                    Disc { cx: 232px; cy: -parent.y; r: root.m == 0 ? 148px : 231px; background: Ink.amber; }
+                    if root.m == 1: Percent { x: 232px; y: -parent.y; digits: root.digits; ink: Ink.black; }
+                }
+            }
+            if root.m == 0 || root.m == 5 || root.m == 6: Rectangle {
+                y: root.m == 0 ? 0px : 24px * (1 - root.state.day);
+                if root.m != 0: Rectangle {
+                    private property <float> q: root.state.day;
+                    private property <float> k: max(0, 1 - q * 2.25);
+                    Disc { r: 201px - 53px * parent.q; background: rgb(169 + 86 * parent.q, 212 - 22 * parent.q, 255 - 151 * parent.q); }
+                    Disc { cx: 79px + 180px * parent.q; cy: -82px - 180px * parent.q; r: 173px - 90px * parent.q; background: Ink.black; }
+                    Star { cx: 87px + 36px * parent.q; cy: -76px - 36px * parent.q; r: 72px * parent.k; }
+                    Star { cx: 193px; cy: -175px; r: 35px * parent.k; }
+                    Star { cx: 207px; cy: -19px; r: 23px * parent.k; }
+                }
+                for ray[i] in root.rays: Rectangle {
+                    visible: ray > 0.01; opacity: clamp(ray, 0, 1);
+                    x: -9.5px; y: -199.5px - ray * 52px; width: 19px; height: 19px + max(0,ray) * 52px;
+                    transform-origin: {x: 9.5px, y: -self.y}; transform-rotation: 24deg * i;
+                    background: Ink.amber; border-radius: 9.5px;
+                }
+            }
+            if root.m == 2: Rectangle {
+                for r in [112,218,324]: Path {
+                    x: -r * 1px; y: 158px - r * 1px; width: 2px * r; height: 2px * r;
+                    viewbox-width: 200; viewbox-height: 200;
+                    commands: "M33.87 24.99 A100 100 0 0 1 166.13 24.99";
+                    stroke: Ink.ice; stroke-width: 51px; stroke-line-cap: round;
+                }
+                Disc { cy: 158px; r: 38px; background: Ink.ice; }
+                for w in [86,32]: Mark { commands: "M-180 -201 L193 172"; stroke: w == 86 ? Ink.black : #ff8a5c; stroke-width: w * 1px; stroke-line-cap: round; }
+            }
+            if root.m == 3 || root.m == 7: Rectangle {
+                for r[i] in [92,160,228]: Path {
+                    x: -r * 1px; y: -r * 1px; width: 2px * r; height: 2px * r;
+                    viewbox-width: 200; viewbox-height: 200;
+                    commands: "M191.31 140.78 A100 100 0 1 1 191.31 59.22";
+                    transform-rotation: (i == 1 ? 1 : -1) * root.state.angle * 1deg;
+                    stroke: i == 2 && root.m == 3 ? #34383c : Ink.ice; stroke-width: 35px; stroke-line-cap: round;
+                }
+                Disc { r: 39px; background: root.m == 7 ? Ink.ice : #ff8a5c; }
+            }
+            if root.m == 4: Disc {
+                r: 219px; background: #ff8a5c; clip: true;
+                Mark { cx: 219px; cy: 219px; commands: root.state.heat; stroke: Ink.black; stroke-width: 22px; }
+            }
+            if root.m >= 8: Rectangle {
+                Disc { r: 214px; background: #8fe0d0; }
+                Mark { commands: "M-92 -3 L-26 64 M-26 64 L103 -71"; stroke: Ink.black; stroke-width: 40px; stroke-line-cap: round; }
+            }
+        }
+    }
+}

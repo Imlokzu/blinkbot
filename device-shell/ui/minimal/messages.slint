@@ -1,0 +1,172 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+export struct MessagesFrame {
+    open: float,
+    badge: float,
+    alpha: float,
+    dy: float,
+    pull: float,
+    lean: float,
+    travel: float,
+    reveal: float,
+    offset: float,
+    cy: float,
+    size: float,
+    waiting: float,
+    hint: float,
+    button: float,
+    item: int,
+    second: int,
+    third: int,
+    stage: int,
+    pressed: int,
+    running: bool,
+    tail: string,
+}
+
+// Keep the canvas origin fixed even as the path's bounding box changes.
+component Mark inherits Path {
+    in property <length> cx; in property <length> cy;
+    x: cx - 110px; y: cy - 110px; width: 220px; height: 220px;
+    viewbox-x: -110; viewbox-y: -110; viewbox-width: 220; viewbox-height: 220;
+}
+
+component Caption inherits Label {
+    in property <length> cx: 640px;
+    in property <length> baseline;
+    in property <length> size: 44px;
+    in property <length> limit: 1150px;
+    width: limit; height: size * 1.4;
+    x: cx - self.width / 2; y: baseline - self.height / 2 - self.font-size * 0.3325;
+    font-weight: 530; font-size: min(size, size * limit / max(1px, measure.preferred-width));
+    measure := Label { visible: false; text: root.text; font-size: root.size; font-weight: root.font-weight; }
+}
+component Dot inherits Rectangle {
+    in property <length> cx; in property <length> cy; in property <length> r;
+    x: cx - r; y: cy - r; width: 2 * r; height: 2 * r; border-radius: r;
+}
+component Symbol inherits Rectangle {
+    in property <int> item;
+    in property <float> lean;
+    in property <string> tail: "M-46 32 Q-40 57 -55 75 Q-17 70 10 36 Z";
+    width: 0px; height: 0px;
+    if root.item == 1 || root.item == 4: Rectangle {
+        transform-rotation: root.lean * 20.6265deg;
+        Dot { r: 76px; background: Ink.amber; }
+        Rectangle { x: -21px; y: -96px; width: 42px; height: 12px; border-radius: 6px; background: Ink.amber; }
+        Rectangle {
+            transform-rotation: root.lean * 80.214deg;
+            Mark { commands: "M0 -42 V0 M0 0 L28 17"; stroke: Ink.black; stroke-width: 12px; stroke-line-cap: round; }
+        }
+    }
+    if root.item == 2: Rectangle {
+        transform-rotation: root.lean * 24.064deg;
+        Dot { cy: -56px; r: 15px; background: #ff8a5c; }
+        Dot { cx: -18px * root.lean; cy: 47px; r: 20px; background: #ff8a5c; }
+        Mark { commands: "M-75 33 Q-54 14 -54 -12 A54 54 0 0 1 54 -12 Q54 14 75 33 Z"; fill: #ff8a5c; }
+        Mark { commands: "M-70 35 H70"; stroke: #ff8a5c; stroke-width: 10px; stroke-line-cap: round; }
+        Mark { commands: "M-38 48 H38"; stroke: Ink.black; stroke-width: 10px; stroke-line-cap: round; }
+    }
+    if root.item == 0 || root.item == 3: Rectangle {
+        transform-scale-x: 1 + 0.14 * abs(root.lean); transform-scale-y: 1 - 0.08 * abs(root.lean);
+        Rectangle { x: -80px; y: -62px; width: 160px; height: 116px; border-radius: 49px; background: #8fe0d0; }
+        Mark { commands: root.tail; fill: #8fe0d0; }
+        for d in [-34,0,34]: Dot { cx: (d + 7 * root.lean) * 1px; cy: -3px; r: 9px; background: Ink.black; }
+    }
+}
+export component MinimalMessages inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black;
+    in property <MessagesFrame> state;
+    in property <[string]> digits;
+    in property <[string]> extra;
+    private property <float> f: state.open;
+    private property <float> work: clamp(1 - 4 * f, 0, 1);
+    private property <float> small: clamp((f - 0.72) / 0.28, 0, 1);
+    private property <length> base: 430px + 220px * f;
+    private property <int> id: state.item;
+    private property <bool> timer: id == 1 || id == 4;
+    private property <bool> reply: state.stage == 1;
+    private property <bool> call: state.stage == 2;
+    private property <bool> info: state.stage >= 3;
+    private property <color> tint: timer ? Ink.amber : id == 2 ? #ff8a5c : #8fe0d0;
+
+    clock := FixedDigits {
+        digits: root.digits; separators: 1; size: 232px - 188px * root.f;
+        x: 640px - self.width / 2 + 30px * root.small;
+        y: root.base - self.height / 2 - self.size * 0.3325; opacity: 1 - 0.44 * root.f;
+    }
+    Rectangle {
+        x: clock.x - 36px; y: root.base - clock.size * 0.36; width: 0px; height: 0px;
+        opacity: 0.56 * root.small;
+        Dot { r: 17.75px; border-width: 3.5px; border-color: Ink.white; }
+        Mark { commands: "M-5 -23 H5 M0 0 V-10"; stroke: Ink.white; stroke-width: 3.5px; stroke-line-cap: round; }
+    }
+    Caption { baseline: 222px; text: @tr("messages" => "Stopwatch"); color: Ink.soft; opacity: root.work; }
+    for j in [0,1]: Caption {
+        private property <float> on: root.state.pressed == 3 + j ? root.state.button : 0;
+        cx: j == 0 ? 485px : 795px; baseline: 614px + 6px * on; color: j == 0 ? Ink.ice : Ink.soft;
+        text: j == 1 ? @tr("messages" => "Reset") : root.state.running ? @tr("messages" => "Pause") : @tr("messages" => "Start");
+        opacity: root.work * (1 - 0.38 * on);
+    }
+    if root.extra.length > 0: Rectangle {
+        opacity: root.work;
+        for digit[i] in root.extra: Caption { cx: 1090px + i * 28px; baseline: 614px; color: Ink.amber; text: digit; }
+        Caption { cx: 1148px; baseline: 614px; color: Ink.amber; text: @tr("messages" => "s"); }
+    }
+    if root.id >= 0: Rectangle {
+        Rectangle {
+            opacity: root.state.alpha; y: root.state.dy * 1px;
+            Caption {
+                baseline: 98px; color: root.tint;
+                text: root.reply ? (root.id == 0 ? @tr("messages" => "Reply to Lea") : @tr("messages" => "Reply to Alexandra")) :
+                    root.call ? @tr("messages" => "Front door") : root.info && root.timer ? @tr("messages" => "Timer") :
+                    [@tr("messages" => "Lea"), @tr("messages" => "25 min"), @tr("messages" => "Doorbell"),
+                        @tr("messages" => "Alexandra"), @tr("messages" => "1 min")][root.id];
+            }
+            if root.id == 3 && root.state.stage == 0: Rectangle {
+                for line[i] in [@tr("messages" => "Can you pick"), @tr("messages" => "up the oat milk?")]: Caption {
+                    baseline: 204.08px + i * 99.84px; size: 96px; font-weight: 600; text: line;
+                }
+            }
+            if root.id != 3 || root.state.stage != 0: Caption {
+                baseline: 280px; size: 128px; font-weight: 600;
+                text: root.state.stage == 3 ? @tr("messages" => "Sent") : root.state.stage == 4 ? @tr("messages" => "Minute added") :
+                    root.state.stage == 5 ? @tr("messages" => "Ended") : root.reply ? (root.id == 0 ? @tr("messages" => "“See you then!”") : @tr("messages" => "“I’ll pick it up.”")) :
+                    root.call ? @tr("messages" => "Connected") : root.timer ? @tr("messages" => "Time’s up") :
+                    root.id == 2 ? @tr("messages" => "Front door") : @tr("messages" => "Dinner at 20:30?");
+            }
+        }
+        for it[i] in [root.state.second, root.state.third]: Symbol {
+            item: it; visible: it >= 0;
+            x: (714 + (root.call ? 161 : 90) * root.f + i * (56 + 28 * root.f) - root.state.offset + root.state.hint) * 1px;
+            y: root.state.cy * 1px; transform-scale: 0.28 + 0.12 * root.f;
+            opacity: root.state.badge * root.state.waiting * 0.72;
+        }
+        if root.call: Caption {
+            private property <float> on: root.state.pressed == 5 ? root.state.button : 0;
+            baseline: 475px + 6px * on; size: 64px; font-weight: 600; text: @tr("messages" => "End");
+            color: #ff6b6b; opacity: root.state.alpha * (1 - 0.38 * on);
+        }
+        if root.info: Mark {
+            cx: 640px; cy: 454px; commands: "M-46 0 L-15 30 M-15 30 L48 -36"; stroke: root.tint;
+            stroke-width: 16px; stroke-line-cap: round; opacity: root.state.alpha;
+        }
+        if !root.call && !root.info: Rectangle {
+            for d in [-1,1]: Caption {
+                private property <float> on: root.state.pressed == (d < 0 ? 1 : 2) ? root.state.button : 0;
+                private property <float> distance: abs(root.state.pull);
+                cx: 640px + d * 444px; baseline: 475px + 6px * on; size: 60px; font-weight: 580; limit: 270px;
+                color: d > 0 ? root.tint : Ink.soft;
+                text: d < 0 ? (root.reply ? @tr("messages" => "Cancel") : @tr("messages" => "Dismiss")) :
+                    root.reply ? @tr("messages" => "Send") : root.timer ? @tr("messages" => "+1 min") :
+                    root.id == 2 ? @tr("messages" => "Answer") : @tr("messages" => "Reply");
+                opacity: root.state.alpha * root.state.reveal * (d * root.state.pull > 0 ? 1 : 1 - 0.93 * min(1, distance / 134))
+                    * (1 - 0.38 * on) * clamp((252 - distance) / 52, 0, 1);
+            }
+            Symbol {
+                x: (640 + root.state.pull - root.state.offset - 3.75 * root.state.dy) * 1px;
+                y: root.state.cy * 1px; item: root.id; lean: root.state.lean; tail: root.state.tail;
+                opacity: root.state.badge * root.state.travel; transform-scale: root.state.size;
+            }
+        }
+    }
+}

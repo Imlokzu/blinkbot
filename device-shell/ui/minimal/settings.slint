@@ -1,0 +1,298 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+export struct SettingsFrame {
+    page: float,
+    press: float,
+    loud: float,
+    night: float,
+    light: float,
+    mic: float,
+    camera: float,
+    water: float,
+    focus: int,
+    volume: int,
+    night-volume: int,
+    brightness: int,
+    held: int,
+    wifi: int,
+    online: int,
+    count: int,
+    language: int,
+    account: bool,
+    free: bool,
+    empty: bool,
+    muted: bool,
+    closed: bool,
+    ssid: string,
+    studio: string,
+    arc: string,
+    storage: string,
+}
+export struct SettingsRow {
+    y: float,
+    size: float,
+    alpha: float,
+    secondary: float,
+    category: int,
+    option: int,
+    right: bool,
+    active: bool,
+}
+export struct SettingsTick {
+    x: float,
+    y: float,
+    angle: float,
+    major: bool,
+    handle: bool,
+}
+
+component Word inherits Label {
+    in property <length> baseline;
+    in property <length> point;
+    in property <length> limit: 1200px;
+    in property <bool> left;
+    in property <length> size;
+    font-weight: 550;
+    font-size: root.size;
+    height: self.font-size * 1.4;
+    width: min(self.preferred-width, root.limit);
+    x: root.point - (root.left ? 0px : self.width / 2);
+    y: baseline - self.height / 2 - self.font-size * 0.3325;
+    horizontal-alignment: root.left ? TextHorizontalAlignment.left : TextHorizontalAlignment.center;
+    overflow: elide;
+}
+component Dot inherits Rectangle {
+    in property <length> cx;
+    in property <length> cy;
+    in property <length> r;
+    width: r * 2; height: self.width; border-radius: r;
+    x: cx - r; y: cy - r;
+}
+component Glyph inherits Rectangle {
+    in property <int> kind;
+    in property <float> level;
+    in property <color> ink: Ink.ice;
+    in property <int> count: 3;
+    width: 0px; height: 0px;
+    if root.kind == 0: Rectangle {
+        for j in [0,1,2]: Path {
+            private property <length> r: 30px + j * 29px;
+            x: -r; y: 42px - r; width: 2 * r; height: r;
+            viewbox-width: 200; viewbox-height: 100;
+            commands: "M25.536 33.254 A100 100 0 0 1 174.464 33.254";
+            stroke: j < root.count ? root.ink : #31353c; stroke-width: 14px; stroke-line-cap: round;
+        }
+        Dot { cx: 0px; cy: 42px; r: 11px; background: root.ink; }
+    }
+    if root.kind == 1: Rectangle {
+        Path { x: -70px; y: -52px; width: 70px; height: 104px; viewbox-width: 70; viewbox-height: 104;
+            commands: "M10 31 H26 L55 8 Q66 0 66 14 V90 Q66 104 55 96 L26 73 H10 Q0 73 0 63 V41 Q0 31 10 31";
+            fill: root.level < 0.005 ? #777982 : root.ink; }
+        if root.level < 0.005: Path { x: 18px; y: -16px; width: 32px; height: 32px; viewbox-width: 32; viewbox-height: 32;
+            commands: "M0 0 L32 32 M0 32 L32 0"; stroke: #777982; stroke-line-cap: round; stroke-width: 9px; }
+        if root.level >= 0.005: Rectangle {
+            for j in [0,1,2]: Path {
+                private property <float> r: 33 + j * (20 + 5 * root.level);
+                private property <angle> a: (0.45 + 0.29 * root.level) * 1rad;
+                private property <float> dx: r * cos(a);
+                private property <float> dy: r * sin(a);
+                x: -16px; y: -100px; width: 100px; height: 200px; viewbox-width: 100; viewbox-height: 200;
+                commands: "M" + dx + " " + (100 - dy) + " A" + r + " " + r + " 0 0 1 " + dx + " " + (100 + dy);
+                stroke: root.ink; stroke-width: 11px; stroke-line-cap: round; opacity: 0.24 + 0.76 * clamp(3 * root.level - j, 0, 1);
+            }
+        }
+    }
+    if root.kind == 2: glow := Rectangle {
+        private property <color> sun: #926033.mix(Ink.amber, min(1, root.level * 1.35));
+        Dot { r: 26px + 5px * root.level; background: parent.sun; }
+        for j in 12: Rectangle {
+            width: 0px; height: 0px; x: 0px; y: 0px; transform-rotation: j * 30deg;
+            Rectangle { x: 33.5px + 6px * root.level; y: -3.5px; width: 10px + 11px * root.level; height: 7px;
+                border-radius: 3.5px; background: glow.sun; }
+        }
+    }
+    if root.kind == 3: Rectangle {
+        for h[j] in [13,34,52,25,39,15]: Rectangle { x: j * 21px - 59px; y: -h * 1px - 6.5px; width: 13px; height: h * 2px + 13px; border-radius: 6.5px; background: #8fe0d0; }
+    }
+    if root.kind == 4: Rectangle {
+        Path { x: -27px; y: -40px; width: 54px; height: 42px; viewbox-width: 54; viewbox-height: 42;
+            commands: "M0 42 V27 A27 27 0 0 1 54 27 V42"; stroke: root.ink; stroke-width: 12px; }
+        Rectangle { x: -42px; y: -9px; width: 84px; height: 61px; border-radius: 14px; background: root.ink; }
+        Dot { cy: 16px; r: 9px; background: Ink.black; }
+        Rectangle { x: -4px; y: 15px; width: 8px; height: 21px; border-radius: 4px; background: Ink.black; }
+    }
+    if root.kind == 5: Rectangle {
+        Dot { r: 52px; background: Ink.soft; }
+        Dot { cy: -22px; r: 7px; background: Ink.black; }
+        Rectangle { x: -6.5px; y: -7.5px; width: 13px; height: 40px; border-radius: 6.5px; background: Ink.black; }
+    }
+}
+export component MinimalSettings inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black; clip: true;
+    in property <SettingsFrame> state;
+    in property <[SettingsRow]> rows;
+    in property <[SettingsTick]> ticks;
+    in property <[string]> main;
+    in property <[string]> low;
+    in property <[string]> bright;
+    in property <[string]> start;
+    in property <[string]> end;
+    private property <[string]> names: [ @tr("settings" => "Wi-Fi"), @tr("settings" => "Sound"), @tr("settings" => "Display"), @tr("settings" => "Voice"), @tr("settings" => "Privacy"), @tr("settings" => "About")];
+    private property <[string]> languages: [ @tr("settings" => "English"), @tr("settings" => "Ukrainian"), @tr("settings" => "German")];
+    private property <[string]> networks: [ @tr("settings" => "Blink-House"), state.studio, @tr("settings" => "Guest"), @tr("settings" => "Garden")];
+    private property <float> q: state.page;
+    private property <float> t: clamp((q - 0.38) / 0.62, 0, 1);
+    private property <float> f: t * t * (3 - 2 * t);
+    private property <int> page: state.focus;
+    if root.q < 0.58: Rectangle {
+        for name[i] in root.names: Rectangle {
+            x: 144px + mod(i,2) * 592px; y: 154px + floor(i / 2) * 206px;
+            width: 0px; height: 0px;
+            private property <bool> chosen: root.page == i;
+            private property <float> move: chosen ? root.q : 0;
+            private property <float> press: chosen ? root.state.press : 0;
+            Rectangle {
+                width: 0px; height: 0px; transform-scale: 1 - 0.07 * parent.press;
+                opacity: clamp(1 - root.q * (parent.chosen ? 2.1 : 3), 0, 1);
+                Word { text: name; left: true; point: 110px; baseline: -2px; size: 58px; font-weight: 600; limit: 368px; }
+                Word { left: true; point: 110px; baseline: 56px; size: 36px; font-weight: 480; limit: 368px; color: Ink.soft;
+                    text: i == 0 ? (root.state.online < 0 ? @tr("settings" => "Offline") : root.networks[root.state.online]) :
+                        i == 1 ? root.state.volume + "%" : i == 2 ? root.state.brightness + "%" :
+                        i == 3 ? root.languages[root.state.language] : i == 5 ? @tr("settings" => "Blink · 1.4.2") :
+                        root.state.muted ? (root.state.closed ? @tr("settings" => "Both off") : @tr("settings" => "Mic muted")) :
+                        root.state.closed ? @tr("settings" => "Camera off") : @tr("settings" => "Mic & camera on"); }
+            }
+            Glyph {
+                x: (640px - parent.x) * parent.move; y: (360px - parent.y) * parent.move;
+                transform-scale: 1.13 + 3 * parent.move - 0.12 * parent.press;
+                opacity: clamp(1 - root.q * (parent.chosen ? 1.75 : 3), 0, 1);
+                kind: i; level: (i == 1 ? root.state.volume : root.state.brightness) / 100;
+                ink: i == 4 ? (root.state.closed || root.state.muted ? #ff8a5c : #8fe0d0) : i == 0 && root.state.online < 0 ? #777982 : Ink.ice;
+            }
+        }
+    }
+    if root.q > 0.38 && root.page >= 0: Rectangle {
+        transform-origin: { x: 144px + mod(root.page,2) * 592px, y: 154px + floor(root.page / 2) * 206px };
+        transform-scale: 0.66 + 0.34 * root.f; opacity: root.f;
+        Path { x: 66px; y: 63px; width: 61px; height: 50px; viewbox-width: 61; viewbox-height: 50;
+            commands: "M0 25 H61 M25 0 L0 25 L25 50"; stroke: Ink.white; stroke-width: 9px; stroke-line-cap: round; }
+        Word { point: 176px; baseline: 106px; size: 50px; left: true; text: root.state.account ? @tr("settings" => "Accounts") : root.names[root.page]; }
+        if root.page == 1: Rectangle {
+            for lev[i] in [root.state.loud,root.state.night]: Rectangle {
+                private property <length> cy: 418px - lev * 170px;
+                private property <color> tint: i == 0 ? Ink.amber : Ink.ice;
+                private property <float> scale: 1.94 + 0.36 * lev + (root.state.held == i ? 0.07 : 0);
+                width: 0px; height: 720px; x: 350px + i * 580px;
+                for j in 11: Dot { cy: 418px - 17px * j; r: 4px; visible: abs(self.cy - parent.cy) > parent.scale * 52px + 14px; background: self.cy > parent.cy ? parent.tint : #46474b; }
+                Glyph { kind: 1; y: parent.cy; level: lev; ink: parent.tint; transform-scale: parent.scale; }
+                FixedDigits { digits: i == 0 ? root.main : root.low; size: 84px; x: -self.width / 2; y: 603px - self.height / 2 - self.size * 0.3325; }
+                Word { baseline: 659px; size: 36px; color: Ink.soft; text: i == 0 ? @tr("settings" => "Volume") : @tr("settings" => "Night volume"); }
+            }
+        }
+        if root.page == 2: Rectangle {
+            Word { point: 68px; baseline: 231px; size: 38px; left: true; color: Ink.soft; text: @tr("settings" => "Brightness"); }
+            FixedDigits { digits: root.bright; size: 112px; x: 174px - self.width / 2; y: 348px - self.height / 2 - self.size * 0.3325; }
+            Word { point: 68px; baseline: 488px; size: 38px; left: true; color: Ink.soft; text: @tr("settings" => "Night hours"); }
+            for i in [0,1]: FixedDigits { digits: i == 0 ? root.start : root.end; separators: 1; size: 70px;
+                x: 175px + 299px * i - self.width / 2; y: 584px - self.height / 2 - self.size * 0.3325; }
+            Rectangle { x: 306.5px; y: 555.5px; width: 37px; height: 5px; border-radius: 2.5px; background: Ink.soft; }
+            Path { x: 0px; y: 0px; width: 1280px; height: 720px; viewbox-width: 1280; viewbox-height: 720;
+                commands: root.state.arc; stroke: Ink.ice; stroke-width: 30px; }
+            for tick in root.ticks: Rectangle {
+                width: 0px; height: 0px; x: tick.x * 1px; y: tick.y * 1px; transform-rotation: tick.angle * 1deg;
+                if tick.handle: Dot { r: 34px; background: Ink.white; border-width: 8px; border-color: Ink.black; }
+                if !tick.handle: Rectangle { x: tick.major ? -24.5px : -12px; y: -self.height / 2; width: tick.major ? 37px : 23px;
+                    height: tick.major ? 9px : 6px; border-radius: self.height / 2; background: tick.major ? Ink.amber : #79532e; }
+            }
+            Glyph { kind: 2; x: 913px; y: 396px - 72px * root.state.light; level: root.state.light; transform-scale: 2.06 + 0.55 * root.state.light; }
+        }
+        if root.page == 0: Rectangle {
+            Glyph { x: 331px; y: 307px; kind: 0; transform-scale: 3.15; count: root.state.count;
+                ink: root.state.empty || root.state.ssid == "" ? #777982 : root.state.wifi == 3 ? #ff8a5c : Ink.ice; }
+            Word { point: 331px; baseline: 558px; size: 54px; font-weight: 600; limit: 540px;
+                text: root.state.empty ? @tr("settings" => "No networks") : root.state.ssid == "" ? @tr("settings" => "Offline") : root.state.ssid; }
+            Word { point: 331px; baseline: 628px; size: 36px; color: root.state.wifi == 3 ? #ff8a5c : Ink.soft;
+                text: root.state.empty || root.state.ssid == "" ? "" : root.state.wifi == 1 ? @tr("settings" => "Enter code on phone") :
+                    root.state.wifi == 2 ? @tr("settings" => "Connecting…") : root.state.wifi == 3 ? @tr("settings" => "Wrong password") : @tr("settings" => "Connected"); }
+            if root.state.empty: Word { point: 930px; baseline: 388px; size: 62px; color: Ink.ice; text: @tr("settings" => "Scan again"); }
+            if !root.state.empty && root.state.wifi == 0: Rectangle {
+                for name[i] in root.networks: Rectangle {
+                    x: 0px; y: 202px + i * 127px; width: 1280px; height: 0px;
+                    if i == root.state.online: Path { x: 657px; y: -16px; width: 43px; height: 30px; viewbox-width: 43; viewbox-height: 30;
+                        commands: "M0 16 L14 30 L43 0"; stroke: #8fe0d0; stroke-width: 8px; stroke-line-cap: round; }
+                    if i != root.state.online: Glyph { x: 678px; kind: 0; count: 3 - floor(i / 2); ink: Ink.soft; transform-scale: 0.44; }
+                    Word { left: true; point: 742px; baseline: 16px; size: 46px; limit: 475px; font-weight: 530;
+                        text: name; color: i == root.state.online ? #8fe0d0 : Ink.white; }
+                }
+            }
+            if root.state.wifi == 1: Rectangle {
+                for d[i] in ["4","7","1","6"]: Word { point: 932px + (i - 1.5) * 91.98px; baseline: 376px; size: 146px; color: Ink.ice; text: d; }
+                Word { point: 932px; baseline: 538px; size: 54px; text: @tr("settings" => "Join"); }
+            }
+            if root.state.wifi == 2: Word { point: 930px; baseline: 395px; size: 56px; color: Ink.soft; text: @tr("settings" => "Cancel"); }
+            if root.state.wifi == 3: Word { point: 930px; baseline: 395px; size: 64px; color: Ink.ice; text: @tr("settings" => "Try again"); }
+            if root.state.wifi == 4: Rectangle {
+                Word { point: 930px; baseline: 330px; size: 58px; color: Ink.ice; text: @tr("settings" => "Networks"); }
+                Word { point: 930px; baseline: 495px; size: 48px; color: Ink.soft; text: @tr("settings" => "Disconnect"); }
+            }
+        }
+        if root.page == 4: Rectangle {
+            Path { x: 234px; y: 357px; width: 232px; height: 157px; viewbox-width: 232; viewbox-height: 157;
+                commands: "M232 0 A116 116 0 0 1 0 0 M116 113 V157 M61 157 H171";
+                stroke: #8fe0d0.mix(#ff8a5c, root.state.mic); stroke-width: 20px; stroke-line-cap: round; }
+            Rectangle { x: 268px; y: 178px; width: 164px; height: 260px; border-radius: 82px; clip: true; background: #8fe0d0;
+                for i in 5: Rectangle { x: 22px; y: 72px + i * 30px; width: 120px; height: 12px; border-radius: 6px; background: Ink.black; }
+                Rectangle { y: 260px * (1 - root.state.mic); background: #ff8a5c;
+                    Rectangle { x: 39.5px; y: 32.5px; width: 85px; height: 9px; border-radius: 4.5px; background: #7a3621; }
+                    if root.state.mic > 0.7: Path { x: 52px; y: 108px; width: 60px; height: 60px; viewbox-width: 60; viewbox-height: 60;
+                        commands: "M0 0 L60 60 M60 0 L0 60"; stroke: Ink.black; stroke-width: 14px; stroke-line-cap: round; }
+                }
+            }
+            Rectangle { x: 830px; y: 189px; width: 155px; height: 78px; border-radius: 30px; background: Ink.ice; }
+            Rectangle { x: 728px; y: 224px; width: 404px; height: 252px; border-radius: 68px; clip: true; background: Ink.ice;
+                Dot { cx: 202px; cy: 126px; r: 100px; background: Ink.black; }
+                Dot { cx: 202px; cy: 126px; r: 64px; background: #7db8ff; }
+                Dot { cx: 202px; cy: 126px; r: 39px; background: Ink.black; }
+                Dot { cx: 232px; cy: 97px; r: 14px; background: Ink.white; }
+                Rectangle { x: 360px * (1 - root.state.camera); width: 420px; background: #ff8a5c;
+                    Rectangle { x: -12px; width: 12px; background: Ink.black; }
+                    for i in 3: Rectangle { x: 24.5px + 22px * i; y: 84.5px; width: 9px; height: 83px; border-radius: 4.5px; background: #813b23; }
+                    if root.state.camera > 0.7: Glyph { x: 202px; y: 126px; kind: 4; ink: Ink.black; transform-scale: 1.12; }
+                }
+            }
+            Word { point: 350px; baseline: 628px; size: 50px; color: root.state.mic >= 0.5 ? #ff8a5c : Ink.white;
+                text: root.state.mic >= 0.5 ? @tr("settings" => "Mic muted") : @tr("settings" => "Mic on"); }
+            Word { point: 930px; baseline: 628px; size: 50px; color: root.state.camera >= 0.5 ? #ff8a5c : Ink.white;
+                text: root.state.camera >= 0.5 ? @tr("settings" => "Camera closed") : @tr("settings" => "Camera open"); }
+        }
+        if root.page == 5 && !root.state.account: Rectangle {
+            Word { left: true; point: 65px; baseline: 322px; size: 110px; text: @tr("settings" => "Blink"); }
+            Word { left: true; point: 70px; baseline: 398px; size: 40px; color: Ink.soft; text: @tr("settings" => "Version 1.4.2"); }
+            Word { left: true; point: 70px; baseline: 599px; size: 48px; color: Ink.ice; text: @tr("settings" => "Accounts"); }
+            for i in [0,1]: Rectangle {
+                x: 668px; y: i == 0 ? 0px : root.state.water * 1px; width: 500px; height: 650px - self.y; clip: true;
+                Dot { cx: 249px; cy: 350px - parent.y; r: 224px; background: i == 0 ? #273b39 : #8fe0d0; }
+                Word { point: 249px; baseline: 421px - parent.y; size: 91px; font-weight: 620;
+                    text: root.state.storage + @tr("settings" => " GB"); color: i == 0 ? #8fe0d0 : Ink.black; }
+            }
+            Word { point: 917px; baseline: 647px; size: 38px; color: Ink.soft;
+                text: root.state.free ? @tr("settings" => "Free · 64 GB total") : @tr("settings" => "Used · 64 GB total"); }
+        }
+        if root.page == 3 || root.state.account: Rectangle {
+            for r in root.rows: Rectangle {
+                x: r.right ? 692px : 64px; y: r.y * 1px; width: 0px; height: 0px;
+                private property <string> title: root.state.account ? [ @tr("settings" => "Profile"), @tr("settings" => "Calendar"), @tr("settings" => "Music")][r.category] :
+                    [ @tr("settings" => "Language"), @tr("settings" => "Speaker"), @tr("settings" => "Pace")][r.category];
+                private property <string> value: root.state.account ?
+                    (r.category == 0 ? [ @tr("settings" => "Olena"), @tr("settings" => "Guest profile")][r.option] : [ @tr("settings" => "Sync on"), @tr("settings" => "Sync off")][r.option]) :
+                    r.category == 0 ? root.languages[r.option] : r.category == 1 ? [ @tr("settings" => "Mira"), @tr("settings" => "Alex"), @tr("settings" => "Sam")][r.option] :
+                    [ @tr("settings" => "Slow"), @tr("settings" => "Normal"), @tr("settings" => "Fast")][r.option];
+                word := Word { left: true; baseline: r.size * 0.35px; size: r.size * 1px; limit: r.right ? 530px : 510px;
+                    opacity: r.alpha; font-weight: r.active ? 640 : 500; text: r.right ? parent.value : parent.title;
+                    color: r.active && r.right ? Ink.amber : Ink.white; }
+                if !r.right && word.width < 402px: Word { left: true; point: word.width + 24px; baseline: r.size * 0.35px;
+                    text: parent.value; size: 33px; limit: 526px - word.width; font-weight: 500; color: Ink.soft; opacity: r.secondary; }
+            }
+            Dot { cx: 648px; cy: 387px; r: 10px; background: Ink.amber; }
+        }
+    }
+}

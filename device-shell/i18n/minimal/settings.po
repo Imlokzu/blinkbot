@@ -1,0 +1,232 @@
+msgctxt "settings"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgctxt "settings"
+msgid "Sound"
+msgstr "Звук"
+
+msgctxt "settings"
+msgid "Display"
+msgstr "Екран"
+
+msgctxt "settings"
+msgid "Voice"
+msgstr "Голос"
+
+msgctxt "settings"
+msgid "Privacy"
+msgstr "Приватність"
+
+msgctxt "settings"
+msgid "About"
+msgstr "Про пристрій"
+
+msgctxt "settings"
+msgid "English"
+msgstr "Англійська"
+
+msgctxt "settings"
+msgid "Ukrainian"
+msgstr "Українська"
+
+msgctxt "settings"
+msgid "German"
+msgstr "Німецька"
+
+msgctxt "settings"
+msgid "Blink-House"
+msgstr "Blink-House"
+
+msgctxt "settings"
+msgid "Guest"
+msgstr "Guest"
+
+msgctxt "settings"
+msgid "Garden"
+msgstr "Garden"
+
+msgctxt "settings"
+msgid "Offline"
+msgstr "Не в мережі"
+
+msgctxt "settings"
+msgid "Blink · 1.4.2"
+msgstr "Blink · 1.4.2"
+
+msgctxt "settings"
+msgid "Both off"
+msgstr "Обидва вимкнено"
+
+msgctxt "settings"
+msgid "Mic muted"
+msgstr "Мікрофон вимкнено"
+
+msgctxt "settings"
+msgid "Camera off"
+msgstr "Камеру вимкнено"
+
+msgctxt "settings"
+msgid "Mic & camera on"
+msgstr "Мікрофон і камера увімкнені"
+
+msgctxt "settings"
+msgid "Accounts"
+msgstr "Облікові записи"
+
+msgctxt "settings"
+msgid "Volume"
+msgstr "Гучність"
+
+msgctxt "settings"
+msgid "Night volume"
+msgstr "Нічна гучність"
+
+msgctxt "settings"
+msgid "Brightness"
+msgstr "Яскравість"
+
+msgctxt "settings"
+msgid "Night hours"
+msgstr "Нічні години"
+
+msgctxt "settings"
+msgid "No networks"
+msgstr "Немає мереж"
+
+msgctxt "settings"
+msgid "Enter code on phone"
+msgstr "Введіть код на телефоні"
+
+msgctxt "settings"
+msgid "Connecting…"
+msgstr "Підключення…"
+
+msgctxt "settings"
+msgid "Wrong password"
+msgstr "Хибний пароль"
+
+msgctxt "settings"
+msgid "Connected"
+msgstr "Підключено"
+
+msgctxt "settings"
+msgid "Scan again"
+msgstr "Шукати знову"
+
+msgctxt "settings"
+msgid "Join"
+msgstr "Приєднатися"
+
+msgctxt "settings"
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgctxt "settings"
+msgid "Try again"
+msgstr "Спробувати ще"
+
+msgctxt "settings"
+msgid "Networks"
+msgstr "Мережі"
+
+msgctxt "settings"
+msgid "Disconnect"
+msgstr "Відключити"
+
+msgctxt "settings"
+msgid "Mic on"
+msgstr "Мікрофон увімкнено"
+
+msgctxt "settings"
+msgid "Camera closed"
+msgstr "Камеру закрито"
+
+msgctxt "settings"
+msgid "Camera open"
+msgstr "Камеру відкрито"
+
+msgctxt "settings"
+msgid "Blink"
+msgstr "Blink"
+
+msgctxt "settings"
+msgid "Version 1.4.2"
+msgstr "Версія 1.4.2"
+
+msgctxt "settings"
+msgid " GB"
+msgstr " ГБ"
+
+msgctxt "settings"
+msgid "Free · 64 GB total"
+msgstr "Вільно · усього 64 ГБ"
+
+msgctxt "settings"
+msgid "Used · 64 GB total"
+msgstr "Зайнято · усього 64 ГБ"
+
+msgctxt "settings"
+msgid "Profile"
+msgstr "Профіль"
+
+msgctxt "settings"
+msgid "Calendar"
+msgstr "Календар"
+
+msgctxt "settings"
+msgid "Music"
+msgstr "Музика"
+
+msgctxt "settings"
+msgid "Language"
+msgstr "Мова"
+
+msgctxt "settings"
+msgid "Speaker"
+msgstr "Диктор"
+
+msgctxt "settings"
+msgid "Pace"
+msgstr "Темп"
+
+msgctxt "settings"
+msgid "Olena"
+msgstr "Олена"
+
+msgctxt "settings"
+msgid "Guest profile"
+msgstr "Гість"
+
+msgctxt "settings"
+msgid "Sync on"
+msgstr "Синхр. увімк."
+
+msgctxt "settings"
+msgid "Sync off"
+msgstr "Синхр. вимк."
+
+msgctxt "settings"
+msgid "Mira"
+msgstr "Міра"
+
+msgctxt "settings"
+msgid "Alex"
+msgstr "Алекс"
+
+msgctxt "settings"
+msgid "Sam"
+msgstr "Сем"
+
+msgctxt "settings"
+msgid "Slow"
+msgstr "Повільно"
+
+msgctxt "settings"
+msgid "Normal"
+msgstr "Звичайно"
+
+msgctxt "settings"
+msgid "Fast"
+msgstr "Швидко"
+

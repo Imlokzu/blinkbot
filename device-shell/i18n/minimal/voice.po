@@ -1,0 +1,64 @@
+msgctxt "voice"
+msgid "A day on Mars"
+msgstr "Доба на Марсі"
+
+msgctxt "voice"
+msgid "24 hours, 37 minutes"
+msgstr "24 години, 37 хвилин"
+
+msgctxt "voice"
+msgid "Sunset"
+msgstr "Захід сонця"
+
+msgctxt "voice"
+msgid "The sun sets at 20:41 tonight,"
+msgstr "Сьогодні сонце зайде о 20:41,"
+
+msgctxt "voice"
+msgid "eleven minutes after dinner"
+msgstr "через одинадцять хвилин"
+
+msgctxt "voice"
+msgid "starts."
+msgstr "після початку вечері."
+
+msgctxt "voice"
+msgid "Seven times eight"
+msgstr "Сім помножити на вісім"
+
+msgctxt "voice"
+msgid "Shopping list"
+msgstr "Список покупок"
+
+msgctxt "voice"
+msgid "Eggs"
+msgstr "Яйця"
+
+msgctxt "voice"
+msgid "Oat milk"
+msgstr "Вівсяне молоко"
+
+msgctxt "voice"
+msgid "Sourdough"
+msgstr "Хліб на заквасці"
+
+msgctxt "voice"
+msgid "Microphone off"
+msgstr "Мікрофон вимкнено"
+
+msgctxt "voice"
+msgid "Top button to unmute"
+msgstr "Увімкніть верхньою кнопкою"
+
+msgctxt "voice"
+msgid "I didn’t catch that"
+msgstr "Я не розчув"
+
+msgctxt "voice"
+msgid "Try again"
+msgstr "Спробуйте ще раз"
+
+msgctxt "voice"
+msgid "Still thinking"
+msgstr "Ще думаю"
+
