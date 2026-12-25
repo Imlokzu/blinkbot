@@ -82,7 +82,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -qy pkg-config libfontconfig1-dev libxkbcommon-dev libudev-dev \
-            libinput-dev libgbm-dev libseat-dev libdrm-dev
+            libinput-dev libgbm-dev libseat-dev libsystemd-dev libdrm-dev
       - name: Rust
         run: rustup toolchain install stable --profile minimal && rustup default stable && rustc -V
       - uses: actions/cache@v4
