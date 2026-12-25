@@ -33,7 +33,8 @@ libloading = "=0.8.9"
 zbus = { version = "5.19", optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-zbus = { version = "5.19", default-features = false, features = ["blocking-api"] }
+# The runtime must be named: without winit nothing else in the tree turns it on.
+zbus = { version = "5.19", default-features = false, features = ["async-io", "blocking-api"] }
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.19.1"

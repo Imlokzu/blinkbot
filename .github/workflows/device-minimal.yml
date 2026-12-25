@@ -93,17 +93,18 @@ jobs:
           key: device-speaker-${{ hashFiles('device-shell/Cargo.lock') }}-${{ github.run_id }}
           restore-keys: device-speaker-${{ hashFiles('device-shell/Cargo.lock') }}-
       - name: Build
-        # Twice: drawing straight to the display, and in a window for remote viewing.
+        # Twice: in a window for remote viewing, and drawing straight to the display.
         run: |
           mkdir -p "$RUNNER_TEMP/speaker"
-          cargo build --locked --release --no-default-features --features pi --example minimal_system
-          cp target/release/examples/minimal_system "$RUNNER_TEMP/speaker/blink-minimal"
           cargo build --locked --release --example minimal_system
           cp target/release/examples/minimal_system "$RUNNER_TEMP/speaker/blink-minimal-window"
+          cargo build --locked --release --no-default-features --features pi --example minimal_system
+          cp target/release/examples/minimal_system "$RUNNER_TEMP/speaker/blink-minimal"
       - name: Libraries
         run: |
           ldd "$RUNNER_TEMP/speaker/blink-minimal" | tee "$RUNNER_TEMP/speaker/libraries.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
         with:
           name: speaker
           path: ${{ runner.temp }}/speaker
