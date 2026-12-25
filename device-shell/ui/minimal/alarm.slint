@@ -1,0 +1,215 @@
+import { Ink, Label, FixedDigits, Rib } from "kit.slint";
+
+component Caption inherits Label {
+    in property <length> baseline;
+    in property <length> limit: 0px;
+    in property <length> size: 40px;
+    font-size: root.limit > 0px ? min(root.size, root.size * (root.limit / max(1px, measure.preferred-width))) : root.size;
+    height: self.font-size * 1.35;
+    y: root.baseline - self.height / 2 - self.font-size * 0.3325;
+    horizontal-alignment: left;
+    measure := Label { visible: false; text: root.text; font-size: root.size; font-weight: root.font-weight; }
+}
+
+component SwitchArt inherits Rectangle {
+    in property <bool> enabled;
+    in property <bool> held;
+    width: 136px; height: 76px; border-radius: 38px;
+    background: enabled ? Ink.amber : #3c3c40;
+    Rectangle {
+        x: 39px + (root.enabled ? 1 : -1) * (root.held ? 23px : 30px);
+        width: 58px; height: 58px; border-radius: 29px;
+        background: root.enabled ? Ink.black : Ink.white;
+    }
+}
+
+component Plus inherits Rectangle {
+    in property <bool> held;
+    in property <bool> minus;
+    width: 46px; height: 46px;
+    Rectangle { height: 6px; border-radius: 3px; background: root.held ? Ink.amber : Ink.white; }
+    if !minus: Rectangle { width: 6px; border-radius: 3px; background: root.held ? Ink.amber : Ink.white; }
+}
+
+component TimeDigits inherits Rectangle {
+    in property <[string]> glyphs;
+    in property <color> tint;
+    in property <length> size;
+    width: size * 2.8; height: size * 1.3;
+    if root.tint == Ink.white: FixedDigits { digits: root.glyphs; size: root.size; separators: 1; }
+    // The shared white digits have no tint property.
+    if root.tint != Ink.white: HorizontalLayout {
+        for ch in root.glyphs: Label {
+            text: ch; color: root.tint; font-size: root.size; font-weight: 540;
+            width: root.size * (ch == ":" ? 0.28 : 0.63);
+            y: ch == ":" ? -root.size * 0.074 : 0px;
+        }
+    }
+}
+
+export struct AlarmRow {
+    days: int,
+    enabled: bool,
+    picked: bool,
+    switching: bool,
+    deleting: bool,
+    h1: string,
+    h2: string,
+    m1: string,
+    m2: string,
+}
+export struct AlarmFrame {
+    count: int,
+    days: int,
+    wait-days: int,
+    hours: int,
+    minutes: int,
+    pressed: int,
+    enabled: bool,
+    ringing: bool,
+    snoozed: bool,
+    listing: bool,
+    previous: bool,
+    next: bool,
+    rise: float,
+    swell: float,
+    light: float,
+    push: float,
+    mask: string,
+    wave: string,
+}
+
+export component MinimalAlarm inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black; clip: true;
+    in property <AlarmFrame> state;
+    in property <[string]> digits;
+    in property <[float]> rays;
+    in property <[AlarmRow]> rows;
+
+    private property <int> p: state.pressed;
+    private property <bool> empty: state.count == 0;
+    private property <bool> wake: state.ringing || state.snoozed;
+    private property <bool> edit: !empty && !wake && !state.listing;
+    private property <[string]> names: [@tr("alarm" => "Mon"), @tr("alarm" => "Tue"), @tr("alarm" => "Wed"), @tr("alarm" => "Thu"), @tr("alarm" => "Fri"), @tr("alarm" => "Sat"), @tr("alarm" => "Sun"), @tr("alarm" => "Once")];
+    private property <string> alarms: @tr("alarm" => "Alarms");
+    private property <string> wait-text: !state.enabled ? @tr("alarm" => "Off") :
+        @tr("alarm" => "In") + (state.wait-days > 0 ? " " + state.wait-days + " " + @tr("alarm" => "d") : "") +
+        (state.hours > 0 ? " " + state.hours + " " + @tr("alarm" => "h") : "") +
+        (state.minutes > 0 ? " " + state.minutes + " " + @tr("alarm" => "min") : "");
+    pure function ink(id: int) -> color { return root.p == id ? Ink.amber : Ink.white; }
+    pure function summary(mask: int) -> string {
+        return mask == 31 ? @tr("alarm" => "Weekdays") : mask == 96 ? @tr("alarm" => "Weekend") :
+            mask == 127 ? @tr("alarm" => "Every day") : mask == 0 ? root.names[7] :
+            (mod(floor(mask / 1), 2) == 1 ? root.names[0] + " " : "") +
+            (mod(floor(mask / 2), 2) == 1 ? root.names[1] + " " : "") +
+            (mod(floor(mask / 4), 2) == 1 ? root.names[2] + " " : "") +
+            (mod(floor(mask / 8), 2) == 1 ? root.names[3] + " " : "") +
+            (mod(floor(mask / 16), 2) == 1 ? root.names[4] + " " : "") +
+            (mod(floor(mask / 32), 2) == 1 ? root.names[5] + " " : "") +
+            (mod(floor(mask / 64), 2) == 1 ? root.names[6] + " " : "");
+    }
+
+    if !root.state.listing: Rectangle {
+        private property <length> cy: 371px - root.state.rise * 1px;
+        private property <length> r: 181px + root.state.swell * 1px;
+        private property <color> sun: Ink.amber.mix(#515155, root.state.light);
+        private property <color> sea: #ff8a5c.mix(#3e3f42, root.state.light);
+        for len[i] in root.rays: Rib {
+            x: 935px; y: parent.cy; turn: i * 180deg / 14;
+            radius: parent.r + 21px; extent: len * 1px + 10px; thickness: 10px;
+            ink: parent.sun; visible: len > 0;
+        }
+        Rectangle {
+            x: 935px - parent.r; y: parent.cy - parent.r;
+            width: 2 * parent.r; height: self.width; border-radius: parent.r; background: parent.sun;
+        }
+        if root.edit: Path {
+            x: 915px; y: min(parent.cy - 57px, 339px) - 28px;
+            width: 40px; height: 46px; viewbox-width: 40; viewbox-height: 46;
+            commands: "M20 46 V0 M0 20 L20 0 L40 20";
+            stroke: Ink.black; stroke-width: 9px; stroke-line-cap: round; stroke-line-join: round;
+        }
+        Path {
+            width: 1280px; height: 720px; viewbox-width: 1280; viewbox-height: 720;
+            commands: root.state.mask; fill: Ink.black;
+        }
+        Path {
+            width: 1280px; height: 720px; viewbox-width: 1280; viewbox-height: 720;
+            commands: root.state.wave; stroke: parent.sea; stroke-width: 14px; stroke-line-cap: round;
+        }
+        Path {
+            width: 1280px; height: 720px; viewbox-width: 1280; viewbox-height: 720;
+            commands: "M777.68 475 C866.6 498.76 909.35 441.56 994.28 466.2 Q1045.01 481.16 1092.32 467.08";
+            stroke: parent.sea; stroke-width: 13px; stroke-line-cap: round;
+        }
+    }
+
+    if root.edit: Rectangle {
+        for i in 3: Rectangle {
+            x: 65.5px; y: 70.5px + 15px * i; width: 42px; height: 5px; border-radius: 2.5px;
+            background: root.ink(0);
+        }
+        Caption { x: 135px; baseline: 103px; text: root.alarms + "  " + root.state.count; font-weight: 550; color: root.ink(0); limit: 219px; }
+        Plus { x: 367px; y: 65px; held: root.p == 1; }
+        SwitchArt { x: 480px; y: 57px; enabled: root.state.enabled; held: root.p == 2; }
+        Plus { x: 441px; y: 411px; held: root.p == 5; minus: true; }
+        Plus { x: 557px; y: 411px; held: root.p == 6; }
+        for name[i] in root.names: Rectangle {
+            private property <bool> selected: i == 7 ? root.state.days == 0 : mod(floor(root.state.days / pow(2, i)), 2) == 1;
+            x: (i == 7 ? 1110px : 111px + 131px * i) - 65px; width: 130px;
+            Caption {
+                width: parent.width; horizontal-alignment: center; text: name;
+                baseline: root.p == 20 + i ? 609px : 615px; size: 36px; font-weight: 550;
+                color: parent.selected ? Ink.white : Ink.soft;
+            }
+            if selected: Rectangle { y: 641px; width: 14px; height: 14px; border-radius: 7px; background: Ink.amber; }
+        }
+    }
+    if root.edit || root.wake: TimeDigits {
+        x: 55px; y: (root.edit ? 327px : 316px) - self.height / 2 - self.size * 0.3325;
+        size: root.edit ? 202px : 199px; glyphs: root.digits;
+        tint: !root.state.enabled ? Ink.soft : root.p == 3 || root.p == 4 ? Ink.amber : Ink.white;
+    }
+    if root.edit || root.state.snoozed: Caption {
+        x: root.edit ? 65px : 64px; baseline: root.edit ? 449px : 622px;
+        size: root.edit ? 40px : 46px; limit: root.edit ? 329px : 520px;
+        text: root.wait-text; color: root.edit && root.state.enabled ? Ink.amber : Ink.soft;
+        font-weight: root.edit ? 510 : 550;
+    }
+    if root.empty: Caption { x: 64px; baseline: 291px; size: 98px; limit: 565px; font-weight: 560; text: @tr("alarm" => "No alarms"); }
+    if root.empty || root.wake: Rectangle {
+        x: 64px; y: root.empty ? 381px : 373px; height: 138px; width: root.empty ? 448px : 515px;
+        background: Ink.white; border-radius: 69px;
+        transform-scale: root.p == (root.empty ? 1 : 11) ? 1 - 0.057 * root.state.push : 1;
+        Caption {
+            baseline: 88px; size: 54px; font-weight: 620; color: Ink.black;
+            width: parent.width; horizontal-alignment: center; limit: parent.width - 40px;
+            text: root.empty ? @tr("alarm" => "Add alarm") : @tr("alarm" => "Stop");
+        }
+    }
+    if root.wake: Caption {
+        x: 65px; baseline: 112px; size: 48px; font-weight: 570; color: Ink.amber;
+        text: root.state.snoozed ? @tr("alarm" => "Snoozed") : @tr("alarm" => "Wake up");
+    }
+    if root.state.ringing: Caption {
+        width: 644px; x: 0px; horizontal-alignment: center; baseline: 622px; size: 46px;
+        font-weight: 550; color: root.ink(12); text: @tr("alarm" => "Snooze  +9 min");
+    }
+    if root.state.snoozed: Caption { width: 1208px; x: 0px; horizontal-alignment: right; baseline: 104px; text: root.alarms; color: root.ink(0); font-weight: 520; }
+    if root.state.listing: Rectangle {
+        Caption { x: 64px; baseline: 106px; text: @tr("alarm" => "Back"); font-weight: 540; color: root.ink(8); }
+        Caption { width: parent.width; horizontal-alignment: center; baseline: 106px; text: root.alarms; font-weight: 540; color: Ink.soft; }
+        Plus { x: 1131px; y: 68px; held: root.p == 1; }
+        for row[j] in root.rows: Rectangle {
+            y: 166px + j * 134px; height: 134px;
+            TimeDigits { x: 60px; y: 102px - self.height / 2 - self.size * 0.3325; size: 99px;
+                glyphs: [row.h1, row.h2, ":", row.m1, row.m2]; tint: !row.enabled ? Ink.soft : row.picked ? Ink.amber : Ink.white; }
+            Caption { x: 391px; baseline: 80px; size: 34px; limit: 498px; text: root.summary(row.days); color: Ink.soft; }
+            SwitchArt { x: 923px; y: 29px; enabled: row.enabled; held: row.switching; }
+            Path { x: 1133px; y: 49px; width: 36px; height: 36px; viewbox-width: 36; viewbox-height: 36;
+                commands: "M0 0 L36 36 M0 36 L36 0"; stroke: row.deleting ? #ff8a5c : Ink.soft; stroke-width: 6px; stroke-line-cap: round; }
+        }
+        if root.state.previous: Caption { x: 64px; baseline: 638px; text: @tr("alarm" => "Previous"); color: root.ink(9); }
+        if root.state.next: Caption { x: 0px; width: 1215px; horizontal-alignment: right; baseline: 638px; text: @tr("alarm" => "Next"); color: root.ink(10); }
+    }
+}

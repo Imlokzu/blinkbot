@@ -1,0 +1,348 @@
+msgctxt "clock"
+msgid "twelve"
+msgstr "дванадцята"
+
+msgctxt "clock"
+msgid "one"
+msgstr "перша"
+
+msgctxt "clock"
+msgid "two"
+msgstr "друга"
+
+msgctxt "clock"
+msgid "three"
+msgstr "третя"
+
+msgctxt "clock"
+msgid "four"
+msgstr "четверта"
+
+msgctxt "clock"
+msgid "five"
+msgstr "п’ята"
+
+msgctxt "clock"
+msgid "six"
+msgstr "шоста"
+
+msgctxt "clock"
+msgid "seven"
+msgstr "сьома"
+
+msgctxt "clock"
+msgid "eight"
+msgstr "восьма"
+
+msgctxt "clock"
+msgid "nine"
+msgstr "дев’ята"
+
+msgctxt "clock"
+msgid "ten"
+msgstr "десята"
+
+msgctxt "clock"
+msgid "eleven"
+msgstr "одинадцята"
+
+msgctxt "clock"
+msgid "one past"
+msgstr "одна хвилина"
+
+msgctxt "clock"
+msgid "two past"
+msgstr "дві хвилини"
+
+msgctxt "clock"
+msgid "three past"
+msgstr "три хвилини"
+
+msgctxt "clock"
+msgid "four past"
+msgstr "чотири хвилини"
+
+msgctxt "clock"
+msgid "five past"
+msgstr "п’ять хвилин"
+
+msgctxt "clock"
+msgid "six past"
+msgstr "шість хвилин"
+
+msgctxt "clock"
+msgid "seven past"
+msgstr "сім хвилин"
+
+msgctxt "clock"
+msgid "eight past"
+msgstr "вісім хвилин"
+
+msgctxt "clock"
+msgid "nine past"
+msgstr "дев’ять хвилин"
+
+msgctxt "clock"
+msgid "ten past"
+msgstr "десять хвилин"
+
+msgctxt "clock"
+msgid "eleven past"
+msgstr "одинадцять хвилин"
+
+msgctxt "clock"
+msgid "twelve past"
+msgstr "дванадцять хвилин"
+
+msgctxt "clock"
+msgid "thirteen past"
+msgstr "тринадцять хвилин"
+
+msgctxt "clock"
+msgid "fourteen past"
+msgstr "чотирнадцять хвилин"
+
+msgctxt "clock"
+msgid "quarter past"
+msgstr "п’ятнадцять хвилин"
+
+msgctxt "clock"
+msgid "sixteen past"
+msgstr "шістнадцять хвилин"
+
+msgctxt "clock"
+msgid "seventeen past"
+msgstr "сімнадцять хвилин"
+
+msgctxt "clock"
+msgid "eighteen past"
+msgstr "вісімнадцять хвилин"
+
+msgctxt "clock"
+msgid "nineteen past"
+msgstr "дев’ятнадцять хвилин"
+
+msgctxt "clock"
+msgid "twenty past"
+msgstr "двадцять хвилин"
+
+msgctxt "clock"
+msgid "twenty-one past"
+msgstr "двадцять одна хвилина"
+
+msgctxt "clock"
+msgid "twenty-two past"
+msgstr "двадцять дві хвилини"
+
+msgctxt "clock"
+msgid "twenty-three past"
+msgstr "двадцять три хвилини"
+
+msgctxt "clock"
+msgid "twenty-four past"
+msgstr "двадцять чотири хвилини"
+
+msgctxt "clock"
+msgid "twenty-five past"
+msgstr "двадцять п’ять хвилин"
+
+msgctxt "clock"
+msgid "twenty-six past"
+msgstr "двадцять шість хвилин"
+
+msgctxt "clock"
+msgid "twenty-seven past"
+msgstr "двадцять сім хвилин"
+
+msgctxt "clock"
+msgid "twenty-eight past"
+msgstr "двадцять вісім хвилин"
+
+msgctxt "clock"
+msgid "twenty-nine past"
+msgstr "двадцять дев’ять хвилин"
+
+msgctxt "clock"
+msgid "half past"
+msgstr "тридцять хвилин"
+
+msgctxt "clock"
+msgid "twenty-nine to"
+msgstr "за двадцять дев’ять хвилин"
+
+msgctxt "clock"
+msgid "twenty-eight to"
+msgstr "за двадцять вісім хвилин"
+
+msgctxt "clock"
+msgid "twenty-seven to"
+msgstr "за двадцять сім хвилин"
+
+msgctxt "clock"
+msgid "twenty-six to"
+msgstr "за двадцять шість хвилин"
+
+msgctxt "clock"
+msgid "twenty-five to"
+msgstr "за двадцять п’ять хвилин"
+
+msgctxt "clock"
+msgid "twenty-four to"
+msgstr "за двадцять чотири хвилини"
+
+msgctxt "clock"
+msgid "twenty-three to"
+msgstr "за двадцять три хвилини"
+
+msgctxt "clock"
+msgid "twenty-two to"
+msgstr "за двадцять дві хвилини"
+
+msgctxt "clock"
+msgid "twenty-one to"
+msgstr "за двадцять одну хвилину"
+
+msgctxt "clock"
+msgid "twenty to"
+msgstr "за двадцять хвилин"
+
+msgctxt "clock"
+msgid "nineteen to"
+msgstr "за дев’ятнадцять хвилин"
+
+msgctxt "clock"
+msgid "eighteen to"
+msgstr "за вісімнадцять хвилин"
+
+msgctxt "clock"
+msgid "seventeen to"
+msgstr "за сімнадцять хвилин"
+
+msgctxt "clock"
+msgid "sixteen to"
+msgstr "за шістнадцять хвилин"
+
+msgctxt "clock"
+msgid "quarter to"
+msgstr "за чверть"
+
+msgctxt "clock"
+msgid "fourteen to"
+msgstr "за чотирнадцять хвилин"
+
+msgctxt "clock"
+msgid "thirteen to"
+msgstr "за тринадцять хвилин"
+
+msgctxt "clock"
+msgid "twelve to"
+msgstr "за дванадцять хвилин"
+
+msgctxt "clock"
+msgid "eleven to"
+msgstr "за одинадцять хвилин"
+
+msgctxt "clock"
+msgid "ten to"
+msgstr "за десять хвилин"
+
+msgctxt "clock"
+msgid "nine to"
+msgstr "за дев’ять хвилин"
+
+msgctxt "clock"
+msgid "eight to"
+msgstr "за вісім хвилин"
+
+msgctxt "clock"
+msgid "seven to"
+msgstr "за сім хвилин"
+
+msgctxt "clock"
+msgid "six to"
+msgstr "за шість хвилин"
+
+msgctxt "clock"
+msgid "five to"
+msgstr "за п’ять хвилин"
+
+msgctxt "clock"
+msgid "four to"
+msgstr "за чотири хвилини"
+
+msgctxt "clock"
+msgid "three to"
+msgstr "за три хвилини"
+
+msgctxt "clock"
+msgid "two to"
+msgstr "за дві хвилини"
+
+msgctxt "clock"
+msgid "one to"
+msgstr "за одну хвилину"
+
+msgctxt "clock"
+msgid "{0}"
+msgstr "{1}"
+
+msgctxt "clock"
+msgid "{1}"
+msgstr "{0}"
+
+msgctxt "clock"
+msgid "o’clock"
+msgstr "рівно"
+
+msgctxt "clock"
+msgid "Back"
+msgstr "Назад"
+
+msgctxt "clock"
+msgid "World clock"
+msgstr "Світовий час"
+
+msgctxt "clock"
+msgid "Stopwatch"
+msgstr "Секундомір"
+
+msgctxt "clock"
+msgid "New York"
+msgstr "Нью-Йорк"
+
+msgctxt "clock"
+msgid "Berlin"
+msgstr "Берлін"
+
+msgctxt "clock"
+msgid "Tokyo"
+msgstr "Токіо"
+
+msgctxt "clock"
+msgid "Tomorrow"
+msgstr "Завтра"
+
+msgctxt "clock"
+msgid "Yesterday"
+msgstr "Вчора"
+
+msgctxt "clock"
+msgid "Today"
+msgstr "Сьогодні"
+
+msgctxt "clock"
+msgid "Start"
+msgstr "Старт"
+
+msgctxt "clock"
+msgid "Pause"
+msgstr "Пауза"
+
+msgctxt "clock"
+msgid "Resume"
+msgstr "Продовжити"
+
+msgctxt "clock"
+msgid "Reset"
+msgstr "Скинути"
+

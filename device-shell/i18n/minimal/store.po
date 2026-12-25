@@ -1,0 +1,92 @@
+msgctxt "store"
+msgid "New moon"
+msgstr "Молодик"
+
+msgctxt "store"
+msgid "Waxing crescent"
+msgstr "Місяць зростає"
+
+msgctxt "store"
+msgid "First quarter"
+msgstr "Перша чверть"
+
+msgctxt "store"
+msgid "Waxing gibbous"
+msgstr "Зростаючий місяць"
+
+msgctxt "store"
+msgid "Full moon"
+msgstr "Повня"
+
+msgctxt "store"
+msgid "Waning gibbous"
+msgstr "Спадний місяць"
+
+msgctxt "store"
+msgid "Last quarter"
+msgstr "Остання чверть"
+
+msgctxt "store"
+msgid "Waning crescent"
+msgstr "Старий місяць"
+
+msgctxt "store"
+msgid "Whirligig"
+msgstr "Вітрячок"
+
+msgctxt "store"
+msgid "Petal Pop"
+msgstr "Пелюстки"
+
+msgctxt "store"
+msgid "Moonwalk"
+msgstr "Місячна хода"
+
+msgctxt "store"
+msgid "Wind toy"
+msgstr "Вітрова іграшка"
+
+msgctxt "store"
+msgid "Flower counter"
+msgstr "Лічильник пелюсток"
+
+msgctxt "store"
+msgid "Moon phases"
+msgstr "Фази Місяця"
+
+msgctxt "store"
+msgid "Store"
+msgstr "Магазин"
+
+msgctxt "store"
+msgid "Removed"
+msgstr "Видалено"
+
+msgctxt "store"
+msgid "Undo"
+msgstr "Скасувати"
+
+msgctxt "store"
+msgid "Get"
+msgstr "Отримати"
+
+msgctxt "store"
+msgid "Open"
+msgstr "Відкрити"
+
+msgctxt "store"
+msgid "Remove"
+msgstr "Видалити"
+
+msgctxt "store"
+msgid "Back"
+msgstr "Назад"
+
+msgctxt "store"
+msgid "Spin"
+msgstr "Крутити"
+
+msgctxt "store"
+msgid "Next"
+msgstr "Далі"
+

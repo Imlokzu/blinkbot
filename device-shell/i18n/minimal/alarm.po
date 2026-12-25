@@ -1,0 +1,104 @@
+msgctxt "alarm"
+msgid "Mon"
+msgstr "Пн"
+
+msgctxt "alarm"
+msgid "Tue"
+msgstr "Вт"
+
+msgctxt "alarm"
+msgid "Wed"
+msgstr "Ср"
+
+msgctxt "alarm"
+msgid "Thu"
+msgstr "Чт"
+
+msgctxt "alarm"
+msgid "Fri"
+msgstr "Пт"
+
+msgctxt "alarm"
+msgid "Sat"
+msgstr "Сб"
+
+msgctxt "alarm"
+msgid "Sun"
+msgstr "Нд"
+
+msgctxt "alarm"
+msgid "Once"
+msgstr "Разово"
+
+msgctxt "alarm"
+msgid "Alarms"
+msgstr "Будильники"
+
+msgctxt "alarm"
+msgid "Off"
+msgstr "Вимкнено"
+
+msgctxt "alarm"
+msgid "In"
+msgstr "Через"
+
+msgctxt "alarm"
+msgid "d"
+msgstr "д"
+
+msgctxt "alarm"
+msgid "h"
+msgstr "год"
+
+msgctxt "alarm"
+msgid "min"
+msgstr "хв"
+
+msgctxt "alarm"
+msgid "Weekdays"
+msgstr "Будні"
+
+msgctxt "alarm"
+msgid "Weekend"
+msgstr "Вихідні"
+
+msgctxt "alarm"
+msgid "Every day"
+msgstr "Щодня"
+
+msgctxt "alarm"
+msgid "No alarms"
+msgstr "Будильників немає"
+
+msgctxt "alarm"
+msgid "Add alarm"
+msgstr "Додати будильник"
+
+msgctxt "alarm"
+msgid "Stop"
+msgstr "Зупинити"
+
+msgctxt "alarm"
+msgid "Snoozed"
+msgstr "Відкладено"
+
+msgctxt "alarm"
+msgid "Wake up"
+msgstr "Прокидайся"
+
+msgctxt "alarm"
+msgid "Snooze  +9 min"
+msgstr "Відкласти  +9 хв"
+
+msgctxt "alarm"
+msgid "Back"
+msgstr "Назад"
+
+msgctxt "alarm"
+msgid "Previous"
+msgstr "Попередні"
+
+msgctxt "alarm"
+msgid "Next"
+msgstr "Далі"
+

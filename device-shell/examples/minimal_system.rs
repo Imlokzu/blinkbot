@@ -133,7 +133,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     ui.window().set_size(slint::PhysicalSize::new(1280, 720));
     let shell = Rc::new(RefCell::new(Shell::new(calm)));
-    shell.borrow_mut().set_time(19.0 * 3600.0 + 8.0 * 60.0, 18);
+    shell
+        .borrow_mut()
+        .set_time(19.0 * 3600.0 + 8.0 * 60.0, 18, 3);
     views::show(&ui, &shell.borrow());
 
     let input = shell.clone();

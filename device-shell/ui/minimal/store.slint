@@ -1,0 +1,215 @@
+import { Ink, Label, FixedDigits } from "kit.slint";
+
+component Caption inherits Label {
+    in property <length> baseline;
+    in property <length> limit: 0px;
+    in property <length> size: 40px;
+    font-size: root.limit > 0px ? min(root.size, root.size * (root.limit / max(1px, measure.preferred-width))) : root.size;
+    height: self.font-size * 1.35;
+    y: root.baseline - self.height / 2 - self.font-size * 0.3325;
+    horizontal-alignment: left;
+    measure := Label { visible: false; text: root.text; font-size: root.size; font-weight: root.font-weight; }
+}
+
+component Disc inherits Rectangle {
+    in property <length> cx;
+    in property <length> cy;
+    in property <length> r;
+    x: cx - r; y: cy - r; width: 2 * r; height: 2 * r; border-radius: r;
+}
+
+component Action inherits Rectangle {
+    in property <string> title;
+    in property <float> progress: 1;
+    in property <color> tint;
+    height: 108px; border-radius: 54px;
+    background: progress == 1 ? Ink.white : #2b2b2d;
+    Caption { text: root.title; baseline: 68px; size: 38px; font-weight: 590;
+        width: root.width; horizontal-alignment: center; color: root.progress == 1 ? Ink.black : Ink.white; }
+    if root.progress < 1: Rectangle {
+        clip: true; x: 0px; width: root.width * root.progress;
+        Rectangle {
+            x: 0px; width: root.width; border-radius: 54px; background: root.tint;
+            Caption { text: root.title; baseline: 68px; size: 38px; font-weight: 590;
+                width: root.width; horizontal-alignment: center; color: Ink.black; }
+        }
+    }
+}
+
+component Pinwheel inherits Rectangle {
+    in property <float> loose;
+    in property <float> spin;
+    Rectangle { x: 291.5px; y: 291.5px; width: 17px; height: 286px; border-radius: 8.5px; background: #e5e2da; }
+    for j in 4: Rectangle {
+        transform-rotation: root.spin * 1deg + j * 90deg;
+        Path {
+            x: 0px; y: -29px * root.loose;
+            width: 600px; height: 600px; viewbox-x: -300; viewbox-y: -300; viewbox-width: 600; viewbox-height: 600;
+            commands: "M0 0 L-140 -180 Q-42 -223 131 -213 L80 -78 Q56 -24 0 0 Z";
+            fill: [#8fe0d0, Ink.amber, #ff8a5c, #7db8ff][j];
+        }
+        Path {
+            x: 0px; y: -29px * root.loose;
+            width: 600px; height: 600px; viewbox-x: -300; viewbox-y: -300; viewbox-width: 600; viewbox-height: 600;
+            commands: "M0 0 L-140 -180 Q-8 -174 0 0 Z";
+            fill: [#358c80, #c17132, #b94935, #386ab1][j];
+        }
+    }
+    Disc { cx: 300px; cy: 300px; r: 45px; background: Ink.black; }
+    Disc { cx: 300px; cy: 300px; r: 30px; background: Ink.white; }
+}
+
+component Flower inherits Rectangle {
+    in property <float> loose;
+    in property <float> petals;
+    Rectangle { x: 291px; y: 255px; width: 18px; height: 293px; border-radius: 9px; background: #8fe0d0; }
+    Path {
+        width: 600px; height: 600px; viewbox-x: -300; viewbox-y: -264; viewbox-width: 600; viewbox-height: 600;
+        commands: "M0 264 Q-136 279 -161 164 Q-36 147 0 264 Z"; fill: #3b9b84;
+    }
+    Path {
+        width: 600px; height: 600px; viewbox-x: -300; viewbox-y: -264; viewbox-width: 600; viewbox-height: 600;
+        commands: "M0 252 Q42 122 174 131 Q165 249 0 252 Z"; fill: #8fe0d0;
+    }
+    for i in 12: Rectangle {
+        visible: i < root.petals;
+        transform-origin: { x: 300px, y: 264px };
+        transform-rotation: 360deg * i / max(1, root.petals) + 8.594367deg;
+        Rectangle {
+            private property <float> fraction: clamp(root.petals - i, 0, 1);
+            width: 2 * min(68px, 358px / max(1, root.petals));
+            height: 185px * fraction; border-radius: min(self.width, self.height) / 2;
+            y: 196px - root.loose * 26px - 140px * fraction;
+            background: mod(i, 2) == 1 ? #ff8a5c : #ff6b6b;
+        }
+    }
+    Disc { cx: 300px; cy: 264px; r: 79px; background: Ink.black; }
+    Disc { cx: 300px; cy: 264px; r: 67px; background: Ink.amber; }
+}
+
+component Lunar inherits Rectangle {
+    in property <float> loose;
+    in property <bool> waning;
+    in property <string> shadow;
+    for i in 7: Path {
+        private property <float> spread: 1 + 0.09 * root.loose;
+        private property <length> r: [16px, 23px, 19px, 12px, 8px, 9px, 8px][i];
+        x: 300px + [-228px, -189px, 208px, 171px, -84px, 57px, 239px][i] * spread - r;
+        y: 300px + [118px, -190px, -140px, 193px, 222px, -229px, 50px][i] * spread - 1.4 * r;
+        width: 2 * r; height: 2.8 * r; viewbox-x: -100; viewbox-y: -140; viewbox-width: 200; viewbox-height: 280;
+        commands: "M0 -140 Q13 -10 100 0 Q13 10 0 140 Q-13 10 -100 0 Q-13 -10 0 -140 Z"; fill: Ink.amber;
+    }
+    Disc { cx: 300px; cy: 300px; r: 192px; background: Ink.ice; }
+    for j in 5: Disc {
+        cx: 300px + (root.waning ? -1 : 1) * [-74px, -117px, 70px, 118px, -36px][j];
+        cy: 300px + [-86px, -8px, 96px, 23px, 137px][j];
+        r: [43px, 17px, 47px, 16px, 18px][j]; background: #84b6eb;
+    }
+    Path {
+        width: 600px; height: 600px; viewbox-x: -300; viewbox-y: -300; viewbox-width: 600; viewbox-height: 600;
+        commands: root.shadow; fill: #203249;
+    }
+}
+
+export struct StorePage {
+    index: int,
+    percent: int,
+    undo: bool,
+    progress: float,
+    offset: float,
+    loose: float,
+    scale: float,
+}
+export struct StoreFrame {
+    count: int,
+    moon: int,
+    inside: bool,
+    back-pressed: bool,
+    remove-pressed: bool,
+    next-pressed: bool,
+    less-pressed: bool,
+    more-pressed: bool,
+    waning: bool,
+    focus: float,
+    spin: float,
+    petals: float,
+    action-scale: float,
+    play-scale: float,
+    shadow: string,
+}
+
+export component MinimalStore inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black; clip: true;
+    in property <StoreFrame> state;
+    in property <[StorePage]> pages;
+    in property <[string]> digits;
+
+    private property <[string]> titles: [@tr("store" => "Whirligig"), @tr("store" => "Petal Pop"), @tr("store" => "Moonwalk")];
+    private property <[string]> kinds: [@tr("store" => "Wind toy"), @tr("store" => "Flower counter"), @tr("store" => "Moon phases")];
+    private property <[color]> tints: [#8fe0d0, #ff8a5c, Ink.ice];
+    private property <[string]> phases: [
+        @tr("store" => "New moon"), @tr("store" => "Waxing crescent"),
+        @tr("store" => "First quarter"), @tr("store" => "Waxing gibbous"),
+        @tr("store" => "Full moon"), @tr("store" => "Waning gibbous"),
+        @tr("store" => "Last quarter"), @tr("store" => "Waning crescent")
+    ];
+    for page in root.pages: Rectangle {
+        x: page.offset * 1px; y: 0px; width: 1280px; height: 720px; visible: abs(page.offset) < 1279.99;
+        Rectangle {
+            width: 600px; height: 600px; x: 635px - root.state.focus * 54px; y: 20px + root.state.focus * 23px;
+            transform-scale: page.scale;
+            if page.index == 0: Pinwheel { spin: root.state.spin; loose: page.loose; }
+            if page.index == 1: Flower { petals: root.state.petals; loose: page.loose; }
+            if page.index == 2: Lunar { shadow: root.state.shadow; waning: root.state.waning; loose: page.loose; }
+        }
+        if !root.state.inside: Rectangle {
+            Caption { x: 65px; baseline: 103px; size: 38px; font-weight: 550; color: Ink.soft; text: @tr("store" => "Store"); }
+            Caption { x: 61px; baseline: 305px; size: 102px; limit: 550px; font-weight: 620; text: root.titles[page.index]; }
+            Caption { x: 66px; baseline: 382px; size: 40px; color: root.tints[page.index];
+                text: page.undo ? @tr("store" => "Removed") : root.kinds[page.index]; }
+            Action {
+                x: 64px; y: 480px; width: 274px; transform-scale: root.state.action-scale;
+                tint: root.tints[page.index]; progress: page.progress > 0 ? page.progress : 1;
+                title: page.undo ? @tr("store" => "Undo") : page.progress == 0 ? @tr("store" => "Get") :
+                    page.progress == 1 ? @tr("store" => "Open") : page.percent + "%";
+            }
+            if page.progress == 1: Caption {
+                x: 345px; width: 272px; horizontal-alignment: center;
+                baseline: 548px; size: 38px; font-weight: 550; color: root.state.remove-pressed ? #ff6b6b : Ink.soft;
+                text: @tr("store" => "Remove");
+            }
+        }
+        if root.state.inside: Rectangle {
+            Caption { x: 64px; baseline: 103px; size: 40px; font-weight: 550;
+                color: root.state.back-pressed ? Ink.amber : Ink.white; text: @tr("store" => "Back"); }
+            Caption { x: 63px; baseline: 247px; size: 51px; font-weight: 550; color: root.tints[page.index]; text: root.titles[page.index]; }
+            if page.index == 0: Caption { x: 60px; baseline: 373px; size: 100px; limit: 530px; font-weight: 590; text: root.kinds[page.index]; }
+            if page.index == 0: Action { x: 64px; y: 482px; width: 286px; transform-scale: root.state.play-scale; title: @tr("store" => "Spin"); }
+            if page.index == 1: FixedDigits {
+                x: 166.5px - self.width / 2; y: 415px - self.height / 2 - self.size * 0.3325;
+                digits: root.digits; size: 163px;
+            }
+            if page.index == 2: Caption { x: 62px; baseline: 377px; size: 88px; limit: 510px; font-weight: 580; text: root.phases[root.state.moon]; }
+            for i in 2: Rectangle {
+                visible: page.index != 0;
+                private property <bool> enabled: page.index != 1 || (i == 0 ? root.state.count > 0 : root.state.count < 12);
+                private property <color> ink: !enabled ? #555 : (i == 0 ? root.state.less-pressed : root.state.more-pressed) ? root.tints[page.index] : Ink.white;
+                x: i == 0 ? 107px : 341px; y: 509px; width: 62px; height: 62px;
+                Rectangle { height: 8px; border-radius: 4px; background: parent.ink; }
+                if i == 1: Rectangle { width: 8px; border-radius: 4px; background: parent.ink; }
+            }
+        }
+    }
+    if !root.state.inside: Rectangle {
+        private property <color> ink: root.state.next-pressed ? Ink.amber : Ink.soft;
+        for page in root.pages: Disc {
+            cx: 596px + 44px * page.index; cy: 643px; r: abs(page.offset) < 640 ? 10px : 7px;
+            background: abs(page.offset) < 640 ? Ink.white : #646464;
+        }
+        Caption { width: 1110px; x: 0px; horizontal-alignment: right; baseline: 640px; size: 36px; font-weight: 520; color: parent.ink; text: @tr("store" => "Next"); }
+        Path {
+            x: 1139px; y: 607px; width: 63px; height: 38px; viewbox-width: 63; viewbox-height: 38;
+            commands: "M0 19 H63 M44 0 L63 19 L44 38"; stroke: parent.ink; stroke-width: 5px; stroke-line-cap: round; stroke-line-join: round;
+        }
+    }
+}

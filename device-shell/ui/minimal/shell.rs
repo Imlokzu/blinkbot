@@ -88,6 +88,7 @@ pub struct Shell {
     kept: [f64; 2],
     timer_total: u32,
     timer_done: bool,
+    rang: bool,
     calm: bool,
 }
 
@@ -177,6 +178,7 @@ impl Shell {
             kept: [f64::NAN; 2],
             timer_total: 1,
             timer_done: false,
+            rang: false,
             calm,
         };
         shell.share();
@@ -204,9 +206,13 @@ impl Shell {
         }
     }
 
-    pub fn set_time(&mut self, seconds: f64, day: u32) {
+    /// Local time: seconds since midnight, day of the month, weekday from Monday as 0.
+    pub fn set_time(&mut self, seconds: f64, day: u32, weekday: u32) {
         self.home.set_time(seconds, day);
         self.clock.set_time(seconds);
+        self.alarm.set_time(seconds, weekday);
+        self.home
+            .set_alarm(&self.alarm.upcoming().unwrap_or_default());
     }
 
     /// The physical volume buttons: one press, or held in a direction (0 releases).
@@ -293,6 +299,25 @@ impl Shell {
         self.timer_done = done;
     }
 
+    /// The clock, its stopwatch and the alarms never stop, and an alarm comes forward.
+    fn time(&mut self) {
+        if self.route != Some(Route::App(App::Clock)) {
+            self.clock.step();
+        }
+        if self.route != Some(Route::App(App::Alarm)) {
+            self.alarm.step();
+        }
+        let ringing = self.alarm.ringing();
+        if ringing && !self.rang && self.route != Some(Route::App(App::Alarm)) {
+            self.go(Route::App(App::Alarm));
+        }
+        if ringing != self.rang || self.route == Some(Route::App(App::Alarm)) {
+            self.home
+                .set_alarm(&self.alarm.upcoming().unwrap_or_default());
+        }
+        self.rang = ringing;
+    }
+
     pub fn step(&mut self) {
         self.quick.step();
         self.volume.step();
@@ -303,6 +328,7 @@ impl Shell {
         self.share();
         self.sound();
         self.countdown();
+        self.time();
         self.quick.set_clock(&self.home.clock());
         if self.route.is_none()
             && let Some((app, zoom)) = self.home.opened()
@@ -515,6 +541,20 @@ mod tests {
         assert_eq!(s.timer.phase, Phase::Finished);
         tap(&mut s, 520.0, 610.0);
         assert_eq!(s.timer.phase, Phase::Idle);
+    }
+
+    #[test]
+    fn an_alarm_rings_over_another_screen() {
+        let mut s = Shell::new(false);
+        // Thursday, a minute and a half before the sample alarm at seven.
+        s.set_time(6.0 * 3600.0 + 58.5 * 60.0, 18, 3);
+        s.go(Route::App(App::Store));
+        run(&mut s, 60.0);
+        assert_eq!(s.route(), Some(Route::App(App::Store)));
+        run(&mut s, 31.0);
+        assert_eq!(s.route(), Some(Route::App(App::Alarm)));
+        assert!(s.alarm.ringing());
+        assert_eq!(s.home.clock(), "07:00");
     }
 
     #[test]

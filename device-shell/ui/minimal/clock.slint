@@ -1,0 +1,300 @@
+import { Ink, Label, FixedDigits, Rib } from "kit.slint";
+
+component Caption inherits Label {
+    in property <length> baseline;
+    in property <length> limit: 0px;
+    in property <length> size: 40px;
+    font-size: root.limit > 0px ? min(root.size, root.size * (root.limit / max(1px, measure.preferred-width))) : root.size;
+    height: self.font-size * 1.35;
+    y: root.baseline - self.height / 2 - self.font-size * 0.3325;
+    horizontal-alignment: left;
+    measure := Label { visible: false; text: root.text; font-size: root.size; font-weight: root.font-weight; }
+}
+
+component Disc inherits Rectangle {
+    in property <length> cx;
+    in property <length> cy;
+    in property <length> r;
+    x: cx - r; y: cy - r; width: 2 * r; height: 2 * r; border-radius: r;
+}
+
+component Numeral inherits Path {
+    in property <int> number;
+    private property <[string]> shapes: [
+        "M-89 -89 A89 89 0 0 1 89 -89 V89 A89 89 0 0 1 -89 89 Z",
+        "M-81 -106 L12 -176 V176",
+        "M-89 -98 C-89 -201 89 -208 89 -96 C89 -10 -89 50 -89 176 H89",
+        "M-81 -175 H81 L-22 -22 C132 -42 120 177 -7 177 Q-64 177 -91 122",
+        "M49 176 V-175 L-92 70 H94",
+        "M83 -176 H-77 L-86 -11 C28 -90 116 -3 83 109 C62 185 -48 205 -90 137",
+        "M67 -176 Q-89 -74 -89 89 A89 89 0 1 0 -88 72",
+        "M-90 -176 H90 L-54 176",
+        "M0 -8 A85 85 0 1 0 -.01 -8 Z M0 -8 A92 92 0 1 1 -.01 -8 Z",
+        "M-65 176 Q89 74 89 -89 A89 89 0 1 0 88 -72"
+    ];
+    width: 254px; height: 440px;
+    viewbox-x: -127; viewbox-y: -220; viewbox-width: 254; viewbox-height: 440;
+    commands: shapes[number]; stroke-width: 53px; stroke-line-join: round; stroke-line-cap: round;
+}
+
+export struct ClockSlot {
+    current: int,
+    old: int,
+    turn: float,
+}
+export struct ClockCity {
+    day: int,
+    sun: bool,
+    h1: string,
+    h2: string,
+    m1: string,
+    m2: string,
+}
+export struct ClockFrame {
+    hour: int,
+    minute: int,
+    strip: float,
+    scale: float,
+    fade: float,
+    world-scale: float,
+    watch-scale: float,
+    run-scale: float,
+    hour-angle: float,
+    minute-angle: float,
+    second-angle: float,
+    pendulum: float,
+    marker: float,
+    watch-size: float,
+    world: bool,
+    watch: bool,
+    running: bool,
+    elapsed: bool,
+    back-pressed: bool,
+    world-pressed: bool,
+    watch-pressed: bool,
+    reset-pressed: bool,
+    calm: bool,
+    tens: string,
+    ones: string,
+}
+
+export component MinimalClock inherits Rectangle {
+    width: 1280px; height: 720px; background: Ink.black; clip: true;
+    in property <ClockFrame> state;
+    in property <[ClockSlot]> slots;
+    in property <[ClockCity]> cities;
+    in property <[string]> digits;
+
+    private property <bool> face: !state.world && !state.watch;
+    private property <[string]> hours: [
+        @tr("clock" => "twelve"),
+        @tr("clock" => "one"),
+        @tr("clock" => "two"),
+        @tr("clock" => "three"),
+        @tr("clock" => "four"),
+        @tr("clock" => "five"),
+        @tr("clock" => "six"),
+        @tr("clock" => "seven"),
+        @tr("clock" => "eight"),
+        @tr("clock" => "nine"),
+        @tr("clock" => "ten"),
+        @tr("clock" => "eleven")
+    ];
+    private property <[string]> readings: [
+        "",
+        @tr("clock" => "one past"),
+        @tr("clock" => "two past"),
+        @tr("clock" => "three past"),
+        @tr("clock" => "four past"),
+        @tr("clock" => "five past"),
+        @tr("clock" => "six past"),
+        @tr("clock" => "seven past"),
+        @tr("clock" => "eight past"),
+        @tr("clock" => "nine past"),
+        @tr("clock" => "ten past"),
+        @tr("clock" => "eleven past"),
+        @tr("clock" => "twelve past"),
+        @tr("clock" => "thirteen past"),
+        @tr("clock" => "fourteen past"),
+        @tr("clock" => "quarter past"),
+        @tr("clock" => "sixteen past"),
+        @tr("clock" => "seventeen past"),
+        @tr("clock" => "eighteen past"),
+        @tr("clock" => "nineteen past"),
+        @tr("clock" => "twenty past"),
+        @tr("clock" => "twenty-one past"),
+        @tr("clock" => "twenty-two past"),
+        @tr("clock" => "twenty-three past"),
+        @tr("clock" => "twenty-four past"),
+        @tr("clock" => "twenty-five past"),
+        @tr("clock" => "twenty-six past"),
+        @tr("clock" => "twenty-seven past"),
+        @tr("clock" => "twenty-eight past"),
+        @tr("clock" => "twenty-nine past"),
+        @tr("clock" => "half past"),
+        @tr("clock" => "twenty-nine to"),
+        @tr("clock" => "twenty-eight to"),
+        @tr("clock" => "twenty-seven to"),
+        @tr("clock" => "twenty-six to"),
+        @tr("clock" => "twenty-five to"),
+        @tr("clock" => "twenty-four to"),
+        @tr("clock" => "twenty-three to"),
+        @tr("clock" => "twenty-two to"),
+        @tr("clock" => "twenty-one to"),
+        @tr("clock" => "twenty to"),
+        @tr("clock" => "nineteen to"),
+        @tr("clock" => "eighteen to"),
+        @tr("clock" => "seventeen to"),
+        @tr("clock" => "sixteen to"),
+        @tr("clock" => "quarter to"),
+        @tr("clock" => "fourteen to"),
+        @tr("clock" => "thirteen to"),
+        @tr("clock" => "twelve to"),
+        @tr("clock" => "eleven to"),
+        @tr("clock" => "ten to"),
+        @tr("clock" => "nine to"),
+        @tr("clock" => "eight to"),
+        @tr("clock" => "seven to"),
+        @tr("clock" => "six to"),
+        @tr("clock" => "five to"),
+        @tr("clock" => "four to"),
+        @tr("clock" => "three to"),
+        @tr("clock" => "two to"),
+        @tr("clock" => "one to")
+    ];
+    private property <string> minutes: readings[state.minute];
+    private property <string> hour: hours[state.hour];
+
+    if root.face: Rectangle {
+        for i in 3: Rectangle {
+            private property <float> offset: mod(i - root.state.strip + 4.5, 3) - 1.5;
+            visible: abs(offset) < 0.999993;
+            width: 1280px; height: 720px; x: offset * 1280px; y: 0px;
+            transform-origin: { x: 640px, y: 340px }; transform-scale: root.state.scale;
+
+            if i == 0: Rectangle {
+                for slot[j] in root.slots: Rectangle {
+                    x: [180px, 445px, 835px, 1100px][j] - 127px; y: 107px;
+                    width: 254px; height: 440px; clip: true;
+                    if slot.turn < 1: Numeral {
+                        number: slot.old; y: -445px * slot.turn; stroke: j < 2 ? Ink.white : Ink.amber;
+                    }
+                    Numeral {
+                        number: slot.current; y: 445px * (1 - slot.turn); stroke: j < 2 ? Ink.white : Ink.amber;
+                    }
+                }
+                Rectangle {
+                    x: 640px; y: 248px; width: 0px; height: 0px;
+                    transform-rotation: -root.state.pendulum * 1deg;
+                    Rectangle { x: -4.5px; y: 0px; width: 9px; height: 150px; background: #706d66; }
+                    Disc { cx: 0px; cy: 0px; r: 18px; background: Ink.soft; }
+                    Disc { cx: 0px; cy: 150px; r: 28px; background: Ink.white; }
+                }
+            }
+            if i == 1: Rectangle {
+                Disc { cx: 640px; cy: 341px; r: 282px; background: #f2f0ea; }
+                for j in 60: Rib {
+                    private property <bool> major: mod(j, 5) == 0;
+                    x: 640px; y: 341px; turn: 90deg + 6deg * j;
+                    radius: major ? 214px : 247.5px; extent: major ? 51px : 13px;
+                    thickness: major ? 14px : 5px; ink: major ? #111 : #adaaa3;
+                }
+                Rib { x: 640px; y: 341px; turn: 90deg + root.state.hour-angle * 1deg; radius: -21px; extent: 175px; thickness: 42px; ink: #121212; }
+                Rib { x: 640px; y: 341px; turn: 90deg + root.state.minute-angle * 1deg; radius: -11.5px; extent: 219px; thickness: 23px; ink: #121212; }
+                if !root.state.calm: Rib { x: 640px; y: 341px; turn: 90deg + root.state.second-angle * 1deg; radius: -65.5px; extent: 288px; thickness: 7px; ink: #e75521; }
+                Disc { cx: 640px; cy: 341px; r: 18px; background: #e75521; }
+                Disc { cx: 640px; cy: 341px; r: 7px; background: #111; }
+            }
+            if i == 2: Rectangle {
+                Caption {
+                    width: parent.width; horizontal-alignment: center;
+                    baseline: 280px; size: 156px; limit: 1140px; font-weight: 550;
+                    text: root.state.minute == 0 ? root.hour : root.state.minute > 30 ?
+                        root.minutes : @tr("clock" => "{0}", root.minutes, root.hour);
+                }
+                Caption {
+                    width: parent.width; horizontal-alignment: center; color: Ink.amber;
+                    baseline: 501px; size: 245px; limit: 1100px; font-weight: 620;
+                    text: root.state.minute == 0 ? @tr("clock" => "o’clock") :
+                        root.state.minute > 30 ? root.hour : @tr("clock" => "{1}", root.minutes, root.hour);
+                }
+            }
+        }
+        for j in 3: Disc {
+            private property <float> distance: abs(mod(root.state.strip - j + 4.5, 3) - 1.5);
+            cx: 588px + 52px * j; cy: 656px; r: 8px + 3px * max(0, 1 - distance);
+            background: distance < 0.5 ? Ink.white : #686765; opacity: root.state.fade;
+        }
+        for j in 2: Rectangle {
+            private property <bool> active: j == 0 ? root.state.world-pressed : root.state.watch-pressed || root.state.running;
+            private property <color> tint: active ? Ink.amber : Ink.soft;
+            x: j == 0 ? 61px : 1119px; y: 566px; width: 100px; height: 100px;
+            transform-scale: j == 0 ? root.state.world-scale : root.state.watch-scale;
+            opacity: active ? 1 : root.state.fade;
+            Disc { cx: 50px; cy: 50px; r: 36.5px; border-width: 5px; border-color: parent.tint; }
+            if j == 0: Path {
+                width: 100px; height: 100px; viewbox-width: 100; viewbox-height: 100;
+                commands: "M35 50 A15 34 0 1 1 65 50 A15 34 0 1 1 35 50 M17 50 H83";
+                stroke-width: 5px; stroke: parent.tint; stroke-line-cap: round;
+            }
+            if j == 1: Path {
+                width: 100px; height: 100px; viewbox-width: 100; viewbox-height: 100;
+                commands: "M41 4 H59 M50 6 V14 M75 25 L81 19 M50 50 L63 35";
+                stroke-width: 6px; stroke: parent.tint; stroke-line-cap: round;
+            }
+            if j == 1: Disc { cx: 50px; cy: 50px; r: 4px; background: parent.tint; }
+        }
+    }
+    if !root.face: Rectangle {
+        Caption { x: 64px; baseline: 104px; font-weight: 550; text: @tr("clock" => "Back"); color: root.state.back-pressed ? Ink.amber : Ink.white; }
+        Caption { width: parent.width; horizontal-alignment: center; baseline: 104px; font-weight: 530; color: Ink.soft;
+            text: root.state.watch ? @tr("clock" => "Stopwatch") : @tr("clock" => "World clock"); }
+    }
+    if root.state.world: Rectangle {
+        for city[i] in root.cities: Rectangle {
+            x: 47.5px + 395px * i; width: 395px;
+            if city.sun: Rectangle {
+                Disc { cx: 197.5px; cy: 244px; r: 66px; background: Ink.amber; }
+                for j in 12: Rib { x: 197.5px; y: 244px; turn: j * 30deg; radius: 81px; extent: 28px; thickness: 10px; ink: Ink.amber; }
+            }
+            if !city.sun: Rectangle {
+                Disc { cx: 197.5px; cy: 244px; r: 86px; background: Ink.ice; }
+                Disc { cx: 241.5px; cy: 214px; r: 78px; background: Ink.black; }
+            }
+            FixedDigits {
+                digits: [city.h1, city.h2, ":", city.m1, city.m2]; separators: 1; size: 121px;
+                y: 465px - self.height / 2 - self.size * 0.3325;
+            }
+            Caption { width: parent.width; horizontal-alignment: center; baseline: 548px; size: 47px; font-weight: 530;
+                text: i == 0 ? @tr("clock" => "New York") : i == 1 ? @tr("clock" => "Berlin") : @tr("clock" => "Tokyo"); }
+            Caption { width: parent.width; horizontal-alignment: center; baseline: 612px; size: 34px; font-weight: 530; color: Ink.soft;
+                text: city.day == 1 ? @tr("clock" => "Tomorrow") : city.day == -1 ? @tr("clock" => "Yesterday") : @tr("clock" => "Today"); }
+        }
+    }
+    if root.state.watch: Rectangle {
+        for i in 60: Rectangle {
+            x: 78px + 18.9px * i; y: 201px - self.height;
+            width: 8px; height: mod(i, 5) == 0 ? 48px : 26px; border-radius: 4px;
+            background: i < root.state.marker ? Ink.amber : #343435;
+        }
+        Rectangle { x: 77px + root.state.marker * 18.9px; y: 138px; width: 10px; height: 75px; border-radius: 5px; background: Ink.white; }
+        main := FixedDigits {
+            digits: root.digits; separators: root.digits.length > 5 ? 2 : 1; size: root.state.watch-size * 1px;
+            x: 535px - self.width / 2; y: 448px - self.height / 2 - self.size * 0.3325;
+        }
+        for glyph[i] in [".", root.state.tens, root.state.ones]: Caption {
+            x: 535px + main.width / 2 + [45.62px, 103.58px, 182.96px][i] - self.width / 2;
+            width: 90px; horizontal-alignment: center; baseline: 448px; size: 126px; color: Ink.amber; font-weight: 530; text: glyph;
+        }
+        Rectangle {
+            x: 450px; y: 532px; width: 380px; height: 124px; border-radius: 62px; background: Ink.white;
+            transform-scale: root.state.run-scale;
+            Caption { width: parent.width; horizontal-alignment: center; baseline: 78px; size: 46px; font-weight: 600; color: Ink.black;
+                text: root.state.running ? @tr("clock" => "Pause") : root.state.elapsed ? @tr("clock" => "Resume") : @tr("clock" => "Start"); }
+        }
+        if root.state.elapsed && !root.state.running: Caption {
+            x: 927px; width: 300px; horizontal-alignment: center; baseline: 610px; size: 42px; font-weight: 530;
+            text: @tr("clock" => "Reset"); color: root.state.reset-pressed ? Ink.amber : Ink.soft;
+        }
+    }
+}
