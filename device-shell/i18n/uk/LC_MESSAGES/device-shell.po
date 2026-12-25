@@ -6863,6 +6863,10 @@ msgctxt "reminder"
 msgid "Tomorrow  ·  In {} min"
 msgstr "Завтра  ·  Через {} хв"
 
+msgctxt "minimal-settings"
+msgid "About"
+msgstr "Пристрій"
+
 msgctxt "settings"
 msgid "English"
 msgstr "Англійська"

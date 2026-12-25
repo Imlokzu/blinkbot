@@ -18,7 +18,7 @@ msgctxt "settings"
 msgid "Privacy"
 msgstr "Приватність"
 
-msgctxt "settings"
+msgctxt "minimal-settings"
 msgid "About"
 msgstr "Пристрій"
 

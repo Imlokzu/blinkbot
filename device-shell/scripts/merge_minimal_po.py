@@ -11,10 +11,13 @@ ENTRY = re.compile(r'msgctxt "((?:[^"\\]|\\.)*)"\nmsgid "((?:[^"\\]|\\.)*)"\nmsg
 USED = re.compile(r'@tr\(\s*"((?:[^"\\]|\\.)*)"\s*=>\s*"((?:[^"\\]|\\.)*)"')
 
 base = CATALOG.read_text().split(START)[0].rstrip() + "\n"
-known = {(c, m) for c, m, _ in ENTRY.findall(base)}
+older = {(c, m): t for c, m, t in ENTRY.findall(base)}
+known = set(older)
 added = []
 for part in sorted((ROOT / "i18n/minimal").glob("*.po")):
     for context, message, text in ENTRY.findall(part.read_text()):
+        if text and older.get((context, message), text) != text:
+            print(f"{part.name}: {context} / {message} keeps the older translation")
         if (context, message) not in known and text:
             known.add((context, message))
             added.append(f'msgctxt "{context}"\nmsgid "{message}"\nmsgstr "{text}"\n')
