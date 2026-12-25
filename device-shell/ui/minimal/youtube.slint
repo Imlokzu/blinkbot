@@ -46,7 +46,7 @@ component Picture inherits Rectangle {
     in property <string> duration;
     clip: true;
     Image {
-        source: [@image-url("assets/youtube/1.webp"), @image-url("assets/youtube/2.webp"), @image-url("assets/youtube/3.webp"), @image-url("assets/youtube/4.webp"), @image-url("assets/youtube/6.webp"), @image-url("assets/youtube/7.webp")][root.number];
+        source: [@image-url("assets/youtube/1.jpg"), @image-url("assets/youtube/2.jpg"), @image-url("assets/youtube/3.jpg"), @image-url("assets/youtube/4.jpg"), @image-url("assets/youtube/6.jpg"), @image-url("assets/youtube/7.jpg")][root.number];
         width: parent.width * (1 + root.zoom); height: parent.height * (1 + root.zoom);
         x: (parent.width - self.width) * (1 - root.pan) / 2;
         y: (parent.height - self.height) / 2;
