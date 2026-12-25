@@ -1,0 +1,11 @@
+msgctxt "timers"
+msgid "Pull"
+msgstr "Тягни"
+
+msgctxt "timers"
+msgid "Pause"
+msgstr "Пауза"
+
+msgctxt "timers"
+msgid "Resume"
+msgstr "Продовжити"

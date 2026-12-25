@@ -176,7 +176,7 @@ impl Timer {
         }
     }
 
-    fn step(&mut self) {
+    pub fn step(&mut self) {
         let held = self.phase == Phase::Pulling;
         if held && self.at_end() {
             self.extend();

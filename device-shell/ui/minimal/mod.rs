@@ -1,2 +1,27 @@
+//! Screens without any Slint types, so they can be tested alone.
+pub mod alarm;
+pub mod calculator;
+pub mod calendar;
+pub mod clock;
+pub mod converter;
+pub mod focus;
+pub mod home;
+pub mod messages;
 pub mod motion;
+pub mod music;
+pub mod quick;
+pub mod radio;
+pub mod recorder;
+pub mod reminder;
+pub mod settings;
+pub mod shell;
+pub mod shopping;
+pub mod sleep;
+pub mod status;
+pub mod store;
 pub mod timer;
+pub mod translate;
+pub mod voice;
+pub mod volume;
+pub mod weather;
+pub mod youtube;

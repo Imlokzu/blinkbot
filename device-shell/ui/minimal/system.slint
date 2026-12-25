@@ -1,0 +1,192 @@
+// The device: every screen, the shell around them and one input surface.
+import { Ink } from "kit.slint";
+import { MinimalHome, HomeIcon, HomeDigit, HomeFrame } from "home.slint";
+import { MinimalQuick, QuickFrame } from "quick.slint";
+import { MinimalVolume, VolumeFrame, VolumeBar, VolumeDigit } from "volume.slint";
+import { MinimalTimer, TimerFrame } from "timer.slint";
+import { MinimalAlarm, AlarmRow, AlarmFrame } from "alarm.slint";
+import { MinimalClock, ClockSlot, ClockCity, ClockFrame } from "clock.slint";
+import { MinimalWeather, WeatherFrame, WeatherColumn, WeatherGlyph, WeatherParticle } from "weather.slint";
+import { MinimalMusic, MusicFrame, MusicArt, MusicWave, MusicWords, MusicKey } from "music.slint";
+import { MinimalYoutube, YoutubeFrame, YoutubeFilm, YoutubeRow } from "youtube.slint";
+import { MinimalShopping, ShoppingFrame, ShoppingRow } from "shopping.slint";
+import { MinimalCalculator, CalcButton, CalcSlot, CalculatorFrame } from "calculator.slint";
+import { MinimalConverter, ConverterDigit, ConverterUnit, ConverterTick, ConverterFrame } from "converter.slint";
+import { MinimalTranslate, TranslateFrame } from "translate.slint";
+import { MinimalFocus, FocusFrame, FocusPetal } from "focus.slint";
+import { MinimalRadio, RadioFrame, RadioBar, RadioPreset } from "radio.slint";
+import { MinimalRecorder, RecorderBar, RecorderFrame } from "recorder.slint";
+import { MinimalSleep, SleepFrame, SleepSound } from "sleep.slint";
+import { MinimalStore, StorePage, StoreFrame } from "store.slint";
+import { MinimalSettings, SettingsFrame, SettingsRow, SettingsTick } from "settings.slint";
+import { MinimalReminder, ReminderFrame, ReminderStop } from "reminder.slint";
+import { MinimalMessages, MessagesFrame } from "messages.slint";
+import { MinimalVoice, VoiceFrame } from "voice.slint";
+import { MinimalStatus, StatusFrame } from "status.slint";
+export { HomeIcon, HomeDigit, HomeFrame, QuickFrame, VolumeFrame, VolumeBar, VolumeDigit, TimerFrame, AlarmRow, AlarmFrame, ClockSlot, ClockCity, ClockFrame, WeatherFrame, WeatherColumn, WeatherGlyph, WeatherParticle, MusicFrame, MusicArt, MusicWave, MusicWords, MusicKey, YoutubeFrame, YoutubeFilm, YoutubeRow, ShoppingFrame, ShoppingRow, CalcButton, CalcSlot, CalculatorFrame, ConverterDigit, ConverterUnit, ConverterTick, ConverterFrame, TranslateFrame, FocusFrame, FocusPetal, RadioFrame, RadioBar, RadioPreset, RecorderBar, RecorderFrame, SleepFrame, SleepSound, StorePage, StoreFrame, SettingsFrame, SettingsRow, SettingsTick, ReminderFrame, ReminderStop, MessagesFrame, VoiceFrame, StatusFrame }
+
+export enum Pointer { down, move, up }
+
+export struct ShellFrame {
+    app: int, home: bool, cover: float, lift: float, quick: bool, wall: float, shade: float,
+}
+
+export component System inherits Window {
+    title: "Blink";
+    preferred-width: 1280px;
+    preferred-height: 720px;
+    background: Ink.black;
+    in property <ShellFrame> shell;
+    in property <HomeFrame> home-state;
+    in property <[HomeIcon]> home-icons;
+    in property <[HomeDigit]> home-digits;
+    in property <QuickFrame> quick-state;
+    in property <VolumeFrame> volume-state;
+    in property <[VolumeBar]> volume-bars;
+    in property <[VolumeDigit]> volume-digits;
+    in property <TimerFrame> timer-state;
+    in property <[string]> timer-digits;
+    in property <[float]> timer-lifts;
+    in property <AlarmFrame> alarm-state;
+    in property <[string]> alarm-digits;
+    in property <[float]> alarm-rays;
+    in property <[AlarmRow]> alarm-rows;
+    in property <ClockFrame> clock-state;
+    in property <[ClockSlot]> clock-slots;
+    in property <[ClockCity]> clock-cities;
+    in property <[string]> clock-digits;
+    in property <WeatherFrame> weather-state;
+    in property <[WeatherColumn]> weather-columns;
+    in property <[WeatherGlyph]> weather-glyphs;
+    in property <[WeatherParticle]> weather-particles;
+    in property <MusicFrame> music-state;
+    in property <[string]> music-digits;
+    in property <[MusicArt]> music-art;
+    in property <[MusicWave]> music-wave;
+    in property <[MusicWords]> music-words;
+    in property <[MusicKey]> music-keys;
+    in property <YoutubeFrame> youtube-state;
+    in property <[YoutubeFilm]> youtube-films;
+    in property <[YoutubeRow]> youtube-rows;
+    in property <[string]> youtube-elapsed;
+    in property <[string]> youtube-duration;
+    in property <ShoppingFrame> shopping-state;
+    in property <[ShoppingRow]> shopping-rows;
+    in property <CalculatorFrame> calculator-state;
+    in property <[CalcButton]> calculator-buttons;
+    in property <[CalcSlot]> calculator-slots;
+    in property <ConverterFrame> converter-state;
+    in property <[float]> converter-tabs;
+    in property <[float]> converter-pads;
+    in property <[ConverterDigit]> converter-numbers;
+    in property <[ConverterUnit]> converter-units;
+    in property <[ConverterTick]> converter-ticks;
+    in property <TranslateFrame> translate-state;
+    in property <[float]> translate-bars;
+    in property <FocusFrame> focus-state;
+    in property <[FocusPetal]> focus-petals;
+    in property <[string]> focus-digits;
+    in property <RadioFrame> radio-state;
+    in property <[RadioBar]> radio-bars;
+    in property <[RadioPreset]> radio-presets;
+    in property <[string]> radio-digits;
+    in property <RecorderFrame> recorder-state;
+    in property <[string]> recorder-digits;
+    in property <[RecorderBar]> recorder-bars;
+    in property <SleepFrame> sleep-state;
+    in property <[SleepSound]> sleep-sounds;
+    in property <[string]> sleep-digits;
+    in property <StoreFrame> store-state;
+    in property <[StorePage]> store-pages;
+    in property <[string]> store-digits;
+    in property <SettingsFrame> settings-state;
+    in property <[SettingsRow]> settings-rows;
+    in property <[SettingsTick]> settings-ticks;
+    in property <[string]> settings-main;
+    in property <[string]> settings-low;
+    in property <[string]> settings-bright;
+    in property <[string]> settings-start;
+    in property <[string]> settings-end;
+    in property <ReminderFrame> reminder-state;
+    in property <[ReminderStop]> reminder-stops;
+    in property <[string]> reminder-digits;
+    in property <MessagesFrame> messages-state;
+    in property <[string]> messages-digits;
+    in property <[string]> messages-extra;
+    in property <VoiceFrame> voice-state;
+    in property <[float]> voice-waves;
+    in property <StatusFrame> status-state;
+    in property <[float]> status-rays;
+    in property <[string]> status-digits;
+    callback pointer(Pointer, float, float);
+    private property <float> fit: min(self.width / 1280px, self.height / 720px);
+
+    Rectangle {
+        width: 1280px; height: 720px;
+        x: (root.width - self.width * root.fit) / 2;
+        y: (root.height - self.height * root.fit) / 2;
+        transform-scale: root.fit;
+        transform-origin: { x: 0px, y: 0px };
+        clip: true;
+
+        if root.shell.home: MinimalHome { state: root.home-state; icons: root.home-icons; digits: root.home-digits; }
+        if root.shell.app >= 0: Rectangle {
+            background: Ink.black;
+            opacity: root.shell.cover * (1 - 0.55 * min(root.shell.lift, 1));
+        }
+        // The open screen, which shrinks into a card while it is pulled away.
+        if root.shell.app >= 0: Rectangle {
+            width: 1280px; height: 720px;
+            y: -150px * root.shell.lift;
+            transform-scale: (1 - 0.58 * root.shell.lift) * (0.9 + 0.1 * root.shell.cover);
+            opacity: root.shell.cover;
+            border-radius: 90px * min(root.shell.lift * 3, 1);
+            clip: true;
+            if root.shell.app == 0: MinimalTimer { state: root.timer-state; digits: root.timer-digits; lifts: root.timer-lifts; }
+            if root.shell.app == 1: MinimalAlarm { state: root.alarm-state; digits: root.alarm-digits; rays: root.alarm-rays; rows: root.alarm-rows; }
+            if root.shell.app == 2: MinimalClock { state: root.clock-state; slots: root.clock-slots; cities: root.clock-cities; digits: root.clock-digits; }
+            if root.shell.app == 3: MinimalWeather { state: root.weather-state; columns: root.weather-columns; glyphs: root.weather-glyphs; particles: root.weather-particles; }
+            if root.shell.app == 4: MinimalMusic { state: root.music-state; digits: root.music-digits; art: root.music-art; wave: root.music-wave; words: root.music-words; keys: root.music-keys; }
+            if root.shell.app == 5: MinimalYoutube { state: root.youtube-state; films: root.youtube-films; rows: root.youtube-rows; elapsed: root.youtube-elapsed; duration: root.youtube-duration; }
+            if root.shell.app == 7: MinimalShopping { state: root.shopping-state; rows: root.shopping-rows; }
+            if root.shell.app == 8: MinimalCalculator { state: root.calculator-state; buttons: root.calculator-buttons; slots: root.calculator-slots; }
+            if root.shell.app == 9: MinimalConverter { state: root.converter-state; tabs: root.converter-tabs; pads: root.converter-pads; numbers: root.converter-numbers; units: root.converter-units; ticks: root.converter-ticks; }
+            if root.shell.app == 10: MinimalTranslate { state: root.translate-state; bars: root.translate-bars; }
+            if root.shell.app == 11: MinimalFocus { state: root.focus-state; petals: root.focus-petals; digits: root.focus-digits; }
+            if root.shell.app == 12: MinimalRadio { state: root.radio-state; bars: root.radio-bars; presets: root.radio-presets; digits: root.radio-digits; }
+            if root.shell.app == 13: MinimalRecorder { state: root.recorder-state; digits: root.recorder-digits; bars: root.recorder-bars; }
+            if root.shell.app == 14: MinimalSleep { state: root.sleep-state; sounds: root.sleep-sounds; digits: root.sleep-digits; }
+            if root.shell.app == 15: MinimalStore { state: root.store-state; pages: root.store-pages; digits: root.store-digits; }
+            if root.shell.app == 16: MinimalSettings { state: root.settings-state; rows: root.settings-rows; ticks: root.settings-ticks; main: root.settings-main; low: root.settings-low; bright: root.settings-bright; start: root.settings-start; end: root.settings-end; }
+            if root.shell.app == 17: MinimalReminder { state: root.reminder-state; stops: root.reminder-stops; digits: root.reminder-digits; }
+            if root.shell.app == 18: MinimalMessages { state: root.messages-state; digits: root.messages-digits; extra: root.messages-extra; }
+            if root.shell.app == 19: MinimalVoice { state: root.voice-state; waves: root.voice-waves; }
+            if root.shell.app == 20: MinimalStatus { state: root.status-state; rays: root.status-rays; digits: root.status-digits; }
+        }
+        if root.shell.app >= 0: Rectangle {
+            x: 567px; y: 705px - 26px * min(root.shell.lift, 1);
+            width: 146px; height: 6px; border-radius: 3px;
+            background: Ink.white; opacity: 0.55 * root.shell.cover;
+        }
+        if root.shell.quick: MinimalQuick { state: root.quick-state; }
+        if root.shell.wall > 0.002: Rectangle {
+            opacity: root.shell.wall;
+            MinimalVolume { state: root.volume-state; bars: root.volume-bars; digits: root.volume-digits; }
+        }
+        if root.shell.shade > 0.002: Rectangle { background: Ink.black; opacity: root.shell.shade; }
+
+        TouchArea {
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down {
+                    root.pointer(Pointer.down, self.mouse-x / 1px, self.mouse-y / 1px);
+                }
+                if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                    root.pointer(Pointer.up, 0, 0);
+                }
+            }
+            moved => {
+                if self.pressed { root.pointer(Pointer.move, self.mouse-x / 1px, self.mouse-y / 1px); }
+            }
+        }
+    }
+}
